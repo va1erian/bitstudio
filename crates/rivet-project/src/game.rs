@@ -4,11 +4,12 @@ use crate::Problem;
 use rivet_machine::{Machine, MachineError};
 use rivet_mir::footprint::Footprint;
 use rivet_mir::{Program, Target};
+use serde::{Deserialize, Serialize};
 use std::io;
 use std::path::{Path, PathBuf};
 
 /// A game built for one machine.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Game {
     /// The machine.
     pub target: Target,
@@ -82,9 +83,16 @@ impl Game {
     }
 }
 
+/// What the name of a PC program ends in after the dot. A web page makes them for
+/// Windows, whose players it has.
+const PROGRAM: &str = match cfg!(target_arch = "wasm32") {
+    true => "exe",
+    false => std::env::consts::EXE_EXTENSION,
+};
+
 /// The file name of the player program that exported PC games are made of.
-pub fn player_name() -> String {
-    format!("rivet-player{}", std::env::consts::EXE_SUFFIX)
+pub fn player_name() -> PathBuf {
+    Path::new("rivet-player").with_extension(PROGRAM)
 }
 
 /// Makes a PC program out of the `.rvx` game saved at `game`: a copy of the
@@ -98,7 +106,7 @@ pub fn export_player(player: &Path, game: &Path) -> io::Result<PathBuf> {
         &rivet_files::fs::read(player)?,
         &rivet_files::fs::read(game)?,
     );
-    let path = game.with_extension(std::env::consts::EXE_EXTENSION);
+    let path = game.with_extension(PROGRAM);
     // Copying first keeps the player's permissions, which make it a program.
     rivet_files::fs::copy(player, &path)?;
     rivet_files::fs::write(&path, program)?;

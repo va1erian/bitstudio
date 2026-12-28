@@ -13,6 +13,9 @@ mod guide;
 mod jumping;
 mod layout;
 mod msg;
+#[cfg_attr(target_arch = "wasm32", path = "outside/web.rs")]
+#[cfg_attr(not(target_arch = "wasm32"), path = "outside/desktop.rs")]
+mod outside;
 mod panels;
 mod pictures;
 mod pointing;
@@ -72,7 +75,7 @@ impl App for Studio {
             Msg::Debugger(message) => self.debugger_message(message),
             Msg::Checked(result) => self.checked(*result),
             Msg::Measured(measured) => self.measured(measured),
-            Msg::Built(outcome, purpose) => self.built(*outcome, purpose, ui),
+            Msg::Built(outcome) => self.built(*outcome, ui),
             Msg::Problem(row) => self.go_to_problem(row, ui),
             Msg::ConsoleLine(row) => self.go_to_console_line(row, ui),
             Msg::FieldText(field, value) => self.field_text(field, value),
@@ -108,6 +111,12 @@ impl Studio {
             Cmd::Definition => self.go_to_definition(),
             Cmd::NewProject => self.new_project_form(ui),
             Cmd::OpenProject => self.open_dialog.open(),
+            #[cfg(target_arch = "wasm32")]
+            Cmd::Upload => {
+                if let Err(problem) = outside::upload(ui) {
+                    self.open_form(form::Form::message("Upload project", &problem), ui);
+                }
+            }
             Cmd::CloseProject => self.ask_to_close_project(ui),
             Cmd::NewFile => self.new_file_form(ui),
             Cmd::NewPicture => self.new_picture_form(ui),

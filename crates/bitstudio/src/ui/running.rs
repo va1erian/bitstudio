@@ -2,10 +2,11 @@
 
 use super::form::Form;
 use super::msg::{Msg, Purpose};
+use super::outside::{PROGRAMS, take_file};
 use super::panels;
 use super::state::Studio;
 use crate::game::{Command, GameSession, Options, Signal};
-use crate::jobs::{self, BuildOutcome, BuildRequest, Export};
+use crate::jobs::{BuildOutcome, BuildRequest, Export};
 use crate::model::command;
 use rivet_machine::keys::{self, Key};
 use rivet_project::Target;
@@ -26,7 +27,8 @@ pub struct Running {
     pub(super) session: Option<GameSession>,
     /// Counts the games started, to drop the news of a stopped one.
     run: u64,
-    pub(super) building: bool,
+    /// What the build in progress is for, if there is one.
+    pub(super) building: Option<Purpose>,
     /// Whether the build in progress is still to be run when it is done.
     pub(super) run_wanted: bool,
     /// The machine of the running game.
@@ -46,27 +48,21 @@ impl Studio {
         let Some(project) = &self.project else {
             return;
         };
-        if self.running.building {
+        if self.running.building.is_some() {
             self.say("A build is already running");
             return;
         }
-        self.running.building = true;
+        self.running.building = Some(purpose);
         let request = BuildRequest {
             root: project.root().to_owned(),
             targets,
             export,
+            debug: purpose == Purpose::Debug,
         };
         let names: Vec<&str> = request.targets.iter().map(|t| t.title()).collect();
         self.log(format!("Building for {}…", names.join(", ")));
         self.say("Building…");
-        let proxy = self.ui.proxy();
-        std::thread::spawn(move || {
-            let outcome = match purpose {
-                Purpose::Debug => jobs::build_debug(&request.root),
-                _ => jobs::build(&request),
-            };
-            let _ = proxy.send(Msg::Built(Box::new(outcome), purpose));
-        });
+        self.builder.request(request);
     }
 
     pub(super) fn build_games(&mut self, all: bool, ui: &Ui<Msg>) {
@@ -84,7 +80,7 @@ impl Studio {
         let missing = "The player program that PC games are made of is not next to \
                        BitStudio. Build it with: cargo build -p rivet-player";
         let name = rivet_project::player_name();
-        self.export(&name, Export::Program, missing, ui);
+        self.export(name, Export::Program, missing, ui);
     }
 
     pub(super) fn export_web_page(&mut self, ui: &Ui<Msg>) {
@@ -95,12 +91,22 @@ impl Studio {
 
     /// Builds the PC game and makes `export` of it with the player `name`, or
     /// says it is `missing`.
-    fn export(&mut self, name: &str, export: fn(PathBuf) -> Export, missing: &str, ui: &Ui<Msg>) {
+    fn export(
+        &mut self,
+        name: impl AsRef<Path>,
+        export: fn(PathBuf) -> Export,
+        missing: &str,
+        ui: &Ui<Msg>,
+    ) {
         if self.project.is_none() {
             return;
         }
         let player = self.players.as_ref().map(|folder| folder.join(name));
         let Some(player) = player.filter(|p| rivet_files::is_file(p)) else {
+            let missing = match PROGRAMS {
+                true => missing,
+                false => "The players that games are exported with are still being loaded.",
+            };
             self.open_form(Form::message("Cannot export", missing), ui);
             return;
         };
@@ -111,7 +117,7 @@ impl Studio {
     }
 
     pub(super) fn run_game(&mut self, ui: &Ui<Msg>) {
-        if self.running.building {
+        if self.running.building.is_some() {
             self.say("A build is already running");
         } else if self.project.is_some() && self.save_all(ui) {
             self.stop_game();
@@ -129,15 +135,17 @@ impl Studio {
         if !target.is_console() {
             let text = "PC games are not ROMs. Choose a console as the target first.";
             self.open_form(Form::message("External emulator", text), ui);
-        } else if !self.settings.emulators.contains_key(target.id()) {
+        } else if PROGRAMS && !self.settings.emulators.contains_key(target.id()) {
             self.emulators_form(ui);
         } else if self.save_all(ui) {
             self.start_build(vec![target], None, Purpose::Emulator);
         }
     }
 
-    pub(super) fn built(&mut self, outcome: BuildOutcome, purpose: Purpose, ui: &Ui<Msg>) {
-        self.running.building = false;
+    pub(super) fn built(&mut self, outcome: BuildOutcome, ui: &Ui<Msg>) {
+        let Some(purpose) = self.running.building.take() else {
+            return;
+        };
         // The project may have been closed while it was built.
         let current = self.project.as_ref().map(|p| p.root());
         if current != Some(outcome.root.as_path()) {
@@ -161,6 +169,9 @@ impl Studio {
             }
             return;
         }
+        if let Some(made) = &outcome.exported {
+            self.hand_over(made);
+        }
         let Some((game, path)) = outcome.games.into_iter().next() else {
             return;
         };
@@ -176,6 +187,7 @@ impl Studio {
             }
             // A debug build makes no game file, and was dealt with above.
             Purpose::Debug => {}
+            Purpose::Emulator if !PROGRAMS => self.hand_over(&path),
             Purpose::Emulator => self.start_emulator(target, &path, ui),
         }
     }
@@ -209,6 +221,13 @@ impl Studio {
         }
     }
 
+    /// Gives the user a file that was made.
+    fn hand_over(&mut self, path: &Path) {
+        if let Err(problem) = take_file(path) {
+            self.log(problem);
+        }
+    }
+
     fn start_emulator(&mut self, target: Target, rom: &Path, ui: &Ui<Msg>) {
         let line = self.settings.emulators.get(target.id());
         let Some(line) = line else {
@@ -235,7 +254,8 @@ impl Studio {
     }
 
     pub(super) fn stop_game(&mut self) {
-        let cancelled = std::mem::take(&mut self.running.run_wanted) && self.running.building;
+        let cancelled =
+            std::mem::take(&mut self.running.run_wanted) && self.running.building.is_some();
         if cancelled {
             self.say(if self.debugging() {
                 "Debugging cancelled"
@@ -355,7 +375,10 @@ impl Studio {
                 self.say("The saved game could not be read");
                 self.widgets.bottom.get().select(1);
             }
-            Signal::Saved(Ok(path)) => self.log(format!("Saved {}", path.display())),
+            Signal::Saved(Ok(path)) => {
+                self.log(format!("Saved {}", path.display()));
+                self.hand_over(&path);
+            }
             Signal::Saved(Err(problem)) => self.log(problem),
             Signal::Debug => {
                 if let Some(snapshot) = session.take_snapshot() {

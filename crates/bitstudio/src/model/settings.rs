@@ -103,6 +103,10 @@ impl SettingsStore {
 
     /// The user's own settings file, or none when there is no home folder.
     pub fn user() -> SettingsStore {
+        if cfg!(target_arch = "wasm32") {
+            // The page stores what is in this folder.
+            return SettingsStore::at("/settings/settings.toml");
+        }
         let var = |name| std::env::var_os(name).map(PathBuf::from);
         let folder = var("APPDATA")
             .or_else(|| var("XDG_CONFIG_HOME"))
@@ -110,6 +114,11 @@ impl SettingsStore {
         SettingsStore {
             path: folder.map(|f| f.join("bitstudio").join("settings.toml")),
         }
+    }
+
+    /// Whether no settings were kept yet.
+    pub fn is_new(&self) -> bool {
+        (self.path.as_ref()).is_some_and(|path| !rivet_files::exists(path))
     }
 
     /// Reads the settings. A missing file gives the defaults. A file with

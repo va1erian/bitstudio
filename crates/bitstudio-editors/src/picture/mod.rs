@@ -5,6 +5,7 @@
 //! editor between the two places: it then closes and hands the host a
 //! [`Picture`] that holds everything it had, to be shown in the other one.
 
+#[cfg_attr(target_arch = "wasm32", path = "page_clipboard.rs")]
 mod clipboard;
 mod machines;
 mod palettes;

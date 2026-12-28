@@ -1,5 +1,6 @@
 //! The portable game pad.
 
+use serde::{Deserialize, Serialize};
 /// A pad button.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(u16)]
@@ -56,7 +57,7 @@ impl Button {
 }
 
 /// The buttons held on one pad, in the bit layout `HalOp::Pad` returns.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pad(pub u16);
 
 impl Pad {

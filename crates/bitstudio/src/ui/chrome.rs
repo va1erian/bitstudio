@@ -1,6 +1,7 @@
 //! The menu bar, the toolbar and the keyboard shortcuts.
 
 use super::msg::{COMMANDS, Cmd, Msg};
+use super::outside::PROGRAMS;
 use xui::arrange::{Build, menu_bar, toolbar};
 use xui::icon::Lucide;
 use xui::message::{Key, Modifiers};
@@ -117,13 +118,22 @@ pub fn menus() -> Build<Menu<Msg>, Msg> {
                 "&Settings…",
                 Some(Lucide::Settings),
             );
-            item(
-                m,
-                Cmd::Emulators,
-                "External &emulators…",
-                Some(Lucide::ExternalLink),
-            );
-            item(m, Cmd::OpenFolder, "&Open folder", Some(Lucide::Folder));
+            if PROGRAMS {
+                item(
+                    m,
+                    Cmd::Emulators,
+                    "External &emulators…",
+                    Some(Lucide::ExternalLink),
+                );
+                item(m, Cmd::OpenFolder, "&Open folder", Some(Lucide::Folder));
+            } else {
+                item(
+                    m,
+                    Cmd::OpenFolder,
+                    "&Download project",
+                    Some(Lucide::Download),
+                );
+            }
         });
         bar.submenu(MenuId::new(103), "&Build", |m| {
             item(m, Cmd::Build, "&Build  (F7)", Some(Lucide::Package));
@@ -187,6 +197,8 @@ fn file_menu(m: &mut MenuScope<'_>) {
         "&Open project…  (Ctrl+O)",
         Some(Lucide::FolderOpen),
     );
+    #[cfg(target_arch = "wasm32")]
+    item(m, Cmd::Upload, "&Upload project…", Some(Lucide::Upload));
     item(m, Cmd::CloseProject, "Close project", None);
     m.separator();
     item(m, Cmd::NewFile, "&New file…", Some(Lucide::File));
@@ -205,8 +217,11 @@ fn file_menu(m: &mut MenuScope<'_>) {
         Some(Lucide::SaveAll),
     );
     item(m, Cmd::CloseTab, "&Close tab  (Ctrl+W)", Some(Lucide::X));
-    m.separator();
-    item(m, Cmd::Exit, "E&xit", None);
+    // A page is closed with its tab.
+    if PROGRAMS {
+        m.separator();
+        item(m, Cmd::Exit, "E&xit", None);
+    }
 }
 
 fn run_menu(m: &mut MenuScope<'_>) {
@@ -220,12 +235,11 @@ fn run_menu(m: &mut MenuScope<'_>) {
     item(m, Cmd::Step, "Step one &frame", Some(Lucide::SkipForward));
     item(m, Cmd::Reset, "Rese&t", Some(Lucide::RefreshCw));
     item(m, Cmd::Screenshot, "Save s&creenshot", Some(Lucide::Image));
-    item(
-        m,
-        Cmd::Emulator,
-        "Open ROM in &external emulator",
-        Some(Lucide::ExternalLink),
-    );
+    let (emulator, icon) = match PROGRAMS {
+        true => ("Open ROM in &external emulator", Lucide::ExternalLink),
+        false => ("Do&wnload ROM", Lucide::Download),
+    };
+    item(m, Cmd::Emulator, emulator, Some(icon));
     m.separator();
     item(
         m,
@@ -294,7 +308,7 @@ mod tests {
 
     #[test]
     fn menu_numbers_find_their_commands_again() {
-        for command in COMMANDS {
+        for &command in COMMANDS {
             let number = id_number(menu_id(command)).unwrap();
             assert_eq!(COMMANDS[number - 1], command);
         }

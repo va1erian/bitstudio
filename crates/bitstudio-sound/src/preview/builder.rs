@@ -1,20 +1,30 @@
-//! Getting programs ready to play, on a thread of its own, so that what is
-//! playing goes on.
+//! Getting programs ready to play beside what is playing, which goes on.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
-use std::thread::JoinHandle;
+
+#[cfg(target_arch = "wasm32")]
+mod slices;
+#[cfg(not(target_arch = "wasm32"))]
+mod thread;
+
+#[cfg(target_arch = "wasm32")]
+pub(super) use slices::Builder;
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) use thread::Builder;
+
+use std::sync::mpsc::Sender;
 
 use super::fade::level;
+use super::machines::Readying;
 use super::{Command, Machines};
 use crate::model::Script;
 
 /// How far ahead of what is playing a program is brought: the frames that pass
 /// while it is handed over.
 const AHEAD: u32 = 2;
-/// The frames to run before looking for a newer job.
-const STRETCH: u64 = 30;
+/// The frames to run before looking for a newer job, or at what is playing.
+const STRETCH: u64 = if cfg!(target_arch = "wasm32") { 1 } else { 30 };
 /// The frames for which the loudness of a note is measured, without its start.
 const MEASURED: std::ops::Range<u32> = 3..40;
 
@@ -35,118 +45,120 @@ pub(super) struct Job {
     pub measure: Option<u8>,
 }
 
-/// The thread. Dropping it waits until it is done with its job.
-pub(super) struct Builder {
-    jobs: Option<Sender<Job>>,
-    thread: Option<JoinHandle<()>>,
-}
-
-impl Builder {
-    /// Its results go to `done`.
-    pub fn new(done: Sender<Command>) -> Builder {
-        let (jobs, inbox) = mpsc::channel();
-        let thread = std::thread::spawn(move || {
-            let mut work = Work { inbox, next: None };
-            while let Some(job) = work.wait() {
-                work.finish(&job, &done);
-            }
-        });
-        Builder {
-            jobs: Some(jobs),
-            thread: Some(thread),
+impl Job {
+    /// The frames that `machines` still has to come on before they are handed over.
+    fn missing(&self, machines: &Machines) -> u64 {
+        if self.script.keys {
+            return 0;
         }
-    }
-
-    /// Does `job` next, instead of any that is not done.
-    pub fn start(&self, job: Job) {
-        if let Some(jobs) = &self.jobs {
-            // The thread only ends when this is dropped.
-            let _ = jobs.send(job);
-        }
+        let playing = self.follow.as_ref();
+        let playing = playing.map(|frame| frame.load(Ordering::Acquire) + AHEAD);
+        let wanted = playing.unwrap_or(self.to).saturating_sub(self.script.start);
+        u64::from(wanted).saturating_sub(machines.frame())
     }
 }
 
-impl Drop for Builder {
-    fn drop(&mut self) {
-        self.jobs = None;
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
-        }
-    }
-}
-
+/// A job that is being done, in steps.
 struct Work {
-    inbox: Receiver<Job>,
-    next: Option<Job>,
+    job: Job,
+    /// Nothing once it is done.
+    stage: Option<Stage>,
+    /// Whether the program was handed over, so that it is now only measured.
+    handed: bool,
+}
+
+enum Stage {
+    Ready(Readying),
+    /// To the frame at which it is to be heard.
+    Bring(Machines),
+    Measure(Measuring),
 }
 
 impl Work {
-    /// The newest job, or `None` when there will be no more.
-    fn wait(&mut self) -> Option<Job> {
-        if !self.stale() {
-            return self.inbox.recv().ok();
-        }
-        self.next.take()
-    }
-
-    /// Whether there is a newer job, or no need for any.
-    fn stale(&mut self) -> bool {
-        loop {
-            match self.inbox.try_recv() {
-                Ok(job) => self.next = Some(job),
-                Err(TryRecvError::Empty) => return self.next.is_some(),
-                Err(TryRecvError::Disconnected) => return true,
-            }
+    fn new(job: Job) -> Work {
+        Work {
+            stage: Some(Stage::Ready(Readying::new(&job.script))),
+            job,
+            handed: false,
         }
     }
 
-    fn finish(&mut self, job: &Job, done: &Sender<Command>) {
-        let mut machines = Machines::ready(&job.script);
-        loop {
-            if self.stale() {
-                return;
-            }
-            let playing = job
-                .follow
-                .as_ref()
-                .map(|f| f.load(Ordering::Acquire) + AHEAD);
-            let wanted = playing.unwrap_or(job.to).saturating_sub(job.script.start);
-            let missing = u64::from(wanted).saturating_sub(machines.frame());
-            if missing == 0 || job.script.keys {
-                break;
-            }
-            machines.skip(missing.min(STRETCH));
-        }
-        let _ = done.send(Command::Ready(job.run, Box::new(machines)));
-        if let Some(key) = job.measure
-            && let Some(levels) = self.measured(&job.script, key)
-        {
-            let _ = done.send(Command::Measured(job.run, levels));
-        }
+    /// Does the next bit, and gives to `done` what is ready. Whether there is more.
+    fn step(&mut self, done: &Sender<Command>) -> bool {
+        self.stage = self.stage.take().and_then(|stage| self.after(stage, done));
+        self.stage.is_some()
     }
 
-    /// Plays `key` where it is not heard. `None` if something else has to be
-    /// done meanwhile.
-    fn measured(&mut self, script: &Script, key: u8) -> Option<Levels> {
-        let mut machines = Machines::ready(script);
-        let targets = machines.targets();
-        let mut sounds = vec![Vec::new(); targets.len()];
-        for frame in 0..MEASURED.end {
-            if self.stale() {
-                return None;
-            }
-            machines.step(Some(key));
-            for (&target, sound) in targets.iter().zip(&mut sounds) {
-                if MEASURED.contains(&frame) {
-                    sound.extend_from_slice(machines.sound(target));
+    fn after(&mut self, stage: Stage, done: &Sender<Command>) -> Option<Stage> {
+        let script = &self.job.script;
+        match stage {
+            Stage::Ready(mut readying) => Some(match (readying.go_on(script), self.job.measure) {
+                (None, _) => Stage::Ready(readying),
+                (Some(machines), Some(key)) if self.handed => {
+                    Stage::Measure(Measuring::new(machines, key))
                 }
+                (Some(machines), _) => Stage::Bring(machines),
+            }),
+            Stage::Bring(mut machines) => {
+                let missing = self.job.missing(&machines);
+                if missing > 0 {
+                    machines.skip(missing.min(STRETCH));
+                    return Some(Stage::Bring(machines));
+                }
+                let _ = done.send(Command::Ready(self.job.run, Box::new(machines)));
+                self.handed = true;
+                let again = Stage::Ready(Readying::new(script));
+                self.job.measure.map(|_| again)
+            }
+            Stage::Measure(mut measuring) => {
+                if measuring.step() {
+                    return Some(Stage::Measure(measuring));
+                }
+                let _ = done.send(Command::Measured(self.job.run, measuring.levels()));
+                None
             }
         }
-        let silent = machines.problems();
-        let heard = targets.iter().zip(&sounds).map(|(target, sound)| {
+    }
+}
+
+/// Playing a key where it is not heard.
+struct Measuring {
+    machines: Machines,
+    key: u8,
+    frame: u32,
+    /// What each machine played.
+    sounds: Vec<Vec<[f32; 2]>>,
+}
+
+impl Measuring {
+    fn new(machines: Machines, key: u8) -> Measuring {
+        Measuring {
+            sounds: vec![Vec::new(); machines.targets().len()],
+            machines,
+            key,
+            frame: 0,
+        }
+    }
+
+    /// Plays a frame. Whether there are more to come.
+    fn step(&mut self) -> bool {
+        self.machines.step(Some(self.key));
+        if MEASURED.contains(&self.frame) {
+            for (&target, sound) in self.machines.targets().iter().zip(&mut self.sounds) {
+                sound.extend_from_slice(self.machines.sound(target));
+            }
+        }
+        self.frame += 1;
+        self.frame < MEASURED.end
+    }
+
+    fn levels(&self) -> Levels {
+        let silent = self.machines.problems();
+        let heard = self.machines.targets().iter().zip(&self.sounds);
+        let heard = heard.map(|(target, sound)| {
             let plays = silent.iter().all(|(other, _)| other != target);
             plays.then(|| level(sound))
         });
-        Some(heard.collect())
+        heard.collect()
     }
 }

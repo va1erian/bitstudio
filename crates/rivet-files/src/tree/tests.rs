@@ -105,3 +105,17 @@ fn changes_from_elsewhere_need_not_make_sense() {
     apply(Change::Folder(String::new()));
     assert_eq!(paths(), ["file", "new/", "new/deep/", "new/deep/x"]);
 }
+
+#[test]
+fn the_first_change_is_told() {
+    thread_local!(static TOLD: std::cell::Cell<u32> = const { std::cell::Cell::new(0) });
+    on_change(|| TOLD.set(TOLD.get() + 1));
+    write("a", "").unwrap();
+    write("b", "").unwrap();
+    assert_eq!(TOLD.get(), 1);
+    take_changes();
+    apply(Change::Gone("a".into()));
+    assert_eq!(TOLD.get(), 1);
+    remove_file("b").unwrap();
+    assert_eq!(TOLD.get(), 2);
+}

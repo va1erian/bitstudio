@@ -1,5 +1,6 @@
 //! A thread for work that only matters while it is new.
 
+use super::Job;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
 struct Slot<T> {
@@ -37,7 +38,7 @@ pub struct Worker<T> {
 
 impl<T: Send + 'static> Worker<T> {
     /// Starts the thread; `work` is called on it with the requests.
-    pub fn new(work: impl Fn(T) + Send + 'static) -> Worker<T> {
+    fn new(work: impl Fn(T) + Send + 'static) -> Worker<T> {
         let slot = Mutex::new(Slot {
             next: None,
             quit: false,
@@ -58,6 +59,11 @@ impl<T: Send + 'static> Worker<T> {
         self.shared.lock().next = Some(request);
         self.shared.wake.notify_one();
     }
+}
+
+/// Starts a thread for one kind of job; `deliver` is called on it.
+pub fn start<J: Job>(deliver: impl Fn(J::Outcome) + Send + 'static) -> Worker<J> {
+    Worker::new(move |job: J| deliver(job.run()))
 }
 
 impl<T> Drop for Worker<T> {

@@ -4,11 +4,12 @@ use crate::MANIFEST;
 use rivet_compiler::{MANIFEST_FILE, Source};
 use rivet_mir::Target;
 use rivet_syntax::{Diagnostic, LineIndex, Site};
+use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::ops::Range;
 
 /// A place in a file.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Place {
     /// The file, relative to the project, with `/` between folders.
     pub file: String,
@@ -45,7 +46,7 @@ impl Place {
 }
 
 /// What a [`Problem`] means for the project.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Severity {
     /// It cannot be built.
     Error,
@@ -54,7 +55,7 @@ pub enum Severity {
 }
 
 /// Something that is wrong with a project.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Problem {
     /// Whether it keeps the project from being built.
     pub severity: Severity,

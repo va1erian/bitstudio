@@ -189,7 +189,7 @@ impl Studio {
             self.open_form(Form::message("Debug", text), &ui);
             return;
         }
-        if self.running.building {
+        if self.running.building.is_some() {
             self.say("A build is already running");
             return;
         }

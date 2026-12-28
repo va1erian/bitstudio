@@ -3,7 +3,7 @@
 use super::msg::Msg;
 use super::state::Studio;
 use super::tab::Tab;
-use crate::jobs::{CheckRequest, CheckResult, Measured};
+use crate::jobs::{CheckRequest, CheckResult, MeasureRequest, Measured};
 use crate::model::files::FileKind;
 use rivet_project::{Problem, Unsaved};
 use xui::Ui;
@@ -92,7 +92,7 @@ impl Studio {
     /// Has the game measured for the consoles, which takes a while.
     fn request_sizes(&self) {
         if let Some(request) = self.project_now() {
-            self.measurer.request(request);
+            self.measurer.request(MeasureRequest(request));
         }
     }
 

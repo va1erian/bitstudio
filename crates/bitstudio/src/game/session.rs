@@ -1,61 +1,30 @@
-//! One run of a game on its own thread, at 60 frames a second.
+//! One run of a game, as the window sees it.
 
 use super::debug::{DebugCommand, Snapshot};
-use super::debugged::Debugged;
-use super::plain::Plain;
-use super::runner::{Engine, Order, Runner, contained};
+use super::link::Link;
+use super::program::{Command, Options, Program};
+use super::runner::Order;
 use super::shared::{Frame, Shared, Signal};
 use rivet_machine::Pad;
 use rivet_pc::debug::DebugImage;
 use rivet_project::Game;
-use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::mpsc::{self, Receiver, Sender};
-use std::thread::JoinHandle;
 
-/// How the game is run.
-#[derive(Clone, Debug, Default)]
-pub struct Options {
-    /// Whether to open the sound device.
-    pub sound: bool,
-    /// The file with what the game saves; without one, nothing is kept.
-    pub saves: Option<PathBuf>,
-}
-
-/// What the window asks of the game thread.
-#[derive(Clone, Debug)]
-pub enum Command {
-    /// Stops or goes on.
-    Pause(bool),
-    /// Runs one frame while paused.
-    Step,
-    /// Starts the program again.
-    Reset,
-    /// Writes the current picture as a PNG.
-    Screenshot(PathBuf),
-}
-
-/// A running game. Dropping it stops the thread and waits for it.
+/// A running game. Dropping it stops the game, which keeps what it saved.
 pub struct GameSession {
-    orders: Option<Sender<Order>>,
+    link: Link,
     shared: Arc<Shared>,
-    thread: Option<JoinHandle<()>>,
 }
 
 impl GameSession {
-    /// Starts `game`; `notify` is called on the game thread.
+    /// Starts `game`; `notify` is called when there is news, on the game's thread if it
+    /// has one.
     pub fn start(
         game: Game,
         options: Options,
         notify: impl Fn(Signal) + Send + 'static,
     ) -> GameSession {
-        GameSession::spawn(notify, move |orders, shared, notify| match game.machine() {
-            Ok(machine) => {
-                let mut plain = Plain::new(machine);
-                Runner::new(&mut plain, options, shared, notify).run(orders);
-            }
-            Err(error) => notify(Signal::Failed(error.to_string())),
-        })
+        GameSession::spawn(Program::Game(game), options, notify)
     }
 
     /// Starts `image` under the debugger. `setup` is obeyed before the first
@@ -66,48 +35,29 @@ impl GameSession {
         options: Options,
         notify: impl Fn(Signal) + Send + 'static,
     ) -> GameSession {
-        GameSession::spawn(notify, move |orders, shared, notify| {
-            let mut debugged = Debugged::new(image, shared.interrupt_flag());
-            for command in setup {
-                debugged.debug(command);
-            }
-            Runner::new(&mut debugged, options, shared, notify).run(orders);
-        })
+        GameSession::spawn(Program::Debugged(Box::new(image), setup), options, notify)
     }
 
-    /// Runs `work` on a new thread, with what connects it to the session.
-    fn spawn<N: Fn(Signal) + Send + 'static>(
-        notify: N,
-        work: impl FnOnce(&Receiver<Order>, Arc<Shared>, &dyn Fn(Signal)) + Send + 'static,
+    fn spawn(
+        program: Program,
+        options: Options,
+        notify: impl Fn(Signal) + Send + 'static,
     ) -> GameSession {
-        let (orders, inbox) = mpsc::channel();
         let shared = Arc::new(Shared::default());
-        let worker = shared.clone();
-        let thread = std::thread::spawn(move || {
-            contained(&notify, || work(&inbox, worker, &notify));
-        });
         GameSession {
-            orders: Some(orders),
+            link: Link::start(program, options, shared.clone(), notify),
             shared,
-            thread: Some(thread),
         }
     }
 
-    /// Sends a command. Does nothing when the thread has ended.
+    /// Sends a command. Does nothing when the game has ended.
     pub fn send(&self, command: Command) {
-        self.order(Order::Game(command));
+        self.link.send(Order::Game(command));
     }
 
     /// Sends a command to the debugger; a plain game ignores it.
     pub fn debug(&self, command: DebugCommand) {
-        self.order(Order::Debug(command));
-    }
-
-    fn order(&self, order: Order) {
-        if let Some(orders) = &self.orders {
-            let _ = orders.send(order);
-            self.shared.interrupt();
-        }
+        self.link.send(Order::Debug(command));
     }
 
     /// The newest snapshot of a debugged program not yet taken.
@@ -117,7 +67,7 @@ impl GameSession {
 
     /// Holds the buttons of the two pads.
     pub fn set_pads(&self, pads: [Pad; 2]) {
-        self.shared.set_pads(pads);
+        self.link.set_pads(&self.shared, pads);
     }
 
     /// The newest picture not yet taken.
@@ -141,26 +91,16 @@ impl GameSession {
     }
 }
 
-impl Drop for GameSession {
-    fn drop(&mut self) {
-        // Closing the channel is what ends the loop.
-        self.orders = None;
-        self.shared.interrupt();
-        if let Some(thread) = self.thread.take() {
-            // The thread only panics if `notify` does.
-            let _ = thread.join();
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::game::debug_tests::image;
+    use crate::game::link::contained;
     use crate::testing::TempFolder;
     use rivet_project::{TEMPLATES, Target};
     use std::cell::RefCell;
     use std::path::Path;
+    use std::sync::mpsc;
     use std::time::{Duration, Instant};
 
     fn wait(until: impl Fn() -> bool) {

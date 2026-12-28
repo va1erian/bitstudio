@@ -1,6 +1,7 @@
 //! Values as the language writes them, and the trees a debugger shows.
 
 use rivet_mir::debug::Kind;
+use serde::{Deserialize, Serialize};
 
 use super::image::Table;
 use super::path::{Path, Subscript};
@@ -11,7 +12,7 @@ use super::view::{NO_ENTITY, Place, View, heads};
 pub(super) const MAX_ELEMENTS: u32 = 256;
 
 /// A value of a stopped program, with what is inside it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Variable {
     /// The name to show.
     pub name: String,
@@ -58,7 +59,7 @@ pub(super) fn text(table: &Table, kind: Kind, raw: i32) -> String {
             let script = number.and_then(|n| table.info.scripts.get(n.wrapping_sub(1)));
             script.cloned().unwrap_or_else(|| raw.to_string())
         }
-        Kind::Asset(name) => format!("{name} {raw}"),
+        Kind::Asset(asset) => format!("{} {raw}", asset.name()),
         Kind::Bool | Kind::Int => raw.to_string(),
     }
 }

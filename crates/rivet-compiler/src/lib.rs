@@ -55,6 +55,7 @@ use rivet_mir::debug::DebugInfo;
 use rivet_mir::testing::Tests;
 use rivet_mir::{Kind, Program};
 use rivet_syntax::Diagnostic;
+use serde::{Deserialize, Serialize};
 
 use program::Extras;
 
@@ -73,7 +74,7 @@ pub fn is_sound_file(name: &str) -> bool {
 }
 
 /// A source file: code, or a sound file if its name says so.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Source {
     /// The name shown in messages.
     pub name: String,

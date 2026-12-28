@@ -1,6 +1,7 @@
 //! Watched values, and noticing that one changed.
 
 use rivet_mir::debug::Kind;
+use serde::{Deserialize, Serialize};
 
 use super::image::Table;
 use super::path::Path;
@@ -8,7 +9,7 @@ use super::value::text;
 use super::view::{Place, Scope, View, head};
 
 /// A value to keep an eye on.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Watch {
     /// The value.
     pub path: Path,

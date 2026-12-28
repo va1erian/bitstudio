@@ -1,16 +1,17 @@
 //! Checking the project while it is typed.
 
-use super::guarded;
+use super::{Job, guarded, internal};
 use crate::model::complete::Index;
 use crate::model::document::read_text;
 use crate::model::files;
 use bitstudio_sound::Book;
 use rivet_compiler::is_sound_file;
 use rivet_project::{Problem, Project, Target, Unsaved};
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// What to check.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct CheckRequest {
     /// Told back with the result, to drop results of older text.
     pub generation: u64,
@@ -23,7 +24,7 @@ pub struct CheckRequest {
 }
 
 /// What was found.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct CheckResult {
     /// The request's generation.
     pub generation: u64,
@@ -35,8 +36,26 @@ pub struct CheckResult {
     pub book: Book,
 }
 
+impl Job for CheckRequest {
+    type Outcome = CheckResult;
+    const ROLE: &'static str = "check";
+
+    fn run(&self) -> CheckResult {
+        run(self)
+    }
+
+    fn broken(&self, why: &str) -> CheckResult {
+        CheckResult {
+            generation: self.generation,
+            problems: vec![internal(why)],
+            index: Index::default(),
+            book: Book::default(),
+        }
+    }
+}
+
 /// Checks the project.
-pub fn run(request: &CheckRequest) -> CheckResult {
+fn run(request: &CheckRequest) -> CheckResult {
     let outcome = guarded(|| {
         let project = Project::open(&request.root).map_err(|p| vec![p])?;
         project.check(request.target, &request.unsaved)?;

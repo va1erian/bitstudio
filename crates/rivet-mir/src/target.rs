@@ -1,8 +1,9 @@
 //! The machines Rivet compiles for.
 
+use serde::{Deserialize, Serialize};
 /// What a project is made for. It decides the library, the assets and the machines
 /// a program can have.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Kind {
     /// Playfields and sprites.
     #[default]
@@ -88,7 +89,7 @@ impl Kind {
 ///
 /// Lowering is per target: screen size, colours and tile references are
 /// constants by the time a backend sees them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Target {
     /// Bytecode for the Rivet virtual machine on a desktop computer.
     Pc,

@@ -1,6 +1,7 @@
 //! The stack and the variables.
 
 use rivet_mir::debug::FuncKind;
+use serde::{Deserialize, Serialize};
 
 use super::debugger::Debugger;
 use super::path::Path;
@@ -8,7 +9,7 @@ use super::value::Variable;
 use super::view::{Scope, heads};
 
 /// A function of the program that is running or waits for a call.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Frame {
     /// Its number in the program.
     pub func: usize,

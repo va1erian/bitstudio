@@ -1,10 +1,11 @@
 //! A summary of what the window shows, for tests.
 
+use serde::Serialize;
 use std::cell::RefCell;
 use std::rc::Rc;
 
 /// What the window shows now.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct State {
     /// The open project's title.
     pub project: Option<String>,
@@ -64,7 +65,7 @@ pub struct State {
 }
 
 /// What the Debugger panel shows.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct DebugState {
     /// The lines that say how the game is.
     pub state: Vec<String>,

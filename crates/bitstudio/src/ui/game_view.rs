@@ -79,10 +79,28 @@ impl Shown {
     }
 }
 
+/// Where the picture goes in `bounds`, above the line under it if there is one. In a page
+/// it always leaves room for it: a picture that stands there would not move otherwise.
+fn picture_area(bounds: Rect, line: i32, said: bool) -> Rect {
+    let room = said || cfg!(target_arch = "wasm32");
+    let mut area = bounds;
+    area.bottom -= if room { line } else { 0 };
+    area
+}
+
+/// How high the line under the picture is.
+const LINE: Dip = Dip(20.0);
+
 /// The game's screen.
 pub struct GameView {
     control: Control<Msg>,
     shown: Rc<RefCell<Shown>>,
+    #[cfg(target_arch = "wasm32")]
+    ui: Ui<Msg>,
+    /// Lies over the control in a page and shows the pictures there; the control still
+    /// paints what is around them. It is found with the first picture.
+    #[cfg(target_arch = "wasm32")]
+    canvas: std::cell::OnceCell<bitstudio_page::Canvas>,
 }
 
 impl GameView {
@@ -103,13 +121,12 @@ impl GameView {
             let grey = Color::rgb(170, 170, 170);
             let text = |top: i32, bottom: i32| Rect::new(bounds.left, top, bounds.right, bottom);
             let style = TextStyle::new(grey, Dip(12.0)).centered().middle();
-            let line = Dip(20.0).to_px(canvas.dpi()).value();
+            let line = LINE.to_px(canvas.dpi()).value();
             match &shown.picture {
                 Some(picture) => {
                     let (width, height) = picture.size();
-                    let mut area = bounds;
+                    let area = picture_area(bounds, line, shown.line().is_some());
                     if let Some(said) = shown.line() {
-                        area.bottom -= line;
                         canvas.draw_text(said, text(area.bottom, bounds.bottom), &style);
                     }
                     let target = place(area, width, height);
@@ -146,25 +163,80 @@ impl GameView {
             Event::KeyUp { key, .. } => pad_key(key).map(|k| Msg::PadKey(k, false)),
             _ => None,
         });
-        Ok(GameView { control, shown })
+        #[cfg(target_arch = "wasm32")]
+        ui.set_native_surface(control.id(), true);
+        Ok(GameView {
+            control,
+            shown,
+            #[cfg(target_arch = "wasm32")]
+            ui: ui.clone(),
+            #[cfg(target_arch = "wasm32")]
+            canvas: std::cell::OnceCell::new(),
+        })
     }
 
     /// Shows a frame of the game.
     pub fn show(&self, frame: Frame) {
         let image = Image::from_rgba(frame.width, frame.height, frame.rgba);
         let mut shown = self.shown.borrow_mut();
+        #[cfg(target_arch = "wasm32")]
+        let before = (shown.line(), shown.picture.as_ref().map(Image::size));
         shown.picture = image.ok();
         shown.warned = if frame.left_out {
             WARNED
         } else {
             shown.warned.saturating_sub(1)
         };
+        #[cfg(target_arch = "wasm32")]
+        {
+            let now = (shown.line(), shown.picture.as_ref().map(Image::size));
+            if self.on_canvas(&shown) && now == before {
+                return;
+            }
+        }
         drop(shown);
         self.control.invalidate();
     }
 
+    /// Shows the picture on the canvas over the control. Whether that worked: it is not
+    /// to be seen while a menu lies over it.
+    #[cfg(target_arch = "wasm32")]
+    fn on_canvas(&self, shown: &Shown) -> bool {
+        use raw_window_handle::RawWindowHandle;
+        if self.canvas.get().is_none() {
+            let surface = self.ui.native_surface(self.control.id());
+            let handle = surface
+                .as_ref()
+                .and_then(|surface| surface.window_handle().ok());
+            if let Some(RawWindowHandle::Web(handle)) = handle.map(|handle| handle.as_raw())
+                && let Some(canvas) = bitstudio_page::Canvas::find(handle.id)
+            {
+                let _ = self.canvas.set(canvas);
+            }
+        }
+        let canvas = self.canvas.get().filter(|canvas| canvas.visible());
+        let (Some(canvas), Some(picture)) = (canvas, &shown.picture) else {
+            return false;
+        };
+        let (width, height) = canvas.size();
+        let bounds = Rect::new(0, 0, width as i32, height as i32);
+        let line = LINE.to_px(self.ui.dpi()).value();
+        let area = picture_area(bounds, line, shown.line().is_some());
+        let size = picture.size();
+        let to = place(area, size.0, size.1);
+        let [x, y] = [to.left, to.top].map(f64::from);
+        let [wide, high] = [to.right - to.left, to.bottom - to.top].map(f64::from);
+        canvas
+            .show(picture.pixels(), size, [x, y, wide, high])
+            .is_ok()
+    }
+
     /// Goes back to the empty screen.
     pub fn clear(&self) {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(canvas) = self.canvas.get() {
+            canvas.clear();
+        }
         let mut shown = self.shown.borrow_mut();
         (shown.picture, shown.warned) = (None, 0);
         drop(shown);

@@ -10,9 +10,9 @@ use super::sound::Listening;
 use super::tab::Tab;
 use super::targets::Chooser;
 use super::wave::PlayingWave;
-use super::{chrome, guide, pointing, running::Running};
+use super::{chrome, guide, outside, pointing, running::Running};
 use crate::assets::{AssetEditors, EditorWindows};
-use crate::jobs::{self, CheckRequest, Worker};
+use crate::jobs::{self, BuildRequest, CheckRequest, MeasureRequest, Worker};
 use crate::model::breakpoints::Breakpoints;
 use crate::model::complete::Index;
 use crate::model::debounce::Debounce;
@@ -55,19 +55,11 @@ impl Config {
     /// What the `bitstudio` program uses: the user's settings and home folder
     /// and the players next to the program.
     pub fn user() -> Config {
-        let home = ["USERPROFILE", "HOME"]
-            .iter()
-            .find_map(std::env::var_os)
-            .map(PathBuf::from)
-            .unwrap_or_default();
-        let players = std::env::current_exe()
-            .ok()
-            .and_then(|exe| exe.parent().map(PathBuf::from));
         Config {
             settings: SettingsStore::user(),
             open: None,
-            players,
-            projects_folder: home.join("rivet-games"),
+            players: outside::players(),
+            projects_folder: outside::projects_folder(),
             editors: Box::new(EditorWindows::default()),
             clipboard: Clipboard::System,
         }
@@ -95,7 +87,8 @@ pub struct Studio {
     pub(super) moving: Moving,
     pub(super) index: Rc<RefCell<Index>>,
     pub(super) checker: Worker<CheckRequest>,
-    pub(super) measurer: Worker<CheckRequest>,
+    pub(super) measurer: Worker<MeasureRequest>,
+    pub(super) builder: Worker<BuildRequest>,
     pub(super) generation: u64,
     pub(super) checked_generation: u64,
     pub(super) checks: u64,
@@ -143,17 +136,22 @@ impl Studio {
         let widgets = Widgets::default();
         mount(ui, &widgets)?;
         let open_dialog = FileDialog::open_file(ui, "Open a project (rivet.toml)")?
+            .file_system(outside::files())
             .require_existing(true)
             .filter("Rivet project", &["toml"])
             .on_accept(|path| Some(Msg::Open(path)));
 
         let proxy = ui.proxy();
-        let checker = Worker::new(move |request| {
-            let _ = proxy.send(Msg::Checked(Box::new(jobs::check(&request))));
+        let checker = jobs::start(move |result| {
+            let _ = proxy.send(Msg::Checked(Box::new(result)));
         });
         let proxy = ui.proxy();
-        let measurer = Worker::new(move |request| {
-            let _ = proxy.send(Msg::Measured(jobs::measure(&request)));
+        let measurer = jobs::start(move |result| {
+            let _ = proxy.send(Msg::Measured(result));
+        });
+        let proxy = ui.proxy();
+        let builder = jobs::start(move |outcome| {
+            let _ = proxy.send(Msg::Built(Box::new(outcome)));
         });
         let form_open = Rc::new(Cell::new(false));
         let asking = form_open.clone();
@@ -191,6 +189,7 @@ impl Studio {
             index: Rc::default(),
             checker,
             measurer,
+            builder,
             generation: 0,
             checked_generation: 0,
             checks: 0,
@@ -249,6 +248,8 @@ impl Studio {
     }
 
     pub(super) fn publish(&self) {
+        #[cfg(target_arch = "wasm32")]
+        bitstudio_page::hold(self.any_dirty());
         let mut state = self.report.borrow_mut();
         state.project = self.project.as_ref().map(|p| p.manifest.title.clone());
         state.files = self.entries.iter().map(|n| n.name.clone()).collect();
@@ -277,7 +278,7 @@ impl Studio {
         state.checking = self.checked_generation != self.generation || self.debounce.pending();
         state.console.clone_from(&self.console);
         state.form = self.form.as_ref().map(|f| f.title.clone());
-        state.building = self.running.building;
+        state.building = self.running.building.is_some();
         state.pieces = self.shown_pieces();
         state.sound = self.shown_sound();
         state.remark = self.sound_remark();

@@ -1,6 +1,7 @@
 //! What tools need to know about the sounds of a program that may have
 //! mistakes elsewhere, without compiling the rest of it.
 
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 
@@ -32,7 +33,7 @@ impl fmt::Display for Literal {
 /// How much room the instruments that a program plays take. More than
 /// [`MAX_INSTRUMENTS`](crate::MAX_INSTRUMENTS) or
 /// [`MAX_RECORDINGS`](rivet_mir::instruments::MAX_RECORDINGS) is a problem.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Usage {
     /// How many there are.
     pub instruments: usize,

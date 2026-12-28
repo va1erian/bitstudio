@@ -30,6 +30,8 @@ struct Tree {
     /// By path. Folders have no contents.
     entries: BTreeMap<String, Option<Vec<u8>>>,
     changes: Vec<Change>,
+    /// Told of the first change after they were taken.
+    told: Option<fn()>,
 }
 
 thread_local! {
@@ -37,8 +39,15 @@ thread_local! {
 }
 
 impl Tree {
+    fn note(&mut self, change: Change) {
+        if let (true, Some(told)) = (self.changes.is_empty(), self.told) {
+            told();
+        }
+        self.changes.push(change);
+    }
+
     fn put(&mut self, path: String, contents: Option<Vec<u8>>) {
-        self.changes.push(match &contents {
+        self.note(match &contents {
             Some(bytes) => Change::File(path.clone(), bytes.clone()),
             None => Change::Folder(path.clone()),
         });
@@ -47,7 +56,7 @@ impl Tree {
 
     fn take(&mut self, path: &str) -> Option<Option<Vec<u8>>> {
         let old = self.entries.remove(path)?;
-        self.changes.push(Change::Gone(path.to_owned()));
+        self.note(Change::Gone(path.to_owned()));
         Some(old)
     }
 
@@ -123,10 +132,17 @@ pub fn take_changes() -> Vec<Change> {
     TREE.with_borrow_mut(|tree| std::mem::take(&mut tree.changes))
 }
 
+/// Has `told` called at the first change after each [`take_changes`]. It must not use
+/// the files, which are being changed.
+pub fn on_change(told: fn()) {
+    TREE.with_borrow_mut(|tree| tree.told = Some(told));
+}
+
 /// Does what was done to another tree, without noting it as a change of this one.
 /// The folder of a file is made if it is missing.
 pub fn apply(change: Change) {
     TREE.with_borrow_mut(|tree| {
+        let told = tree.told.take();
         let before = tree.changes.len();
         match change {
             Change::File(path, bytes) => {
@@ -145,6 +161,7 @@ pub fn apply(change: Change) {
             }
         }
         tree.changes.truncate(before);
+        tree.told = told;
     });
 }
 

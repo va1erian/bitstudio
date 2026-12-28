@@ -1,12 +1,13 @@
 //! Breakpoints, and the lines they are really on.
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 use super::condition::Condition;
 use super::image::Table;
 
 /// Where to stop.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Breakpoint {
     /// The source file, as the program names it.
     pub file: String,
