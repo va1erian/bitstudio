@@ -1,0 +1,16 @@
+// What the tables have to agree about. Nothing is played here.
+
+test "whatever can be worn can be saved" {
+    let mut worn = 0;
+    for item in Item {
+        if ITEM_KIND[item] == Kind::Weapon {
+            expect(weapon_of(item as u8) == item);
+            worn += 1;
+        }
+        if ITEM_KIND[item] == Kind::Armor {
+            expect(armor_of(item as u8) == item);
+            worn += 1;
+        }
+    }
+    expect(worn == 16);
+}

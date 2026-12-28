@@ -34,6 +34,8 @@ pub enum Item {
     System(Name, Option<Expr>, Block),
     /// `on name(a, b) { .. }`, or `on name { .. }` for one without values
     Handler(Name, Vec<Name>, Block),
+    /// `test "what holds" { .. }`, in a file of tests only
+    Test(Name, Block),
 }
 
 /// The declarations of a sound file.

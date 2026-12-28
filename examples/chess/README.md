@@ -54,5 +54,5 @@ machine can do in one.
 A move is one of either side. A console looks at 200 to 280 positions a second, so there
 the clock ends many searches of the higher levels.
 
-`crates/rivet-project/tests/chess.rs` counts the positions the rules lead to, against
-known numbers, and gives the opponent problems with one solution.
+`rivet test examples/chess` runs the tests in `tests`: they count the positions the rules lead
+to, against known numbers, and give the opponent problems with one solution.

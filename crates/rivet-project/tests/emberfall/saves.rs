@@ -98,17 +98,6 @@ fn every_machine_saves_and_loads_the_same() {
     assert_eq!(slots[0], slots[2], "the Super Nintendo");
 }
 
-#[test]
-fn whatever_can_be_worn_can_be_saved() {
-    let found = told(
-        "for item in Item {
-            if ITEM_KIND[item] == Kind::Weapon { log(weapon_of(item as u8) as i32 - item as i32); }
-            if ITEM_KIND[item] == Kind::Armor { log(armor_of(item as u8) as i32 - item as i32); }
-        }",
-    );
-    assert_eq!(found, [0; 16]);
-}
-
 /// Bytes that a save may be full of: all 0, all 1, and the ends of an `i16`, on both
 /// of its places; and a save that ends too early.
 const NONSENSE: [&str; 7] = [

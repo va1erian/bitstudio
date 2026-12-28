@@ -8,7 +8,8 @@ mod guide {
 
 use rivet_machine::script::Script;
 use rivet_machine::{Machine, picture_png};
-use rivet_project::{Game, MANIFEST, Project, TEMPLATES, Target, Template, Unsaved};
+use rivet_pc::debug::TestOptions;
+use rivet_project::{Game, MANIFEST, Project, TEMPLATES, Target, Template, Unsaved, run_tests};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -186,6 +187,33 @@ fn the_code_about_keywords_is_one_program() {
         sounds: blocks_of(&page, "snd").concat(),
     };
     play_everywhere(&Starter::new(), "keywords", &program, 60, "");
+}
+
+/// The pages that show tests, with the page whose code is the game that they are for.
+#[test]
+fn the_tests_on_the_pages_pass() {
+    for name in ["guide/testing", "keywords", "language"] {
+        let page = docs("").join(format!("{name}.md"));
+        let tests = blocks_of(&page, "rust test").concat();
+        assert!(!tests.is_empty(), "{name} shows no test");
+        let starter = Starter::new();
+        let write = |file: &str, text: String| {
+            let file = starter.folder.join(file);
+            std::fs::create_dir_all(file.parent().expect("a folder")).expect("made");
+            std::fs::write(file, text).expect("written");
+        };
+        // The code of the reference is many programs, and its tests need none of it.
+        if name != "language" {
+            write("src/main.rv", blocks(&page).concat());
+            write("src/sound.snd", blocks_of(&page, "snd").concat());
+        }
+        write("tests/main.rv", tests);
+        let image = starter.project.build_tests();
+        let image = image.unwrap_or_else(|problems| panic!("{name}: {problems:#?}"));
+        for report in run_tests(&image, None, &TestOptions::default()) {
+            assert!(report.failure.is_none(), "{name}: {report}");
+        }
+    }
 }
 
 /// Lines without what surrounds them, to find an excerpt in a program.

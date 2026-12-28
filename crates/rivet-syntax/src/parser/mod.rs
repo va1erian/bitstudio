@@ -5,6 +5,7 @@ mod exprs;
 mod items;
 mod sounds;
 mod stmts;
+mod testing;
 
 use crate::ast::{Expr, File, Name, SoundFile};
 use crate::{Diagnostic, Span, Token, TokenKind, lex};
@@ -27,6 +28,15 @@ const MAX_PATTERNS: u32 = 512;
 /// understood.
 pub fn parse(file: u16, text: &str) -> (File, Vec<Diagnostic>) {
     let mut parser = Parser::new(file, text);
+    let file = parser.file();
+    (file, parser.problems)
+}
+
+/// Parses one file of tests, as [`parse`] does a file of code: it can also have
+/// `test "what holds" { .. }`.
+pub fn parse_tests(file: u16, text: &str) -> (File, Vec<Diagnostic>) {
+    let mut parser = Parser::new(file, text);
+    parser.tests = true;
     let file = parser.file();
     (file, parser.problems)
 }
@@ -69,6 +79,8 @@ struct Parser<'t> {
     /// Whether `Name {` starts a struct value here. It does not in the head
     /// of an `if`, `while`, `for` or `match`, where `{` opens the body.
     structs: bool,
+    /// Whether this is a file of tests.
+    tests: bool,
 }
 
 impl<'t> Parser<'t> {
@@ -82,6 +94,7 @@ impl<'t> Parser<'t> {
             height: 0,
             patterns: 0,
             structs: true,
+            tests: false,
         }
     }
 

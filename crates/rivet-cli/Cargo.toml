@@ -18,6 +18,7 @@ path = "src/main.rs"
 rivet-compiler.workspace = true
 rivet-machine = { workspace = true, features = ["window"] }
 rivet-mir.workspace = true
+rivet-pc.workspace = true
 rivet-project.workspace = true
 rivet-sample.workspace = true
 

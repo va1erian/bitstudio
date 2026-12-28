@@ -70,6 +70,8 @@ pub const fn routine(op: HalOp) -> &'static str {
         HalOp::Picture => "hal_picture",
         HalOp::Lamp => "hal_lamp",
         HalOp::Glow => "hal_glow",
+        // Only a program for the PC has tests.
+        HalOp::TestTurn | HalOp::TestValue | HalOp::TestFail => "hal_test",
     }
 }
 

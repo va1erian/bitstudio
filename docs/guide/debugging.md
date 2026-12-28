@@ -224,6 +224,8 @@ An error, such as an index out of range, stops the game at its line, with everyt
 to be looked at. From there you can only **Reset** (under the game), **Stop** or debug
 again.
 
+Write a [test](testing.md) that shows a mistake before you correct it, and it will not come back.
+
 ## Editing while debugging
 
 The game that runs is the one that was built. If you change, rename or delete a `.rv` or

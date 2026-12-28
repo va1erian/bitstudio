@@ -17,6 +17,9 @@ pub(super) const START_IS_NOT_YOURS: &str =
 
 impl<'a> Lowerer<'_, 'a> {
     pub(super) fn call(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
+        if let Some(done) = self.test_word(name, args) {
+            return done;
+        }
         if name.text == "color" {
             return self.color(name, args);
         }
@@ -61,9 +64,10 @@ impl<'a> Lowerer<'_, 'a> {
         }
     }
 
-    /// Whether the program names the event that only its entry may call.
+    /// Whether the program names the event that only its entry may call, or a test, which
+    /// begins without it.
     pub(super) fn is_start(&self, name: &str, span: Span) -> bool {
-        name == START && span.file != crate::PRELUDE_FILE
+        name == START && span.file != crate::PRELUDE_FILE && !self.cx.is_test(span)
     }
 
     /// Calls a function with some arguments already known.

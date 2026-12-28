@@ -129,6 +129,19 @@ impl<'a> Lowerer<'_, 'a> {
         }
     }
 
+    /// The sides of a comparison and whether it holds; none for any other expression.
+    pub(super) fn sides(&mut self, expr: &'a Expr) -> Checked<Option<([Value; 2], Mir)>> {
+        let ExprKind::Binary(whole, a, b) = &expr.kind else {
+            return Ok(None);
+        };
+        let Kind::Compare(op) = kind(*whole) else {
+            return Ok(None);
+        };
+        let (a, b) = self.pair(*whole, a, b, None)?;
+        let holds = self.compare(expr.span, op, a.clone(), b.clone())?;
+        Ok(Some(([a, b], holds.one())))
+    }
+
     /// Lowers both operands, letting whole numbers take the other's type.
     fn pair(
         &mut self,

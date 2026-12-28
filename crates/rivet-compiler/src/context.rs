@@ -187,6 +187,8 @@ pub struct Context<'a> {
     pub problems: &'a mut Vec<Diagnostic>,
     /// What the settings came to, by the position of their values.
     pub literals: HashMap<Span, Literal>,
+    /// In a program with tests, what is known of them.
+    pub testing: Option<crate::testing::Testing>,
 }
 
 impl<'a> Context<'a> {

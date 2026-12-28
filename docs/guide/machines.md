@@ -76,6 +76,8 @@ system watch {
 
 ## Playing the same thing twice
 
+[Tests](testing.md) are the shortest way to a certain place in a game. For anything else there are recordings.
+
 `rivet run --record run.keys` writes down which buttons are held in which frame, and what
 the game logs. `rivet test --script run.keys --frames 1893` plays that again without a window
 and prints the log; the last line of the list has the number of frames. So a mistake that
