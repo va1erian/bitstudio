@@ -81,11 +81,15 @@ pub fn order(parts: &[Standing<'_>]) -> Option<Order> {
     Some(all)
 }
 
-/// The middle of all points, and how far the farthest is from it.
+/// The middle of all faces that are looked at, and how far their farthest corner is from it.
 fn bounds(parts: &[Standing<'_>]) -> Option<([f64; 3], f64)> {
     let points: Vec<[f64; 3]> = parts
         .iter()
-        .flat_map(|part| part.mesh.points.iter().map(|point| part.place(*point)))
+        .flat_map(|part| {
+            let faces = part.mesh.faces.iter().filter(|face| face.mix.is_none());
+            let corners = faces.flat_map(|face| &face.corners);
+            corners.map(|corner| part.place(part.mesh.points[usize::from(corner.point)]))
+        })
         .collect();
     let end = |end: fn(f64, f64) -> f64, axis: usize| {
         let along = points.iter().map(|point| point[axis]);
@@ -309,7 +313,7 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rivet_mir::space::Face;
+    use rivet_mir::space::{Face, Mix};
 
     const RED: [u8; 3] = [255, 0, 0];
     const BLUE: [u8; 3] = [0, 0, 255];
@@ -432,5 +436,12 @@ mod tests {
         let cube = cube(RED);
         let far = [standing(&cube, [0.0; 3]), standing(&cube, [70.0, 0.0, 0.0])];
         assert_eq!(order(&far), None);
+        // A beam of light is not looked at, however far away it is.
+        let mut beam = cube.clone();
+        for face in &mut beam.faces {
+            face.mix = Some(Mix::Add);
+        }
+        let light = standing(&beam, [70.0, 0.0, 0.0]);
+        assert_eq!(order(&[far[0], light]), order(&far[..1]));
     }
 }

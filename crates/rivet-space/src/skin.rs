@@ -98,10 +98,11 @@ impl Mesh {
     fn flats(&self, face: &Face) -> Vec<Flat> {
         let at = |corner: usize| self.at(face, corner).map(f64::from);
         match face.corners.len() {
-            4 => [[0, 1, 3], [1, 2, 3]]
-                .map(|three| Flat::new(three.map(at)))
-                .into(),
-            _ => vec![Flat::new([0, 1, 2].map(at))],
+            4 => vec![
+                Flat::new([0, 1, 3].map(at), Some(1)),
+                Flat::new([1, 2, 3].map(at), Some(2)),
+            ],
+            _ => vec![Flat::new([0, 1, 2].map(at), None)],
         }
     }
 }
@@ -109,6 +110,8 @@ impl Mesh {
 /// A triangle in space.
 struct Flat {
     corners: [[f64; 3]; 3],
+    /// The corner where the edge begins at which the other half of its face goes on.
+    inner: Option<usize>,
     /// Upright on it, with a length of 1, or 0 without an area.
     up: [f64; 3],
     least: [f64; 3],
@@ -116,7 +119,7 @@ struct Flat {
 }
 
 impl Flat {
-    fn new(corners: [[f64; 3]; 3]) -> Flat {
+    fn new(corners: [[f64; 3]; 3], inner: Option<usize>) -> Flat {
         let [a, b, c] = corners;
         let up = product(way(a, b), way(a, c));
         let length = dot(up, up).sqrt();
@@ -128,6 +131,7 @@ impl Flat {
             least: end(f64::min),
             most: end(f64::max),
             corners,
+            inner,
         }
     }
 
@@ -163,7 +167,8 @@ impl Flat {
     }
 
     /// Whether a place in its plane is not only at its edge. Corners go clockwise, so that
-    /// the inside is on the same side of all edges.
+    /// the inside is on the same side of all edges. What is at the inner edge is inside of the
+    /// whole face, so it counts for both halves and neither leaves it to the other.
     fn has_inside(&self, place: [f64; 3]) -> bool {
         let count = self.corners.len();
         (0..count).all(|corner| {
@@ -171,7 +176,12 @@ impl Flat {
             let edge = way(from, self.corners[(corner + 1) % count]);
             let length = dot(edge, edge).sqrt();
             let inwards = product(self.up, edge);
-            dot(inwards, way(from, place)) > THROUGH * length
+            let least = if self.inner == Some(corner) {
+                -THROUGH
+            } else {
+                THROUGH
+            };
+            dot(inwards, way(from, place)) > least * length
         })
     }
 }
@@ -270,6 +280,21 @@ face p q r\nface s q p\nface s r q\nface s p r\n";
         // Whichever corner comes first.
         let other = bent.replace("face h g c d", "face g c d h");
         assert_eq!(flaws(&other), [none(), none()]);
+    }
+
+    #[test]
+    fn nothing_is_lost_between_the_halves_of_a_face() {
+        // A fin that stands in the lid, along either of its diagonals.
+        for [near, far] in [["-0.5", "0.5"], ["0.5", "-0.5"]] {
+            let fin = format!(
+                "point p -0.5 0.5 {near}\npoint q -0.5 1.5 {near}\npoint r 0.5 1.5 {far}
+point s 0.5 0.5 {far}\nface p q r s\nface s r q p\n"
+            );
+            let [open, crossing] = flaws(&format!("{CUBE}{fin}"));
+            assert_eq!(open, none());
+            let through = |line| format!("line 13: the face goes through that of line {line}");
+            assert_eq!(crossing, [19, 20].map(through), "{near}");
+        }
     }
 
     #[test]
