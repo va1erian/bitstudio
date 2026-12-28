@@ -64,7 +64,7 @@ How it was planned, and what it costs, is in [its design](design/README.md).
 - **Light**: `screen.fade` above 15 lights the whole picture up for a moment with each large explosion
   (`src/fx.rv`), and the lamps of the ward go out with it.
 - **A picture for every frame on the PC**: explosions, smoke and fire have four times the pictures there,
-  which `if target.pc` in their `image` chooses (`src/main.rv`).
+  from a file of its own (`src/fires.pc.rv` in the place of `src/fires.rv`).
 - **Rooms for pictures**: soldiers, fires and smoke have more pictures than video memory holds, and
   share a few places in it (`src/rooms.rv`).
 - **Bosses as large as the screen** are a playfield of their own; the ground is on the one behind.

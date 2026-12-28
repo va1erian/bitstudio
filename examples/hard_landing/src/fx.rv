@@ -1,5 +1,9 @@
 // Fire, smoke and pieces: what is only for the eye. Nothing here costs an entity.
 
+let SPARK = image("gfx/spark.png", 8, 8);
+let SCRAP = image("gfx/scrap.png", 8, 8);
+let GOO = image("gfx/goo.png", 8, 8);
+
 enum Bit { None, Puff, Spark, Scrap, Goo, Flame }
 
 // How many frames each is there.
@@ -127,30 +131,13 @@ fn show_blasts() {
 }
 
 fn show_wave() {
-    let frame = wave_of.age >> PER_PICTURE;
     let x = wave_of.x - view.x;
     let y = wave_of.y - view.y;
-    screen.draw(RING, frame, x - 32, y - 32, 0);
-    screen.draw(RING, frame, x, y - 32, 1);
-    screen.draw(RING, frame, x - 32, y, 2);
-    screen.draw(RING, frame, x, y, 3);
+    draw_ring(wave_of.age, x - 32, y - 32, 0);
+    draw_ring(wave_of.age, x, y - 32, 1);
+    draw_ring(wave_of.age, x - 32, y, 2);
+    draw_ring(wave_of.age, x, y, 3);
     wave_of.age += 1;
-}
-
-// Fire and smoke at an age in frames: which of their pictures that is.
-
-let PER_PICTURE: u8 = if target.pc { 0 } else { 2 };
-
-fn draw_blast(age: u8, x: i16, y: i16, flip: u8) {
-    screen.draw(BLAST, if target.pc { age } else { shared(Crowd::Blast, age >> PER_PICTURE) }, x, y, flip);
-}
-
-fn draw_puff(age: u8, x: i16, y: i16, flip: u8) {
-    screen.draw(PUFF, if target.pc { age } else { shared(Crowd::Puff, age >> PER_PICTURE) }, x, y, flip);
-}
-
-fn draw_flame(age: u8, x: i16, y: i16, flip: u8) {
-    screen.draw(FLAME, age >> PER_PICTURE, x, y, flip);
 }
 
 fn show_bits() {

@@ -15,6 +15,7 @@ use crate::constants::{prelude_constants, sampled_constants};
 use crate::context::{Context, Pools, Symbol};
 use crate::functions::{Lowered, functions};
 use crate::instruments::{self, Instruments};
+use crate::interface::{self, Interfaces};
 use crate::letter_use::LetterUse;
 use crate::limits;
 use crate::maps::BLOCK_CELLS;
@@ -71,8 +72,10 @@ pub fn lower(
     let (table, tests) = (extras.table, extras.tests);
     let first_test = trees.first_test;
     let (trees, sound_trees) = (&trees.code, &trees.sounds);
-    let levels = things::read(trees, files, options.target);
+    let levels = things::read(trees, files);
+    let parsed = problems.is_empty();
     let mut cx = context(options, problems);
+    cx.interfaces = Interfaces::read(sources, files);
     cx.testing = tests.is_some().then(|| testing::Testing::new(first_test));
     testing::items(&mut cx, trees);
     collect::types(&mut cx, trees);
@@ -110,6 +113,12 @@ pub fn lower(
         .is_some()
         .then(|| testing::Thread::new(&cx, &mut funcs, step));
     check(&mut cx, &funcs, trees, step);
+    let interface = interface::problems(&cx, sources);
+    // A source that cannot be read to its end lacks something anyway. Otherwise the rest of
+    // the program is right only once its sources are, so nothing else is said.
+    if parsed && !interface.is_empty() {
+        *cx.problems = interface;
+    }
     let roots = thread.map_or_else(Vec::new, |thread| {
         thread.add(&mut funcs, trees, 1 + first_test)
     });
@@ -192,6 +201,8 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         uses: Uses::default(),
         saving: saved::Saving::default(),
         literals: HashMap::new(),
+        placing: None,
+        interfaces: Interfaces::default(),
         testing: None,
     };
     // Position 0 is what variables start as: an empty text, an empty map (it
@@ -303,7 +314,7 @@ fn explain(funcs: &[Func], cycle: &[FuncId], step: FuncId) -> (FuncId, String, &
 }
 
 /// Where a function is declared.
-fn span_of(item: &Item) -> Span {
+pub fn span_of(item: &Item) -> Span {
     match item {
         Item::Function(function) => function.name.span,
         Item::System(name, ..) | Item::Handler(name, ..) | Item::Test(name, _) => name.span,

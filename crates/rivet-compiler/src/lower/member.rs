@@ -81,8 +81,13 @@ impl<'a> Lowerer<'_, 'a> {
             ("screen", "ticks") => self.prelude_global("__ticks", name)?,
             ("save", "slots") => self.prelude_constant("__SAVE_SLOTS", name)?,
             ("script", "running") => self.prelude_global("__scripted", name)?,
-            ("target", machine) if let Some(met) = target.is_named(machine) => {
-                Value::constant(Type::Bool, i32::from(met))
+            ("target", "pc" | "megadrive" | "snes" | "ps1") => {
+                let id = if name.text == "megadrive" {
+                    "md"
+                } else {
+                    &name.text
+                };
+                Value::constant(Type::Bool, i32::from(target.id() == id))
             }
             _ => {
                 let message = format!("`{object}` has no field `{}`", name.text);

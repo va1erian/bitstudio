@@ -5,10 +5,11 @@ use std::collections::{HashMap, HashSet};
 use rivet_mir::score::Score;
 use rivet_mir::{FuncId, Global, GlobalId, Table, TableId, Target, Ty};
 use rivet_syntax::ast::{Expr, ExprKind, Name, TypeRef, Variable};
-use rivet_syntax::{Diagnostic, Span};
+use rivet_syntax::{Diagnostic, FileLine, Span};
 
 use crate::figures::Names;
 use crate::instruments::Instruments;
+use crate::interface::Interfaces;
 use crate::listing::Literal;
 use crate::nearest::{Guesses, Wanted};
 use crate::parts::Parts;
@@ -218,6 +219,10 @@ pub struct Context<'a> {
     pub saving: crate::saved::Saving,
     /// What the settings came to, by the position of their values.
     pub literals: HashMap<Span, Literal>,
+    /// The line of a map or a level whose thing is being read.
+    pub placing: Option<FileLine>,
+    /// The sources that have versions for other machines.
+    pub interfaces: Interfaces,
     /// In a program with tests, what is known of them.
     pub testing: Option<crate::testing::Testing>,
 }
@@ -309,7 +314,7 @@ impl<'a> Context<'a> {
         if let Some(ty) = Type::named(self.target.kind(), &name.text) {
             return Ok(ty);
         }
-        match self.symbol(&name.text) {
+        match self.within(name.span.file, |cx| cx.symbol(&name.text)) {
             Some(Symbol::Enum(id)) => Ok(Type::Enum(id)),
             Some(Symbol::Struct(_)) => self.error_help(
                 name.span,

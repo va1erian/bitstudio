@@ -5,7 +5,7 @@ use rivet_mir::{CmpOp, Expr as Mir, LogicOp, Stmt, Ty};
 use rivet_syntax::ast::{Block, Expr, ExprKind, Name};
 
 use super::{Local, Lowerer, Value};
-use crate::context::{Checked, Symbol};
+use crate::context::{Checked, Reported, Symbol};
 use crate::fold;
 use crate::types::Type;
 
@@ -25,6 +25,11 @@ impl<'a> Lowerer<'_, 'a> {
     pub(super) fn each(&mut self, name: &'a Name, of: &'a Name, body: &'a Block) -> Checked<()> {
         let id = match self.cx.symbol(&of.text) {
             Some(Symbol::Enum(id)) if self.find(&of.text).is_none() => id,
+            None if self.cx.is_missing(&of.text, of.span) => {
+                self.bind(&name.text, Local::Broken);
+                self.loop_body(body);
+                return Err(Reported);
+            }
             _ => {
                 let message = format!("`{}` is not an enum", of.text);
                 let enums = self.cx.enums.iter().map(|info| info.name);

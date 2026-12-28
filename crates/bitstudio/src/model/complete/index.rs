@@ -95,6 +95,11 @@ impl Index {
                 index.members.insert(global, fields);
             }
         }
+        // Versions of a file for several machines declare the same.
+        for entries in index.members.values_mut().chain([&mut index.globals]) {
+            let mut seen = BTreeSet::new();
+            entries.retain(|entry| seen.insert(entry.word.clone()));
+        }
         index
     }
 

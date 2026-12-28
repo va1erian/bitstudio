@@ -1,5 +1,9 @@
 // What stands over the picture: life, lives, cores, and how much a boss has left.
 
+let CORES = image("gfx/cores.png", 16, 16, 4);
+let SIGNS = image("gfx/signs.png", 8, 8);
+let LETTERS = image("gfx/letters.png", 8, 8, 16);
+
 // The pictures of SIGNS.
 let PIP: u8 = 0;
 let HEAD: u8 = 2;

@@ -4,8 +4,7 @@
 use rivet_mir::Kind;
 use rivet_syntax::ast::{Expr, ExprKind, Item, Name, Variable};
 
-use crate::context::{Checked, Context, Reported};
-use crate::per_machine;
+use crate::context::{Checked, Context};
 use crate::types::Type;
 
 /// The calls that declare an asset, and may stand nowhere else.
@@ -137,16 +136,7 @@ impl<'a> Declared<'a> {
     }
 }
 
-/// What `value` is for the machine of the program, or a report that it does not say that.
-fn chosen<'e>(cx: &mut Context<'_>, value: &'e Expr) -> Checked<&'e Expr> {
-    per_machine::chosen(value, cx.target).map_err(|problem| {
-        cx.problems.push(problem);
-        Reported
-    })
-}
-
 fn path(cx: &mut Context<'_>, value: &Expr) -> Checked<Name> {
-    let value = chosen(cx, value)?;
     match &value.kind {
         ExprKind::Str(text) => Ok(Name {
             text: text.clone(),
@@ -158,7 +148,6 @@ fn path(cx: &mut Context<'_>, value: &Expr) -> Checked<Name> {
 
 /// One of the numbers of an `image`, which are known without evaluating anything.
 fn number(cx: &mut Context<'_>, value: &Expr) -> Checked<u32> {
-    let value = chosen(cx, value)?;
     match value.kind {
         // Too large a number is refused by the same check as 0.
         ExprKind::Int(number) => Ok(u32::try_from(number).unwrap_or(0)),

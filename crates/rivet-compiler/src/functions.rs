@@ -9,6 +9,7 @@ use crate::collect;
 use crate::context::{Context, Symbol};
 use crate::debug::{FunctionRecorder, Recorded};
 use crate::lower::Lowerer;
+use crate::program::span_of;
 use crate::types::Type;
 
 /// The functions, and when debugging what is recorded of each: nothing of the
@@ -30,7 +31,10 @@ pub fn functions<'a>(
             .iter()
             .flat_map(|f| &f.items)
             .filter(|item| collect::is_function(item));
-        let lowered = items.map(|item| function(cx, item, lines, recorded));
+        let lowered = items.map(|item| {
+            let file = span_of(item).file;
+            cx.within(file, |cx| function(cx, item, lines, recorded))
+        });
         lowered.unzip::<_, _, Vec<_>, Vec<_>>()
     };
     // The prelude comes first in the program but is lowered last, when it is

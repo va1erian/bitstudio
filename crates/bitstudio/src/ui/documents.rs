@@ -263,6 +263,10 @@ impl Studio {
         self.return_focus_from_panels();
         self.leave_sound();
         self.leave_wave();
+        // Names and sounds are those of the machine that the file is for.
+        if self.project.is_some() && self.checked_for.is_some_and(|of| of != self.shown_target()) {
+            self.request_check();
+        }
     }
 
     /// Takes the editor's text into the document after it changed.

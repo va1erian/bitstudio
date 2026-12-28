@@ -62,9 +62,15 @@ impl Studio {
         let Some(editor) = tab.editor().map(Handle::get) else {
             return;
         };
-        let project = self.project_now();
         let kind = self.target().kind();
-        let sources = project.map_or(Vec::new(), |project| sources(&project));
+        let now = self.project_now();
+        let mut sources = now.as_ref().map_or(Vec::new(), sources);
+        // Of the versions of a file for several machines, the first one is found.
+        if let (Some(now), Some(project)) = (now, &self.project)
+            && let Ok(names) = project.source_names(now.target)
+        {
+            sources.sort_by_key(|(name, _)| !names.contains(name));
+        }
         let found = symbols::find(kind, &sources, tab.name(), &editor.text(), offset);
         match found {
             Some(Destination::Source(place)) => {

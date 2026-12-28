@@ -425,16 +425,3 @@ fn a_call_that_cannot_be_made_is_told_at_its_line() {
         assert_eq!(problems(&things, &source), [format!("l.map:4: {message}")]);
     }
 }
-
-#[test]
-fn a_map_of_one_machine_has_its_things() {
-    let source = format!(
-        "let L = map(if target.pc {{ \"l.map\" }} else {{ \"none.map\" }});
-        {FOE}
-        on start {{ log(things.count(L, foe) as i32); }}"
-    );
-    let map = "map 1 1\n.\nthing foe 1 0\nthing foe 9 0\n";
-    let done = try_run(&[("l.map", map)], &source, 1);
-    let done = done.unwrap_or_else(|problems| panic!("{problems:#?}"));
-    assert_eq!(done.logs, [2]);
-}

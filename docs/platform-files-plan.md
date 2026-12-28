@@ -1,7 +1,8 @@
 # Plan: files of their own for a machine
 
 Status: a study. The effects below ran on both consoles in throwaway code, the last of them in
-Emberfall itself; nothing of it is in the compiler or a runtime.
+Emberfall itself. Phase 1, the files and the check of their interfaces, is
+[in the language](language.md#files-for-a-machine); no effect is in the compiler or a runtime yet.
 
 ## In short
 
@@ -58,6 +59,7 @@ src/veil.snes.pc.rv    with windows
 - `main.rv` has no stand-ins: it is where a reader begins.
 - Sound files can have them by the same rule. A picture needs none, as the source that
   names it has: only the Mega Drive's file mentions the ring, and only its ROM holds it.
+- A file that no machine of the project gets is not read, such as `veil.rv` if all are named.
 - `light.sness.rv` is an error, not a source of its own. This is the one change for
   existing projects, and only for those with such dots in names.
 
@@ -81,8 +83,8 @@ calls them.
 A mistake is reported in the stand-in, with the place that needs it:
 
 ```text
-src/veil.md.rv: `veil_covers` is missing; src/world.rv:385 uses it
-src/veil.md.rv:12: `veil_follows` takes (i16) here and (i16, i16) in src/veil.rv:30
+src/veil.md.rv:1:1: `veil_covers` is missing; src/world.rv:385 uses it
+src/veil.md.rv:12:4: `veil_follows` is `fn(i16)` here, but `fn(i16, i16)` in src/veil.rv:30
 ```
 
 Without this check a project would still not build, since `rivet check` compiles for each
@@ -154,14 +156,14 @@ stand-in does has to be tested with a ROM, as `crates/rivet-project/tests` does.
 
 | Where | Change |
 |---|---|
-| `rivet-project/src/lib.rs` | `sources` takes the target and chooses; the only place that knows the names of files |
-| `rivet-compiler` | compares the interfaces of the files of a group; for that, `unused.rs` also notes which file uses a name |
-| `unused.rs` | says today that its warnings are the same for all machines. Then something is unused only if it is on every machine that has its file |
+| `rivet-project/src/versions.rs` | *done:* chooses the files; the only place that knows their names |
+| `rivet-compiler/src/interface.rs` | *done:* compares the versions; for that, `unused.rs` also notes which file uses a name |
+| `rivet-project/src/warnings.rs` | *done:* something is unused only if it is on every machine that has its file |
 | `rivet-mir/src/hal.rs` | new operations, with `is_on` as for others |
 | `completions.rs` | knows for each word the machines, and not only 2D or 3D |
 | `rivet-pc`, `rivet-w65816`, `rivet-m68k` | the operations; `; if windows` and the like in the runtimes |
-| `bitstudio` | checks a file for the machine it is for; go to definition lists all files of a group; "new file for a machine" |
-| `docs/language.md`, `docs/keywords.md` | a section on such files, and the words |
+| `bitstudio` | *done:* checks a file for a machine that has it, and the others after that; the same name for a sound in all versions. *Open:* go to definition finds one version and does not list all; "new file for a machine" |
+| `docs/language.md`, `docs/keywords.md` | *done:* a section on such files. *Open:* the words |
 
 ## Emberfall
 
@@ -216,7 +218,7 @@ To be tried in this order, as each could end the plan for this game:
 
 Each can be merged alone.
 
-1. **Files and the check of interfaces**, with no new word. *Done when* a project with
+1. **Files and the check of interfaces**, with no new word. **Done.** *Done when* a project with
    stand-ins builds for three machines, each mistake above is reported at its place, and
    projects without them build to the ROMs of today.
 2. **`draw_over`** on all machines, and the split of `dark.rv`. *Done when* pictures of the dark
@@ -230,6 +232,6 @@ Each can be merged alone.
 
 ## To be decided
 
-1. File names, `veil.snes.pc.rv`, against folders. *Proposed: names.*
-2. An interface that is found, against one that is written down. *Proposed: found.*
+1. File names, `veil.snes.pc.rv`, against folders. *Built as proposed: names.*
+2. An interface that is found, against one that is written down. *Built as proposed: found.*
 3. Whether the PC may choose by itself. *Proposed: no, a file names it.*

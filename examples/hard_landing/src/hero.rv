@@ -1,6 +1,10 @@
 // Vance: how they run, leap, slide and are hurt. Legs and body are two pictures, so that they can
 // aim any way while they run.
 
+let BODY = image("gfx/body.png", 40, 40, 2);
+let LEGS = image("gfx/legs.png", 32, 24, 2);
+let WHOLE = image("gfx/whole.png", 48, 32, 1);
+
 let RUN: fix = 1.75;
 let SPEED_UP: fix = 0.35;
 let LEAP: fix = -5.0;

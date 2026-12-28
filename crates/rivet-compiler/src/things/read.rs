@@ -1,14 +1,13 @@
 //! Reads what is placed in the maps and levels of a program.
 
 use rivet_assets::{Map, ThingSpec};
-use rivet_mir::Target;
 use rivet_space::Level as Space;
 use rivet_syntax::FileLine;
 use rivet_syntax::ast::{Expr, ExprKind, File, Name};
 
 use crate::lines::Lines;
 use crate::types::ONE;
-use crate::{Files, declared, per_machine};
+use crate::{Files, declared};
 
 /// A map or a level of the program that has things.
 pub struct Level<'a> {
@@ -34,7 +33,7 @@ pub struct Placement {
 
 /// Reads the things of every map and level. A file with a problem has none here: it is
 /// reported when the map or level itself is loaded.
-pub fn read<'a>(trees: &'a [File], files: &dyn Files, target: Target) -> Vec<Level<'a>> {
+pub fn read<'a>(trees: &'a [File], files: &dyn Files) -> Vec<Level<'a>> {
     let items = trees.iter().flat_map(|f| &f.items);
     let level = |asset: declared::Declared<'a>| {
         let read = match asset.constructor.text.as_str() {
@@ -43,7 +42,6 @@ pub fn read<'a>(trees: &'a [File], files: &dyn Files, target: Target) -> Vec<Lev
             _ => return None,
         };
         let [path] = asset.args else { return None };
-        let path = per_machine::chosen(path, target).ok()?;
         let ExprKind::Str(file) = &path.kind else {
             return None;
         };

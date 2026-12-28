@@ -1,5 +1,8 @@
 // What foes shoot and throw.
 
+let BULLET = image("gfx/bullet.png", 8, 8);
+let GRENADE = image("gfx/grenade.png", 8, 8);
+
 enum Load { Ball, Grenade, Shell, Glob }
 
 struct Bullet { x: fix, y: fix, dx: fix, dy: fix, load: Load, life: u8 }

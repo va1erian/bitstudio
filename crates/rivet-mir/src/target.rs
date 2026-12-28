@@ -157,15 +157,6 @@ impl Target {
         }
     }
 
-    /// Whether this is `target.name` of the language, or `None` if no machine is called that.
-    pub fn is_named(self, name: &str) -> Option<bool> {
-        match name {
-            "pc" | "snes" | "ps1" => Some(self.id() == name),
-            "megadrive" => Some(self == Target::MegaDrive),
-            _ => None,
-        }
-    }
-
     /// The name shown to people.
     pub const fn title(self) -> &'static str {
         match self {

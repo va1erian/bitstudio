@@ -226,7 +226,7 @@ fn handlers<'a>(cx: &mut Context<'a>, files: &'a [File]) {
         let Item::Handler(event, params, _) = item else {
             continue;
         };
-        let id = match cx.symbol(&event.text) {
+        let id = match cx.within(event.span.file, |cx| cx.symbol(&event.text)) {
             Some(Symbol::Event(id)) => id,
             Some(Symbol::Function(_)) => {
                 let name = &event.text;
