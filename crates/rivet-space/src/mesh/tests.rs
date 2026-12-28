@@ -46,6 +46,13 @@ fn mistakes_are_reported_with_their_line() {
         ("smooth 60 80", "`smooth 60`"),
         ("smooth 60\nsmooth 60", "two lines `smooth`"),
         ("texture x", "`texture wood gfx/wood.png`"),
+        (
+            "texture x a.png 32",
+            "`texture water gfx/water.png 32 32 8`",
+        ),
+        ("texture x a.png 32 32 0", "`32 32 0` is no width"),
+        ("texture x a.png 32 0 8", "`32 0 8` is no width"),
+        ("texture x a.png 32 32 256", "1 to 255"),
         ("face a b", "3 or 4 corners; this has 2"),
         ("face a b c d a", "this has 5"),
         ("face a b c a", "the same point"),
@@ -54,6 +61,8 @@ fn mistakes_are_reported_with_their_line() {
         ("face a b c #ff00ff #ff00ff", "one colour"),
         ("face a b c texture=x", "no texture `x`"),
         ("face a b c smooth=1", "`smooth=1` is unknown"),
+        ("face a b c mix=most", "`half` and `add`"),
+        ("face a b c mix=half mix=add", "in one way"),
         ("face a:0,0 b c", "the face has none"),
         ("face a:#+12345 b c", "`#rrggbb`"),
     ] {
@@ -72,6 +81,26 @@ fn mistakes_are_reported_with_their_line() {
         assert_eq!(problem.line, 6);
         assert!(problem.message.contains(part), "{corners}: {problem}");
     }
+}
+
+#[test]
+fn a_texture_may_have_frames() {
+    let mesh = Mesh::parse("texture a a.png\ntexture b b.png 32 16 8").expect("it is right");
+    let frames = Frames {
+        size: [32, 16],
+        pace: 8,
+    };
+    let found: Vec<_> = mesh.textures.iter().map(|texture| texture.frames).collect();
+    assert_eq!(found, [None, Some(frames)]);
+}
+
+#[test]
+fn faces_may_be_mixed_with_what_is_behind_them() {
+    let text = "point a 0 0 0\npoint b 0 1 0\npoint c 1 0 0
+        face a b c mix=add\nface a b c\nface a b c #ff0000 mix=half";
+    let mesh = Mesh::parse(text).expect("it is right");
+    let mixes: Vec<_> = mesh.faces.iter().map(|face| face.mix).collect();
+    assert_eq!(mixes, [Some(Mix::Add), None, Some(Mix::Half)]);
 }
 
 #[test]

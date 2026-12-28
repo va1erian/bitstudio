@@ -170,7 +170,11 @@ impl VideoMemory {
             let at = self.colors.place(picture.is_small());
             let [color_x, color_y] = at.ok_or_else(|| too_much("colours of the textures do"))?;
             self.words.extend(picture.upload(x, y));
-            let palette = picture.palette.iter().copied();
+            // A colour that is seen has the highest bit, without which it would cover what
+            // is behind it even where a face is mixed. Other faces do not care (psx-spx, the
+            // same, "Semi Transparency Modes").
+            let seen = |color: &u16| if *color == 0 { 0 } else { color | 0x8000 };
+            let palette = picture.palette.iter().map(seen);
             let size = [picture.palette.len() as u16, 1];
             self.words.extend(copy([color_x, color_y], size, palette));
             self.places[number] = Some(Place {

@@ -3,7 +3,13 @@
 //! All machines of 3D projects draw alike, so that what they have in common is here
 //! too: the measures, and how much fits in a frame.
 
+mod mix;
+mod moving;
+
 use crate::assets::{Assets, Glyphs};
+
+pub use mix::Mix;
+pub use moving::{MAX_MOVING, Moving, PAINT_STEP, PAINT_WORDS};
 
 /// The unit of a game in those that points are kept in. A mesh reaches 128 units from
 /// its middle, and the camera sees 256 units far.
@@ -76,6 +82,8 @@ pub struct Space {
     /// the lowest on. The first is there at power on, and those in none always are. A mesh
     /// that is not there is not drawn, and neither is a texture that only such ones have.
     pub stages: Vec<Vec<u16>>,
+    /// The textures that move, in [`HalOp::Paint`](crate::HalOp::Paint) numbering.
+    pub moving: Vec<Moving>,
     /// How many vertical blanks a picture lasts at least: 1 or 2.
     pub blanks: u8,
 }
@@ -116,6 +124,8 @@ pub struct Face {
     pub normal: [i16; 3],
     /// Which texture is on it.
     pub texture: Option<u16>,
+    /// How it is mixed with what is behind it. Without, it covers that.
+    pub mix: Option<Mix>,
 }
 
 /// A corner of a face.
@@ -141,8 +151,12 @@ impl Face {
     pub fn words(&self) -> usize {
         let count = self.corners.len();
         let colors = if self.is_plain() { 1 } else { count };
-        let places = if self.texture.is_some() { count } else { 0 };
-        1 + count + colors + places
+        // Without a texture, how it is mixed is said in a word of its own.
+        let others = match self.texture {
+            Some(_) => count,
+            None => usize::from(self.mix.is_some()),
+        };
+        1 + count + colors + others
     }
 
     fn is_valid(&self, points: usize, textures: &[Texture]) -> bool {
@@ -228,11 +242,15 @@ impl Space {
     }
 
     /// For each texture whether it is there with these `meshes`: if one of them has it, or
-    /// none of all.
+    /// none of all. The frames of one that moves are where it is.
     pub fn textures_there(&self, meshes: &[bool]) -> Vec<bool> {
         let on = |mesh: &Mesh| {
             let textures = mesh.faces.iter().filter_map(|face| face.texture);
-            textures.map(usize::from).collect::<Vec<_>>()
+            let with_frames = textures.flat_map(|texture| {
+                let moving = self.moving.iter().filter(move |m| m.texture == texture);
+                moving.map(|m| m.frames).chain([texture])
+            });
+            with_frames.map(usize::from).collect::<Vec<_>>()
         };
         let mut there = vec![true; self.textures.len()];
         for texture in self.meshes.iter().flat_map(on) {
@@ -252,6 +270,8 @@ impl Space {
             && self.meshes.len() <= MAX_MESHES
             && self.textures.iter().all(Texture::is_valid)
             && self.meshes.iter().all(|mesh| mesh.is_valid(&self.textures))
+            && self.moving.len() <= MAX_MOVING
+            && (self.moving.iter()).all(|moving| moving.grid(&self.textures).is_some())
             && self.stages.len() <= Assets::MAX_STAGES
             && self.stages.iter().all(|stage| self.has_all(stage))
             && matches!(self.blanks, 1 | 2)
@@ -278,6 +298,7 @@ mod tests {
             corners: points.iter().map(corner).collect(),
             normal: [0, 0, -4096],
             texture: Some(0),
+            mix: None,
         }
     }
 
@@ -298,6 +319,7 @@ mod tests {
             textures: vec![texture],
             meshes: vec![mesh],
             stages: Vec::new(),
+            moving: Vec::new(),
             blanks: 1,
         }
     }
@@ -314,10 +336,41 @@ mod tests {
         assert_eq!(space.there_in(1), [false, true, true, true]);
         assert_eq!(space.textures_there(&space.there_in(0)), [true]);
         assert_eq!(space.textures_there(&space.there_in(1)), [false]);
+        // The frames of a texture that moves are where it is.
+        let all = space.textures[0].clone();
+        space.textures.push(all);
+        let moving = Moving {
+            texture: 0,
+            frames: 1,
+            pace: 5,
+        };
+        space.moving = vec![moving];
+        assert!(space.is_valid());
+        assert_eq!(space.textures_there(&space.there_in(0)), [true, true]);
+        assert_eq!(space.textures_there(&space.there_in(1)), [false, false]);
         for wrong in [vec![4], vec![1, 1], vec![2, 0]] {
             space.stages[1] = wrong;
             assert!(!space.is_valid());
         }
+    }
+
+    #[test]
+    fn without_a_texture_a_mixed_face_takes_a_word_more() {
+        for (texture, more) in [(None, 1), (Some(0), 0)] {
+            let bare = Face {
+                texture,
+                ..face(&[0, 1, 2])
+            };
+            for mix in Mix::ALL.map(Some) {
+                let mixed = Face {
+                    mix,
+                    ..bare.clone()
+                };
+                assert_eq!(mixed.words(), bare.words() + more);
+                assert_eq!(Mix::numbered(Mix::number(mix)), Some(mix));
+            }
+        }
+        assert_eq!(Mix::numbered(3), None);
     }
 
     #[test]

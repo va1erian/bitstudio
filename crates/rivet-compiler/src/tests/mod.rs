@@ -83,6 +83,10 @@ impl Files for Project {
                 let [square, mirrored] = [":0,0 b:32,0 c:32,8 d:0,8", ":32,8 b:0,8 c:0,0 d:32,0"];
                 Ok(SQUARE.replace(square, mirrored).into())
             }
+            "water.mesh" => {
+                let square = SQUARE.replace("a.png", "a.png 8 4 5");
+                Ok(square.replace("32", "8").replace(",8", ",4").into())
+            }
             "models/box.obj" => Ok(BOX.into()),
             "models/box.mtl" => Ok(b"newmtl skin\nKd 1 1 1\nmap_Kd ../a.png\n".to_vec()),
             "lost.obj" => Ok(b"\nmtllib gone.mtl\n".to_vec()),

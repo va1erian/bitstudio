@@ -5,32 +5,29 @@
 
 use std::fmt::Write as _;
 
-use crate::faces::Kind;
+use rivet_mir::space::Mix;
 
-/// The bit of a command for a face that is mixed with what is behind it (psx-spx
-/// `graphicsprocessingunitgpu.md`, "Render Polygon Commands").
-const MIXED: u32 = 0x02;
-
-/// The bits of a page for adding both colours (the same, "Texpage Attribute").
-const ADDED: u32 = 1 << 5;
+use crate::faces::{Kind, mode};
 
 /// Where a corner has its colour, and the light of the fog.
 const COLOR: u32 = 8;
 const LIGHT: u32 = 4;
 
-/// The source of all writers.
+/// The source of all writers. A texture has one for all ways to mix it, which its page and
+/// `mixed` say, and one for the light of the fog, which is always added.
 pub fn source() -> String {
     let mut source = String::new();
+    let added = Some(Mix::Add);
     for is_quad in [false, true] {
-        for (is_textured, is_light) in [(false, false), (true, false), (true, true)] {
+        for (is_textured, mix) in [(false, None), (false, added), (true, None), (true, added)] {
             let kind = Kind {
                 is_quad,
                 is_textured,
                 is_plain: false,
+                mix,
             };
-            let mixed = if is_light { MIXED } else { 0 };
-            let _ = writeln!(source, "odd_{:02x}:", kind.command() | mixed);
-            for line in writer(kind, is_light) {
+            let _ = writeln!(source, "odd_{:02x}:", kind.command());
+            for line in writer(kind) {
                 let _ = writeln!(source, "    {line}");
             }
         }
@@ -41,10 +38,10 @@ pub fn source() -> String {
 /// Writes a face behind the list, in front of all that is as deep. `t1` to `t4` are the
 /// corners, `s3` its place in the table, and `s6` where it has the places on its texture,
 /// with the colours, the page, and white colours of that in the upper halves.
-fn writer(kind: Kind, is_light: bool) -> Vec<String> {
+fn writer(kind: Kind) -> Vec<String> {
     let mut lines = Vec::new();
+    let is_light = kind.is_textured && kind.mix.is_some();
     let color = if is_light { LIGHT } else { COLOR };
-    let command = kind.command() | if is_light { MIXED } else { 0 };
     for corner in 0..kind.corners() {
         let from = format!("t{}", corner + 1);
         let [seen, place] = kind.corner(corner);
@@ -56,9 +53,12 @@ fn writer(kind: Kind, is_light: bool) -> Vec<String> {
             lines.extend([
                 "sll     v0, v0, 8".into(),
                 "srl     v0, v0, 8".into(),
-                format!("lui     at, {}", command << 8),
+                format!("lui     at, {}", kind.command() << 8),
                 "or      v0, v0, at".into(),
             ]);
+            if kind.is_textured && !is_light {
+                lines.extend(["lw      at, mixed", "or      v0, v0, at"].map(String::from));
+            }
         }
         lines.extend([
             format!("sw      v0, {}(a2)", kind.color(corner)),
@@ -69,6 +69,9 @@ fn writer(kind: Kind, is_light: bool) -> Vec<String> {
             lines.extend(attribute(corner, is_light));
             lines.push(format!("sw      v0, {place}(a2)"));
         }
+    }
+    if !kind.is_textured && kind.mix.is_some() {
+        lines.extend(["lw      v0, mode".into(), "sw      v0, 4(a2)".into()]);
     }
     lines.extend([
         "lw      v0, 0(s3)".into(),
@@ -93,7 +96,7 @@ fn attribute(corner: usize, is_light: bool) -> Vec<String> {
     };
     let mut lines = vec![format!("lhu     v1, {from}(s6)")];
     if corner == 1 && is_light {
-        lines.push(format!("ori     v1, v1, {ADDED}"));
+        lines.push(format!("ori     v1, v1, {}", mode(Some(Mix::Add))));
     }
     lines.extend(["sll     v1, v1, 16", "or      v0, v0, v1"].map(String::from));
     lines

@@ -147,6 +147,7 @@ fn routine(op: HalOp) -> &'static str {
         | HalOp::Backdrop
         | HalOp::Fog
         | HalOp::Picture
+        | HalOp::Paint
         | HalOp::Lamp
         | HalOp::Glow
         | HalOp::Sides

@@ -45,7 +45,7 @@ impl Mesh {
         smooth(self, &mut mesh)?;
         let kind = |face: &space::Face| {
             let is_textured = face.texture.is_some();
-            (is_textured, face.corners.len(), face.is_plain())
+            (face.mix, is_textured, face.corners.len(), face.is_plain())
         };
         mesh.faces.sort_by_key(kind);
         Ok(mesh)
@@ -70,6 +70,7 @@ impl Mesh {
             corners: corners.iter().map(corner).collect(),
             normal: self.normal(corners).ok_or("the face has no area")?,
             texture: skin.map(|skin| skin.number),
+            mix: face.mix,
         })
     }
 

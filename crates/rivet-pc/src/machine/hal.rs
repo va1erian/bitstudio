@@ -1,5 +1,6 @@
 //! The hardware operations.
 
+use rivet_mir::space::Mix;
 use rivet_mir::{HalOp, Kind};
 use rivet_raster::Part;
 
@@ -178,8 +179,15 @@ impl State {
                     size: [d, e].map(|side| side as usize),
                 };
                 let (at, tint) = ([args[5], args[6]], args[7] as u16);
-                if !self.scene()?.add_picture(a as usize, part, at, tint) {
+                let mix = Mix::numbered(args[8] as u8).ok_or("there is no such mix")?;
+                if !self.scene()?.add_picture(a as usize, part, at, tint, mix) {
                     return Err(format!("there is no {part:?} of texture {a}"));
+                }
+                None
+            }
+            H::Paint => {
+                if !self.scene()?.paint(a as usize, [b as u16, c as u16]) {
+                    return Err(format!("texture {a} that moves has no frame {b}, {c}"));
                 }
                 None
             }

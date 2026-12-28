@@ -1,5 +1,6 @@
 //! Boards: pictures that stand in a scene and face the camera.
 
+use rivet_mir::space::Mix;
 use rivet_mir::{HalOp, Program, Target};
 
 use super::{messages, run, try_compile};
@@ -107,7 +108,16 @@ fn pictures_that_are_wrong_are_reported() {
     for (value, message) in [
         (
             "texture()",
-            "`texture` takes a path, or a path and the width and height of a frame",
+            "`texture` takes a path, or a path and the width and height of a frame, and behind \
+             them perhaps `half` or `add`",
+        ),
+        (
+            "texture(\"a.png\", 8)",
+            "a texture is mixed with what is behind it by `half` or `add`",
+        ),
+        (
+            "texture(\"a.png\", 8, 8, most)",
+            "a texture is mixed with what is behind it by `half` or `add`",
         ),
         (
             "texture(\"gone.png\", 8, 8)",
@@ -163,9 +173,44 @@ fn pictures_are_the_part_of_the_texture_that_their_frame_is() {
     let args: Vec<_> = found.into_iter().map(|(_, args)| args).collect();
     let white = 0x7FFF;
     // Two rows of four frames, and after the last comes the first.
-    let first = vec![0, 16, 4, 8, 4, -3, 200, 0x1F];
-    let again = vec![0, 0, 0, 8, 4, 1, 2, white];
-    assert_eq!(args, [first, again, vec![0, 0, 0, 32, 8, 0, 0, white]]);
+    let first = vec![0, 16, 4, 8, 4, -3, 200, 0x1F, 0];
+    let again = vec![0, 0, 0, 8, 4, 1, 2, white, 0];
+    assert_eq!(args, [first, again, vec![0, 0, 0, 32, 8, 0, 0, white, 0]]);
+}
+
+#[test]
+fn the_frames_of_a_texture_that_moves_follow_each_other() {
+    let source = "let IT = mesh(\"water.mesh\"); on start { }";
+    let program = try_compile(source, Target::Pc3d).expect("it is right");
+    assert!(program.assets.space.is_valid());
+    let found = run(&program, 41, &[]).calls;
+    let paints = found.into_iter().filter(|(op, _)| *op == HalOp::Paint);
+    let frames: Vec<Vec<i32>> = paints.map(|(_, args)| args).collect();
+    // Four columns and two rows, of which each lasts for 5 frames.
+    let wanted = (1..=frames.len() as i32).map(|n| n / 5 % 8);
+    let wanted: Vec<Vec<i32>> = wanted.map(|n| vec![0, n % 4, n / 4]).collect();
+    assert!(frames.len() > 40, "{frames:?}");
+    assert_eq!(frames, wanted);
+    let none = uses("on start { }", 5, &[HalOp::Paint]);
+    assert_eq!(none, [], "nothing moves");
+}
+
+#[test]
+fn a_texture_says_how_it_is_mixed() {
+    let source = "let A = texture(\"a.png\", half); let B = texture(\"a.png\", 8, 4, add);
+        on start {
+            screen.draw(A, 0, 0, 0, color(0, 0, 0));
+            screen.draw(B, 1, 0, 0, color(0, 0, 0));
+        }";
+    let found = uses(source, 0, &[HalOp::Picture]);
+    let mixes: Vec<i32> = found.into_iter().map(|(_, args)| args[8]).collect();
+    assert_eq!(mixes, [1, 2]);
+    let program = try_compile(source, Target::Pc3d).expect("it is right");
+    let space = program.assets.space;
+    let mixes: Vec<_> = space.meshes.iter().map(|m| m.faces[0].mix).collect();
+    assert_eq!(mixes[0], Some(Mix::Half));
+    assert!(mixes[1..].iter().all(|mix| *mix == Some(Mix::Add)));
+    assert_eq!(space.textures.len(), 1, "it is the same picture");
 }
 
 #[test]

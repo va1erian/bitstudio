@@ -19,10 +19,10 @@ fn __sprite(what: texture, frame: u8, x: i16, y: i16, tint: color) {
     let first = what as u16;
     let count = __FRAMES[first];
     if count == 0 { return; }
-    let at = (first + (frame as u16) % count) * 5;
+    let at = (first + (frame as u16) % count) * 6;
     hal::picture(
         __PICTURES[at], __PICTURES[at + 1] as u8, __PICTURES[at + 2] as u8,
-        __PICTURES[at + 3], __PICTURES[at + 4], x, y, tint,
+        __PICTURES[at + 3], __PICTURES[at + 4], x, y, tint, __PICTURES[at + 5] as u8,
     );
 }
 
