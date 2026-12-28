@@ -8,6 +8,7 @@ use crate::builtins;
 use crate::context::{Checked, Symbol};
 use crate::fold;
 use crate::space;
+use crate::tables::Size;
 use crate::types::Type;
 
 impl<'a> Lowerer<'_, 'a> {
@@ -200,6 +201,9 @@ impl<'a> Lowerer<'_, 'a> {
             let want = want.filter(|ty| ty.is_number());
             return self.int(name.span, len.into(), want);
         }
+        if let Some(id) = self.enum_of(value) {
+            return self.enum_method(id, name, args);
+        }
         if let Some(object) = self.object(value) {
             return self.object_method(object, name, args);
         }
@@ -272,20 +276,23 @@ impl<'a> Lowerer<'_, 'a> {
         self.array_len(value)
     }
 
+    /// How many elements an array has, or an enum names.
     fn array_len(&mut self, value: &'a Expr) -> Checked<Option<u16>> {
-        match &value.kind {
-            ExprKind::Name(name) if self.find(name).is_none() => {
-                Ok(match self.global_symbol(name)? {
-                    Some(Symbol::Table(_, _, len)) => Some(len),
-                    Some(Symbol::Global(_, _, len)) => len,
-                    _ => None,
-                })
-            }
-            ExprKind::Field(global, field) => {
-                Ok(self.instance_array(global, field).map(|(_, _, len)| len))
-            }
-            _ => Ok(None),
+        if let Some(id) = self.enum_of(value) {
+            return Ok(Some(self.cx.enums[usize::from(id)].members.len() as u16));
         }
+        let size = match &value.kind {
+            ExprKind::Name(name) if self.find(name).is_none() => match self.global_symbol(name)? {
+                Some(Symbol::Table(_, _, len)) => Some(len),
+                Some(Symbol::Global(_, _, len)) => len,
+                _ => None,
+            },
+            ExprKind::Field(global, field) => {
+                self.instance_array(global, field).map(|(_, _, len)| len)
+            }
+            _ => None,
+        };
+        Ok(size.map(Size::count))
     }
 
     fn object_method(&mut self, object: &str, name: &Name, args: &'a [Expr]) -> Checked<Value> {

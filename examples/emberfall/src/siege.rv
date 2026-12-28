@@ -89,8 +89,6 @@ fn is_held_up(who: i16) -> bool {
 // ---- Those who stand behind them ----
 
 enum Helper { Guards, Olaf, Greta, Per, Tilo }
-let HELPERS: i16 = 5;
-let ALL_HELPERS: [Helper; 5] = [Helper::Guards, Helper::Olaf, Helper::Greta, Helper::Per, Helper::Tilo];
 // Each of them does something in every third round.
 let HELPS_EVERY: i16 = 3;
 
@@ -109,8 +107,8 @@ fn stands_there(helper: Helper) -> bool {
 // At the end of a round.
 fn those_behind_help() {
     if !siege.on { return; }
-    for i in 0..HELPERS {
-        if (fight_now.round + i) % HELPS_EVERY == 0 && is_going_on() && stands_there(ALL_HELPERS[i]) { helps_out(ALL_HELPERS[i]); }
+    for helper in Helper {
+        if (fight_now.round + helper as i16) % HELPS_EVERY == 0 && is_going_on() && stands_there(helper) { helps_out(helper); }
     }
 }
 

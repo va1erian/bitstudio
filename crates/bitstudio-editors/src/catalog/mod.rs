@@ -9,7 +9,7 @@ mod value;
 use std::collections::HashMap;
 
 use rivet_assets::{Life, ThingSpec};
-use rivet_syntax::ast::{Expr, File, Function, Item};
+use rivet_syntax::ast::{Expr, ExprKind, File, Function, Item, Variable};
 
 use looks::Asset;
 pub use looks::{Look, Shape, Sprite};
@@ -48,10 +48,20 @@ pub struct Kind {
 pub struct Catalog {
     kinds: Vec<Kind>,
     constants: HashMap<String, Expr>,
+    /// The names that stand for the length of constants which are arrays, such as an enum.
+    counted: HashMap<String, String>,
     /// The names of each enum, whose numbers are their places.
     enums: HashMap<String, Vec<String>>,
-    /// The pictures and meshes that constants are.
+    /// The pictures, meshes and levels that constants are.
     assets: HashMap<String, Asset>,
+}
+
+/// `Foe` in `let HP: [i16; Foe] = ..`.
+fn length_name(variable: &Variable) -> Option<&str> {
+    match &variable.ty.as_ref()?.len.as_ref()?.kind {
+        ExprKind::Name(name) => Some(name),
+        _ => None,
+    }
 }
 
 impl Catalog {
@@ -68,6 +78,9 @@ impl Catalog {
                 match item {
                     Item::Let(variable) if !variable.mutable => {
                         let (name, value) = (variable.name.text.clone(), variable.value.clone());
+                        if let Some(of) = length_name(variable) {
+                            catalog.counted.insert(name.clone(), of.to_owned());
+                        }
                         catalog.constants.insert(name, value);
                     }
                     Item::Enum(name, names) => {

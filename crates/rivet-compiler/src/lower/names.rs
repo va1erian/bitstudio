@@ -1,109 +1,118 @@
-//! Names that come from files: of meshes in levels, and of the movements and parts of
-//! figures. A program writes them as strings, and they are numbers when it runs.
+//! What an enum itself has, not one of its names: how many there are, a loop over them,
+//! and the one at a position.
 
-use rivet_syntax::ast::{Expr, ExprKind, Name};
+use rivet_mir::{CmpOp, Expr as Mir, LogicOp, Stmt, Ty};
+use rivet_syntax::ast::{Block, Expr, ExprKind, Name};
 
-use super::{Lowerer, Value};
-use crate::context::{Checked, Reported};
+use super::{Local, Lowerer, Value};
+use crate::context::{Checked, Symbol};
+use crate::fold;
 use crate::types::Type;
 
-/// A list of names that programs may write.
-struct Named<'c> {
-    known: &'c [String],
-    /// Whether a file with some could not be read, which was reported.
-    lacks_some: bool,
-    /// What they are, for messages.
-    what: &'static str,
-    /// Who has them.
-    owner: &'static str,
-}
-
 impl<'a> Lowerer<'_, 'a> {
-    /// The number of the meshes of levels that have the name `value`.
-    pub(super) fn switch(&mut self, value: &Expr) -> Checked<i32> {
-        let named = Named {
-            known: &self.cx.switches,
-            lacks_some: self.cx.lacks_a_level,
-            what: "mesh",
-            owner: "level",
-        };
-        let help =
-            |name: &str| format!("in the file of a level, write `name={name}` behind its place");
-        let found = named.number(value, "\"door\"", help);
-        self.reported(value, found)
+    /// The enum that an expression names, unless a variable hides it.
+    pub(super) fn enum_of(&self, value: &Expr) -> Option<u16> {
+        match &value.kind {
+            ExprKind::Name(name) if self.find(name).is_none() => match self.cx.symbol(name) {
+                Some(Symbol::Enum(id)) => Some(id),
+                _ => None,
+            },
+            _ => None,
+        }
     }
 
-    /// `movement("walk")`: the movements of all figures that have this name.
-    pub(super) fn movement(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
-        let [value] = args else {
-            let message = "`movement` takes 1 value: the name of a movement in a figure";
-            return self.cx.error(name.span, message);
+    /// `for name in Enum { .. }`: every name, in the order of the enum.
+    pub(super) fn each(&mut self, name: &'a Name, of: &'a Name, body: &'a Block) -> Checked<()> {
+        let id = match self.cx.symbol(&of.text) {
+            Some(Symbol::Enum(id)) if self.find(&of.text).is_none() => id,
+            _ => {
+                let message = format!("`{}` is not an enum", of.text);
+                let help = "a loop visits a range such as `0..8`, or the names of an enum";
+                let result = self.cx.error_help(of.span, message, help);
+                self.bind(&name.text, Local::Broken);
+                self.loop_body(body);
+                return result;
+            }
         };
-        let named = Named {
-            known: &self.cx.figures.movements,
-            lacks_some: self.cx.figures.lacks_some,
-            what: "movement",
-            owner: "figure",
+        let ty = Type::Enum(id);
+        let last = self.cx.enums[usize::from(id)].members.len() as i32 - 1;
+        let first = Mir::Const(0, ty.mir());
+        // `<=` costs more than `<`, but 256 names have no number after the last.
+        let (op, end) = match last {
+            255.. => (CmpOp::Le, 255),
+            _ => (CmpOp::Lt, last + 1),
         };
-        let help =
-            |name: &str| format!("in the file of a figure, write `move {name}` and its poses");
-        let found = named.number(value, "\"walk\"", help);
-        let number = self.reported(value, found)?;
-        Ok(Value::constant(Type::Movement, number))
+        self.count(name, ty, first, (op, Mir::Const(end, ty.mir())), body);
+        Ok(())
     }
 
-    /// The number of the parts of figures that have the name `value`.
-    pub(super) fn part_of_figure(&mut self, value: &Expr) -> Checked<i32> {
-        let named = Named {
-            known: &self.cx.figures.parts,
-            lacks_some: self.cx.figures.lacks_some,
-            what: "part",
-            owner: "figure",
+    /// `Enum.at(position, other)`: the name there, or `other` if there is none.
+    pub(super) fn enum_method(&mut self, id: u16, name: &Name, args: &'a [Expr]) -> Checked<Value> {
+        let ty = Type::Enum(id);
+        let [position, other] = args else {
+            return self.not_a_method(ty, name, "it takes a position, and the name for all others");
         };
-        let help =
-            |name: &str| format!("in the file of a figure, write `part {name}` and its place");
-        let found = named.number(value, "\"hand\"", help);
-        self.reported(value, found)
-    }
-
-    fn reported(&mut self, value: &Expr, found: Result<i32, Wrong>) -> Checked<i32> {
-        found.or_else(|wrong| match wrong {
-            Wrong::Known => Err(Reported),
-            Wrong::NoName(message) => self.cx.error(value.span, message),
-            Wrong::Missing(message, help) => self.cx.error_help(value.span, message, help),
+        if name.text != "at" {
+            return self.not_a_method(ty, name, "an enum has `len()` and `at(position, other)`");
+        }
+        let values =
+            self.operands(
+                [(position, None), (other, Some(ty))],
+                |l, (arg, want)| match want {
+                    Some(ty) => l.typed(arg, ty),
+                    None => l.position(arg),
+                },
+            )?;
+        let [position, other] = <[Value; 2]>::try_from(values)
+            .unwrap_or_else(|_| unreachable!("two operands have two values"));
+        let position = self.save(position);
+        let from = position.ty.mir();
+        let position = position.one();
+        let there = self.is_position(id, from, &position);
+        let found = fold::cast(from, ty.mir(), position);
+        Ok(match fold::constant(&there) {
+            Some(0) => other,
+            Some(_) => {
+                // It is evaluated all the same.
+                self.save(other);
+                Value::new(ty, found)
+            }
+            None => {
+                let result = self.local(ty.mir());
+                self.out.push(Stmt::SetLocal(result, other.one()));
+                let set = vec![Stmt::SetLocal(result, found)];
+                self.out.push(Stmt::If(there, set, Vec::new()));
+                Value::new(ty, Mir::Local(result))
+            }
         })
     }
-}
 
-/// Why there is no number.
-enum Wrong {
-    /// It was reported already.
-    Known,
-    NoName(String),
-    /// A message, and what helps.
-    Missing(String, String),
-}
+    fn not_a_method<T>(&mut self, ty: Type, name: &Name, help: &str) -> Checked<T> {
+        let message = format!("`{}` has no `{}` like this", self.cx.show(ty), name.text);
+        self.cx.error_help(name.span, message, help)
+    }
 
-impl Named<'_> {
-    fn number(
-        &self,
-        value: &Expr,
-        example: &str,
-        help: impl Fn(&str) -> String,
-    ) -> Result<i32, Wrong> {
-        let Named { what, owner, .. } = self;
-        let ExprKind::Str(wanted) = &value.kind else {
-            return Err(Wrong::NoName(format!(
-                "expected the name of a {what} in a {owner}, like `{example}`"
-            )));
-        };
-        match self.known.iter().position(|name| name == wanted) {
-            Some(place) => Ok(place as i32 + 1),
-            None if self.lacks_some => Err(Wrong::Known),
-            None => Err(Wrong::Missing(
-                format!("no {owner} has a {what} with the name `{wanted}`"),
-                help(wanted),
-            )),
+    /// A whole number of any type.
+    fn position(&mut self, value: &'a Expr) -> Checked<Value> {
+        let found = self.expr(value, None)?;
+        if found.ty.is_int() {
+            return Ok(found);
         }
+        let shown = self.cx.show(found.ty);
+        let message = format!("a position is a whole number, not `{shown}`");
+        self.cx.error(value.span, message)
+    }
+
+    /// Whether the enum has a name at `position`.
+    fn is_position(&self, id: u16, from: Ty, position: &Mir) -> Mir {
+        let count = self.cx.enums[usize::from(id)].members.len() as i32;
+        let below = |ty, value| fold::compare(CmpOp::Lt, ty, value, Mir::Const(count, ty));
+        if from == Ty::I32 {
+            let zero = Mir::Const(0, from);
+            let start = fold::compare(CmpOp::Ge, from, position.clone(), zero);
+            return fold::logic(LogicOp::And, start, below(from, position.clone()));
+        }
+        // Without its sign, a negative number is a large one. 256 is no `u8`.
+        below(Ty::U16, fold::cast(from, Ty::U16, position.clone()))
     }
 }

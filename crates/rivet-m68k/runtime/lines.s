@@ -19,10 +19,10 @@ line_lists  equ line_ram+3*LINE_BYTES
 LIST_BYTES  equ 2+4*(LINES+1)
 NO_MORE     equ $8AFF
 
-rt_lines_used  equ rt_base+$406 ; byte: a bit for each channel ever written
-rt_lines_new   equ rt_base+$407 ; byte: those to present
-rt_line_list   equ rt_base+$408 ; long: the list shown, or 0
-rt_line_at     equ rt_base+$40C ; long: where the interrupt is in it
+rt_lines_used  equ rt_base+$406 ; [1] a bit for each channel ever written
+rt_lines_new   equ rt_base+$407 ; [1] those to present
+rt_line_list   equ rt_base+$408 ; [4] the list shown, or 0
+rt_line_at     equ rt_base+$40C ; [4] where the interrupt is in it
 rt_line_next   equ rt_base+$410 ; word: the colour it sends next
 rt_line_fade   equ rt_base+$412 ; word: the brightness the list is for
 

@@ -14,6 +14,9 @@ const CUBE: &str = "point a -1 2 -1\npoint b 1 2 -1\npoint c 1 0 -1\npoint d -1 
 const GROUND: &str = "point a -20 0 20\npoint b 5 0 20\npoint c 5 0 -20\npoint d -20 0 -20\n\
     point e 5 1 20\npoint f 20 1 20\npoint g 20 1 -20\npoint h 5 1 -20\n\
     face a b c d #808080\nface e f g h #808080\n";
+/// Four faces that look to the camera, one like the other.
+const WALLS: &str = "point a -1 2 0\npoint b 1 2 0\npoint c 1 0 0\npoint d -1 0 0\n\
+    face a b c d #ff0000\nface a b c d #ff0000\nface a b c d #ff0000\nface a b c d #ff0000\n";
 const CODE: &str = r#"let GEM = mesh("cube.mesh");
     let TWINS = figure("twins.figure");
     @place(TWINS, 16384) fn twins(at: vec) {}
@@ -29,6 +32,10 @@ fn files(path: &str) -> Result<Vec<u8>, String> {
             move stand\npose 1\n"
             .into()),
         "ground.mesh" => Ok(GROUND.into()),
+        "walls.mesh" => Ok(WALLS.into()),
+        "cubes.level" => Ok("mesh cube cube.mesh\nput cube 0 0 0\n".into()),
+        "hidden.level" => Ok("mesh cube cube.mesh\nput cube 0 0 0 hidden\n".into()),
+        "odd.level" => Ok("put nothing".into()),
         _ => Err("it is not there".into()),
     }
 }
@@ -293,17 +300,18 @@ fn another_text_of_the_file_keeps_the_choice() {
     assert_eq!(editor.selected(), None);
 }
 
+fn budget(text: &str) -> Budget {
+    let (editor, looks) = editor(text);
+    let level = editor.document.level();
+    let shot = Shot {
+        level,
+        looks: &looks,
+    };
+    shot.budget(eye(), &looks.bodies(level, &eye()))
+}
+
 #[test]
 fn the_list_of_faces_is_counted_as_the_game_fills_it() {
-    let budget = |text: &str| {
-        let (editor, looks) = editor(text);
-        let level = editor.document.level();
-        let shot = Shot {
-            level,
-            looks: &looks,
-        };
-        shot.budget(eye(), &looks.bodies(level, &eye()))
-    };
     let few = budget(TEXT);
     assert_eq!((few.percent, few.left_out), (1, false));
     let cube = "mesh cube cube.mesh\n".to_owned();
@@ -320,6 +328,83 @@ fn the_list_of_faces_is_counted_as_the_game_fills_it() {
         budget("thing walker 0 0 0\nthing nobody 0 0 0\n").percent,
         0
     );
+}
+
+#[test]
+fn the_budget_says_what_lamps_take() {
+    // One face of each cube is seen. It has one colour, so that it takes 6 words, and 9 with
+    // lamps.
+    let many = |name| {
+        let mesh = format!("mesh {name} {name}.mesh\n");
+        budget(&(mesh + &format!("put {name} 0 0 9\n").repeat(512)))
+    };
+    let few = many("cube");
+    let lamps = Lamps {
+        percent: 29,
+        left_out: false,
+        cycles: 512 * (700 + 8 * 42 + 95),
+        cycles_of_four: 512 * (2000 + 8 * 92 + 95),
+    };
+    assert_eq!((few.percent, few.lamps), (19, Some(lamps)));
+    assert_eq!(
+        few.to_string(),
+        "List of faces: 19% full here, 29% with lamps (+580k cycles, four: +1450k)"
+    );
+    // There is room for them only without lamps.
+    let walls = many("walls");
+    assert!(!walls.left_out && walls.lamps.is_some_and(|lamps| lamps.left_out));
+    assert_eq!(
+        walls.to_string(),
+        "List of faces: 75% full here, and too full with lamps"
+    );
+}
+
+#[test]
+fn lamps_light_the_corners_of_what_the_level_puts() {
+    let points = |text: &str| {
+        let lamps = budget(text).lamps?;
+        // Four lamps take 50 cycles more for each point, and 1,300 for each mesh.
+        Some((lamps.cycles_of_four - lamps.cycles) / (1300 + 8 * 50))
+    };
+    let gem = "thing gem 0 0 0\n";
+    assert_eq!(points(gem), None);
+    // A thing with the mesh that the level puts is lit like that one.
+    let cube = "mesh cube cube.mesh\nput cube 0 0 9";
+    assert_eq!(points(&format!("{cube}\n{gem}")), Some(2));
+    assert_eq!(points(&format!("{cube} hidden\n{gem}")), None);
+}
+
+#[test]
+fn lamps_light_the_corners_of_what_other_levels_put() {
+    let (editor, mut looks) = editor("thing gem 0 0 0\n");
+    let level = editor.document.level();
+    let mut is_lit = |other| {
+        looks.read_levels(&files, [other].into_iter());
+        let shot = Shot {
+            level,
+            looks: &looks,
+        };
+        let budget = shot.budget(eye(), &looks.bodies(level, &eye()));
+        budget.lamps.is_some()
+    };
+    for other in ["hidden.level", "odd.level", "none.level"] {
+        assert!(!is_lit(other), "{other}");
+    }
+    assert!(is_lit("cubes.level"));
+}
+
+#[test]
+fn what_is_beside_the_picture_takes_nothing() {
+    // 8 units away, a picture shows 5 to each side, and a cube reaches 2.5 at most.
+    let cube = |x| budget(&format!("mesh cube cube.mesh\nput cube {x} 0 0\n"));
+    for (x, percent) in [(0, 1), (7, 1), (10, 0), (-10, 0)] {
+        let budget = cube(x);
+        assert_eq!(budget.percent, percent, "{x}");
+        assert_eq!(budget.lamps.is_some(), percent > 0, "{x}");
+    }
+    let fog = budget("fog 2 5\nmesh cube cube.mesh\nput cube 0 0 0\n");
+    assert_eq!(fog, Budget::default());
+    assert_eq!(fog.to_string(), "List of faces: 0% full here");
 }
 
 #[test]

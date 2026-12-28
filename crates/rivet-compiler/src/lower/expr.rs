@@ -9,6 +9,7 @@ use super::control::Goal;
 use super::{Local, Lowerer, Value};
 use crate::context::{Checked, Reported, Symbol};
 use crate::fold;
+use crate::tables::Size;
 use crate::types::{NO_ENTITY, ONE, Type};
 
 impl<'a> Lowerer<'_, 'a> {
@@ -38,7 +39,7 @@ impl<'a> Lowerer<'_, 'a> {
             }
             ExprKind::Match(value, arms) => self.match_expr(span, value, arms, Goal::Want(want)),
             ExprKind::Block(block) => self.block(block, Goal::Want(want)),
-            ExprKind::Array(_) | ExprKind::Repeat(..) => self.cx.error(
+            ExprKind::Array(_) | ExprKind::Table(_) | ExprKind::Repeat(..) => self.cx.error(
                 span,
                 "an array can only be the value of a constant or a global",
             ),
@@ -177,15 +178,8 @@ impl<'a> Lowerer<'_, 'a> {
                 .cx
                 .error(owner.span, format!("there is no enum `{}`", owner.text));
         };
-        let info = &self.cx.enums[usize::from(id)];
-        match info.members.iter().position(|m| *m == member.text) {
-            Some(index) => Ok(Value::constant(Type::Enum(id), index as i32)),
-            None => {
-                let message = format!("`{}` has no `{}`", owner.text, member.text);
-                let help = format!("it has {}", info.members.join(", "));
-                self.cx.error_help(member.span, message, help)
-            }
-        }
+        let index = self.cx.member(id, member)?;
+        Ok(Value::constant(Type::Enum(id), index as i32))
     }
 
     fn cast(&mut self, value: &'a Expr, ty: &'a TypeRef) -> Checked<Value> {
@@ -231,15 +225,10 @@ impl<'a> Lowerer<'_, 'a> {
     }
 
     /// Lowers the index of an array.
-    pub(super) fn array_index(&mut self, index: &'a Expr, len: u16) -> Checked<Mir> {
+    pub(super) fn array_index(&mut self, index: &'a Expr, size: Size) -> Checked<Mir> {
         let value = self.expr(index, Some(Type::U16))?;
-        if !value.ty.is_int() && !matches!(value.ty, Type::Enum(_)) {
-            let message = format!(
-                "an index is a whole number, not `{}`",
-                self.cx.show(value.ty)
-            );
-            return self.cx.error(index.span, message);
-        }
+        self.check_index(index.span, value.ty, size)?;
+        let len = size.count();
         if value.ty == Type::I32 && value.known().is_none() {
             let message = "an `i32` is too large for an index";
             return self
@@ -253,6 +242,36 @@ impl<'a> Lowerer<'_, 'a> {
             return self.cx.error(index.span, message);
         }
         Ok(fold::cast(value.ty.mir(), rivet_mir::Ty::U16, value.one()))
+    }
+
+    /// Requires an index to be of the type that counts the elements.
+    fn check_index(&mut self, span: Span, ty: Type, size: Size) -> Checked<()> {
+        let shown = self.cx.show(ty);
+        match (size, ty) {
+            (Size::Each(id, _), Type::Enum(found)) if id == found => Ok(()),
+            (Size::Each(id, _), _) => {
+                let of = self.cx.show(Type::Enum(id));
+                let message = format!("this table is indexed by `{of}`, not `{shown}`");
+                if !ty.is_int() {
+                    return self.cx.error(span, message);
+                }
+                let help = format!("`{of}.at(number, other)` is the name at a position");
+                self.cx.error_help(span, message, help)
+            }
+            (Size::Count(_), Type::Enum(_)) => self.cx.error_help(
+                span,
+                format!("this array is indexed by a number, not `{shown}`"),
+                format!(
+                    "give it a value for each name, `[..; {shown}]`, \
+                     or write `as i16` if you mean the position"
+                ),
+            ),
+            (Size::Count(_), _) if ty.is_int() => Ok(()),
+            (Size::Count(_), _) => {
+                let message = format!("an index is a whole number, not `{shown}`");
+                self.cx.error(span, message)
+            }
+        }
     }
 
     fn index(&mut self, value: &'a Expr, index: &'a Expr) -> Checked<Value> {

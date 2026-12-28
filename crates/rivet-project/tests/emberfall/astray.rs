@@ -21,7 +21,7 @@ fn the_first_floor_is_held_before_anybody_goes_on() {
             hero.most_hp[i] = 900;
             hero.hp[i] = 900;
         }
-        for i in 0..OTHER_CITIES { set(KEEPER_COMES[i]); }
+        for keeper in Keeper { if keeper != Keeper::Vail { set(KEEPER_COMES[keeper]); } }
         set(Flag::LetterRegretted); set(Flag::VailComes); set(Flag::TowerSeen);
         warp(Area::Tower, 9, 93, Dir::Up);",
     );

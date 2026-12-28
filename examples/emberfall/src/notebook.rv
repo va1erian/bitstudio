@@ -21,55 +21,52 @@ enum Debt {
     Bell, Throw,
 }
 
-let DEBTS: u16 = 18;
-
 // What is owed, and to whom.
-let DEBT_LINES: [text; 18] = [
-    "Forty gold. Captain Ysra.",
-    "One apple. Greta.",
-    "A fish's opinion. Per.",
-    "A key, below no mat.",
-    "Soup, several bowls. Nobody.",
-    "One flag, up there. Odo.",
-    "A warm king. The painter.",
-    "One die. Bran.",
-    "One die. Lyra.",
-    "One die. Finn.",
-    "Nine minutes, and one. Mirren.",
-    "One shadow. Tobb.",
-    "Nine pence. Ninepence.",
-    "44 gold, 11 winters. Cinder.",
-    "One flame. Lent to Oona.",
-    "A box, unpaid. A gentleman.",
-    "One bell, in small coins.",
-    "One throw, below a hand.",
+let DEBT_LINES: [text; Debt] = [
+    FortyGold: "Forty gold. Captain Ysra.",
+    Apple: "One apple. Greta.",
+    Fish: "A fish's opinion. Per.",
+    Mat: "A key, below no mat.",
+    Soup: "Soup, several bowls. Nobody.",
+    Flag: "One flag, up there. Odo.",
+    Painter: "A warm king. The painter.",
+    DieOfBran: "One die. Bran.",
+    DieOfLyra: "One die. Lyra.",
+    DieOfFinn: "One die. Finn.",
+    NineMinutes: "Nine minutes, and one. Mirren.",
+    Shadow: "One shadow. Tobb.",
+    Postage: "Nine pence. Ninepence.",
+    Rent: "44 gold, 11 winters. Cinder.",
+    LightForOona: "One flame. Lent to Oona.",
+    Glove: "A box, unpaid. A gentleman.",
+    Bell: "One bell, in small coins.",
+    Throw: "One throw, below a hand.",
 ];
 // Since when, and how it came to that.
-let DEBT_NOTES: [text; 18] = [
-    "Since the castle gate. She counted it.",
-    "Since the market. It was a good apple.",
-    "Since the pond. He has waited since he was a boy.",
-    "Since that door in the south of the city.",
-    "Since the hut in the mountains. It was cold.",
-    "Since his grave. He never got it down.",
-    "Since the hall with the two portraits.",
-    "He threw it again for a friend.",
-    "She threw it again for a friend.",
-    "He threw it again for a friend.",
-    "Since the hospital in Brightholm. Forty beds.",
-    "Since the stall. It nods.",
-    "Since the letter. Lyra has not read it.",
-    "Since the wall. It is Marn's, not ours.",
-    "Since Saltmere. It burnt for a moment.",
-    "Since the auction. He bowed.",
-    "Since the pier in the north. The frame is swept.",
-    "Since Hearthrow. A small bird is on his sleeve.",
+let DEBT_NOTES: [text; Debt] = [
+    FortyGold: "Since the castle gate. She counted it.",
+    Apple: "Since the market. It was a good apple.",
+    Fish: "Since the pond. He has waited since he was a boy.",
+    Mat: "Since that door in the south of the city.",
+    Soup: "Since the hut in the mountains. It was cold.",
+    Flag: "Since his grave. He never got it down.",
+    Painter: "Since the hall with the two portraits.",
+    DieOfBran: "He threw it again for a friend.",
+    DieOfLyra: "She threw it again for a friend.",
+    DieOfFinn: "He threw it again for a friend.",
+    NineMinutes: "Since the hospital in Brightholm. Forty beds.",
+    Shadow: "Since the stall. It nods.",
+    Postage: "Since the letter. Lyra has not read it.",
+    Rent: "Since the wall. It is Marn's, not ours.",
+    LightForOona: "Since Saltmere. It burnt for a moment.",
+    Glove: "Since the auction. He bowed.",
+    Bell: "Since the pier in the north. The frame is swept.",
+    Throw: "Since Hearthrow. A small bird is on his sleeve.",
 ];
 
 enum Owed { Never, Open, Paid }
-let OWED_KINDS: [Owed; 3] = [Owed::Never, Owed::Open, Owed::Paid];
 
-let mut owed: [Owed; DEBTS] = [Owed::Never; DEBTS];
+let mut owed: [Owed; Debt] = [Owed::Never; Debt];
 
 // The next thing to do, as letters: a saved game cannot hold a `text`, whose number is
 // another one in the next version of the game.

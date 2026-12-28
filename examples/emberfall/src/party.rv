@@ -4,9 +4,9 @@ enum Job { Knight, Mage, Ranger }
 enum Stat { Might, Agility, Body, Mind, Luck }
 
 let SEATS: i16 = 3;
-let STATS: i16 = 5;
-let STAT_NAMES: [text; 5] = ["Might", "Agility", "Body", "Mind", "Luck"];
-let JOB_NAMES: [text; 3] = ["Knight", "Mage", "Ranger"];
+let STATS: i16 = Stat.len();
+let STAT_NAMES: [text; Stat] = [Might: "Might", Agility: "Agility", Body: "Body", Mind: "Mind", Luck: "Luck"];
+let JOB_NAMES: [text; Job] = [Knight: "Knight", Mage: "Mage", Ranger: "Ranger"];
 let HERO_NAMES: [text; 3] = ["Bran", "Lyra", "Finn"];
 
 struct Party {

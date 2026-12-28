@@ -122,6 +122,10 @@ impl Search<'_> {
                 self.bind(name, body.span, None);
                 self.block(body);
             }
+            StmtKind::Each { name, of, body } => {
+                self.bind(name, body.span, Some(of));
+                self.block(body);
+            }
             StmtKind::Query(query, body) => {
                 self.query(query, body.span);
                 self.block(body);
@@ -171,6 +175,7 @@ impl Search<'_> {
                 self.expr(owner);
                 self.exprs(args);
             }
+            ExprKind::Table(entries) => self.exprs(entries.iter().map(|entry| &entry.value)),
             ExprKind::Struct(init) => self.exprs(init.fields.iter().map(|(_, value)| value)),
             ExprKind::If(condition, body, other) => {
                 self.expr(condition);

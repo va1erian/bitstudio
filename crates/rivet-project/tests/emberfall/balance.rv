@@ -22,7 +22,7 @@ fn raise_party(level: i16, weapon: Item, armor: Item) {
         hero.armor[who] = armor;
         restore(who);
     }
-    for i in 0..ITEMS { bag[i] = 0; }
+    for item in Item { bag[item] = 0; }
 }
 
 // How many of so many fights the party wins.

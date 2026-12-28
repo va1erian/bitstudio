@@ -3,19 +3,19 @@
 
 enum Die { Plain, Iron, Glass, Loaded, Blank }
 
-let DIE_KINDS: u16 = 5;
-let ALL_DICE: [Die; 5] = [Die::Plain, Die::Iron, Die::Glass, Die::Loaded, Die::Blank];
-let DIE_NAMES: [text; 5] = ["Bone die", "Iron die", "Glass die", "Loaded die", "Blank die"];
-let DIE_NOTES: [text; 5] = [
-    "One to six, like everybody's.",
-    "Always a four. One can count on it.",
-    "It falls twice, and keeps the higher.",
-    "One or six, and nothing else.",
-    "Nothing on it. Twice as many critical hits.",
+let DIE_NAMES: [text; Die] = [
+    Plain: "Bone die", Iron: "Iron die", Glass: "Glass die", Loaded: "Loaded die", Blank: "Blank die",
+];
+let DIE_NOTES: [text; Die] = [
+    Plain: "One to six, like everybody's.",
+    Iron: "Always a four. One can count on it.",
+    Glass: "It falls twice, and keeps the higher.",
+    Loaded: "One or six, and nothing else.",
+    Blank: "Nothing on it. Twice as many critical hits.",
 ];
 
 // How many of each odd die the party has found. Bone dice are no treasure.
-let mut dice_found: [u8; DIE_KINDS] = [0; DIE_KINDS];
+let mut dice_found: [u8; Die] = [0; Die];
 let MOST_DICE: u8 = 3;
 
 // What a die shows: 1 to 6, or 0 for a blank one.
@@ -58,7 +58,7 @@ fn give_die(die: Die) {
 // ---- At a crystal ----
 
 fn has_odd_dice() -> bool {
-    for i in 1..DIE_KINDS { if dice_found[i] > 0 { return true; } }
+    for die in Die { if die != Die::Plain && dice_found[die] > 0 { return true; } }
     false
 }
 
@@ -81,17 +81,17 @@ fn change_dice() {
 fn choose_die(who: i16) {
     let top = high(party.size);
     let mut count = 0;
-    for i in 0..DIE_KINDS {
-        if i == 0 || dice_free(ALL_DICE[i]) > 0 || hero.die[who] == ALL_DICE[i] {
-            lines[count] = i as u8;
+    for die in Die {
+        if die == Die::Plain || dice_free(die) > 0 || hero.die[who] == die {
+            lines[count] = die as u8;
             count += 1;
         }
     }
     window(LEFT, top, 32, high(count));
-    for row in 0..count { label(LEFT + 3, top + 1 + row * LINE, DIE_NOTES[lines[row]]); }
+    for row in 0..count { label(LEFT + 3, top + 1 + row * LINE, DIE_NOTES[Die.at(lines[row], Die::Plain)]); }
     let choice = pick(LEFT + 1, top + 1, count, 0);
     if choice >= 0 {
-        hero.die[who] = ALL_DICE[lines[choice]];
+        hero.die[who] = Die.at(lines[choice], Die::Plain);
         play(DICE);
     }
     close(LEFT, top, 32, high(count));

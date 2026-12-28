@@ -41,68 +41,83 @@ enum Foe {
     Book, Lender,
 }
 
-let FOE_NAMES: [text; 29] = [
-    "Slime", "Bat", "Wolf", "Wisp", "Golem", "Bandit", "Wyrm", "Spider", "Boar", "Harpy", "Outlaw", "Red Marn", "Shade", "Yeti",
-    "Lamplighter", "Cold Engine", "Harbourmaster", "Mister Vail", "Collector", "Glint", "Rimer", "Sweeper", "Ash", "Captain Ysra",
-    "Thin Wolf", "Grey Boar", "Hollow One",
-    "Her book", "The Lender",
+let FOE_NAMES: [text; Foe] = [
+    Slime: "Slime", Bat: "Bat", Wolf: "Wolf", Wisp: "Wisp", Golem: "Golem", Bandit: "Bandit", Wyrm: "Wyrm",
+    Spider: "Spider", Boar: "Boar", Harpy: "Harpy", Outlaw: "Outlaw", Chief: "Red Marn", Shade: "Shade", Yeti: "Yeti",
+    Lamplighter: "Lamplighter", Engine: "Cold Engine", Harbourmaster: "Harbourmaster", Vail: "Mister Vail",
+    Collector: "Collector", Glint: "Glint", Rimer: "Rimer", Sweeper: "Sweeper", Ash: "Ash", Ysra: "Captain Ysra",
+    ThinWolf: "Thin Wolf", GreyBoar: "Grey Boar", Hollow: "Hollow One",
+    Book: "Her book", Lender: "The Lender",
 ];
-let FOE_IMAGE: [image; 29] = [
-    SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM, SPIDER, BOAR, HARPY, BANDIT_ARMED, CHIEF_ARMED, SHADE, YETI,
-    LAMPLIGHTER_ARMED, COLD_ENGINE, HARBOURMASTER_ARMED, VAIL_ARMED, COLLECTOR_ARMED, GLASS_MOTH, RIMER, SWEEPER, ASH, YSRA,
-    WOLF, BOAR, SHADE,
-    EIRA_READS, EIRA_READS,
+let FOE_IMAGE: [image; Foe] = [
+    Slime: SLIME, Bat: BAT, Wolf: WOLF, Wisp: WISP, Golem: GOLEM, Bandit: BANDIT_ARMED, Wyrm: WYRM, Spider: SPIDER,
+    Boar: BOAR, Harpy: HARPY, Outlaw: BANDIT_ARMED, Chief: CHIEF_ARMED, Shade: SHADE, Yeti: YETI,
+    Lamplighter: LAMPLIGHTER_ARMED, Engine: COLD_ENGINE, Harbourmaster: HARBOURMASTER_ARMED, Vail: VAIL_ARMED,
+    Collector: COLLECTOR_ARMED, Glint: GLASS_MOTH, Rimer: RIMER, Sweeper: SWEEPER, Ash: ASH, Ysra: YSRA,
+    ThinWolf: WOLF, GreyBoar: BOAR, Hollow: SHADE,
+    Book: EIRA_READS, Lender: EIRA_READS,
 ];
-let FOE_WIDE: [i16; 29] = [
-    48, 48, 64, 48, 64, 48, 96, 48, 64, 64, 48, 64, 48, 64,
-    64, 96, 64, 64, 48, 48, 48, 64, 48, 32,
-    64, 64, 48,
-    40, 40,
+let FOE_WIDE: [i16; Foe] = [
+    Slime | Bat | Wisp | Bandit | Spider | Outlaw | Shade | Collector | Glint | Rimer | Ash | Hollow: 48,
+    Wolf | Golem | Boar | Harpy | Chief | Yeti | Lamplighter | Harbourmaster | Vail | Sweeper | ThinWolf | GreyBoar: 64,
+    Wyrm | Engine: 96, Ysra: 32, Book | Lender: 40,
 ];
-let FOE_HIGH: [i16; 29] = [
-    40, 40, 48, 56, 64, 64, 96, 40, 48, 48, 64, 64, 56, 64,
-    64, 96, 64, 64, 64, 40, 64, 64, 56, 32,
-    48, 48, 56,
-    48, 48,
+let FOE_HIGH: [i16; Foe] = [
+    Slime | Bat | Spider | Glint: 40, Wolf | Boar | Harpy | ThinWolf | GreyBoar | Book | Lender: 48,
+    Wisp | Shade | Ash | Hollow: 56,
+    Golem | Bandit | Outlaw | Chief | Yeti | Lamplighter | Harbourmaster | Vail | Collector | Rimer | Sweeper: 64,
+    Wyrm | Engine: 96, Ysra: 32,
 ];
 // So that a party of three that buys what it can is on level 3 in the mountains and on 5
 // before the wyrm, where a fight with all it has takes eight rounds or so.
-let FOE_HP: [i16; 29] = [
-    13, 11, 26, 26, 56, 64, 280, 28, 32, 30, 34, 150, 52, 96,
-    380, 420, 470, 580, 90, 60, 95, 130, 110, 900,
-    105, 125, 115,
+let FOE_HP: [i16; Foe] = [
+    Slime: 13, Bat: 11, Wolf: 26, Wisp: 26, Golem: 56, Bandit: 64, Wyrm: 280, Spider: 28, Boar: 32, Harpy: 30,
+    Outlaw: 34, Chief: 150, Shade: 52, Yeti: 96,
+    Lamplighter: 380, Engine: 420, Harbourmaster: 470, Vail: 580, Collector: 90, Glint: 60, Rimer: 95, Sweeper: 130,
+    Ash: 110, Ysra: 900,
+    ThinWolf: 105, GreyBoar: 125, Hollow: 115,
     // A line for each city in each century, and a flame for each city.
-    21, 7,
+    Book: 21, Lender: 7,
 ];
-let FOE_ATTACK: [i16; 29] = [
-    8, 10, 16, 10, 24, 20, 34, 18, 16, 18, 18, 28, 30, 38,
-    46, 46, 48, 53, 36, 34, 40, 46, 48, 6,
-    49, 51, 53,
-    44, 0,
+let FOE_ATTACK: [i16; Foe] = [
+    Slime: 8, Bat: 10, Wolf: 16, Wisp: 10, Golem: 24, Bandit: 20, Wyrm: 34, Spider: 18, Boar: 16, Harpy: 18,
+    Outlaw: 18, Chief: 28, Shade: 30, Yeti: 38,
+    Lamplighter: 46, Engine: 46, Harbourmaster: 48, Vail: 53, Collector: 36, Glint: 34, Rimer: 40, Sweeper: 46,
+    Ash: 48, Ysra: 6,
+    ThinWolf: 49, GreyBoar: 51, Hollow: 53,
+    Book: 44, Lender: 0,
 ];
-let FOE_DEFENCE: [i16; 29] = [
-    2, 1, 4, 8, 12, 5, 10, 5, 4, 4, 6, 9, 12, 10,
-    12, 14, 14, 16, 11, 8, 16, 14, 12, 8,
-    10, 13, 12,
-    0, 0,
+let FOE_DEFENCE: [i16; Foe] = [
+    Slime: 2, Bat: 1, Wolf: 4, Wisp: 8, Golem: 12, Bandit: 5, Wyrm: 10, Spider: 5, Boar: 4, Harpy: 4, Outlaw: 6,
+    Chief: 9, Shade: 12, Yeti: 10,
+    Lamplighter: 12, Engine: 14, Harbourmaster: 14, Vail: 16, Collector: 11, Glint: 8, Rimer: 16, Sweeper: 14,
+    Ash: 12, Ysra: 8,
+    ThinWolf: 10, GreyBoar: 13, Hollow: 12,
+    Book: 0, Lender: 0,
 ];
-let FOE_AGILITY: [i16; 29] = [
-    4, 14, 11, 12, 3, 10, 12, 9, 6, 15, 10, 11, 14, 7,
-    13, 6, 15, 14, 12, 16, 8, 13, 12, 8,
-    12, 7, 13,
-    6, 0,
+let FOE_AGILITY: [i16; Foe] = [
+    Slime: 4, Bat: 14, Wolf: 11, Wisp: 12, Golem: 3, Bandit: 10, Wyrm: 12, Spider: 9, Boar: 6, Harpy: 15, Outlaw: 10,
+    Chief: 11, Shade: 14, Yeti: 7,
+    Lamplighter: 13, Engine: 6, Harbourmaster: 15, Vail: 14, Collector: 12, Glint: 16, Rimer: 8, Sweeper: 13, Ash: 12,
+    Ysra: 8,
+    ThinWolf: 12, GreyBoar: 7, Hollow: 13,
+    Book: 6, Lender: 0,
 ];
-let FOE_XP: [i16; 29] = [
-    5, 6, 11, 14, 28, 30, 200, 14, 12, 18, 20, 90, 40, 60,
-    0, 0, 0, 0, 70, 35, 55, 110, 110, 0,
-    150, 150, 150,
-    0, 0,
+let FOE_XP: [i16; Foe] = [
+    Slime: 5, Bat: 6, Wolf: 11, Wisp: 14, Golem: 28, Bandit: 30, Wyrm: 200, Spider: 14, Boar: 12, Harpy: 18,
+    Outlaw: 20, Chief: 90, Shade: 40, Yeti: 60,
+    Lamplighter: 0, Engine: 0, Harbourmaster: 0, Vail: 0, Collector: 70, Glint: 35, Rimer: 55, Sweeper: 110, Ash: 110,
+    Ysra: 0,
+    ThinWolf: 150, GreyBoar: 150, Hollow: 150,
+    Book: 0, Lender: 0,
 ];
-let FOE_GOLD: [i16; 29] = [
-    6, 4, 9, 12, 25, 40, 300, 10, 8, 12, 22, 120, 30, 50,
-    400, 500, 600, 0, 40, 25, 40, 60, 60, 0,
-    0, 0, 0,
-    0, 0,
+let FOE_GOLD: [i16; Foe] = [
+    Slime: 6, Bat: 4, Wolf: 9, Wisp: 12, Golem: 25, Bandit: 40, Wyrm: 300, Spider: 10, Boar: 8, Harpy: 12, Outlaw: 22,
+    Chief: 120, Shade: 30, Yeti: 50,
+    Lamplighter: 400, Engine: 500, Harbourmaster: 600, Vail: 0, Collector: 40, Glint: 25, Rimer: 40, Sweeper: 60,
+    Ash: 60, Ysra: 0,
+    ThinWolf: 0, GreyBoar: 0, Hollow: 0,
+    Book: 0, Lender: 0,
 ];
 
 // In the second of two cities they have more health and strike harder.
@@ -132,12 +147,12 @@ fn experience(kind: Foe) -> i16 {
 }
 
 // What is said when the party stops what a foe had announced.
-let FOE_BREAKS: [text; 29] = [
-    "", "", "", "", "", "", "The wyrm chokes on its own fire!", "", "", "", "", "", "", "The Yeti drops its arms!",
-    "The great lamp goes blind!", "Something in the engine cracks!", "Her hats roll over the floor!",
-    "Mister Vail has lost his page!", "", "", "", "", "", "Ysra lowers the sword. She almost smiles.",
-    "", "", "",
-    "", "",
+let FOE_BREAKS: [text; Foe] = [
+    Wyrm: "The wyrm chokes on its own fire!", Yeti: "The Yeti drops its arms!",
+    Lamplighter: "The great lamp goes blind!", Engine: "Something in the engine cracks!",
+    Harbourmaster: "Her hats roll over the floor!",
+    Vail: "Mister Vail has lost his page!", Ysra: "Ysra lowers the sword. She almost smiles.",
+    _: "",
 ];
 
 let FOE_SEATS: i16 = 3;

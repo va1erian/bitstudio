@@ -94,7 +94,7 @@ fn next_minute() {
 // Bran had paid them back. They do not say so.
 fn those_who_came() {
     let mut count = 0;
-    for i in 2..HELPERS { if stands_there(ALL_HELPERS[i]) { count += 1; } }
+    for i in Helper::Greta as i16..Helper.len() { if stands_there(Helper.at(i, Helper::Guards)) { count += 1; } }
     if count > 0 { say("Some people have come down the street. Nobody has called them."); }
     talk("Ysra", "Again. Two things.");
 }

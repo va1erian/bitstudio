@@ -101,6 +101,42 @@ gives the fields that are not to have their default, or 0 (`none` for an `Entity
 struct is a [component](#entities); it cannot be the type of anything else, such as
 a local or a parameter.
 
+### A value for each name of an enum
+
+An array can have an `enum` for its length. Then it has one value for each name, and only
+that enum is its index:
+
+```rust
+enum Item { Nothing, Herb, Sword, Shield }
+
+let PRICE: [i16; Item] = [Herb: 8, Sword: 60, Shield: 45, Nothing: 0];
+let POWER: [i16; Item] = [Sword | Shield: 7, _: 0];
+let mut bag: [u8; Item] = [Herb: 2, _: 0];
+let mut seen: [bool; Item] = [false; Item];
+
+fn worth() -> i32 {
+    let mut sum: i32 = 0;
+    for item in Item { sum += PRICE[item] as i32 * bag[item] as i32; }
+    sum
+}
+```
+
+- Each name has its value once, in any order and without the `Item::`. `A | B: 5` is for two
+  names, and `_: 0`, which comes last, for all that are left. A name that is added to the enum
+  later is then one of those: leave the `_` out where every name needs a value of its own.
+- `PRICE[1]` is a mistake, and so is another enum. The other way round, an enum is no index for
+  an array whose length is a number: write `row[item as i16]` if its position is meant.
+- In the program it is the array it would be without names, in the order of the enum: it takes
+  no more ROM, work RAM or time.
+
+| Of an enum | Is |
+|---|---|
+| `Item.len()` | how many names it has: a constant, like the length of an array |
+| `for item in Item { .. }` | a loop over all names, in their order |
+| `Item.at(n, Item::Nothing)` | the name at a position, counted from 0, or the second value if there is none. For numbers from elsewhere, such as a [saved game](#saved-games) |
+
+`item as u8` is the position of a name.
+
 ## Functions
 
 ```rust
@@ -117,7 +153,7 @@ A function without a body is an [event](#events), and the name of one that takes
 nothing and gives nothing is a [`script`](#scripts) value.
 
 Statements: `let`, `let mut`, assignment, `if`/`else`, `match`, `while`, `loop`,
-`for i in 0..10`, `for i in 1..=n`, `break`, `continue`, `return`.
+`for i in 0..10`, `for i in 1..=n`, `for item in Item`, `break`, `continue`, `return`.
 
 ```rust
 match power {
@@ -682,7 +718,8 @@ system lantern {
 - Lamps shine through walls. Make lights that are always there with colours at the corners of a mesh,
   which take no time.
 - Meshes of a level in the light of lamps get a colour for each corner, and [take more](ps1-hardware.md#what-a-face-costs) of
-  the list and of the time. Three lamps take a PlayStation no longer than one.
+  the list and of the time. Three lamps take a PlayStation no longer than one. The level editor says in its status bar how much
+  that is at most, from where its camera is.
 
 ### Textures and boards
 
@@ -1134,6 +1171,9 @@ older games count as none. A slot takes up to 1352 bytes, or 1272 in a 3D projec
 and a `u8` need one, an `i16` two, an `i32` four. With more, or a slot that does not exist,
 `save.end()` is `false`. What was saved before stays until `save.end()` succeeds, also when
 the power fails.
+
+An enum is stored as its number: `worn = Item.at(save.byte(worn as u8), Item::Nothing);`. New
+names go to its end, or older games mean others.
 
 When there is nothing to read, or nothing left, the calls give back the value they
 got. A checksum finds damage, but not a file that someone made on purpose, so limit

@@ -1,6 +1,6 @@
 //! What the numbers in a look come to, as far as one can tell without running the program.
 
-use rivet_syntax::ast::{Binary, Expr, ExprKind, Unary};
+use rivet_syntax::ast::{Binary, Entry, Expr, ExprKind, Unary};
 
 use super::Catalog;
 use super::looks::Asset;
@@ -20,6 +20,8 @@ pub(super) enum Value<'a> {
     Fix(i64),
     Asset(&'a Asset),
     List(&'a [Expr]),
+    /// The values for the names of an enum, and all its names.
+    Table(&'a [Entry], &'a [String]),
 }
 
 /// What names mean in an expression, before the constants.
@@ -76,10 +78,12 @@ impl Catalog {
             }
             ExprKind::Index(list, at) => {
                 let at = usize::try_from(self.number(at, locals, steps)?).ok()?;
-                let Value::List(items) = self.value(list, locals, steps)? else {
-                    return None;
+                let item = match self.value(list, locals, steps)? {
+                    Value::List(items) => items.get(at)?,
+                    Value::Table(entries, names) => value_for(entries, names.get(at)?)?,
+                    _ => return None,
                 };
-                self.value(items.get(at)?, &[], steps)?
+                self.value(item, &[], steps)?
             }
             ExprKind::Name(name) => {
                 match locals.iter().find(|(known, _)| known == name) {
@@ -88,13 +92,29 @@ impl Catalog {
                     Some((_, Local::Value(value))) => self.value(value, &[], steps)?,
                     None => match self.assets.get(name) {
                         Some(asset) => Value::Asset(asset),
-                        None => self.value(self.constants.get(name)?, &[], steps)?,
+                        None => self.constant(name, steps)?,
                     },
                 }
             }
             _ => return None,
         })
     }
+
+    fn constant(&self, name: &str, steps: &mut u32) -> Option<Value<'_>> {
+        let value = self.constants.get(name)?;
+        if let ExprKind::Table(entries) = &value.kind {
+            let names = self.enums.get(self.counted.get(name)?)?;
+            return Some(Value::Table(entries, names));
+        }
+        self.value(value, &[], steps)
+    }
+}
+
+/// The value for `name`. A `_` has all that are not written.
+fn value_for<'a>(entries: &'a [Entry], name: &str) -> Option<&'a Expr> {
+    let mut entries = entries.iter();
+    let entry = entries.find(|e| e.names.is_empty() || e.names.iter().any(|n| n.text == name))?;
+    Some(&entry.value)
 }
 
 fn compute(op: Binary, a: i64, b: i64) -> Option<i64> {

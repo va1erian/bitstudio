@@ -98,8 +98,7 @@ fn uses_menu() -> bool {
             busy = true;
         }
         if !is_guest(who) {
-            for i in 1..ITEMS {
-                let item = item_of(i);
+            for item in Item {
                 let worn = ITEM_KIND[item] == Kind::Weapon || ITEM_KIND[item] == Kind::Armor;
                 if worn && has(item) && wants(who, item) && ITEM_POWER[item] > power_worn(who, item) {
                     equip(who, item);

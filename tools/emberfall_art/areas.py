@@ -59,17 +59,21 @@ def collected(keys, picture, tops, grounds):
 
 
 def write_grounds(areas):
-    """The numbers that the game needs; `areas` has the result of each `cut`."""
+    """The numbers that the game needs; `areas` has for each name the result of its `cut`."""
+    # `gate_road` is `Area::GateRoad` in the game.
+    tops = ["".join(map(str.title, name.split("_"))) + f": {tops}" for name, (_, tops) in areas.items()]
     lines = [
         "// Written by tools/emberfall_art: the first tile of each kind of ground, in the",
         "// order of `Ground`, for each area.",
         "",
         f"let GROUND_TILES: [i16; {len(areas) * len(GROUNDS)}] = [",
-        *("    " + ", ".join(map(str, starts)) + "," for starts, _ in areas),
+        *("    " + ", ".join(map(str, starts)) + "," for starts, _ in areas.values()),
         "];",
         "",
         "// How far the top of a tile, which goes over people, is behind it in its sheet.",
-        f"let TOPS: [i16; {len(areas)}] = [{', '.join(str(tops) for _, tops in areas)}];",
+        "let TOPS: [i16; Area] = [",
+        *("    " + ", ".join(tops[at : at + 8]) + "," for at in range(0, len(tops), 8)),
+        "];",
     ]
     (GFX.parent / "src" / "ground.rv").write_text("\n".join(lines) + "\n", newline="\n")
 

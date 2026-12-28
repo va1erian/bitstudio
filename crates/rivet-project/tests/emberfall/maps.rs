@@ -53,18 +53,22 @@ pub struct Map {
     pub things: Vec<Thing>,
 }
 
-/// The names of the maps in the order of `Area`.
+/// The names of the maps in the order of `Area`. The table can have another.
 fn names() -> Vec<String> {
     let world = read_to_string(format!("{ROOT}/src/world.rv")).expect("the areas");
     let table = world.split("AREA_MAPS").nth(1).expect("the maps");
     let table = table.split_once("= [").expect("a table").1;
     let table = table.split_once(']').expect("its end").0;
-    let listed = table
-        .split([',', '\n'])
-        .filter(|name| name.contains("_MAP"));
-    listed
-        .map(|name| name.trim().trim_end_matches("_MAP").to_lowercase())
-        .collect()
+    let map_of = |area: String| {
+        let mut entries = table
+            .split([',', '\n'])
+            .filter_map(|it| it.split_once(": "));
+        let map = entries.find(|(name, _)| name.trim() == area);
+        let (_, map) = map.unwrap_or_else(|| panic!("no map for {area}"));
+        map.trim_end_matches("_MAP").to_lowercase()
+    };
+    let areas = super::console::members("world.rv", "Area");
+    areas.into_iter().map(map_of).collect()
 }
 
 /// The first tile of each kind of ground in each area.

@@ -139,7 +139,7 @@ def save_areas():
     known = {}
     for sheet, on_it in sheets().items():
         known |= dict.fromkeys(on_it, cut(sheet, {name: areas[name] for name in on_it}))
-    write_grounds([known[name] for name in AREAS])
+    write_grounds({name: known[name] for name in AREAS})
     return known
 
 

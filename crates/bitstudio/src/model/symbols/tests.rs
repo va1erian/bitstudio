@@ -86,6 +86,45 @@ fn names_of_the_project_lead_to_their_declarations() {
 }
 
 #[test]
+fn names_in_a_table_lead_to_the_enum() {
+    let game = "src/game.rv";
+    leads("let T: [i16; Mode] = [Play: 1, ^Over: 2];", game, "Over }");
+    leads("let T: [i16; Mode] = [Play | ^Over: 2];", game, "Over }");
+    leads(
+        "let T: [i16; Mode] = [^Play | Over: 2];",
+        game,
+        "Play, Over }",
+    );
+    leads(
+        "let T: [color; Mode] = [Play: color(0, 0, 0), ^Over: RED];",
+        game,
+        "Over }",
+    );
+    leads("let T: [i16; ^Mode] = [_: 2];", game, "Mode {");
+    leads(
+        "struct A { all: [i16; Mode] = [^Over: 2, _: 1] }",
+        game,
+        "Over }",
+    );
+    let field = "struct A { all: [i16; Mode] } let mut a = A { all: [Play: 1, ^Over: 2] };";
+    leads(field, game, "Over }");
+    leads("fn f() { for mode in ^Mode { } }", game, "Mode {");
+    leads(
+        "fn f() { for mode in Mode { g(^mode); } }",
+        "src/main.rv",
+        "mode in Mode",
+    );
+    for nothing in [
+        "let T: [i16; Mode] = [^Gone: 2];",
+        "[^Over: 2",
+        "= [^Over: ",
+        "] = [^Over: 1];",
+    ] {
+        assert_eq!(jump_in("src/main.rv", nothing), None, "{nothing}");
+    }
+}
+
+#[test]
 fn local_names_come_first() {
     let main = "src/main.rv";
     leads("fn f() { let game = 1; g(^game); }", main, "game = 1;");

@@ -39,6 +39,7 @@ mod sound;
 mod space;
 mod spill;
 mod structs;
+mod tables;
 mod texts;
 mod things;
 mod trees;

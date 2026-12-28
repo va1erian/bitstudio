@@ -18,7 +18,7 @@ const STOOL: Place = Place(Area::House(4), 9, 7);
 fn at_the_end(home: bool, stats: i32, opening: &str) -> Bot {
     chapter(&format!(
         "for flag in 0..flags.len() {{ flags[flag] = flag <= Flag::VailComes as i16; }}
-        flags[Flag::Never] = false; flags[Flag::StarHome] = {home};
+        flags[Flag::Never as i16] = false; flags[Flag::StarHome as i16] = {home};
         for i in 0..STATS * 3 {{ hero.stats[i] = {stats}; }}
         party.gold = 500; chapter = 9; {opening}"
     ))
@@ -35,7 +35,7 @@ fn sets(bot: &mut Bot, place: Place, towards: Button, name: &str) {
 fn tace_knows_where_the_bell_is() {
     let mut bot = chapter(
         "for flag in 0..flags.len() { flags[flag] = flag <= Flag::TaceSpoke as i16; }
-        flags[Flag::Never] = false; for flag in Flag::FiresOut as i16..Flag::LowSeen as i16 { flags[flag] = false; }
+        flags[Flag::Never as i16] = false; for flag in Flag::FiresOut as i16..Flag::LowSeen as i16 { flags[flag] = false; }
         for flag in Flag::HearthSeen as i16..flags.len() { flags[flag] = flag <= Flag::TaceSpoke as i16; }
         chapter = 7; warp(Area::Hearthrow, 22, 37, Dir::Up);",
     );

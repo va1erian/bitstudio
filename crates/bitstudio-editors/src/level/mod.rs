@@ -1,5 +1,6 @@
 //! The level editor's model: no widgets, no windows.
 
+mod budget;
 mod document;
 mod editor;
 mod eye;
@@ -9,12 +10,13 @@ mod scene;
 #[cfg(test)]
 mod tests;
 
+pub use budget::{Budget, Lamps};
 pub use document::Document;
 pub use editor::{Editor, Next, SNAPS, Stock, Tool, hits};
 pub use eye::{Eye, View, angles, direction};
 pub use looks::Looks;
 pub use ray::Ray;
-pub use scene::{Body, Budget, Shot};
+pub use scene::{Body, Shot};
 
 use rivet_space::level::{PARTS, Place};
 

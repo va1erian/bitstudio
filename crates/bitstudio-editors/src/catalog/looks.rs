@@ -53,6 +53,8 @@ pub(super) enum Asset {
     Image { path: String, size: (u32, u32) },
     /// `mesh("path")`, `figure("path")` or `texture("path", ..)`
     Shape(Shape),
+    /// `level("path")`
+    Level(String),
 }
 
 impl Catalog {
@@ -60,7 +62,7 @@ impl Catalog {
     pub fn pictures(&self) -> impl Iterator<Item = &str> {
         self.assets.values().filter_map(|asset| match asset {
             Asset::Image { path, .. } => Some(path.as_str()),
-            Asset::Shape(_) => None,
+            Asset::Shape(_) | Asset::Level(_) => None,
         })
     }
 
@@ -68,7 +70,15 @@ impl Catalog {
     pub fn shapes(&self) -> impl Iterator<Item = &Shape> {
         self.assets.values().filter_map(|asset| match asset {
             Asset::Shape(shape) => Some(shape),
-            Asset::Image { .. } => None,
+            Asset::Image { .. } | Asset::Level(_) => None,
+        })
+    }
+
+    /// The files of the program's levels.
+    pub fn levels(&self) -> impl Iterator<Item = &str> {
+        self.assets.values().filter_map(|asset| match asset {
+            Asset::Level(path) => Some(path.as_str()),
+            Asset::Image { .. } | Asset::Shape(_) => None,
         })
     }
 
@@ -148,6 +158,7 @@ impl Catalog {
                 path,
                 size: (side(width)?, side(height)?),
             },
+            ("level", []) => Asset::Level(path),
             ("mesh", []) => Asset::Shape(Shape::Mesh(path)),
             ("figure", []) => Asset::Shape(Shape::Figure(path)),
             ("texture", []) => Asset::Shape(Shape::Board { path, size: None }),

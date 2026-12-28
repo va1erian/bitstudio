@@ -3,7 +3,7 @@
 use rivet_compiler::is_sound_file;
 use rivet_project::Kind;
 use rivet_syntax::ast::{ExprKind, Field, Function, Item, Name, SoundItem, Variable};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use xui_code_editor::CompletionKind;
 
 /// A word that can be offered.
@@ -36,6 +36,8 @@ pub struct Index {
     pub globals: Vec<Entry>,
     /// Members by what is before the dot.
     pub members: BTreeMap<String, Vec<Entry>>,
+    /// The enums, which have their names behind `::` and something else behind a dot.
+    pub enums: BTreeSet<String>,
 }
 
 impl Index {
@@ -171,6 +173,7 @@ impl Index {
                     let entry = Entry::new(&variant.text, &name.text, Variable);
                     self.member(&name.text, entry);
                 }
+                self.enums.insert(name.text.clone());
             }
             Item::Struct(name, fields) => {
                 self.global(name, "struct", Module);

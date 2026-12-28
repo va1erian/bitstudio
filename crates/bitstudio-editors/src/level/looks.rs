@@ -1,6 +1,6 @@
 //! The meshes and pictures of a project, for what is placed in a level.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rivet_assets::ThingSpec;
 use rivet_mir::space::{Corner, Face, Mesh, Texture, UNIT};
@@ -28,6 +28,8 @@ pub struct Looks {
     boards: BTreeMap<Shape, (usize, usize)>,
     /// How each figure first stands.
     figures: BTreeMap<String, Mesh>,
+    /// The numbers of the meshes that other levels of the program put somewhere.
+    put_elsewhere: BTreeSet<usize>,
     /// What stands for things without a look.
     mark: Mesh,
 }
@@ -82,6 +84,28 @@ impl Looks {
         if let Ok(still) = figure.still(&meshes) {
             self.figures.insert(path.to_owned(), still);
         }
+    }
+
+    /// Notes what the levels in the files `others` put. Those that cannot be read put nothing:
+    /// the compiler reports them.
+    pub fn read_levels<'a>(&mut self, files: Files<'_>, others: impl Iterator<Item = &'a str>) {
+        for path in others {
+            let Ok(bytes) = files(path) else { continue };
+            if let Ok(level) = Level::parse(&String::from_utf8_lossy(&bytes)) {
+                let put = level.pieces().filter_map(|(piece, _)| {
+                    let is_seen = piece.presence != Presence::Hidden;
+                    let file = level.meshes.get(piece.mesh).filter(|_| is_seen)?;
+                    self.meshes.get(&file.what.path)?.as_ref().ok().copied()
+                });
+                self.put_elsewhere.extend(put);
+            }
+        }
+    }
+
+    /// The meshes that other levels of the program put somewhere.
+    pub(super) fn put_elsewhere(&self) -> impl Iterator<Item = &Mesh> {
+        let numbers = self.put_elsewhere.iter();
+        numbers.filter_map(|number| self.shapes.meshes.get(*number))
     }
 
     /// The textures on the meshes.

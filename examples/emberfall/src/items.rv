@@ -13,47 +13,55 @@ enum Item {
 
 enum Kind { Useful, Weapon, Armor, Quest }
 
-let ITEMS: i16 = 27;
-
-let ITEM_NAMES: [text; 27] = [
-    "Nothing",
-    "Herb", "Moon Dew", "Firepot", "Home Bell",
-    "Dagger", "Staff", "Sword", "Emberblade",
-    "Tunic", "Mail",
-    "Iron Key", "The Ember",
-    "Tonic", "Fire Jar", "War Axe", "Frost Pike", "Wolf Cloak", "Plate", "A Letter", "Boat Deed",
-    "Glass Spear", "Mirror Mail", "Sabre", "Pilot Coat", "Old Ice", "White Coat",
+let ITEM_NAMES: [text; Item] = [
+    Nothing: "Nothing",
+    Herb: "Herb", Dew: "Moon Dew", Firepot: "Firepot", Bell: "Home Bell",
+    Dagger: "Dagger", Staff: "Staff", Sword: "Sword", Emberblade: "Emberblade",
+    Tunic: "Tunic", Mail: "Mail",
+    Key: "Iron Key", Ember: "The Ember",
+    Tonic: "Tonic", Bomb: "Fire Jar", Axe: "War Axe", Pike: "Frost Pike", Cloak: "Wolf Cloak", Plate: "Plate",
+    Letter: "A Letter", Deed: "Boat Deed",
+    Spear: "Glass Spear", MirrorMail: "Mirror Mail", Sabre: "Sabre", PilotCoat: "Pilot Coat", OldIce: "Old Ice",
+    WhiteCoat: "White Coat",
 ];
 
-let ITEM_NOTES: [text; 27] = [
-    "",
-    "Heals about 20 health.", "Gives back 10 magic.", "Burns every foe.", "Rings you home to Emberfall.",
-    "A light blade.", "It helps the mind.", "Good steel.", "Forged at a brazier.",
-    "Better than nothing.", "Heavy, and worth it.",
-    "It is cold and heavy.", "The living flame.",
-    "Heals about 60 health.", "Burns every foe badly.", "Heavy as a door.", "Winter on a stick.",
-    "Warm, and hard to bite through.", "The best that a smith can do.",
-    "Signed with a white hand.", "The king's own boat is yours.",
-    "Do not drop it.", "Whoever strikes you sees themselves.", "It has settled many a contract.",
-    "It has many pockets, all of them wet.", "It was water, a hundred years ago.", "It is warm. Somebody meant well.",
+let ITEM_NOTES: [text; Item] = [
+    Nothing: "",
+    Herb: "Heals about 20 health.", Dew: "Gives back 10 magic.", Firepot: "Burns every foe.",
+    Bell: "Rings you home to Emberfall.",
+    Dagger: "A light blade.", Staff: "It helps the mind.", Sword: "Good steel.", Emberblade: "Forged at a brazier.",
+    Tunic: "Better than nothing.", Mail: "Heavy, and worth it.",
+    Key: "It is cold and heavy.", Ember: "The living flame.",
+    Tonic: "Heals about 60 health.", Bomb: "Burns every foe badly.", Axe: "Heavy as a door.",
+    Pike: "Winter on a stick.",
+    Cloak: "Warm, and hard to bite through.", Plate: "The best that a smith can do.",
+    Letter: "Signed with a white hand.", Deed: "The king's own boat is yours.",
+    Spear: "Do not drop it.", MirrorMail: "Whoever strikes you sees themselves.",
+    Sabre: "It has settled many a contract.",
+    PilotCoat: "It has many pockets, all of them wet.", OldIce: "It was water, a hundred years ago.",
+    WhiteCoat: "It is warm. Somebody meant well.",
 ];
 
-let ITEM_KIND: [Kind; 27] = [
-    Kind::Quest,
-    Kind::Useful, Kind::Useful, Kind::Useful, Kind::Useful,
-    Kind::Weapon, Kind::Weapon, Kind::Weapon, Kind::Weapon,
-    Kind::Armor, Kind::Armor,
-    Kind::Quest, Kind::Quest,
-    Kind::Useful, Kind::Useful, Kind::Weapon, Kind::Weapon, Kind::Armor, Kind::Armor, Kind::Quest, Kind::Quest,
-    Kind::Weapon, Kind::Armor, Kind::Weapon, Kind::Armor, Kind::Weapon, Kind::Armor,
+let ITEM_KIND: [Kind; Item] = [
+    Herb | Dew | Firepot | Bell | Tonic | Bomb: Kind::Useful,
+    Dagger | Staff | Sword | Emberblade | Axe | Pike | Spear | Sabre | OldIce: Kind::Weapon,
+    Tunic | Mail | Cloak | Plate | MirrorMail | PilotCoat | WhiteCoat: Kind::Armor, _: Kind::Quest,
 ];
 
 // The attack of a weapon and the defence of an armor.
-let ITEM_POWER: [i16; 27] = [0, 0, 0, 0, 0, 3, 2, 7, 13, 2, 6, 0, 0, 0, 0, 10, 17, 4, 8, 0, 0, 15, 9, 19, 11, 21, 12];
-let ITEM_PRICE: [i16; 27] = [0, 8, 20, 25, 30, 15, 15, 60, 0, 12, 70, 0, 0, 24, 60, 140, 0, 45, 180, 0, 0, 260, 240, 520, 480, 0, 0];
+let ITEM_POWER: [i16; Item] = [
+    Dagger: 3, Staff: 2, Sword: 7, Emberblade: 13, Tunic: 2, Mail: 6, Axe: 10, Pike: 17, Cloak: 4, Plate: 8,
+    Spear: 15, MirrorMail: 9, Sabre: 19, PilotCoat: 11, OldIce: 21, WhiteCoat: 12,
+    _: 0,
+];
+let ITEM_PRICE: [i16; Item] = [
+    Herb: 8, Dew: 20, Firepot: 25, Bell: 30, Dagger: 15, Staff: 15, Sword: 60, Tunic: 12, Mail: 70, Tonic: 24,
+    Bomb: 60, Axe: 140, Cloak: 45, Plate: 180, Spear: 260, MirrorMail: 240, Sabre: 520, PilotCoat: 480,
+    _: 0,
+];
 
 // How many of each the party carries, besides what the heroes wear.
-let mut bag: [u8; 27] = [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+let mut bag: [u8; Item] = [Herb: 2, _: 0];
 
 // What an item or a spell is used on, by whom, and whether in a fight.
 struct Act {

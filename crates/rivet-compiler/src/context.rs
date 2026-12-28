@@ -14,6 +14,7 @@ use crate::parts::Parts;
 use crate::raster::Raster;
 use crate::settings::Field;
 use crate::structs::StructInfo;
+use crate::tables::Size;
 use crate::texts::{FAR_TABLES, Texts};
 use crate::types::Type;
 
@@ -33,9 +34,9 @@ pub enum Symbol {
     /// A known value, such as an asset.
     Value(Type, Parts<i32>),
     /// A ROM table: element type and length.
-    Table(Type, Parts<TableId>, u16),
+    Table(Type, Parts<TableId>, Size),
     /// A global variable: its type, and the length of an array.
-    Global(Type, Parts<GlobalId>, Option<u16>),
+    Global(Type, Parts<GlobalId>, Option<Size>),
     /// A global whose value is a struct, by its place among them.
     Instance(usize),
     Enum(u16),
@@ -55,7 +56,7 @@ impl Symbol {
 
     /// A ROM table of such values.
     pub fn table(ty: Type, table: TableId, len: u16) -> Symbol {
-        Symbol::Table(ty, Parts::One(table), len)
+        Symbol::Table(ty, Parts::One(table), Size::Count(len))
     }
 }
 
@@ -83,7 +84,7 @@ pub struct FieldInfo<'a> {
     pub name: &'a str,
     pub ty: Type,
     /// The length of an array; only fields of a global have them.
-    pub len: Option<u16>,
+    pub len: Option<Size>,
     pub default: Parts<i32>,
     pub global: Parts<GlobalId>,
 }
@@ -299,16 +300,12 @@ impl<'a> Context<'a> {
     }
 
     /// Resolves a type and the length of an array.
-    pub fn type_ref(&mut self, ty: &'a TypeRef) -> Checked<(Type, Option<u16>)> {
+    pub fn type_ref(&mut self, ty: &'a TypeRef) -> Checked<(Type, Option<Size>)> {
         let scalar = self.scalar(&ty.name)?;
         let Some(len) = &ty.len else {
             return Ok((scalar, None));
         };
-        let value = self.eval(len, Type::U16)?;
-        if value == 0 || value > 0x4000 {
-            return self.error(len.span, "an array has between 1 and 16384 elements");
-        }
-        Ok((scalar, Some(value as u16)))
+        Ok((scalar, Some(self.size(len)?)))
     }
 
     /// Resolves a type that cannot be an array here.
@@ -324,9 +321,10 @@ impl<'a> Context<'a> {
         &mut self,
         name: &str,
         ty: Type,
-        len: Option<u16>,
+        len: Option<Size>,
         init: Parts<Vec<i32>>,
     ) -> Parts<GlobalId> {
+        let len = len.map(Size::count);
         let named = Parts::named(ty, name).zip(init);
         named.map(|(name, init)| self.global(name, ty.mir(), len, init))
     }
@@ -387,34 +385,5 @@ impl<'a> Context<'a> {
             self.filled(id, variable.name.span);
         }
         Ok(Symbol::Table(ty, ids, len))
-    }
-
-    /// Evaluates the elements of an array of constants.
-    pub fn eval_array(&mut self, value: &'a Expr, ty: Type, len: u16) -> Checked<Parts<Vec<i32>>> {
-        match &value.kind {
-            ExprKind::Array(items) if items.len() == usize::from(len) => {
-                let mut found = Parts::of(ty, Vec::new);
-                for item in items {
-                    let parts = self.eval_parts(item, ty)?;
-                    found = found.zip(parts).map(|(mut all, part)| {
-                        all.push(part);
-                        all
-                    });
-                }
-                Ok(found)
-            }
-            ExprKind::Array(items) => self.error(
-                value.span,
-                format!("expected {len} elements, found {}", items.len()),
-            ),
-            ExprKind::Repeat(item, count) => {
-                if self.eval(count, Type::U16)? != i32::from(len) {
-                    return self.error(count.span, format!("the array has {len} elements"));
-                }
-                let item = self.eval_parts(item, ty)?;
-                Ok(item.map(|part| vec![part; usize::from(len)]))
-            }
-            _ => self.error(value.span, "expected the array's elements in `[ ]`"),
-        }
     }
 }

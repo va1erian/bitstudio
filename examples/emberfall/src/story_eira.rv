@@ -120,15 +120,15 @@ fn she_reads_the_notebook() {
 }
 
 // What nobody can have paid before they come to her: a bell and a throw, both from her own street.
-fn is_from_hearthrow(debt: i16) -> bool { debt == Debt::Bell as i16 || debt == Debt::Throw as i16 }
+fn is_from_hearthrow(debt: Debt) -> bool { debt == Debt::Bell || debt == Debt::Throw }
 
 // Reads what is open, but for Oona's flame, which comes last. Says how much it was.
 fn read_open_debts() -> i16 {
     let mut count = 0;
-    for i in 0..DEBTS as i16 {
-        if owed[i] != Owed::Open || i == Debt::LightForOona as i16 || is_from_hearthrow(i) { continue; }
+    for debt in Debt {
+        if owed[debt] != Owed::Open || debt == Debt::LightForOona || is_from_hearthrow(debt) { continue; }
         count += 1;
-        if count <= READ_ALOUD { read_debt(i); }
+        if count <= READ_ALOUD { read_debt(debt); }
     }
     if count > READ_ALOUD {
         open_box();
@@ -141,7 +141,7 @@ fn read_open_debts() -> i16 {
     count
 }
 
-fn read_debt(debt: i16) {
+fn read_debt(debt: Debt) {
     open_box();
     write("Eira: ");
     write(DEBT_LINES[debt]);
@@ -289,7 +289,7 @@ let mut fires_gone: i16 = -1;
 // The picture that the whole chapter leads to. It stays for as long as it takes to understand it.
 fn show_fires_going_out() {
     unroll();
-    for i in 0..CITIES { chart.hearth[i] = Hearth::Unknown; }
+    for city in Town { chart.hearth[city] = Hearth::Unknown; }
     fires_gone = 0;
     fade_in();
     wait(120);

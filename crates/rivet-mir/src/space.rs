@@ -172,6 +172,12 @@ impl Texture {
 }
 
 impl Mesh {
+    /// How far the point that is farthest from the middle is, in parts of a [`UNIT`].
+    pub fn reach(&self) -> f64 {
+        let square = |point: &[i16; 3]| point.map(|n| f64::from(n) * f64::from(n)).iter().sum();
+        self.points.iter().map(square).fold(0.0, f64::max).sqrt()
+    }
+
     /// How far each point is from the middle, squared, for the light of lamps: in parts of a
     /// [`UNIT`] squared, without so many of the lowest bits that 15 are left at most. All
     /// machines have to leave out as many, which are the second number.

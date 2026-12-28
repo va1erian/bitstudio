@@ -151,6 +151,15 @@ impl View {
         (seen[2] >= NEAR).then(|| self.on_picture(seen))
     }
 
+    /// Whether nothing can be on the picture that reaches so far around a place, or it is
+    /// farther away than `far`: `__is_out` in `prelude/space/meshes.rv`.
+    pub(super) fn is_out(&self, spot: Spot, reach: f64, far: f64) -> bool {
+        let [x, y, z] = self.eye.seen(spot);
+        let depth = z + reach;
+        let [wide, high] = self.size.map(|side| side / 2.0 / self.lens * depth);
+        depth <= 0.0 || z - reach >= far || x.abs() - reach > wide || y.abs() - reach > high
+    }
+
     /// Where a line is on the picture, or the part of it that is before the camera.
     pub fn line(&self, ends: [Spot; 2]) -> Option<[[f64; 2]; 2]> {
         let [a, b] = ends.map(|end| self.eye.seen(end));

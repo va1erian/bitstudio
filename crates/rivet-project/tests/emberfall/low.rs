@@ -132,8 +132,9 @@ fn every_casting_opens_the_office() {
         for cast in ["0, 1, 2", "1, 2, 0", "2, 0, 1"] {
             let script = format!(
                 "party.size = 3; ready(2); for i in 0..15 {{ hero.stats[i] = {luck}; }}
-                let order: i16 = {}; ball.cast[0] = order / 100; ball.cast[1] = order / 10 % 10;
-                ball.cast[2] = order % 10; begin_ball(); lights_on();
+                let order: i16 = {}; ball.cast[Part::Dance] = order / 100;
+                ball.cast[Part::Distract] = order / 10 % 10;
+                ball.cast[Part::Safe] = order % 10; begin_ball(); lights_on();
                 enter_area(Area::Saloon, 14, 22, Dir::Up); wait(2); evening_begins();
                 log(ball.one_less as i32); log(is(Flag::SecretTalk) as i32);
                 enter_area(Area::Saloon, 9, 5, Dir::Left); wait(2); who = person_at(8, 5);

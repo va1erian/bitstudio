@@ -18,7 +18,7 @@ mod triangle;
 mod view;
 
 pub use flat::Part;
-pub use scene::Scene;
+pub use scene::{Lit, Scene};
 
 /// The colours of a picture, 15 bits each as the PlayStation has them.
 #[derive(Clone, Debug, PartialEq, Eq)]
