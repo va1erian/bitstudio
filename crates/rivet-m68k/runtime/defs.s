@@ -46,27 +46,31 @@ SHADOW_BACK  equ $00FF1000
 MAX_SPRITES  equ 80
 
 ; Runtime variables, at the bottom of the short-addressable half of RAM.
+;
+; Each is a word, unless its comment begins with how many bytes it has, in brackets. One
+; whose address is loaded always says it.
+; tests/variables.rs checks by that that no two of them share a byte.
 rt_base      equ $FFFF8000
-rt_args      equ rt_base+$000   ; arguments of the hardware operations
-rt_vcount    equ rt_base+$010   ; long: vertical blanks since power on
-rt_last      equ rt_base+$014   ; long: rt_vcount at the last EndFrame
-rt_pads      equ rt_base+$018   ; two words
-rt_hscroll   equ rt_base+$01C   ; words: plane A, plane B
-rt_vscroll   equ rt_base+$020   ; words: plane A, plane B
+rt_args      equ rt_base+$000   ; [16] arguments of the hardware operations
+rt_vcount    equ rt_base+$010   ; [4] vertical blanks since power on
+rt_last      equ rt_base+$014   ; [4] rt_vcount at the last EndFrame
+rt_pads      equ rt_base+$018   ; [4] two words
+rt_hscroll   equ rt_base+$01C   ; [4] words: plane A, plane B
+rt_vscroll   equ rt_base+$020   ; [4] words: plane A, plane B
 rt_sprite_n  equ rt_base+$024
 rt_fade      equ rt_base+$026
 rt_pal_dirty equ rt_base+$028
-rt_dirty_front equ rt_base+$02A ; long: one bit per row
-rt_dirty_back  equ rt_base+$02E
-rt_noise_att equ rt_base+$032   ; byte: last PSG noise attenuation written
+rt_dirty_front equ rt_base+$02A ; [4] one bit per row
+rt_dirty_back  equ rt_base+$02E ; [4]
+rt_noise_att equ rt_base+$032   ; [1] last PSG noise attenuation written
 rt_row_next  equ rt_base+$034   ; word: the row the next upload starts at
-rt_last_drawn equ rt_base+$036  ; long: image and frame hal_sprite looked up last, all
+rt_last_drawn equ rt_base+$036  ; [4] image and frame hal_sprite looked up last, all
                         ; bits flipped, or 0 for none yet
-rt_last_piece equ rt_base+$03A  ; long: that one's only piece
-rt_voices    equ rt_base+$040   ; six records of 8 bytes
-rt_palette   equ rt_base+$080   ; 64 words
-rt_faded     equ rt_base+$100   ; 64 words
-rt_sprites   equ rt_base+$180   ; 80 entries of 8 bytes, up to +$400
+rt_last_piece equ rt_base+$03A  ; [4] that one's only piece
+rt_voices    equ rt_base+$040   ; [48] six records of 8 bytes
+rt_palette   equ rt_base+$080   ; [128] 64 words
+rt_faded     equ rt_base+$100   ; [128] 64 words
+rt_sprites   equ rt_base+$180   ; [640] 80 entries of 8 bytes, up to +$400
 
 rt_letters_from equ rt_base+$400 ; words: the tiles of letters to upload,
 rt_letters_to  equ rt_base+$402 ; from the first up to before this one
@@ -80,30 +84,30 @@ rt_canvas_x    equ rt_base+$41C
 rt_canvas_y    equ rt_base+$41E
 rt_canvas_top  equ rt_base+$420 ; words: the rows of the shape being given
 rt_canvas_bottom equ rt_base+$422
-rt_canvas_rows equ rt_base+$424 ; long: rows of the last picture's cells still to send,
+rt_canvas_rows equ rt_base+$424 ; [4] rows of the last picture's cells still to send,
 rt_canvas_dirty equ rt_base+$428 ; word: and the address of its layer's changed rows
 rt_canvas_free equ rt_base+$42C ; word: 1 while a blank may send tiles by itself and looks
                         ; at the pads, -1 while it only looks, 0 in hal_end_frame
 rt_uploads   equ rt_base+$42E   ; word, with `at_blank`: nonzero while this blank or the next is for uploads
 rt_canvas_cut  equ rt_base+$42A ; word: whether the shape goes over the left or right edge
-rt_sample_owner equ rt_base+$430 ; word: the voice whose sample is played,
-rt_drum_owner equ rt_base+$434 ; word: and the one whose drum is
-rt_ym_head equ rt_base+$432    ; byte: where the Z80's queue is filled
-rt_last_look equ rt_base+$436  ; long: what a sprite table entry has of rt_last_piece
+rt_sample_owner equ rt_base+$430 ; [2] the voice whose sample is played,
+rt_drum_owner equ rt_base+$434 ; [2] and the one whose drum is
+rt_ym_head equ rt_base+$432    ; [1] where the Z80's queue is filled
+rt_last_look equ rt_base+$436  ; [4] what a sprite table entry has of rt_last_piece
                         ; between its place: size, no link, attributes
 
 ; Of streams.s: where the queue of frames to send goes on, the end of those that no room
-rt_stream_next equ rt_base+$43A ; on the screen is for, and the first of the others,
-rt_stream_low equ rt_base+$43E
-rt_stream_high equ rt_base+$442
+rt_stream_next equ rt_base+$43A ; [4] on the screen is for, and the first of the others,
+rt_stream_low equ rt_base+$43E  ; [4]
+rt_stream_high equ rt_base+$442 ; [4]
 rt_stream_cost equ rt_base+$446 ; word: what they all take of a blank, in tiles,
 rt_stream_spent equ rt_base+$448 ; word: and what this blank has spent on them
 rt_stream_now equ rt_base+$44A  ; word: the number of the frame being drawn
 rt_stage   equ rt_base+$44C     ; word
 rt_rows_late equ rt_base+$44E   ; word: nonzero if the last blank left changed rows behind
 rt_canvas_starved equ rt_base+$450 ; word: nonzero if its frames left a canvas next to nothing
-rt_presses equ rt_base+$452     ; two words: what went down, and no turn has seen
-rt_turn    equ rt_base+$456     ; two words: what hal_pad gives in this turn
+rt_presses equ rt_base+$452     ; [4] two words: what went down, and no turn has seen
+rt_turn    equ rt_base+$456     ; [4] two words: what hal_pad gives in this turn
 
 ; A voice record.
 V_VOL   equ 0
