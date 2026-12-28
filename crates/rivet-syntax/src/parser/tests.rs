@@ -1,4 +1,4 @@
-use super::{parse, parse_sounds, parse_value};
+use super::{parse, parse_sounds, parse_tests, parse_value};
 use crate::ast::{Binary, ExprKind, Item, SoundItem, StmtKind};
 
 fn items(source: &str) -> Vec<Item> {
@@ -381,4 +381,36 @@ fn a_value_stands_alone() {
         assert!(!parse_value(text).expect_err(text).is_empty(), "{text}");
     }
     assert!(parse_value(&"(".repeat(20_000)).is_err());
+}
+
+#[test]
+fn tests_are_read_from_their_own_files_only() {
+    let source = "test \"it holds\" { expect(true); } fn test() {} let expect = 1;";
+    let (file, problems) = parse_tests(0, source);
+    assert!(problems.is_empty(), "{problems:?}");
+    assert!(matches!(&file.items[0], Item::Test(name, _) if name.text == "it holds"));
+    assert_eq!(file.items.len(), 3);
+    let (file, problems) = parse(0, source);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert_eq!(
+        problems[0].message,
+        "a test cannot be among the sources of the game"
+    );
+    // The rest is read all the same.
+    assert!(
+        matches!(&file.items[..], [Item::Function(_), Item::Let(_)]),
+        "{file:?}"
+    );
+}
+
+#[test]
+fn wrong_tests_are_explained() {
+    for (source, wanted) in [
+        ("test \"\" {}", "a test's name says what holds"),
+        ("test \"a\"", "expected `{`, but the file ends"),
+        ("test \"a\" fn", "expected `{`, but found `fn`"),
+    ] {
+        let (_, problems) = parse_tests(0, source);
+        assert_eq!(problems[0].message, wanted, "{source}");
+    }
 }

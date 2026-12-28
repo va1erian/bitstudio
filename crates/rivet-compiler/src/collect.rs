@@ -194,7 +194,7 @@ fn system_names(cx: &mut Context<'_>, files: &[File]) {
 pub fn is_function(item: &Item) -> bool {
     match item {
         Item::Function(function) => function.body.is_some(),
-        Item::System(..) | Item::Handler(..) => true,
+        Item::System(..) | Item::Handler(..) | Item::Test(..) => true,
         _ => false,
     }
 }

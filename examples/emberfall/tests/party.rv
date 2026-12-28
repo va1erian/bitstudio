@@ -1,0 +1,21 @@
+// How the tests begin: a party somewhere in the story, with a script in full swing.
+
+// Two heroes in the village, who are as good as they get at everything.
+fn strong_party() {
+    party_of_two(18);
+}
+
+// 18 in a stat wins every trial, and 3 none.
+fn party_of_two(stat: i16) {
+    party.size = 2;
+    for i in 0..15 { hero.stats[i] = stat; }
+    ready(0);
+    ready(1);
+    enter_area(Area::Village, 21, 17, Dir::Up);
+    lights_on();
+}
+
+// Says yes to everything until the script that runs has ended.
+fn say_yes() {
+    while script.running { press(a); }
+}

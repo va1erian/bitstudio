@@ -2,21 +2,17 @@
 
 mod args;
 mod sample;
+mod testing;
 
 use args::{Args, USAGE};
 use rivet_machine::SaveFile;
-use rivet_machine::headless::{self, Options, Screenshot};
 use rivet_machine::record::Recorder;
-use rivet_machine::script::Script;
 use rivet_project::{Game, Problem, Project, TEMPLATES, Target, Template, Unsaved};
 use std::error::Error;
 use std::path::Path;
 use std::process::ExitCode;
 
 type Outcome<T = ()> = Result<T, Box<dyn Error>>;
-
-/// Ten seconds.
-const DEFAULT_FRAMES: u32 = 600;
 
 fn main() -> ExitCode {
     let run = || execute(&Args::parse(std::env::args().skip(1))?);
@@ -36,7 +32,7 @@ fn execute(args: &Args) -> Outcome {
         "build" => build(&project(args)?, args),
         "size" => sizes(&project(args)?, args),
         "run" => run(&project(args)?, args),
-        "test" => test(&project(args)?, args),
+        "test" => testing::test(&project(args)?, args),
         "sample" => sample::sample(args),
         "emit" => emit(&project(args)?, args),
         "help" | "--help" | "-h" => {
@@ -73,6 +69,9 @@ fn new(args: &Args) -> Outcome {
 fn check(project: &Project) -> Outcome {
     for &target in project.manifest.targets.list() {
         project.check(target, &Unsaved::new()).map_err(listed)?;
+    }
+    if project.has_tests() {
+        project.check_tests(&Unsaved::new()).map_err(listed)?;
     }
     println!("no problems");
     Ok(())
@@ -173,31 +172,6 @@ fn run(project: &Project, args: &Args) -> Outcome {
             rivet_machine::window::run_window(machine, &title, scale, Some(saves))?;
         }
     }
-    Ok(())
-}
-
-fn test(project: &Project, args: &Args) -> Outcome {
-    let script = match &args.script {
-        Some(path) => Script::parse(&std::fs::read_to_string(path)?)
-            .map_err(|e| format!("{}: {e}", path.display()))?,
-        None => Script::default(),
-    };
-    let shots = args.shots.iter().cloned();
-    let options = Options {
-        frames: args.frames.unwrap_or(DEFAULT_FRAMES),
-        script,
-        screenshots: shots
-            .map(|(frame, path)| Screenshot { frame, path })
-            .collect(),
-        wav: args.wav.clone(),
-    };
-    let (target, game) = game(project, args)?;
-    let mut machine = game.machine()?;
-    let report = headless::run(machine.as_mut(), &options)?;
-    for line in report.log {
-        println!("{line}");
-    }
-    eprintln!("ran {} frames on {}", report.frames, target.title());
     Ok(())
 }
 

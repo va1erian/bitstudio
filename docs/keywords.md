@@ -3,8 +3,9 @@
 The words with a meaning of their own, by name. In BitStudio, **F12** on one of them in a
 source opens its place here. [The Rivet language](language.md) explains them in order.
 
-They cannot be used as names, except for `struct`, `system`, `on`, `place` and the words of
-[sound files](#in-sound-files), which only mean something where a declaration begins.
+They cannot be used as names, except for `struct`, `system`, `on`, `place`, `test` and the words of
+[sound files](#in-sound-files), which only mean something where a declaration begins, and the words
+that only [tests](#in-tests) have.
 
 ## as
 
@@ -271,6 +272,30 @@ fn digits(value: i32) -> i16 {
     count
 }
 ```
+
+## In tests
+
+These have a meaning only in the files of the folder `tests`. Elsewhere they are names like any other. See
+[Testing](guide/testing.md).
+
+## test
+
+Something that must hold, with a name that says it. It has a new game to itself.
+
+```rust test
+test "a multiple is above its limit" {
+    expect(first_multiple(7, 10) == 14);
+}
+```
+
+## expect
+
+Ends a [`test`](#test) that finds something else than it should, and shows both sides of a comparison.
+
+## press
+
+`press(a);` is one press of a button in a [`test`](#test): a frame down and a frame up. `hold(a);` holds
+it, `mash(a);` presses it again and again, and `release(a);` ends either.
 
 ## In sound files
 

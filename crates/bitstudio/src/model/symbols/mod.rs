@@ -194,7 +194,8 @@ impl Search<'_> {
 
     fn binding(&self, index: usize) -> Option<scope::Binding> {
         let token = self.tokens[index];
-        let (file, _) = rivet_syntax::parse(0, self.text);
+        // The text may be one of the game or of its tests, which can have more.
+        let (file, _) = rivet_syntax::parse_tests(0, self.text);
         scope::local(&file, token.text, token.span.start)
     }
 

@@ -155,6 +155,17 @@ pub enum HalOp {
     /// `Mesh` alone. A face gets half of it wherever it looks, and the other half as much as
     /// it looks to where it comes from.
     Glow,
+    /// `(pad U16, pad2 U16)`: a turn begins or is awaited, in a program with tests only.
+    /// The game and its test take turns: whichever says this waits until the other does.
+    /// The test says which buttons are held in the turn that it waits for; from the game,
+    /// both are 0. This and all below is only on the PC, in what [`testing`](crate::testing)
+    /// describes.
+    TestTurn,
+    /// `(value I32)`: a value that the next `TestFail` shows, in the order of its sides.
+    TestValue,
+    /// `(check U16)`: ends the test, as one of its [`Check`](crate::testing::Check)s does
+    /// not hold.
+    TestFail,
 }
 
 /// The arguments of [`HalOp::Transform`].
@@ -227,6 +238,9 @@ impl HalOp {
             HalOp::Picture => &PICTURE,
             HalOp::Lamp => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16, Ty::U16],
             HalOp::Glow => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16],
+            HalOp::TestTurn => &[Ty::U16, Ty::U16],
+            HalOp::TestValue => &[Ty::I32],
+            HalOp::TestFail => &[Ty::U16],
         }
     }
 
@@ -248,6 +262,7 @@ impl HalOp {
             HalOp::Voice => flat && !target.plays_scores(),
             HalOp::Effect | HalOp::Song | HalOp::Volume => flat && target.plays_scores(),
             HalOp::MapLine => flat && target.is_console(),
+            HalOp::TestTurn | HalOp::TestValue | HalOp::TestFail => !target.is_console(),
             _ => flat,
         }
     }

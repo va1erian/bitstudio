@@ -1,0 +1,149 @@
+//! What tests may not have, with the place of each mistake.
+
+use crate::{Folder, GAME, lines};
+use rivet_project::{Target, Unsaved};
+
+/// The problems of a file of tests, each on one line.
+fn problems(tests: &str) -> Vec<String> {
+    let folder = Folder::with(&[("src/main.rv", GAME), ("tests/main.rv", tests)]);
+    let problems = folder.project().check_tests(&Unsaved::new());
+    lines(&problems.expect_err(tests))
+}
+
+#[test]
+fn mistakes_have_a_place() {
+    for (tests, wanted) in [
+        (
+            "test \"a\" {}\ntest \"a\" {}",
+            "tests/main.rv:2:6: there is already a test \"a\"",
+        ),
+        (
+            "test \"\" {}",
+            "tests/main.rv:1:6: a test's name says what holds",
+        ),
+        ("test \"a\"", "tests/main.rv:1:9: expected `{`"),
+        (
+            "test \"a\" { expect(); }",
+            "tests/main.rv:1:12: `expect` takes one condition, not 0",
+        ),
+        (
+            "test \"a\" { expect(1, 2); }",
+            "tests/main.rv:1:12: `expect` takes one condition, not 2",
+        ),
+        (
+            "test \"a\" { expect(party.gold); }",
+            "tests/main.rv:1:19: expected `bool`",
+        ),
+        (
+            "test \"a\" { expect(party.silver == 1); }",
+            "tests/main.rv:1:25: ",
+        ),
+        (
+            "test \"a\" { press(); }",
+            "tests/main.rv:1:12: `press` takes buttons: `up`",
+        ),
+        (
+            "test \"a\" { hold(x); }",
+            "tests/main.rv:1:17: expected a button: `up`",
+        ),
+        (
+            "test \"a\" { mash(pad3.a); }",
+            "tests/main.rv:1:17: expected a button: `up`",
+        ),
+        (
+            "test \"a\" { release(1); }",
+            "tests/main.rv:1:20: expected a button: `up`",
+        ),
+        ("test \"a\" { wait(); }", "tests/main.rv:1:12: `wait` takes"),
+        ("test \"a\" { nothing(); }", "tests/main.rv:1:12: "),
+        (
+            "fn press() {}",
+            "tests/main.rv:1:4: `press` is a word of tests",
+        ),
+        (
+            "system s {}",
+            "tests/main.rv:1:8: a file of tests cannot have a system",
+        ),
+        (
+            "on start {}",
+            "tests/main.rv:1:4: a file of tests cannot have `on`",
+        ),
+        (
+            "fn happened();",
+            "tests/main.rv:1:4: a file of tests cannot have an event",
+        ),
+        (
+            "@place fn a(x: i16, y: i16) {}",
+            "tests/main.rv:1:11: a file of tests cannot have `@place`",
+        ),
+        (
+            "let A = tiles(\"a.png\");",
+            "tests/main.rv:1:5: a file of tests cannot have an asset",
+        ),
+    ] {
+        let problems = problems(tests);
+        assert!(
+            problems.iter().any(|p| p.starts_with(wanted)),
+            "{tests}: {problems:#?}"
+        );
+    }
+}
+
+#[test]
+fn a_test_cannot_be_part_of_the_game() {
+    let game = format!("{GAME}\ntest \"a\" {{}}");
+    let folder = Folder::with(&[("src/main.rv", &game)]);
+    let problems = folder.project().check(Target::Pc, &Unsaved::new());
+    let problems = lines(&problems.expect_err("it is refused"));
+    assert_eq!(problems.len(), 1, "{problems:#?}");
+    assert!(problems[0].contains("a test cannot be among the sources of the game"));
+    assert!(problems[0].contains("tests/main.rv"));
+}
+
+/// The words of tests are no part of the language elsewhere.
+#[test]
+fn a_game_cannot_expect() {
+    for call in ["expect(true);", "press(a);", "mash(a);"] {
+        let folder = Folder::with(&[("src/main.rv", &format!("fn f() {{ {call} }}"))]);
+        let problems = folder.project().check(Target::Pc, &Unsaved::new());
+        assert!(lines(&problems.expect_err(call))[0].starts_with("src/main.rv:1:10: "));
+    }
+}
+
+#[test]
+fn a_project_without_tests_is_told_where_they_go() {
+    for files in [
+        &[("src/main.rv", GAME)][..],
+        &[("src/main.rv", GAME), ("tests/a.txt", "")],
+    ] {
+        let folder = Folder::with(files);
+        let problems = lines(&folder.project().build_tests().expect_err("there are none"));
+        assert_eq!(problems.len(), 1);
+        assert!(
+            problems[0].contains("the project has no tests"),
+            "{problems:?}"
+        );
+        assert!(problems[0].contains("`tests/main.rv`"), "{problems:?}");
+    }
+}
+
+/// Whatever is in the file, there is an answer.
+#[test]
+fn nonsense_is_an_error() {
+    let deep = format!("test \"a\" {{ expect({}1); }}", "(".repeat(20_000));
+    let long = format!(
+        "test \"a\" {{ expect(true{}); }}",
+        " && true".repeat(20_000)
+    );
+    for tests in [
+        "test \"",
+        "test \"a",
+        "test \"a\" {",
+        "test \"a\" { expect(",
+        "\u{0}",
+        &deep,
+        &long,
+    ] {
+        assert!(!problems(tests).is_empty());
+    }
+}

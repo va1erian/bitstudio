@@ -129,8 +129,8 @@ impl Declarations {
                 self.add(name, places, fields.collect());
             }
             Item::Function(function) => self.add(&function.name, places, Vec::new()),
-            // Nothing else can name a system, and a handler names its event.
-            Item::System(..) | Item::Handler(..) => {}
+            // Nothing else can name a system or a test, and a handler names its event.
+            Item::System(..) | Item::Handler(..) | Item::Test(..) => {}
         }
     }
 

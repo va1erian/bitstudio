@@ -1,0 +1,54 @@
+
+// ---- Tests ----
+//
+// Only a program built with its tests has this part. The words of a test (`press`, `hold`,
+// `mash`, `release` and `wait`) are these functions. A test lets the game go on with
+// `__test_turn`, in which the buttons are those that the test has down; in the game's own
+// copy of it, it is a `__turn`, so that a script of the tests can use the same words.
+
+// The buttons of both pads that are down, and those that go down in every other frame.
+let mut __test_held: u16 = 0;
+let mut __test_held2: u16 = 0;
+let mut __test_mashed: u16 = 0;
+let mut __test_mashed2: u16 = 0;
+let mut __test_down: bool = false;
+
+fn __test_turn() {
+    __test_down = !__test_down;
+    if __test_down {
+        hal::test_turn(__test_held | __test_mashed, __test_held2 | __test_mashed2);
+    } else {
+        hal::test_turn(__test_held, __test_held2);
+    }
+}
+
+fn __test_wait(frames: u16) {
+    for i in 0..frames { __test_turn(); }
+}
+
+fn __test_hold(buttons: u16, buttons2: u16) {
+    __test_held |= buttons;
+    __test_held2 |= buttons2;
+}
+
+fn __test_release(buttons: u16, buttons2: u16) {
+    __test_held &= !buttons;
+    __test_held2 &= !buttons2;
+    __test_mashed &= !buttons;
+    __test_mashed2 &= !buttons2;
+}
+
+// The first press is in the next frame.
+fn __test_mash(buttons: u16, buttons2: u16) {
+    if __test_mashed == 0 && __test_mashed2 == 0 { __test_down = false; }
+    __test_mashed |= buttons;
+    __test_mashed2 |= buttons2;
+}
+
+// Down for a frame and up for the next, so that the game has seen both.
+fn __test_press(buttons: u16, buttons2: u16) {
+    __test_hold(buttons, buttons2);
+    __test_turn();
+    __test_release(buttons, buttons2);
+    __test_turn();
+}

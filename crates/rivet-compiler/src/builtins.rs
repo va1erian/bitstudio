@@ -441,6 +441,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "canvas_left" => HalOp::CanvasLeft,
         "read_save" => HalOp::ReadSave,
         "write_save" => HalOp::WriteSave,
+        "test_turn" => HalOp::TestTurn,
         _ => return None,
     })
 }

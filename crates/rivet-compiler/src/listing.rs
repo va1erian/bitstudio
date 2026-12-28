@@ -63,7 +63,7 @@ pub struct Sounds {
 /// `files` are the recordings.
 pub fn sounds(sources: &[Source], files: &dyn Files) -> Sounds {
     let mut wrong = Vec::new();
-    let mut trees = trees::parse(Kind::Flat, sources, &mut wrong);
+    let mut trees = trees::parse(Kind::Flat, sources, sources.len(), &mut wrong);
     let mut literals = HashMap::new();
     let mut problems = Vec::new();
     let mut usage = Usage::default();

@@ -101,6 +101,8 @@ fn classify(line: &str, open: bool, sounds: bool) -> (Vec<(TokenClass, Range<usi
             TokenKind::Ident if !sounds && DECLARATIONS.contains(&token.text) && index == 0 => {
                 TokenClass::Keyword
             }
+            // A test has a name in quotes; anything else called so is a name like others.
+            TokenKind::Ident if !sounds && index == 0 && is_test(&tokens) => TokenClass::Keyword,
             TokenKind::Punct if token.text == "@" => TokenClass::Keyword,
             TokenKind::Ident if index > 0 && tokens[index - 1].text == "@" => TokenClass::Keyword,
             TokenKind::Ident if next == Some("(") => TokenClass::Function,
@@ -115,6 +117,11 @@ fn classify(line: &str, open: bool, sounds: bool) -> (Vec<(TokenClass, Range<usi
         found.push((class, token.span.start as usize..token.span.end as usize));
     }
     (found, open)
+}
+
+/// Whether a line begins a test: `test "what holds" {`.
+fn is_test(tokens: &[rivet_syntax::Token<'_>]) -> bool {
+    matches!(tokens, [word, name, ..] if word.text == "test" && name.kind == TokenKind::Str)
 }
 
 #[cfg(test)]
@@ -137,6 +144,13 @@ mod tests {
         assert!(found.contains(&(Number, 18, 21)));
         assert_eq!(found.last(), Some(&(Comment, 23, 27)));
         assert_eq!(open, 0);
+    }
+
+    #[test]
+    fn a_test_is_known_by_its_name() {
+        let first = |line| classes(line, 0).0[0];
+        assert_eq!(first("test \"a\" {"), (TokenClass::Keyword, 0, 4));
+        assert_eq!(first("test = 1;"), (TokenClass::Identifier, 0, 4));
     }
 
     #[test]
