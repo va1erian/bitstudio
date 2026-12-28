@@ -1,0 +1,125 @@
+// ---- Sounds in space ----
+//
+// An effect is as loud everywhere, or it is at a place: then the camera hears how far away
+// that is and on which side.
+
+let __EFFECT_VOICES: u16 = __VOICES - __SONG_VOICES;
+
+// From how far away the effect of each voice is heard, or 0 if it has no place; where it
+// is; and whom it follows.
+let mut __sound_reach: [fix; __EFFECT_VOICES] = [0.0; __EFFECT_VOICES];
+let mut __sound_at: [vec; __EFFECT_VOICES] = [vec(0.0, 0.0, 0.0); __EFFECT_VOICES];
+let mut __sound_of: [Entity; __EFFECT_VOICES] = [none; __EFFECT_VOICES];
+
+// Plays an effect, as loud on both sides. Eight can sound at once; see `__voice_for`.
+fn play(effect: sound) {
+    __play_at(effect, vec(0.0, 0.0, 0.0), 0.0, none);
+}
+
+// `space.play`: an effect at a place, which is heard up to `reach` away.
+fn __space_play(effect: sound, at: vec, reach: fix) {
+    if reach > 0.0 { __play_at(effect, at, reach, none); }
+}
+
+// `space.play_from`: an effect that goes where somebody does. Without them, it stays where
+// they were last.
+fn __space_play_from(effect: sound, who: Entity, reach: fix) {
+    if reach > 0.0 && who.has(Pos) { __play_at(effect, who[Pos].at, reach, who); }
+}
+
+fn __play_at(effect: sound, at: vec, reach: fix, of: Entity) {
+    __sound_busy = true;
+    let voice = __voice_for(effect);
+    if voice != __VOICES {
+        let n = voice - __SONG_VOICES;
+        __next_effect = voice;
+        __sound_reach[n] = reach;
+        __sound_at[n] = at;
+        __sound_of[n] = of;
+        __start_voice(voice, effect as u16, false);
+        __hear(n);
+    }
+    __sound_busy = false;
+}
+
+// The voice for an effect: one that is free, or else the one with the lowest priority; of
+// those alike, the one whose turn is the longest ago. There is none, `__VOICES`, if all
+// hold effects above it.
+fn __voice_for(effect: sound) -> u16 {
+    let mut found = __VOICES;
+    let mut lowest = (__NOTES[effect as u16] >> 9) + 2;
+    for n in 1..__EFFECT_VOICES + 1 {
+        let voice = __SONG_VOICES + (__next_effect + n) % __EFFECT_VOICES;
+        let rank = __rank(voice);
+        if rank < lowest {
+            found = voice;
+            lowest = rank;
+        }
+    }
+    found
+}
+
+// Has the camera hear the effects where they are now.
+fn __place_sounds() {
+    __sound_busy = true;
+    for n in 0..__EFFECT_VOICES {
+        if __sound_reach[n] != 0.0 && __track[n + __SONG_VOICES] != 0 {
+            let who = __sound_of[n];
+            if who.has(Pos) { __sound_at[n] = who[Pos].at; }
+            __hear(n);
+        }
+    }
+    __sound_busy = false;
+}
+
+// Leaves the effects of somebody who goes where they are: the next one may get their number.
+fn __sound_gone(who: Entity) {
+    for n in 0..__EFFECT_VOICES {
+        if __sound_of[n] == who {
+            if who.has(Pos) { __sound_at[n] = who[Pos].at; }
+            __sound_of[n] = none;
+        }
+    }
+}
+
+// Tells the hardware how loud an effect is on each side. The far one hears an eighth of
+// what is right beside the camera.
+fn __hear(n: u16) {
+    let voice = (n + __SONG_VOICES) as u8;
+    let reach = __sound_reach[n];
+    if reach == 0.0 {
+        hal::sides(voice, 256 as u16, 256 as u16);
+        return;
+    }
+    let way = __sound_at[n] - __camera_at;
+    let far = way.length();
+    if far >= reach {
+        hal::sides(voice, 0 as u16, 0 as u16);
+        return;
+    }
+    let near = 1.0 - far / reach;
+    let loud = near * near * 256.0;
+    let along = way.x * __part_of_turn(__cosine(__camera_yaw))
+        - way.z * __part_of_turn(__sine(__camera_yaw));
+    // What is closer than a unit is hardly on a side.
+    let beside = (along / far.max(1.0)).clamp(-1.0, 1.0);
+    let less = (loud - loud * beside.abs() * 0.875) as u16;
+    if beside > 0.0 {
+        hal::sides(voice, less, loud as u16);
+    } else {
+        hal::sides(voice, loud as u16, less);
+    }
+}
+
+fn __part_of_turn(sine: i32) -> fix {
+    (sine as fix) * 0.000244140625
+}
+
+// How loud the tracks of songs with that `layer` are, 0 to 3, beside the volume of the
+// music. A track that is silent goes on, and is heard from where it is by then.
+fn set_layer_volume(layer: u8, volume: u8) {
+    __sound_busy = true;
+    __layer_quieter[layer & 3] = 15 - volume.min(15);
+    __quieten_song();
+    __sound_busy = false;
+}

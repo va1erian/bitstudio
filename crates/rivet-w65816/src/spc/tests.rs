@@ -11,7 +11,9 @@ use spc700_emu::Spc700;
 use spc700_emu::traits::BusInterface;
 
 use super::{DIRECTORY, DRIVER_AT, END, Image, KIND_EFFECT, KIND_SONG, KIND_VOLUME, build};
-use crate::samples::{UNCHANGED, Zones};
+use rivet_record::UNCHANGED;
+
+use crate::samples::Zones;
 
 mod mixing;
 

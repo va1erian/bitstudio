@@ -87,7 +87,8 @@ here. Its file and its note are written on the Code face.
 
 ## Hear it
 
-- **PC**, **Mega Drive** and **Super Nintendo** choose the machine you hear.
+- **PC**, **Mega Drive** and **Super Nintendo** choose the machine you hear; in a 3D project, **PC** and
+  **PlayStation**.
 - Play the piano with the mouse, or click it and use the computer's keyboard:
   <kbd>Z</kbd> to <kbd>M</kbd> for one octave and <kbd>Q</kbd> to <kbd>P</kbd> for the
   ones above, with the black keys in the row over each. <kbd>Page Up</kbd> and
@@ -103,6 +104,9 @@ Above the notes are the tracks. Click one to edit it; **M** silences it and **S*
 the others. The first `speed` is that of the song: the frames each step lasts, so a lower
 one is faster. An effect also has its `priority`: when both voices for effects are taken,
 it replaces only one that is not above it.
+
+A song has up to four tracks, or eight in a 3D project. There a track also has a `layer`, by which
+a game can [silence and bring back](language.md#sounds-in-space) a part of the song.
 
 | In the notes | |
 |---|---|

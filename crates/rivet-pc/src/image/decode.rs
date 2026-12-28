@@ -107,7 +107,7 @@ impl<'a> Reader<'a> {
         })
     }
 
-    fn instrument(&mut self) -> Result<Timbre> {
+    pub(super) fn instrument(&mut self) -> Result<Timbre> {
         match self.u8()? {
             0 => Ok(Timbre::Noise),
             1 => Ok(Timbre::Patch(FmPatch {

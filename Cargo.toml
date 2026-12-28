@@ -17,6 +17,7 @@ rivet-compiler = { path = "crates/rivet-compiler" }
 rivet-assets = { path = "crates/rivet-assets" }
 rivet-sample = { path = "crates/rivet-sample" }
 rivet-fm = { path = "crates/rivet-fm" }
+rivet-record = { path = "crates/rivet-record" }
 rivet-pc = { path = "crates/rivet-pc" }
 rivet-m68k = { path = "crates/rivet-m68k" }
 rivet-w65816 = { path = "crates/rivet-w65816" }

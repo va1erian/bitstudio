@@ -109,7 +109,7 @@ fn files_with_mistakes_are_reported() {
         ),
         (
             "a.map",
-            "`a.map`, line 1: `map` is unknown; a line begins with `texture`, `point` or `face`",
+            "`a.map`, line 1: `map` is unknown; a line begins with `texture`, `point`, `face` or `smooth`",
         ),
     ] {
         let source = format!(

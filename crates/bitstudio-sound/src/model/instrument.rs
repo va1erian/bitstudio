@@ -4,6 +4,7 @@ use std::sync::{Arc, OnceLock};
 
 use rivet_compiler::settings::{FM, MANNER, OPERATOR, SAMPLE};
 use rivet_compiler::{INSTRUMENTS, Source};
+use rivet_project::Kind as Project;
 use rivet_syntax::ast::Group;
 
 use super::read::Reader;
@@ -118,7 +119,7 @@ impl Instrument {
     }
 }
 
-/// The instruments that come with the language.
+/// The instruments that come with the language. They are the same in every project.
 pub fn builtin() -> &'static [Arc<Instrument>] {
     static BUILTIN: OnceLock<Vec<Arc<Instrument>>> = OnceLock::new();
     BUILTIN.get_or_init(|| {
@@ -126,8 +127,8 @@ pub fn builtin() -> &'static [Arc<Instrument>] {
             name: "instruments.snd".into(),
             text: INSTRUMENTS.into(),
         }];
-        let sounds = rivet_compiler::sounds(&sources, &Recordings::default());
-        let reader = Reader::new(&sources, &sounds, &[]);
+        let sounds = rivet_compiler::sounds(Project::Flat, &sources, &Recordings::default());
+        let reader = Reader::new(Project::Flat, &sources, &sounds, &[]);
         let read = |group| Arc::new(Instrument::read(&reader, group, true));
         reader.instruments(0).map(read).collect()
     })

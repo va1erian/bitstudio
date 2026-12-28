@@ -1,7 +1,5 @@
 //! What the buttons change in a song or an effect.
 
-use rivet_compiler::MAX_TRACKS;
-
 use super::actions::Outcome;
 use super::msg::TrackAction;
 use crate::model::{Book, Kind, Origin, Piece, Track};
@@ -11,7 +9,7 @@ use crate::text::{Edit, Notes};
 pub(super) fn act(book: &Book, piece: &Piece, at: usize, action: TrackAction) -> Outcome {
     let count = piece.tracks.len();
     let place = piece.track_place(at);
-    let room = count < MAX_TRACKS;
+    let room = count < book.project().song_voices();
     let edit = match action {
         _ if piece.kind == Kind::Effect => None,
         TrackAction::Add if room => Some(Edit::Add(piece.place(), silent(piece.tracks.get(at)))),
@@ -68,6 +66,7 @@ mod tests {
     /// The song after `action` on its track number `at`.
     fn after(text: &str, at: usize, action: TrackAction) -> Option<String> {
         let book = Book::read(
+            rivet_project::Kind::Flat,
             &[Source {
                 name: "a.snd".into(),
                 text: text.into(),

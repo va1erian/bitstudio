@@ -54,8 +54,8 @@ script, and what they quoted was looked up, before anything was changed.
 | The processor's time left out 40 cycles for each face of a large mesh, a row of the very table that it cites | R | 35 to 57%, not 27 to 44% |
 | `space.fog` counts from the camera, so it cannot end where the lantern does, and is dear | R | [light on corners](engine.md#fog) |
 | Two rooms with everybody in them do not fit into the list while the camera slides. The end, with its crowd, was not counted | R | [a budget](engine.md#how-many-fit-into-a-room): no foes while it slides, boards at the end |
-| Quarter turns were asked for, and no room can use them | R | taken back. **Rivet3D has to be told** |
-| The Warden's steps need sounds with a side and a loudness, and the Turn a song in layers. Neither was asked for | R | wishes [19 and 20](engine.md#what-is-missing). **Rivet3D has to be told** |
+| Quarter turns were asked for, and no room can use them | R | taken back. Rivet3D has them by now |
+| The Warden's steps need sounds with a side and a loudness, and the Turn a song in layers. Neither was asked for | R | wishes [19 and 20](engine.md#what-is-missing), done in milestone 6 |
 | `light`, fog and the mesh editor had a place in the table and none in the game | R | the stair at the start; [and a list of what is not tested](engine.md#what-the-game-does-not-test) |
 | Three regions were to be built two steps before the stages that they need. Contracts 6, 9 and 11 were in no step | R, P | [step 7](production.md#the-order-of-work) waits for milestone 7, and has them |
 | Memory had no sum, meshes were counted as one for each room, movements were 180 and not 130 | R | [counted](production.md#room-on-a-playstation) |
@@ -73,6 +73,21 @@ script, and what they quoted was looked up, before anything was changed.
 
 **What the pictures do not show.** Only the map could be drawn again, as the others need Blender. Still to be made: a room with doors on four sides in all their states; a Turn in which a door changes; light from the pits of the
 Old Workings; ice in place of water, and haze, in the Ice Halls. In the mock-up of a fight, contract 1 already has the hook and the bat of contract 2.
+
+## Found after milestone 8
+
+In December 2026 a language model compared the design with Rivet3D at commit `57775ca`, with figures that move. It built two of the rooms with seven figures.
+
+| Finding | Now |
+|---|---|
+| The budgets for the list of faces hold: 77% where 81% were calculated | [measured](engine.md#how-many-fit-into-a-room) |
+| Parts that reach into each other are drawn wrong: 5.1%, and 1.3% if they do not | [a rule for joints](engine.md#faces-in-the-right-order) |
+| 180 movements, and nothing to make them with | wish [21](engine.md#what-is-missing), which comes next |
+| Whoever waits for the end of a movement that a foe lacks waits for ever | [a wish, and a test](engine.md#what-figures-still-lack) |
+| Four lamps at once were never counted | [a budget](production.md#lamps-in-a-room) |
+| Four buttons and two wishes for sound had no milestone | the sounds are done, the buttons come next |
+| Recordings are part of the program too, up to 512 KiB of its memory | [counted](production.md#memory). It is tight now |
+| The engine is far ahead of the game | [step 1 comes next](production.md#the-order-of-work) |
 
 ## Found while looking at the pictures
 
@@ -117,8 +132,8 @@ Old Workings; ice in place of water, and haze, in the Ice Halls. In the mock-up 
 1. **Does the fighting carry four hours?** Everything stands on it, and nobody has played it. [Step 1](production.md#the-order-of-work).
 2. **Mirrored rooms.** If eyes do not take them for new, contracts 6, 9 and 11 show hardly anything that is. [Trial 6](production.md#to-be-tried-first).
 3. **All times** are guesses. If a fight takes 35 seconds and not 55, the story is a quarter of an hour shorter (*calculated*), and if every room takes a third less, more than an hour.
-4. **Lamps on corners** are the look of this game, and have not been tried in the engine.
+4. **What the drawing chip needs** for the fullest room. [Trial 3](production.md#to-be-tried-first), in PSoXide or on a console.
 5. **Is Vail allowed?** And is anybody below? Both are [for Emberfall to decide](story.md#to-be-agreed-with-emberfall).
-6. **Rivet3D has agreed** to all that it was asked. [Lamps](engine.md#lamps) hang on a trial. It does not know yet of the two wishes for sound, nor that quarter turns are not needed. Its answers are on a branch that is not merged.
+6. **What figures lack**: [a way to make poses](engine.md#what-is-missing) above all.
 7. **The figures** are still a program's, with 1 to 11% of wrong pixels and up to 1,300 faces. That a person can bring them to 300 faces and 3% is an estimate.
-8. **The memory for figures and poses** has not been counted, and cannot be before milestone 8.
+8. **The memory for code, things and words.** That for figures and poses [is counted](production.md#memory).

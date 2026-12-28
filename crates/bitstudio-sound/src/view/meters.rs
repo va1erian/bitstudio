@@ -3,7 +3,7 @@
 
 use rivet_compiler::{MAX_INSTRUMENTS, Usage};
 use rivet_mir::instruments::MAX_RECORDINGS;
-use rivet_project::Target;
+use rivet_project::{Kind, Target};
 use xui_core::Color;
 use xui_core::backend::{Event, TextAlign};
 use xui_core::geometry::Rect;
@@ -32,27 +32,28 @@ const APART: f32 = 6.0;
 pub(super) struct Meters {
     /// What the machine that is heard played in the last frame.
     wave: Vec<f32>,
-    /// How loud each machine is now.
-    levels: [f32; Target::FLAT.len()],
+    /// How loud each machine of the project's kind is now; empty while nothing plays.
+    levels: Vec<f32>,
     /// How loud a note of the instrument is on each.
     balance: Option<Levels>,
-    heard: usize,
+    /// The machine that is heard. The others are those of the same kind of project.
+    heard: Option<Target>,
     usage: Usage,
 }
 
 impl Meters {
     pub fn news(&mut self, news: &News) {
         self.wave.clone_from(&news.wave);
-        self.levels = news.levels;
+        self.levels.clone_from(&news.levels);
         if news.balance.is_some() {
-            self.balance = news.balance;
+            self.balance.clone_from(&news.balance);
         }
     }
 
     /// Nothing plays. The balance stays, as long as the same is chosen.
     pub fn rest(&mut self) {
         self.wave.clear();
-        self.levels = Default::default();
+        self.levels.clear();
     }
 
     /// Something else was chosen.
@@ -62,18 +63,31 @@ impl Meters {
     }
 
     pub fn hear(&mut self, target: Target) {
-        let at = Target::FLAT.iter().position(|other| *other == target);
-        self.heard = at.unwrap_or(0);
+        self.heard = Some(target);
     }
 
     pub fn count(&mut self, usage: Usage) {
         self.usage = usage;
     }
 
+    /// The machines that are shown.
+    fn targets(&self) -> &'static [Target] {
+        self.heard.map_or(&[], |target| target.kind().targets())
+    }
+
+    /// How loud a machine is: a note of the instrument if that is known, and else now.
+    fn level(&self, at: usize) -> Option<f32> {
+        match &self.balance {
+            Some(balance) => balance.get(at).copied().flatten(),
+            None => self.levels.get(at).copied(),
+        }
+    }
+
     /// How much louder a machine is than the one that is heard, in decibels.
     fn difference(&self, at: usize) -> Option<f32> {
-        let balance = self.balance?;
-        Some(decibels(balance[at]?) - decibels(balance[self.heard]?))
+        let heard = (self.targets().iter()).position(|target| Some(*target) == self.heard)?;
+        let balance = self.balance.as_ref()?;
+        Some(decibels((*balance.get(at)?)?) - decibels((*balance.get(heard)?)?))
     }
 }
 
@@ -166,12 +180,8 @@ impl Face for Meters {
         let theme = frame.theme;
         self.scope(frame);
         let mut top = frame.px(SCOPE + 3.0);
-        for (at, target) in Target::FLAT.into_iter().enumerate() {
-            let level = match self.balance {
-                Some(balance) => balance[at],
-                None => Some(self.levels[at]),
-            };
-            let level = level.map_or(QUIET, decibels);
+        for (at, target) in self.targets().iter().enumerate() {
+            let level = self.level(at).map_or(QUIET, decibels);
             let difference = self.difference(at);
             let far = difference.is_some_and(|d| d.abs() > APART);
             line(
@@ -181,7 +191,7 @@ impl Face for Meters {
                     name: target.title(),
                     part: (level - QUIET) / (LOUD - QUIET),
                     number: difference.map_or(String::new(), |d| format!("{d:+.1} dB")),
-                    strong: at == self.heard,
+                    strong: Some(*target) == self.heard,
                     ink: if far { theme.warning } else { theme.accent },
                 },
             );
@@ -192,7 +202,9 @@ impl Face for Meters {
             ("Recordings", self.usage.recordings, MAX_RECORDINGS),
             ("Instruments", self.usage.instruments, MAX_INSTRUMENTS),
         ];
-        for (name, count, most) in counts {
+        // Only a Super Nintendo has a number of recordings that is the most.
+        let flat = self.heard.is_none_or(|heard| heard.kind() == Kind::Flat);
+        for (name, count, most) in counts.into_iter().skip(usize::from(!flat)) {
             let full = count > most;
             line(
                 frame,
@@ -241,7 +253,7 @@ mod tests {
     fn the_balance_is_told_against_the_machine_that_is_heard() {
         let mut meters = Meters::default();
         meters.news(&News {
-            balance: Some([Some(0.1), Some(0.2), None]),
+            balance: Some(vec![Some(0.1), Some(0.2), None]),
             ..News::default()
         });
         meters.hear(Target::FLAT[1]);

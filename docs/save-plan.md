@@ -265,9 +265,7 @@ marked field by field, and each variable with it is saved.
 **The calls by hand** (`save.begin`, `save.byte`, ..) stay. The marks are built on them, and they are for what
 is not a variable. Their version 0 belongs to the marks.
 
-**3D projects** cannot save yet, and a mark in one is an error that says so. They get the same marks,
-and nothing else: a `vec` is three `fix`, and `__saved_all` comes to the same two operations. What is
-missing is `ReadSave` and `WriteSave` on the PlayStation. A memory card is written in blocks of 8 KiB,
-which is all that the three slots need, but a card is slow, can be missing or full, and is not the program's
-alone. So there it needs a copy in memory that `save.kept` fills and `save.keep` writes, and a word to
-the player for each of these. That is a plan of its own.
+**3D projects** have the same marks, with 1268 bytes in a slot, so that a memory card has all three in one
+of its blocks. A `vec` cannot be marked: save its three parts. A card is slow, can be missing or full, and is not
+the program's alone. So there the machine keeps a copy in memory, which `save.kept` fills and `save.keep` writes, and
+a game should tell its player when `save.keep` is `false`.

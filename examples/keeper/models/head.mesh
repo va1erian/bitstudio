@@ -1,0 +1,94 @@
+smooth 60
+point p0 0.050 0.300 0.087
+point p1 0.100 0.300 0.000
+point p2 0.050 0.300 -0.087
+point p3 -0.050 0.300 -0.087
+point p4 -0.100 0.300 -0.000
+point p5 -0.050 0.300 0.087
+point p6 0.065 0.210 0.113
+point p7 0.130 0.210 0.000
+point p8 0.065 0.210 -0.113
+point p9 -0.065 0.210 -0.113
+point p10 -0.130 0.210 -0.000
+point p11 -0.065 0.210 0.113
+point p12 0.135 0.180 0.234
+point p13 0.270 0.180 0.000
+point p14 0.135 0.180 -0.234
+point p15 -0.135 0.180 -0.234
+point p16 -0.270 0.180 -0.000
+point p17 -0.135 0.180 0.234
+point p18 0.060 0.170 0.113
+point p19 0.120 0.170 0.000
+point p20 0.060 0.170 -0.113
+point p21 -0.060 0.170 -0.113
+point p22 -0.120 0.170 -0.000
+point p23 -0.060 0.170 0.113
+point p24 0.055 0.050 0.123
+point p25 0.110 0.050 0.010
+point p26 0.055 0.050 -0.103
+point p27 -0.055 0.050 -0.103
+point p28 -0.110 0.050 0.010
+point p29 -0.055 0.050 0.123
+point p30 0.030 -0.040 0.071
+point p31 0.060 -0.040 0.010
+point p32 0.030 -0.040 -0.051
+point p33 -0.030 -0.040 -0.051
+point p34 -0.060 -0.040 0.010
+point p35 -0.030 -0.040 0.071
+face p1 p7 p6 p0 #d8b860
+face p2 p8 p7 p1 #d8b860
+face p3 p9 p8 p2 #d8b860
+face p4 p10 p9 p3 #d8b860
+face p5 p11 p10 p4 #d8b860
+face p0 p6 p11 p5 #d8b860
+face p7 p13 p12 p6 #d8b860
+face p8 p14 p13 p7 #d8b860
+face p9 p15 p14 p8 #d8b860
+face p10 p16 p15 p9 #d8b860
+face p11 p17 p16 p10 #d8b860
+face p6 p12 p17 p11 #d8b860
+face p13 p19 p18 p12 #e8b890
+face p14 p20 p19 p13 #e8b890
+face p15 p21 p20 p14 #e8b890
+face p16 p22 p21 p15 #e8b890
+face p17 p23 p22 p16 #e8b890
+face p12 p18 p23 p17 #e8b890
+face p19 p25 p24 p18 #e8b890
+face p20 p26 p25 p19 #e8b890
+face p21 p27 p26 p20 #e8b890
+face p22 p28 p27 p21 #e8b890
+face p23 p29 p28 p22 #e8b890
+face p18 p24 p29 p23 #e8b890
+face p25 p31 p30 p24 #e8b890
+face p26 p32 p31 p25 #e8b890
+face p27 p33 p32 p26 #e8b890
+face p28 p34 p33 p27 #e8b890
+face p29 p35 p34 p28 #e8b890
+face p24 p30 p35 p29 #e8b890
+point p36 0.000 0.300 0.000
+face p36 p1 p0 #d8b860
+face p36 p2 p1 #d8b860
+face p36 p3 p2 #d8b860
+face p36 p4 p3 #d8b860
+face p36 p5 p4 #d8b860
+face p36 p0 p5 #d8b860
+point p37 0.000 -0.040 0.010
+face p37 p30 p31 #e8b890
+face p37 p31 p32 #e8b890
+face p37 p32 p33 #e8b890
+face p37 p33 p34 #e8b890
+face p37 p34 p35 #e8b890
+face p37 p35 p30 #e8b890
+point p38 -0.020 0.070 0.120
+point p39 0.020 0.070 0.120
+point p40 0.020 0.070 0.180
+point p41 -0.020 0.070 0.180
+point p42 -0.020 0.120 0.120
+point p43 0.020 0.120 0.120
+point p44 0.020 0.120 0.180
+point p45 -0.020 0.120 0.180
+face p45 p44 p43 p42 #e8b890
+face p42 p43 p39 p38 #e8b890
+face p43 p44 p40 p39 #e8b890
+face p44 p45 p41 p40 #e8b890
+face p45 p42 p38 p41 #e8b890

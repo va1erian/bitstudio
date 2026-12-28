@@ -26,6 +26,8 @@ pub struct Looks {
     meshes: BTreeMap<String, Result<usize, String>>,
     /// The first mesh of each picture, and how many frames it has.
     boards: BTreeMap<Shape, (usize, usize)>,
+    /// How each figure first stands.
+    figures: BTreeMap<String, Mesh>,
     /// The numbers of the meshes that other levels of the program put somewhere.
     put_elsewhere: BTreeSet<usize>,
     /// What stands for things without a look.
@@ -46,6 +48,7 @@ impl Looks {
         for shape in catalog.shapes() {
             match shape {
                 Shape::Mesh(path) => looks.read_mesh(files, path),
+                Shape::Figure(path) => looks.read_figure(files, path),
                 Shape::Board { path, size } => {
                     if let Ok(count) = looks.shapes.add_boards(files, path, *size) {
                         let first = looks.shapes.meshes.len() - count;
@@ -66,6 +69,20 @@ impl Looks {
             let read = self.shapes.load(files, path);
             let read = read.and_then(|number| number.ok_or_else(String::new));
             self.meshes.insert(path.to_owned(), read);
+        }
+    }
+
+    /// Reads a figure. The compiler says what is wrong with one.
+    fn read_figure(&mut self, files: Files<'_>, path: &str) {
+        let Ok((figure, numbers)) = self.shapes.load_figure(files, path) else {
+            return;
+        };
+        let meshes = numbers
+            .iter()
+            .map(|number| Some(&self.shapes.meshes[(*number)?]));
+        let meshes: Vec<Option<&Mesh>> = meshes.collect();
+        if let Ok(still) = figure.still(&meshes) {
+            self.figures.insert(path.to_owned(), still);
         }
     }
 
@@ -164,6 +181,10 @@ impl Looks {
                     ..Body::of(self.shapes.meshes.get(*number)?)
                 }
             }
+            Shape::Figure(path) => Body {
+                turn: Turn::new([look.number as u16, 0, 0]),
+                ..Body::of(self.figures.get(path)?)
+            },
             Shape::Board { .. } => {
                 let (first, count) = self.boards.get(&look.shape)?;
                 let frame = usize::try_from(look.number).ok()?.checked_rem(*count)?;
@@ -214,5 +235,9 @@ fn mark() -> Mesh {
     let faces = faces
         .flat_map(|tip| ring.map(|(a, b)| face(tip, a, b)))
         .collect();
-    Mesh { points, faces }
+    Mesh {
+        points,
+        faces,
+        ..Mesh::default()
+    }
 }

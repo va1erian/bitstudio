@@ -92,8 +92,10 @@ mod tests {
     const WHITE: [i32; 3] = [4096; 3];
 
     fn mesh(points: Vec<[i16; 3]>) -> Mesh {
-        let faces = Vec::new();
-        Mesh { points, faces }
+        Mesh {
+            points,
+            ..Mesh::default()
+        }
     }
 
     /// The most that the light of a lamp is off at the points of a floor, of 4096.

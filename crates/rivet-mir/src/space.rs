@@ -32,8 +32,11 @@ pub const MAX_POINTS: usize = 1024;
 /// The most faces of a mesh.
 pub const MAX_FACES: usize = 2048;
 
-/// The most textures, and the most meshes, of a program.
+/// The most textures, and the most levels, of a program.
 pub const MAX_COUNT: usize = 256;
+
+/// The most meshes of a program, with the frames of its pictures for boards.
+pub const MAX_MESHES: usize = 1024;
 
 /// The longest side of a texture.
 pub const MAX_SIDE: u16 = 256;
@@ -92,6 +95,10 @@ pub struct Texture {
 pub struct Mesh {
     /// `x` to the right, `y` up and `z` away, in parts of a [`UNIT`].
     pub points: Vec<[i16; 3]>,
+    /// Where each point looks, with 4096 for a length of 1, if light is to be smooth. What
+    /// falls on a point is spread over the faces around it. Empty if there is no such point;
+    /// one that takes no light of its own has zeros.
+    pub normals: Vec<[i16; 3]>,
     /// The faces. Of those as deep as each other, the first is drawn last.
     pub faces: Vec<Face>,
 }
@@ -101,7 +108,7 @@ pub struct Mesh {
 pub struct Face {
     /// Three or four.
     pub corners: Vec<Corner>,
-    /// Where it looks, with 4096 for a length of 1.
+    /// Where it looks, with 4096 for a length of 1; zeros if its points say that.
     pub normal: [i16; 3],
     /// Which texture is on it.
     pub texture: Option<u16>,
@@ -188,6 +195,7 @@ impl Mesh {
     fn is_valid(&self, textures: &[Texture]) -> bool {
         let points = self.points.len();
         points <= MAX_POINTS
+            && (self.normals.is_empty() || self.normals.len() == points)
             && self.faces.len() <= MAX_FACES
             && self
                 .faces
@@ -201,7 +209,7 @@ impl Space {
     /// are not looked at.
     pub fn is_valid(&self) -> bool {
         self.textures.len() <= MAX_COUNT
-            && self.meshes.len() <= MAX_COUNT
+            && self.meshes.len() <= MAX_MESHES
             && self.textures.iter().all(Texture::is_valid)
             && self.meshes.iter().all(|mesh| mesh.is_valid(&self.textures))
             && matches!(self.blanks, 1 | 2)
@@ -229,6 +237,7 @@ mod tests {
         let mesh = Mesh {
             points: vec![[0; 3]; 4],
             faces: vec![face],
+            ..Mesh::default()
         };
         let texture = Texture {
             width: 4,
@@ -254,6 +263,9 @@ mod tests {
         let mut other = space(face(&[0, 1, 2]));
         other.meshes[0].faces[0].texture = Some(1);
         assert!(!other.is_valid());
+        let mut dark = space(face(&[0, 1, 2]));
+        dark.meshes[0].normals = vec![[0; 3]; 3];
+        assert!(!dark.is_valid());
         let mut beside = space(face(&[0, 1, 2]));
         beside.meshes[0].faces[0].corners[1].place = [4, 0];
         assert!(!beside.is_valid());
@@ -278,8 +290,11 @@ mod tests {
     fn squares_have_at_most_15_bits() {
         let of = |points: &[[i16; 3]]| {
             let points = points.to_vec();
-            let faces = Vec::new();
-            Mesh { points, faces }.squares()
+            Mesh {
+                points,
+                ..Mesh::default()
+            }
+            .squares()
         };
         assert_eq!(of(&[]), (vec![], 3));
         assert_eq!(of(&[[0; 3], [4, -4, 2]]), (vec![0, 4], 3));

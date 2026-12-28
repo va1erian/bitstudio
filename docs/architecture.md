@@ -23,6 +23,7 @@ an IDE around them.
 | `rivet-assets` | PNG and map import; tiles, palettes and sprites in native formats |
 | `rivet-fm` | The Mega Drive's FM chip in software, for the machines without one |
 | `rivet-sample` | SoundFonts and WAV files; recordings at another rate, with loops that fit a chip |
+| `rivet-record` | Instruments as recordings for a chip that plays nothing else: which notes, at which rate, with which envelope |
 | `rivet-pc` | Bytecode compiler, VM, software picture and sound |
 | `rivet-m68k` | 68000 assembler, code generator and Mega Drive runtime |
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
@@ -71,7 +72,7 @@ see and write "PC" for both. `kind.targets()` is what a project may be for, and
 
 - The prelude has two sets of parts, `rivet_compiler::prelude_parts(kind)`. Entities, pads, scripts
   and numbers are in both; the parts of 3D alone are in `prelude/space/`.
-- `builtins.rs` says of every built-in name which kind has it. So a word of the other kind is
+- `completions.rs` says of every built-in name which kind has it. So a word of the other kind is
   reported as that, and code completion does not offer it.
 - An image for the PC says in its first four bytes which of the two machines it is for.
 - `HalOp::is_on` says which hardware operations a target has. No backend is handed another.
@@ -88,6 +89,17 @@ works on the next one. Both compute with the same whole numbers, whose limits ar
 light to all of it. The prelude decides who gets which (`prelude/space/lamps.rv`): the corners of what a level puts
 are close together and stay where they are, and those of a figure are not worth the time. The numbers are in
 `rivet-raster/src/lamp.rs` and `rivet-ps1/runtime/lamps.s`, and `tests/conformance/lamps.rs` compares them.
+
+**A figure is a table of turns.** The compiler works out how each part of each pose is turned and where it is, with all
+that it is on (`rivet-space/src/figure/posed.rs`, `rivet-compiler/src/figures.rs`). So the library only looks up which
+pose it is, and multiplies two turns for each part (`prelude/space/figures.rv`). Machines know meshes and nothing of figures.
+
+**Smooth light is worked out for points.** A mesh has a normal for each point or none
+(`rivet_mir::space::Mesh::normals`), and faces between points that have one have none themselves. A point that belongs to
+a sharp edge is there more than once (`rivet-space/src/smooth.rs`). Both machines add that light to what lamps give a point.
+
+**A size is hidden from the light.** A machine takes the way of light back into a mesh with the turn that it draws it with.
+For a mesh of another size that would be too much light, so the prelude changes the way beforehand (`__take_size`).
 
 **Everything in space is a mesh.** A frame of a `texture` is one too, of a single face, that the prelude turns to the
 camera (`__board`). A `vec` is three numbers from the moment it is lowered (`rivet-compiler/src/parts.rs`), so
@@ -368,8 +380,14 @@ no word of it in their header.
   2 MiB would have to switch them in through `$A130F1`; the build refuses it instead.
 - **Super Nintendo:** `$30:6000`-`$30:7FFF`, with the header's `$FFD6` = 2 (ROM, RAM and
   battery) and `$FFD8` = 3 (8 KiB).
+- **PlayStation:** a file on the memory card (`runtime/card.s`, and `card.rs` for its name, title
+  and icon). Both operations work on a copy in memory, whose sectors are read when they are first
+  needed. A third one, `Card`, looks which card is there, and writes what has changed. Only the
+  PlayStation has it (`Target::saves_on_card`), and only the prelude knows when to call it. The copies
+  of the slots have whole sectors (`Kind::save_copy`), so that a sector that is cut off is never one
+  of the good copy. For a new file the entry in the directory is written last.
 
-**Voices.** Six voices play the `instruments` of `Assets`, voices of the Mega Drive's
+**Voices.** Six voices, or sixteen in a 3D project, play the `instruments` of `Assets`, voices of the Mega Drive's
 FM chip as described in `crates/rivet-mir/src/instruments.rs`.
 Only those that the program's notes use are there, in the order of their
 numbers. The first `Voice` with a volume strikes a note, later ones change its
@@ -377,20 +395,26 @@ pitch and volume, and volume 0 lets it go. How the sound develops in between is
 up to the instrument and costs the program nothing; songs, effects, decay, slide
 and vibrato are the prelude's business, which calls `Voice` only when something
 changes. Pitch is a MIDI note number times 16. The volume scale is about 2 dB
-per step. For noise the pitch selects a brightness.
+per step. For noise the pitch selects a brightness. In a 3D project `Sides` says how loud a
+voice is on the left and on the right, up to 256.
 
 - Mega Drive: a voice is an FM channel; noise is the PSG's, clocked by its third
   tone, which is silent itself.
 - PC: `rivet-fm` computes the same chip in software. `rivet-m68k/tests/voices.rs`
   compares it with the emulated one, algorithm by algorithm.
 - Super Nintendo: no `Voice`, but the scores below. Its instruments are recordings of
-  `rivet-fm`, made by `rivet-w65816/src/samples` when the program is built. An
+  `rivet-fm`, made by `rivet-record` when the program is built. An
   instrument has one for each two octaves in which its notes are struck, which
   `Assets::ranges` tells. A recording is the beginning of the note and a part that
   repeats, without the note's loudness; the sound processor's envelope that comes
   nearest puts that back. All have the same length and rate, the best of ten steps (`LENGTHS`) at which
   they fit into the 64 KiB of the sound processor beside the songs. It is chosen by
   counting, before anything is recorded, and the footprint's `remarks` say which it is.
+- PlayStation: recordings of the same kind, in the format of its chip (`rivet-ps1/src/sound`),
+  and noise is one of them. They come with the program and are sent to the chip before
+  anything else: until then they lie where the program's variables are afterwards
+  (`Section::Start` of `rivet-mips`), so that they only make the file longer. `runtime/sound.s`
+  answers `Voice` from tables of what each recording is good for.
 
 **Samples.** A `Timbre::Sample` is a recording as its WAV file has it. Every backend
 converts it with `rivet-sample`: `heard_rate` chooses a rate from the notes it is struck
@@ -452,6 +476,11 @@ it, after it has sent a part of the canvas; else `EndFrame` does after its uploa
 which every line of the blank counts. It is told how many blanks there were, so one
 that comes while the program begins a sound is made up for at the next.
 `rivet-m68k/tests/interrupt.rs` interrupts a program after every instruction.
+The PlayStation does the same at every blank (`runtime/blank.s`), late or not.
+
+**Sounds in space.** `space/sounds.rv` keeps the place of each effect, or whom it follows,
+and works out its `Sides` from where the camera is, once a frame. The layers of a song are in
+the table of notes where an effect has its priority, and are turned down as the music is.
 
 ## Memory maps
 
@@ -482,7 +511,8 @@ A console has no log. A test that has to know more than the picture shows asks f
 functions that the backends hand out with a ROM, it reads the state of a game that is not
 changed for it; the tests of Emberfall play the whole of it that way.
 
-What a game saved stays in the machine through a `reset`. A host puts it in with
+What a game saved stays in the machine through a `reset`. For a PlayStation that is its whole card,
+128 KiB, which is new and formatted if there is none yet. A host puts it in with
 `insert_save` and asks for it with `take_save` after each frame. The Super Nintendo core
 hands it over only every 30th frame; a `reset` lets it run on until it has, so
 hosts reset the machine before they take it for the last time. `SaveFile` keeps it for

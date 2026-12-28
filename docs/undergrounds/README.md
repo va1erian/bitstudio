@@ -34,8 +34,8 @@ Status: a proposal. No part of the game is built. The pictures come from Rivet3D
 
 ![Four rooms, one of each region](rooms.png)
 
-*One room of each region, drawn by Rivet3D with 320x240 pixels. The light is worked out before and lies in the corners: Rivet3D
-[cannot do that itself yet](engine.md#what-is-missing).*
+*One room of each region, drawn by Rivet3D with 320x240 pixels. The light was worked out before and lies in the corners. Rivet3D
+[can do that itself](engine.md#lamps) by now.*
 
 ## Pillars
 

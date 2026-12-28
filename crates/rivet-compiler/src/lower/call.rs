@@ -34,6 +34,9 @@ impl<'a> Lowerer<'_, 'a> {
         if missing.is_none() && declared::CONSTRUCTORS.contains(&name.text.as_str()) {
             return self.misplaced_asset(name);
         }
+        if name.text == "movement" && kind == Kind::Space {
+            return self.movement(name, args);
+        }
         if name.text == "vec" && kind == Kind::Space {
             return self.vec(name, args);
         }

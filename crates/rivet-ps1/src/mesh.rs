@@ -55,7 +55,7 @@ pub fn items(meshes: &[Mesh], places: &[Place]) -> Vec<Item> {
     items.extend((0..meshes.len()).map(|number| address(&name(number))));
     for (number, mesh) in meshes.iter().enumerate() {
         items.push(Item::Label(name(number)));
-        points(mesh, &mut items);
+        points(mesh, &format!("normals{number}"), &mut items);
         // They keep their order: what comes first is drawn over what is as deep.
         for faces in mesh.faces.chunk_by(|a, b| Kind::of(a) == Kind::of(b)) {
             items.extend(faces.first().map(|face| address(&Kind::of(face).label())));
@@ -65,6 +65,7 @@ pub fn items(meshes: &[Mesh], places: &[Place]) -> Vec<Item> {
             }
         }
         items.push(word(0));
+        normals(mesh, format!("normals{number}"), &mut items);
     }
     items.push(Item::Label("meshes_end".into()));
     items
@@ -80,8 +81,9 @@ fn seen_bytes(mesh: &Mesh) -> u32 {
 }
 
 /// Where the points go when they are seen, how many threes there are, how many bits their
-/// squares lack, and they. The square of a point is where the second processor ignores it.
-fn points(mesh: &Mesh, items: &mut Vec<Item>) {
+/// squares lack, where their normals are if they have any, and they. The square of a point
+/// is where the second processor ignores it.
+fn points(mesh: &Mesh, normals: &str, items: &mut Vec<Item>) {
     items.push(if seen_bytes(mesh) <= POINT_BYTES {
         word(FAST)
     } else {
@@ -89,6 +91,11 @@ fn points(mesh: &Mesh, items: &mut Vec<Item>) {
     });
     let (squares, bits) = mesh.squares();
     items.extend([threes(mesh) as u32, bits].map(word));
+    items.push(if mesh.normals.is_empty() {
+        word(0)
+    } else {
+        address(normals)
+    });
     // The last one again until the last three are full.
     let points = || mesh.points.iter().zip(&squares);
     let last = points().next_back().unwrap_or((&[0; 3], &0));
@@ -97,6 +104,17 @@ fn points(mesh: &Mesh, items: &mut Vec<Item>) {
         items.push(word(pair(*x as u16, *y as u16)));
         items.push(word(pair(*z as u16, *square as u16)));
     }
+}
+
+/// Where points look, if they do, for as many as there are points in the program.
+fn normals(mesh: &Mesh, label: String, items: &mut Vec<Item>) {
+    let Some(last) = mesh.normals.last() else {
+        return;
+    };
+    items.push(Item::Label(label));
+    let normals = mesh.normals.iter().chain(std::iter::repeat(last));
+    let normals = normals.take(threes(mesh) * 3);
+    items.extend(normals.flat_map(|normal| vector(*normal)).map(word));
 }
 
 /// A face as `faces.rs` describes it.
@@ -199,6 +217,7 @@ mod tests {
                 face(&[1, 2, 3], None),
                 face(&[0, 1, 2, 3], None),
             ],
+            ..Mesh::default()
         };
         let items = items(&[mesh], &[]);
         let labels = items.iter().filter_map(|item| match item {
@@ -208,14 +227,14 @@ mod tests {
         assert_eq!(labels.collect::<Vec<_>>(), ["mesh0", "draw_20", "draw_28"]);
         // Six points of two words for the four, two groups, and the end.
         let words = items.iter().filter(|item| matches!(item, Item::Word(_)));
-        assert_eq!(words.count(), 1 + 3 + 6 * 2 + 2 + 2 * 5 + 2 + 5 + 1);
+        assert_eq!(words.count(), 1 + 4 + 6 * 2 + 2 + 2 * 5 + 2 + 5 + 1);
     }
 
     #[test]
     fn large_meshes_get_other_memory() {
         let mesh = |points| Mesh {
             points: vec![[0; 3]; points],
-            faces: Vec::new(),
+            ..Mesh::default()
         };
         assert_eq!(slow_bytes(&[mesh(96), mesh(3)]), 0);
         assert_eq!(slow_bytes(&[mesh(97), mesh(1024)]), 1026 * 8);

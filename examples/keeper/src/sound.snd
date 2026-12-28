@@ -1,0 +1,18 @@
+// The keeper's garden in the evening.
+
+// Each lamp that burns brings in a layer.
+music EVENING {
+    speed: 10,
+    track { instrument: strings, volume: 11, notes: "D3 - - - - - - - | A#2 - - - - - - - | F3 - - - - - - - | C3 - - - - - - -" }
+    track { instrument: strings, volume: 10, notes: "A3 - - - - - - - | F3 - - - - - - - | A3 - - - - - - - | G3 - - - - - - -" }
+    track { layer: 1, instrument: harp, volume: 12, notes: "D4 F4 A4 D5 A4 F4 D4 . | A#3 D4 F4 A#4 F4 D4 A#3 . | F4 A4 C5 F5 C5 A4 F4 . | C4 E4 G4 C5 G4 E4 C4 ." }
+    track { layer: 2, instrument: flute, volume: 12, vibrato: 3, notes: "A5 - - . G5 - F5 - | D5 - - - - - . . | C5 - - . D5 - F5 - | G5 - - E5 - - . ." }
+    track { layer: 3, instrument: bass, volume: 13, notes: "D2 - - D2 - - A2 - | A#1 - - A#1 - - F2 - | F2 - - F2 - - C2 - | C2 - - C2 - - E2 -" }
+    track { layer: 3, instrument: bell, volume: 9, notes: ". . . . . . A5 - | . . . . . . . . | . . . . . . F5 - | . . . . G5 - - -" }
+}
+
+// Grass underfoot, a hand at the lantern, a wick that catches, and a flame.
+sound STEP { instrument: noise, volume: 8, speed: 3, decay: 12, notes: "C5" }
+sound RAISE { instrument: hat, volume: 9, speed: 4, notes: "C5 . A5" }
+sound KINDLE { instrument: harp, volume: 15, speed: 4, priority: 2, notes: "D5 F5 A5 D6 - - - -" }
+sound CRACKLE { instrument: noise, volume: 11, speed: 2, decay: 16, priority: 0, notes: "C7 . . . G6 . . . . . . . C8" }

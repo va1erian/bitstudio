@@ -13,8 +13,9 @@ use rivet_mir::assets::Assets;
 use rivet_mir::footprint::{self, Area};
 use rivet_mir::instruments::MAX_RECORDINGS;
 use rivet_mir::score::LOWEST_NOTE;
+use rivet_record::{Quality, zones};
 
-use crate::samples::{self, Quality, Recording, Zones};
+use crate::samples::{self, Dsp, Zones};
 use asm::Symbols;
 pub(crate) use tables::ZONE_BYTES;
 
@@ -129,7 +130,7 @@ fn build(assets: &Assets) -> Result<(Image, Zones), String> {
     memory.put("zones_low", &vec![0; instruments])?;
     memory.put("zones_high", &vec![0; instruments])?;
     let room = usize::from(END - memory.end()?);
-    let (zones, quality) = samples::zones(&assets.instruments, &assets.ranges, room)?;
+    let (zones, quality) = zones::<Dsp>(&assets.instruments, &assets.ranges, room)?;
     let [low, high] = put_zones(&mut memory, &zones)?;
     memory.set(firsts, &[low, high].concat());
     let before = memory.bytes.len();
@@ -194,7 +195,7 @@ fn put_zones(memory: &mut Memory, zones: &Zones) -> Result<[Vec<u8>; 2], String>
 /// of them. There is always one, for noise to play over.
 fn put_recordings(memory: &mut Memory, zones: &Zones) -> Result<(), String> {
     let recordings = zones.iter().flatten().filter_map(|z| z.recording.as_ref());
-    let mut samples: Vec<(Vec<u8>, usize)> = recordings.map(Recording::encoded).collect();
+    let mut samples: Vec<(Vec<u8>, usize)> = recordings.map(samples::encoded).collect();
     if samples.is_empty() {
         samples.push((samples::silence(), 0));
     }

@@ -231,13 +231,14 @@ impl<'a> Lowerer<'_, 'a> {
                 };
                 match self.expr(first, None)?.ty {
                     Type::Texture => &[Type::Texture, Type::U8, Type::Fix],
+                    Type::Figure => &[Type::Figure, Type::U16],
                     _ => &[Type::Mesh, Type::U16],
                 }
             }
         };
         if let Some(more) = look.get(wanted.len()) {
-            let message = "`@place` takes a life, and then a mesh and a yaw, or a texture, a \
-                           frame and a size";
+            let message = "`@place` takes a life, and then a mesh or a figure and a yaw, \
+                           or a texture, a frame and a size";
             return self.cx.error(more.span, message);
         }
         for (value, ty) in look.iter().zip(wanted) {

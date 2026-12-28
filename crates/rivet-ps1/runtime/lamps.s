@@ -108,7 +108,7 @@ shine_lamps:
     lw      t8, SQUARE+4(s7)
     lw      t9, SQUARE+8(s7)
     lw      s1, 4(k0)
-    addiu   s0, k0, 12
+    addiu   s0, k0, 16
     move    s3, gp
     sll     t0, s1, 1               ; there are so many threes of points
     addu    s1, s1, t0

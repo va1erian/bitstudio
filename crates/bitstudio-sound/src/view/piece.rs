@@ -5,6 +5,7 @@ use std::cell::{Cell as Shared, RefCell};
 use std::sync::Arc;
 
 use rivet_compiler::{DEFAULT_INSTRUMENT, MAX_TRACKS};
+use rivet_project::Kind as Project;
 use xui_core::app::Ui;
 use xui_core::arrange::{Align, Handle, Layout, LayoutExt, column, list, row, stack, toolbar};
 use xui_core::icon::{IconRef, Lucide};
@@ -57,6 +58,8 @@ const NOTES: [(Lucide, &str, NoteAction); 3] = [
 const ENTRY: usize = NOTES.len();
 
 pub(super) struct PieceView<M: 'static> {
+    /// What the project is made for.
+    project: Shared<Project>,
     tracks: Handle<Surface<M, Tracks>>,
     song: Handle<Surface<M, Fields>>,
     settings: Handle<Surface<M, Fields>>,
@@ -77,6 +80,7 @@ pub(super) struct PieceView<M: 'static> {
 impl<M: 'static> Default for PieceView<M> {
     fn default() -> PieceView<M> {
         PieceView {
+            project: Shared::default(),
             tracks: Handle::new(),
             song: Handle::new(),
             settings: Handle::new(),
@@ -144,7 +148,14 @@ impl<M: Clone + 'static> PieceView<M> {
     }
 
     /// Shows `piece`, which may use `band`.
-    pub fn show(&self, ui: &Ui<M>, piece: Option<&Arc<Piece>>, band: Vec<Arc<Instrument>>) {
+    pub fn show(
+        &self,
+        ui: &Ui<M>,
+        project: Project,
+        piece: Option<&Arc<Piece>>,
+        band: Vec<Arc<Instrument>>,
+    ) {
+        self.project.set(project);
         let old = self.shown.replace(piece.cloned());
         let name = |piece: Option<&Arc<Piece>>| piece.map(|piece| piece.name.clone());
         if name(old.as_ref()) != name(piece) {
@@ -187,7 +198,7 @@ impl<M: Clone + 'static> PieceView<M> {
             self.song
                 .get()
                 .with(|face| face.show(cells::piece(piece), false));
-            let cells = cells::track(piece, track);
+            let cells = cells::track(self.project.get(), piece, track);
             self.settings.get().with(|face| face.show(cells, false));
             let row = piece.tracks.get(track).and_then(|track| {
                 let name = track.instrument.as_ref().filter(|_| track.named)?;

@@ -1,6 +1,6 @@
 //! The meshes and textures of a project, read from its files once however many use them.
 
-use rivet_mir::space::{MAX_COUNT, Mesh, Texture};
+use rivet_mir::space::{MAX_COUNT, MAX_MESHES, Mesh, Texture};
 
 use crate::imported;
 use crate::{Frame, Skin};
@@ -50,7 +50,7 @@ impl Shapes {
         });
         let (width, height) = size.transpose()?.unwrap_or((across, down));
         let count = usize::from(across / width) * usize::from(down / height);
-        if self.meshes.len() + count > MAX_COUNT {
+        if self.meshes.len() + count > MAX_MESHES {
             return Err(too_many());
         }
         let corners = (0..down / height)
@@ -83,7 +83,7 @@ impl Shapes {
     }
 
     fn read(&mut self, files: Files<'_>, path: &str) -> Result<Mesh, String> {
-        if self.meshes.len() == MAX_COUNT {
+        if self.meshes.len() == MAX_MESHES {
             return Err(too_many());
         }
         let bytes = files(path);
@@ -136,5 +136,5 @@ impl Shapes {
 }
 
 fn too_many() -> String {
-    format!("a program has at most {MAX_COUNT} meshes and frames of textures")
+    format!("a program has at most {MAX_MESHES} meshes and frames of textures")
 }

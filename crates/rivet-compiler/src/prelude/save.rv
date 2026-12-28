@@ -1,12 +1,14 @@
 // ---- Saved games ----
 
-// Save memory has three slots, and each has room for two copies of a game. Saving
-// writes over the older copy, so that one is good whenever the power fails. A copy is
-// a mark, a checksum of all that follows, the version, a count that goes up with each
-// save, the length of the data, and the data.
+// Save memory has three slots, and each has room for two copies of a game, of
+// `__SAVE_COPY` bytes. Saving writes over the older copy, so that one is good whenever the
+// power fails. A copy is a mark, a checksum of all that follows, the version, a count that
+// goes up with each save, the length of the data, and the data.
+
+// Where the machine `__SAVES_ON_CARD`, the card can be missing, or another one than before.
+// So it is looked for whenever a slot is opened, and written when a game is complete.
 
 let __SAVE_SLOTS: u8 = 3;
-let __SAVE_COPY: u16 = 1360;
 let __SAVE_HEAD: u16 = 8;
 // New memory is all 0 or all 1, and neither is this.
 let __SAVE_MARK: u16 = 0x5652;
@@ -77,6 +79,7 @@ fn __save_close() {
 
 // `save.found`: whether a slot has an undamaged saved game of a version.
 fn __save_found(slot: u8, version: u8) -> bool {
+    if __SAVES_ON_CARD { if hal::card(0 as u8) == 0 { return false; } }
     let copy = __save_newest(slot);
     copy != __SAVE_NONE && hal::read_save(copy + 4) == version as u16
 }
@@ -86,6 +89,7 @@ fn __save_begin(slot: u8, version: u8) {
     __save_close();
     __save_writing = true;
     __save_lost = slot >= __SAVE_SLOTS;
+    if __SAVES_ON_CARD { if hal::card(0 as u8) == 0 { __save_lost = true; } }
     // With no room, nothing that comes is written.
     if __save_lost { return; }
     let old = __save_newest(slot);
@@ -102,6 +106,7 @@ fn __save_begin(slot: u8, version: u8) {
 // `save.open`: what comes next is read from a slot.
 fn __save_open(slot: u8, version: u8) -> bool {
     __save_close();
+    if __SAVES_ON_CARD { if hal::card(0 as u8) == 0 { return false; } }
     let copy = __save_newest(slot);
     if copy == __SAVE_NONE || hal::read_save(copy + 4) != version as u16 { return false; }
     __save_at = copy + __SAVE_HEAD;
@@ -129,6 +134,9 @@ fn __save_finish() -> bool {
         __save_put_word(copy, __SAVE_MARK);
     }
     __save_close();
+    if __SAVES_ON_CARD {
+        if written && hal::card(1 as u8) == 0 { return false; }
+    }
     written && __save_good(__save_copy)
 }
 

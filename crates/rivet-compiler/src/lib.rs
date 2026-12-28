@@ -8,10 +8,13 @@
 mod assets;
 mod builtins;
 mod collect;
+mod completions;
+mod constants;
 mod context;
 mod copies;
 mod debug;
 mod declared;
+mod figures;
 mod fold;
 mod functions;
 mod growing;
@@ -56,7 +59,8 @@ use rivet_syntax::Diagnostic;
 use program::Extras;
 
 /// The words tools offer when completing code, and what is behind them.
-pub use builtins::{COMPLETIONS, Completion, object_method};
+pub use builtins::object_method;
+pub use completions::{COMPLETIONS, Completion};
 pub use instruments::MAX_USED as MAX_INSTRUMENTS;
 pub use listing::{Literal, Sounds, Usage, sounds};
 pub use options::{Canvas, Font, Ink, Options, Rate};
@@ -131,6 +135,7 @@ prelude!(
     "raster.rv",
     "numbers.rv",
     "sound.rv",
+    "effects.rv",
     "canvas.rv",
     "save.rv",
     "saved.rv",
@@ -144,6 +149,7 @@ prelude!(
     "space/frames.rv",
     "space/vectors.rv",
     "space/meshes.rv",
+    "space/figures.rv",
     "space/rooms.rv",
     "space/levels.rv",
     "space/lamps.rv",
@@ -154,6 +160,10 @@ prelude!(
     "texts.rv",
     "space/screen.rv",
     "numbers.rv",
+    "sound.rv",
+    "space/sounds.rv",
+    "save.rv",
+    "saved.rv",
 );
 
 /// The prelude of a kind of project.

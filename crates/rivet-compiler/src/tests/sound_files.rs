@@ -32,7 +32,11 @@ fn a_name_is_taken_in_both_kinds_of_source() {
 #[test]
 fn a_setting_names_constants_of_the_code() {
     let file = "sound S { volume: LOUD + 1, notes: \"C4\" }";
-    let found = sounds(&with_sounds(file, "let LOUD: i16 = 9;"), &Project);
+    let found = sounds(
+        rivet_mir::Kind::Flat,
+        &with_sounds(file, "let LOUD: i16 = 9;"),
+        &Project,
+    );
     assert!(found.problems.is_empty(), "{:?}", found.problems);
     let numbers: Vec<Literal> = found.literals.into_values().collect();
     assert_eq!(numbers, [Literal::Number(10)]);

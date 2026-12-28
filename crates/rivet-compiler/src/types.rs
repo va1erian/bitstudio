@@ -25,6 +25,10 @@ pub enum Type {
     Mesh,
     /// A picture for boards, by the mesh of its first frame.
     Texture,
+    /// A model in parts, by its number.
+    Figure,
+    /// The movements that have a name, by its number; 0 is the first of a figure.
+    Movement,
     /// A level of a 3D project, by its number.
     Level,
     Sound,
@@ -51,6 +55,8 @@ impl Type {
         Some(match name {
             "mesh" if kind == Kind::Space => Type::Mesh,
             "texture" if kind == Kind::Space => Type::Texture,
+            "figure" if kind == Kind::Space => Type::Figure,
+            "movement" if kind == Kind::Space => Type::Movement,
             "level" if kind == Kind::Space => Type::Level,
             "vec" if kind == Kind::Space => Type::Vec,
             "bool" => Type::Bool,

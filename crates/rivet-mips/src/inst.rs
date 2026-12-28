@@ -217,6 +217,12 @@ pub enum Inst {
     Mfhi(Reg),
     /// Fetches the quotient, or the lower half of a product.
     Mflo(Reg),
+    /// Puts back what [`Inst::Mfhi`] fetches.
+    Mthi(Reg),
+    /// Puts back what [`Inst::Mflo`] fetches.
+    Mtlo(Reg),
+    /// Ends an interrupt: the state of the processor is what it was before.
+    Rfe,
     /// `s, t` and a label up to 128 KiB away.
     Branch(Branch, Reg, Reg, String),
     /// Goes to a label.
@@ -283,12 +289,15 @@ impl Inst {
             Inst::Shift(_, _, a, _)
             | Inst::Immediate(_, _, a, _)
             | Inst::Memory(_, _, _, a)
+            | Inst::Mthi(a)
+            | Inst::Mtlo(a)
             | Inst::JumpReg(a) => [*a, Reg::ZERO],
             Inst::Transfer(op, value, _) if !op.fetches() => [*value, Reg::ZERO],
             Inst::DataMemory(_, _, _, base) => [*base, Reg::ZERO],
             Inst::Lui(..)
             | Inst::Mfhi(_)
             | Inst::Mflo(_)
+            | Inst::Rfe
             | Inst::Jump(_)
             | Inst::Call(_)
             | Inst::Geometry(_)
@@ -373,6 +382,9 @@ impl Inst {
             Inst::MulDiv(op, s, t) => registers(*s, *t, Reg::ZERO) | op.code(),
             Inst::Mfhi(d) => registers(Reg::ZERO, Reg::ZERO, *d) | 0x10,
             Inst::Mflo(d) => registers(Reg::ZERO, Reg::ZERO, *d) | 0x12,
+            Inst::Mthi(s) => registers(*s, Reg::ZERO, Reg::ZERO) | 0x11,
+            Inst::Mtlo(s) => registers(*s, Reg::ZERO, Reg::ZERO) | 0x13,
+            Inst::Rfe => 0x4200_0010,
             // `bltz` and `bgez` share a code and differ in the place of `t`.
             Inst::Branch(op, s, t, _) => {
                 let code = op.code();
@@ -404,6 +416,9 @@ impl fmt::Display for Inst {
             Inst::MulDiv(op, s, t) => write!(f, "{} {s}, {t}", op.text()),
             Inst::Mfhi(d) => write!(f, "mfhi {d}"),
             Inst::Mflo(d) => write!(f, "mflo {d}"),
+            Inst::Mthi(s) => write!(f, "mthi {s}"),
+            Inst::Mtlo(s) => write!(f, "mtlo {s}"),
+            Inst::Rfe => f.write_str("rfe"),
             Inst::Branch(op @ (Branch::Eq | Branch::Ne), s, t, label) => {
                 write!(f, "{} {s}, {t}, {label}", op.text())
             }

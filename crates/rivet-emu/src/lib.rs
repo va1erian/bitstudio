@@ -6,9 +6,10 @@
 //! 256x224 on Super Nintendo. What a game saves on its
 //! cartridge stays through a reset, and can be taken out and put in again.
 //!
-//! The PlayStation has a picture of 320x240. As yet it is silent and saves nothing, and
-//! its core has only the first pad.
+//! The PlayStation has a picture of 320x240. Its core has only the first pad
+//! and the first memory card.
 
+mod card;
 mod console;
 mod host;
 mod log;

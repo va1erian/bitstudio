@@ -19,5 +19,9 @@ bincode.workspace = true
 starpsx-core.workspace = true
 tracing.workspace = true
 
+[dev-dependencies]
+rivet-compiler.workspace = true
+rivet-ps1.workspace = true
+
 [lints]
 workspace = true

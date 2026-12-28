@@ -1,12 +1,11 @@
-//! One note of an FM voice, as the sound processor is to have it.
+//! One note of an FM voice, as a chip is to have it.
 
 use rivet_fm::{LOUDEST, LowPass, RATE, Voice, hertz};
 use rivet_mir::instruments::FmPatch;
 
-use super::Length;
-use super::brr::BLOCK;
-use super::envelope::{self, DSP_RATE, Envelope, ROOM};
-use super::rate;
+use crate::envelope::{Envelope, ROOM, nearest};
+use crate::rate::Curve;
+use crate::{Chip, Length};
 
 /// How long a note is listened to, to find its envelope.
 const HEARD: f64 = 1.6;
@@ -18,8 +17,8 @@ const RECORDED: f64 = 16_000.0;
 /// What is this much quieter than the loudest is as good as silent.
 const SILENT: f64 = 0.004;
 
-/// The pitch of [`tuned`] at which a sample is played as it was recorded.
-pub(crate) const UNCHANGED: u16 = 1024;
+/// The pitch, with the [`Recording::offset`] added to it, at which a sample is played as it was recorded.
+pub const UNCHANGED: u16 = 1024;
 
 /// A note as the Mega Drive plays it, held.
 pub(super) struct Note {
@@ -28,23 +27,24 @@ pub(super) struct Note {
     unit: usize,
     samples: Vec<f64>,
     loudness: Vec<(f64, f64)>,
-    /// The `GAIN` register for a note let go.
-    release: u8,
+    /// The seconds in which it falls by 20 decibels once let go.
+    release: f64,
 }
 
-/// What the sound processor plays.
+/// What the chip plays.
 #[derive(Clone, Debug)]
-pub(crate) struct Recording {
+pub struct Recording<E> {
     /// Whole blocks, as parts of what a channel of the chip gives at most.
-    pub(crate) samples: Vec<f32>,
+    pub samples: Vec<f32>,
     /// Where it repeats from.
-    pub(crate) repeat: usize,
+    pub repeat: usize,
     /// What to add to a pitch, in sixteenths of a semitone, for the pitch that
     /// [`UNCHANGED`] belongs to.
-    pub(crate) offset: i16,
-    pub(crate) envelope: Envelope,
-    /// The `GAIN` register for a note let go.
-    pub(crate) release: u8,
+    pub offset: i16,
+    /// How loud it is over time.
+    pub envelope: E,
+    /// What [`Chip::release`] says for a note let go.
+    pub release: u8,
 }
 
 /// How a repeating part fits into whole blocks.
@@ -72,9 +72,9 @@ impl Loop {
 }
 
 impl Cut {
-    /// All its samples.
-    fn length(&self) -> usize {
-        self.start + if self.over { BLOCK } else { self.repeat.length }
+    /// All its samples, in blocks of `block`.
+    fn length(&self, block: usize) -> usize {
+        self.start + if self.over { block } else { self.repeat.length }
     }
 }
 
@@ -98,7 +98,7 @@ impl Note {
             unit,
             loudness: loudness(&samples, window),
             samples,
-            release: envelope::release(falling(voice)),
+            release: falling(voice),
         }
     }
 
@@ -124,34 +124,34 @@ impl Note {
         Some(after.0)
     }
 
-    fn cut(&self, length: Length) -> Cut {
+    fn cut<C: Chip>(&self, length: Length) -> Cut {
         let ends = self.end().filter(|end| *end < length.start + length.repeat);
-        let repeat = self.repeat(length.repeat);
-        let blocks = ends.unwrap_or(length.start) * repeat.rate() / BLOCK as f64;
+        let repeat = self.repeat::<C>(length.repeat);
+        let blocks = ends.unwrap_or(length.start) * repeat.rate() / C::BLOCK as f64;
         Cut {
-            start: (blocks.ceil() as usize).max(1) * BLOCK,
+            start: (blocks.ceil() as usize).max(1) * C::BLOCK,
             repeat,
             over: ends.is_some(),
         }
     }
 
     /// The samples that [`Note::record`] makes at this length.
-    pub(super) fn length(&self, length: Length) -> usize {
-        self.cut(length).length()
+    pub(super) fn length<C: Chip>(&self, length: Length) -> usize {
+        self.cut::<C>(length).length(C::BLOCK)
     }
 
     /// Records it with a beginning and a repeating part of about `length`.
-    pub(super) fn record(&self, length: Length) -> Recording {
-        let cut = self.cut(length);
+    pub(super) fn record<C: Chip>(&self, length: Length, curve: &Curve) -> Recording<C::Envelope> {
+        let cut = self.cut::<C>(length);
         let (start, rate) = (cut.start, cut.repeat.rate());
         let free = start as f64 / rate;
-        let envelope = Envelope::nearest(&self.loudness, free);
+        let envelope: C::Envelope = nearest(&self.loudness, free);
         let samples = if cut.over {
-            let mut samples = self.flat(start, rate, free, envelope);
-            samples.resize(cut.length(), 0.0);
+            let mut samples = self.flat(start, rate, free, envelope, curve);
+            samples.resize(cut.length(C::BLOCK), 0.0);
             samples
         } else {
-            let mut samples = self.flat(cut.length(), rate, free, envelope);
+            let mut samples = self.flat(cut.length(C::BLOCK), rate, free, envelope, curve);
             blend(&mut samples, start);
             samples
         };
@@ -160,23 +160,23 @@ impl Note {
             repeat: start,
             offset: cut.repeat.offset,
             envelope,
-            release: self.release,
+            release: C::release(self.release),
         }
     }
 
     /// Whole periods that last about `seconds`, in whole blocks at such a rate
     /// that the note is in tune: pitches are counted in sixteenths of a semitone.
-    fn repeat(&self, seconds: f64) -> Loop {
+    fn repeat<C: Chip>(&self, seconds: f64) -> Loop {
         let period = self.unit as f64 / hertz(self.pitch);
         let most = (2.0 * seconds / period).ceil() as usize;
         let candidates = (1..=most).flat_map(|periods| {
-            let blocks = periods as f64 * period * RECORDED / BLOCK as f64;
+            let blocks = periods as f64 * period * RECORDED / C::BLOCK as f64;
             let near = (blocks * 0.85) as usize..=(blocks * 1.2) as usize + 1;
-            near.map(move |blocks| (periods as f64 * period, blocks.max(1) * BLOCK))
+            near.map(move |blocks| (periods as f64 * period, blocks.max(1) * C::BLOCK))
         });
         let judged = candidates.map(|(lasts, length)| {
             let rate = length as f64 / lasts;
-            let place = f64::from(UNCHANGED) + 192.0 * (rate / DSP_RATE).log2();
+            let place = f64::from(UNCHANGED) + 192.0 * (rate / C::RATE).log2();
             let offset = place - f64::from(self.pitch);
             let false_by = (offset - offset.round()).abs();
             let cost =
@@ -196,7 +196,14 @@ impl Note {
     /// Samples at another rate, as loud as the envelope needs them to be: up to
     /// `free` seconds, both together are the note, and from there on the samples
     /// are always as loud.
-    fn flat(&self, count: usize, rate: f64, free: f64, envelope: Envelope) -> Vec<f32> {
+    fn flat(
+        &self,
+        count: usize,
+        rate: f64,
+        free: f64,
+        envelope: impl Envelope,
+        curve: &Curve,
+    ) -> Vec<f32> {
         // An envelope that falls too early cannot be made up for without end.
         let most = 10f64.powf(ROOM / 20.0) * self.loudest();
         let needed = |seconds| envelope.level(seconds).max(self.level(seconds) / most);
@@ -208,7 +215,7 @@ impl Note {
             } else {
                 last * self.level(seconds)
             };
-            (rate::at(&self.samples, seconds * RATE, RATE / rate) / wanted) as f32
+            (curve.at(&self.samples, seconds * RATE, RATE / rate) / wanted) as f32
         };
         (0..count).map(sample).collect()
     }

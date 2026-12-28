@@ -8,11 +8,13 @@
 
 mod board;
 mod build;
+pub mod figure;
 mod imported;
 pub mod level;
 mod mesh;
 mod obj;
 mod shapes;
+mod smooth;
 mod text;
 pub mod touch;
 mod turn;

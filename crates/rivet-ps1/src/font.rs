@@ -56,7 +56,7 @@ pub fn constants(place: Place) -> String {
 /// that black has the highest bit, which means nothing in this use (psx-spx
 /// `graphicsprocessingunitgpu.md`, "Texture Color Black Limitations"). Only the first
 /// is to be left out.
-fn colors(palette: &[u16]) -> Vec<u16> {
+pub fn colors(palette: &[u16]) -> Vec<u16> {
     let shown = |(entry, color): (usize, &u16)| match (entry, *color) {
         (1.., 0) => 0x8000,
         (_, color) => color,
