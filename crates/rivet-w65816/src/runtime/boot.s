@@ -1,4 +1,10 @@
 ; Reset, interrupt handlers and machine setup.
+
+; The line where a late turn is interrupted for the pads. The automatic read of them
+; begins up to 96 dots into line 225 and takes 4224 master cycles, 3.1 lines (fullsnes,
+; "SNES Controllers Automatic Reading"): waiting for it would take them from the program.
+PADS_LINE = 229
+
 reset:                  ; entered in bank 0, emulation mode
     sei
     clc
@@ -134,12 +140,15 @@ boot:
     sta.l $004200       ; NMI and automatic pad reading
     rep #$30
     .a16
+    lda #PADS_LINE
+    sta.l $004209
     lda.b FRAME         ; the program gets its first frame whole, however long
 @wait:                  ; sending the instruments took
     cmp.b FRAME
     beq @wait
     lda.b FRAME
     sta.b LAST_FRAME
+    cli
     jml.l entry_point
 
 nmi_entry:
@@ -151,20 +160,35 @@ nmi:
     sep #$20
     .a8
     lda.l $004210       ; acknowledge
+    lda.l $7E0000+PADS_MINE
+    bne @pads_mine
+    lda #$A1
+    sta.l $004200       ; the interrupt at PADS_LINE, too
+@pads_mine:
     rep #$30
     .a16
     lda.l $7E0000+CANVAS_FREE
     beq @done
     jsr.w send_canvas_meanwhile
 @done:
-    lda.l $7E0000+PADS_MINE
-    bne @pads_read
-    jsr.w collect_pads
-@pads_read:
     pla
     rti
 
+; At PADS_LINE of a blank in a turn that goes on.
 irq_entry:
+    jml.l irq
+irq:
+    rep #$30
+    pha
+    sep #$20
+    .a8
+    lda #$81
+    sta.l $004200       ; only once
+    lda.l $004211       ; acknowledge
+    rep #$30
+    .a16
+    jsr.w collect_pads
+    pla
     rti
 
 ; BRK and COP mean the program went astray: stop on a red screen.

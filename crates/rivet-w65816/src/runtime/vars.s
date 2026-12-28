@@ -1,6 +1,7 @@
-SAVE_RAM = $306000      ; the cartridge's memory (save.s), and its last byte's number
-SAVE_LAST = $1FFF
-; Addresses shared by the runtime. See alloc.rs for the whole map.
+; Variables of the runtime in bank $7E. See alloc.rs for the whole map.
+;
+; Each is a word, unless its comment begins with how many bytes it has, in brackets.
+; tests/variables.rs checks by that that no two of them share a byte.
 HAL0 = $00              ; arguments of the hardware operations
 HAL1 = $02
 HAL2 = $04
@@ -10,13 +11,13 @@ HAL5 = $0A
 HAL6 = $0C
 FRAME = $30             ; vertical blanks counted by the NMI handler
 LAST_FRAME = $32
-PADS = $34              ; two words
+PADS = $34              ; [4] two words
 OAM_NEXT = $38          ; bytes of the sprite list in use
 OAM_SHOWN = $3A         ; bytes in use in the last frame
 CG_DIRTY = $3C
 BRIGHT = $3E            ; the INIDISP value
-SCROLL = $40            ; x, y-1 of layer 0, then of layer 1
-DIRTY = $48             ; rows to send whole: 32 bits for layer 0, then layer 1
+SCROLL = $40            ; [8] x, y-1 of layer 0, then of layer 1
+DIRTY = $48             ; [8] rows to send whole: 32 bits for layer 0, then layer 1
 T0 = $50                ; scratch of the hardware routines
 T1 = $52
 T2 = $54
@@ -26,9 +27,9 @@ T5 = $5A
 T6 = $5C
 SND_SEQ = $5E           ; last command number sent to the sound processor
 
-OAM = $2000             ; 512 bytes, then the 32-byte high table
-OAM_HIGH = $2200
-CGSHADOW = $2220        ; 64 colours
+OAM = $2000             ; [512] the sprite list, then its high table
+OAM_HIGH = $2200        ; [32]
+CGSHADOW = $2220        ; [128] 64 colours
 SND_DEAD = $230A        ; nonzero: the sound processor does not answer
 ROW_NEXT = $230C        ; where the next map upload starts
 LAST_IMAGE = $230E      ; the picture sprite.s looked up last: image, frame,
@@ -38,7 +39,11 @@ LAST_SIZE = $2314       ; and size in pixels, or 0 for none yet
 LETTERS_FROM = $2316    ; the tiles of letters to upload, from the first
 LETTERS_TO = $2318      ; up to before this one
 LETTERS_LATE = $231A    ; for how many blanks rows waited for them
-                       ; $231C to $2325 are those of lines.s
+LINES_WRITTEN = $231C   ; HDMA channels to present, as bits of the high byte (lines.s)
+HDMA_ON = $231E         ; what upload_rows stores at $420B: channel 0 for DMA,
+                        ; and in the high byte, for $420C, the HDMA channels
+LINE_TABLE = $2320      ; [6] per kind of value: twice the number of the table that
+                        ; is not shown
 CANVAS_TOP = $2326      ; the rows of the shape being given: the first,
 CANVAS_BOTTOM = $2328   ; and the one behind the last
 CANVAS_WAITS = $2390    ; tiles of the canvas still to send,
@@ -47,12 +52,14 @@ CANVAS_SET = $2394      ; the set of tiles they go to, in words from the first
 CANVAS_LAYER = $2396    ; where its corner goes
 CANVAS_X = $2398
 CANVAS_Y = $239A
-CANVAS_ROWS = $239C     ; 32 bits: rows of the last picture's cells still to send,
+CANVAS_ROWS = $239C     ; [4] 32 bits: rows of the last picture's cells still to send,
 CANVAS_SHOWN = $23A0    ; and where in DIRTY those of its layer are
 CANVAS_USED = $23A2     ; planes that are not empty: $0100 the first two, $0200 others
 CANVAS_CUT = $23A4      ; nonzero: the shape goes over the left or right edge
 CANVAS_FREE = $23A6     ; nonzero while a blank may send tiles by itself
 CELLS_END = $23A8       ; bytes of CELLS in use (cells.s)
+LETTER_CELLS = $23AA    ; how many cells of the letters' layer show one (layer.s),
+LETTERS_NONE = $23AC    ; and $1000 if none does, else 0
 STREAM_NEXT = $2370     ; where the queue of frames to send goes on (streams.s),
 STREAM_LOW = $2372      ; the end of those that no room on the screen is for,
 STREAM_HIGH = $2374     ; and the first of the others
@@ -63,13 +70,11 @@ STREAM_NOW = $237C      ; the number of the frame being drawn
 STREAM_OF = $237E       ; the record of the image being drawn, or 0
 STAGE = $2380
 CANVAS_STARVED = $2382  ; nonzero if frames left the canvas next to nothing (streams.s)
-PADS_MINE = $2384       ; nonzero while something else than the interrupt reads the pads
-PRESSES = $2386         ; two words: what went down, and no turn has seen
-TURN = $238A            ; two words: what rt_pad gives in this turn
-LISTED_FRONT = $2330    ; a word per row: not 0 if a cell of it is in CELLS,
-LISTED_BACK = $23B0     ; or came when that was full
-CELLS = $2400           ; up to 256 changed cells to send
-LETTER_CELLS = $2384    ; how many cells of the letters' layer show one (layer.s),
-LETTERS_NONE = $2386    ; and $1000 if none does, else 0
-LETTER_RAM = $0000      ; in bank $7F: the tiles letters are drawn into
-MAP = $2800             ; layer 0 (4 KiB), then layer 1
+PADS_MINE = $2384       ; nonzero if whoever waits for the next blank reads the pads in it
+PRESSES = $2386         ; [4] two words: what went down, and no turn has seen
+TURN = $238A            ; [4] two words: what rt_pad gives in this turn
+LISTED_FRONT = $2330    ; [64] a word per row: not 0 if a cell of it is in CELLS,
+LISTED_BACK = $23B0     ; [64] or came when that was full
+PADS_RAW = $23F0        ; [4] two words: the pads as the console gave them last
+CELLS = $2400           ; [1024] up to 256 changed cells to send
+MAP = $2800             ; [8192] layer 0 (4 KiB), then layer 1
