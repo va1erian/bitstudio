@@ -20,6 +20,11 @@ pub(super) fn projects_folder() -> PathBuf {
     home.join("rivet-games")
 }
 
+/// The folder that is meant by what the user typed for a new project.
+pub(super) fn project_folder(typed: &str) -> PathBuf {
+    typed.into()
+}
+
 /// The folder with the players: they are next to the program.
 pub(super) fn players() -> Option<PathBuf> {
     let program = std::env::current_exe().ok()?;

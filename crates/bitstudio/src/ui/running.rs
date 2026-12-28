@@ -105,7 +105,10 @@ impl Studio {
         let Some(player) = player.filter(|p| rivet_files::is_file(p)) else {
             let missing = match PROGRAMS {
                 true => missing,
-                false => "The players that games are exported with are still being loaded.",
+                false => {
+                    "The players that games are exported with are not loaded yet. If they do not \
+                     come, load the page again."
+                }
             };
             self.open_form(Form::message("Cannot export", missing), ui);
             return;

@@ -11,9 +11,8 @@ const begun = new Promise((resolve) => {
   };
 });
 
-const { default: load, serve } = await import(
-  new URL("bitstudio_web.js" + new URL(import.meta.url).search, import.meta.url));
-const { module, role } = await begun;
+const { glue, module, role } = await begun;
+const { default: load, serve } = await import(glue);
 await load({ module_or_path: module });
 // This hears the page itself from here on.
 serve(role, waiting);

@@ -15,6 +15,7 @@ import zipfile
 
 from playwright.sync_api import Browser, Route, sync_playwright
 
+import studio_trouble
 from studio_page import (BUILD, CONSOLES, EDITOR, FILE, FLAGS, PROJECT, RUN, SIZE, TARGET,
                          Studio, put, served, visitor)
 
@@ -410,7 +411,8 @@ def second_tab(browser: Browser, url: str) -> None:
 
 def main() -> int:
     options = {"executable_path": sys.argv[1]} if len(sys.argv) > 1 else {}
-    tests = [edits, plays, takes_hands, debugs, listens, exports, moves, scales, rescales, keeps, refreshes, closes, second_tab]
+    tests = [edits, plays, takes_hands, debugs, listens, exports, moves, scales, rescales,
+             keeps, refreshes, closes, second_tab, *studio_trouble.TESTS]
     with served() as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch(args=FLAGS, **options)
         for test in tests:

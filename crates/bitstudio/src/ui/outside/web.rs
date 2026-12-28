@@ -5,7 +5,7 @@ use super::msg::Msg;
 use bitstudio_page::{archive, choose, download, visit as open};
 use rivet_files::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 use xui::Ui;
 use xui::widget::{Entry, FileSystem};
@@ -60,6 +60,21 @@ impl FileSystem for PageFiles {
 /// Where new projects are suggested to go.
 pub(super) fn projects_folder() -> PathBuf {
     PROJECTS.into()
+}
+
+/// The folder that is meant by what the user typed for a new project: always one among
+/// the projects, as no other is stored.
+pub(super) fn project_folder(typed: &str) -> PathBuf {
+    let typed = typed.replace('\\', "/");
+    let named = Path::new(&typed)
+        .components()
+        .filter_map(|part| match part {
+            Component::Normal(name) => Some(Path::new(name)),
+            _ => None,
+        });
+    let named: PathBuf = named.collect();
+    let inside = named.strip_prefix("projects").unwrap_or(&named);
+    projects_folder().join(inside)
 }
 
 /// The folder with the players.

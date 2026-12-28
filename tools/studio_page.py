@@ -16,7 +16,7 @@ FLAGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
 SIZE = {"width": 1280, "height": 800}
 # Where things are, in units that do not depend on the scale.
 FILE, PROJECT, BUILD, RUN = (22, 14), (136, 14), (203, 14), (259, 14)
-TARGET = (1200, 49)
+TARGET, NEW = (1200, 49), (20, 49)
 EDITOR = (400, 550)
 CONSOLES = {"Mega Drive": 1, "Super Nintendo": 2}
 

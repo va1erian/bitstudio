@@ -2,6 +2,15 @@
 // its own on the browser's audio thread.
 let speakers;
 
+// Now, as the server may have another version when it is needed.
+const speaker = fetch(new URL("speaker.js" + new URL(import.meta.url).search, import.meta.url))
+  .then(async (answer) => {
+    if (!answer.ok) throw new Error(`speaker.js: ${answer.status}`);
+    return URL.createObjectURL(new Blob([await answer.text()], { type: "text/javascript" }));
+  });
+// Whoever wants to hear something is told.
+speaker.catch(() => {});
+
 function open() {
   const context = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
   // Browsers allow sound only after a click or a key.
@@ -12,8 +21,7 @@ function open() {
     addEventListener(act, wake, { capture: true });
   }
   wake();
-  const code = new URL("speaker.js" + new URL(import.meta.url).search, import.meta.url);
-  return context.audioWorklet.addModule(code).then(() => context);
+  return speaker.then((code) => context.audioWorklet.addModule(code)).then(() => context);
 }
 
 export function speak(port) {

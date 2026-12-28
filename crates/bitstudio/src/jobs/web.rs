@@ -66,15 +66,16 @@ fn heard_by<J: Job>(shared: &Weak<Shared<J>>, heard: Heard) {
     let Some(shared) = shared.upgrade() else {
         return;
     };
+    if matches!(heard, Heard::Died(_)) {
+        // Also when it had nothing to do: the next job needs another one.
+        shared.state.borrow_mut().worker = None;
+    }
     let Some(job) = shared.state.borrow_mut().doing.take() else {
         return;
     };
     let outcome = match heard {
         Heard::Said(bytes) => wire::decode(&bytes),
-        Heard::Died(why) => {
-            shared.state.borrow_mut().worker = None;
-            Err(why)
-        }
+        Heard::Died(why) => Err(why),
     };
     (shared.deliver)(outcome.unwrap_or_else(|why| job.broken(&why)));
     shared.go_on();

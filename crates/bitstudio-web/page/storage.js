@@ -4,7 +4,7 @@
 const STORED = ["projects", "settings"];
 
 let database;
-let tell = console.error;
+let warn = console.error;
 const installs = new Map();
 let watching = false;
 
@@ -13,14 +13,22 @@ const done = (request) => new Promise((resolve, reject) => {
   request.onerror = () => reject(request.error);
 });
 
+function refused(problem) {
+  warn(`The browser does not store your files: ${problem?.message}\n` +
+    "Download your project with Project > Download project.");
+}
+
 function write(store, change) {
-  const work = database.transaction(store, "readwrite");
-  work.onabort = () => tell(
-    `The browser does not store your files: ${work.error?.message}\n` +
-    "Download your project with Project > Download project.", true);
-  change(work.objectStore(store));
-  // Not only once the browser finds that no more comes: the page may be closed by then.
-  work.commit();
+  try {
+    const work = database.transaction(store, "readwrite");
+    work.onabort = () => refused(work.error);
+    change(work.objectStore(store));
+    // Not only once the browser finds that no more comes: the page may be closed by then.
+    work.commit();
+  } catch (problem) {
+    // The browser closes the database when its data is cleared.
+    refused(problem);
+  }
 }
 
 // Two tabs would write over each other's files. Whether this is the only one.
@@ -46,9 +54,9 @@ export function turn() {
 }
 
 // Opens the database and returns all files as pairs of a path and its bytes. `show` is
-// told, with `true`, of what goes wrong later.
+// told of what goes wrong later.
 export async function open(show) {
-  tell = show;
+  warn = show;
   const request = indexedDB.open("bitstudio", 1);
   request.onupgradeneeded = () => {
     request.result.createObjectStore("files");
@@ -66,10 +74,11 @@ export async function open(show) {
   return all("files");
 }
 
-// Whether the example is not there in this version and may be put there.
-export function outdated(name, hash) {
+// Whether the example is not there in this version and may be put there. `taken` says
+// whether there is a project of that name: unless it was installed, it is the user's own.
+export function outdated(name, hash, taken) {
   const install = installs.get(name);
-  return !install || (!install.changed && install.hash !== hash);
+  return install ? !install.changed && install.hash !== hash : !taken;
 }
 
 function note(name, install) {
@@ -77,6 +86,7 @@ function note(name, install) {
   write("examples", (store) => store.put(install, name));
 }
 
+// Notes how an example was installed, once its files are stored.
 export function installed(name, hash) {
   note(name, { hash, changed: false });
 }

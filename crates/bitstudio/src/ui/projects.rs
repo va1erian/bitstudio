@@ -342,7 +342,7 @@ impl Studio {
         if folder.is_empty() {
             return Err("name a folder for the project".into());
         }
-        let folder = PathBuf::from(folder);
+        let folder = outside::project_folder(folder);
         let template = TEMPLATES.get(form.chosen(2)).unwrap_or(&TEMPLATES[0]);
         template
             .create(&folder, form.value(1).trim())

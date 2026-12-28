@@ -51,8 +51,14 @@ paints it (headless Chromium, no graphics card). xui hides the canvas while a me
 the window paints the picture meanwhile.
 
 **Versions.** `index.html` names the hash of the whole site, and every part is fetched with it, so
-that parts of two versions never meet. The examples have hashes too: one that changed on the site
-is replaced in the browser, unless the user has changed theirs.
+that parts of two versions never meet. The server has the newest version only, so a page fetches
+all it will need when it opens, and one that is open while the site is deployed goes on working.
+The examples have hashes too: one that changed on the site is replaced in the browser, unless the
+user has changed theirs or has a project of their own by that name.
+
+**Trouble.** What cannot be loaded and is not needed to start, such as an example or the players for
+"Export", comes with the next visit. If the browser refuses to store files, a strip at the bottom says
+so and the menus stay free for a download. A worker that dies is told of and replaced.
 
 ## Where the two differ
 
@@ -71,7 +77,7 @@ some keys, such as <kbd>Ctrl</kbd>+<kbd>N</kbd>, for itself; the menus have ever
 
 ## Limits
 
-- Projects are in one browser on one computer. Clearing its data deletes them, so download
+- Projects are in one browser on one computer, all in `/projects`. Clearing its data deletes them, so download
   what matters. Private windows forget everything.
 - One tab at a time: a second one waits, as both would write the same files.
 - If the window itself crashes, what was not saved is lost. The browser asks before a page with
@@ -87,8 +93,9 @@ python -m http.server -d target/site       # then open localhost:8000/studio/
 python tools/test_studio.py                # needs playwright
 ```
 
-`tools/test_studio.py` edits, runs, plays with keys and a controller, debugs, listens, exports, uploads and reloads, at 1, 1.25, 1.5, 2
-and 3 pixels to a unit, and while the window moves between such displays. For the players that
+`tools/test_studio.py` edits, runs, plays with keys and a controller, debugs, listens, exports,
+uploads and reloads, at 1, 1.25, 1.5, 2 and 3 pixels to a unit, and while the window moves between
+such displays. `tools/studio_trouble.py` has its tests of what goes wrong. For the players that
 "Export" needs, run `tools/build_site.py` instead, as the workflow does. `?open=bricks`
 opens a project.
 

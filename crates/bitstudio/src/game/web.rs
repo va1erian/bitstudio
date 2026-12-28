@@ -5,13 +5,13 @@ use super::program::{Options, Program};
 use super::runner::{Order, Runner};
 use super::shared::{Frame, Shared, Signal};
 use bitstudio_page::{Heard, Role, Worker, say, wire};
+use rivet_files::time::{Duration, Instant};
 use rivet_machine::Pad;
 use rivet_machine::gamepad::Gamepads;
 use serde::{Deserialize, Serialize};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Duration;
 
 /// What a page calls the worker.
 const ROLE: &str = "game";
@@ -120,8 +120,8 @@ struct Playing {
     told: Rc<Cell<(u64, f32)>>,
     /// Nothing before the start, and when it failed.
     runner: Option<Runner>,
-    /// After how long the next turn is due, as far as is known.
-    wait: Option<Duration>,
+    /// When the next turn is due, if there is to be one.
+    due: Option<Instant>,
 }
 
 /// What the web worker called `name` does, if it is the one that runs a game.
@@ -158,7 +158,7 @@ impl Playing {
             Ok(runner) => self.runner = Some(runner),
             Err(error) => say(&News::Signal(Signal::Failed(error))),
         }
-        self.wait = Some(Duration::ZERO);
+        self.due = Some(Instant::now());
     }
 }
 
@@ -168,7 +168,7 @@ impl Role for Playing {
             Ask::Start(program, options) => self.start(program, options),
             Ask::Order(order) => {
                 if let Some(runner) = &mut self.runner {
-                    self.wait = runner.asked(order);
+                    self.due = runner.asked(order).map(|wait| Instant::now() + wait);
                 }
             }
             Ask::Pads(pads) => self.shared.set_pads(pads),
@@ -180,10 +180,15 @@ impl Role for Playing {
 
     fn turn(&mut self) -> Option<Duration> {
         let runner = self.runner.as_mut()?;
-        self.wait?;
-        self.wait = runner.turn();
+        // Any message brings a turn, too. A timer may ring up to a millisecond early.
+        let left = self.due?.saturating_duration_since(Instant::now());
+        if left >= Duration::from_millis(1) {
+            return Some(left);
+        }
+        let wait = runner.turn();
+        self.due = wait.map(|wait| Instant::now() + wait);
         tell_status(&self.shared, &self.told);
-        self.wait
+        wait
     }
 
     fn end(&mut self) {

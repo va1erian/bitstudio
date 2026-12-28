@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 use wasm_bindgen::prelude::*;
-use web_sys::{ErrorEvent, MessageEvent};
+use web_sys::{Event, MessageEvent};
 
 /// For how long a worker may finish what it does before it is stopped.
 const GRACE: Duration = Duration::from_secs(3);
@@ -29,7 +29,7 @@ struct Running {
     id: u64,
     worker: web_sys::Worker,
     _message: Closure<dyn Fn(MessageEvent)>,
-    _error: Closure<dyn Fn(ErrorEvent)>,
+    _error: Closure<dyn Fn(Event)>,
 }
 
 impl Drop for Running {
@@ -145,9 +145,9 @@ impl Shared {
                 None => report("a worker sent something else"),
             }
         });
-        let error = Closure::<dyn Fn(ErrorEvent)>::new(move |event: ErrorEvent| {
+        let error = Closure::<dyn Fn(Event)>::new(move |event: Event| {
             if let Some(shared) = died.upgrade() {
-                shared.heard(Heard::Died(event.message()));
+                shared.heard(Heard::Died(reason(&event)));
             }
         });
         worker.set_onmessage(Some(message.as_ref().unchecked_ref()));
@@ -186,6 +186,13 @@ impl Shared {
         }
         (self.hear)(Heard::Died(why));
     }
+}
+
+/// Why a worker is no more. The event has no message when it could not be loaded.
+fn reason(event: &Event) -> String {
+    let message = js_sys::Reflect::get(event, &"message".into());
+    let message = message.ok().and_then(|message| message.as_string());
+    message.unwrap_or_else(|| "a part of BitStudio could not be loaded".into())
 }
 
 /// Drops `running` after what is being done now.

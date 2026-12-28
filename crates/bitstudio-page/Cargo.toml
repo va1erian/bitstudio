@@ -26,7 +26,6 @@ web-sys = { workspace = true, features = [
     "CanvasRenderingContext2d",
     "DedicatedWorkerGlobalScope",
     "Document",
-    "ErrorEvent",
     "Event",
     "File",
     "FileList",

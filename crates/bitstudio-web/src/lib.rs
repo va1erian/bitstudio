@@ -53,21 +53,29 @@ pub fn stored() {
 ///
 /// # Errors
 ///
-/// When the archive is damaged.
+/// When the archive is damaged. The older version stays then.
 #[wasm_bindgen]
 pub fn refresh(archive: &[u8], folder: &str) -> Result<(), JsError> {
-    let folder = Path::new(folder);
-    if rivet_files::is_folder(folder) {
-        for entry in fs::read_dir(folder)? {
-            let path = folder.join(entry?.file_name());
-            match path.ends_with("build") {
-                true => {}
-                false if rivet_files::is_folder(&path) => fs::remove_dir_all(&path)?,
-                false => fs::remove_file(&path)?,
-            }
+    // This is not among what is stored.
+    let (folder, fresh) = (Path::new(folder), Path::new("/unpacked"));
+    if rivet_files::exists(fresh) {
+        fs::remove_dir_all(fresh)?;
+    }
+    archive::unpack(archive, fresh).map_err(|problem| JsError::new(&problem))?;
+    fs::create_dir_all(folder)?;
+    for entry in fs::read_dir(folder)? {
+        let path = folder.join(entry?.file_name());
+        match path.ends_with("build") {
+            true => {}
+            false if rivet_files::is_folder(&path) => fs::remove_dir_all(&path)?,
+            false => fs::remove_file(&path)?,
         }
     }
-    archive::unpack(archive, folder).map_err(|problem| JsError::new(&problem))
+    for entry in fs::read_dir(fresh)? {
+        let name = entry?.file_name();
+        fs::rename(fresh.join(&name), folder.join(&name))?;
+    }
+    Ok(())
 }
 
 /// Lists `projects` as opened before if this is the first visit.

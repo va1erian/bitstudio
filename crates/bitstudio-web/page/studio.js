@@ -1,11 +1,18 @@
 // Opens BitStudio in the page: loads the program, the fonts and the files, and gives
 // the program what only a page can do. Everything is fetched with the version that this
-// was fetched with, so that parts of two versions never meet.
+// was fetched with, so that parts of two versions never meet. The server only has the
+// newest version: what is needed later is fetched now, too.
 const version = new URL(import.meta.url).search;
 const at = (name) => new URL(name + version, import.meta.url);
 
-const [{ default: load, ...studio }, storage, { speak }, contents] = await Promise.all([
-  import(at("bitstudio_web.js")),
+// The address of a copy of a script in this page.
+async function script(name) {
+  return URL.createObjectURL(new Blob([await bytes(name)], { type: "text/javascript" }));
+}
+
+const [[glue, { default: load, ...studio }], work, storage, { speak }, contents] = await Promise.all([
+  script("bitstudio_web.js").then(async (glue) => [glue, await import(glue)]),
+  script("worker.js"),
   import(at("storage.js")),
   import(at("sound.js")),
   fetch(at("contents.json")).then((answer) => answer.json()),
@@ -19,6 +26,14 @@ function tell(text, over = false) {
   notice.hidden = !text;
   notice.classList.toggle("over", over);
   document.getElementById("text").textContent = text;
+}
+
+// Says something that the user can close again and work on.
+function warn(text) {
+  const warning = document.getElementById("warning");
+  warning.firstElementChild.textContent = text;
+  warning.lastElementChild.onclick = () => { warning.hidden = true; };
+  warning.hidden = false;
 }
 
 async function bytes(name) {
@@ -38,20 +53,28 @@ async function program() {
 // Starts a worker. Whatever it is sent before the program runs waits in `worker.js`.
 function starter(module) {
   return (role) => {
-    const worker = new Worker(at("worker.js"), { type: "module", name: role });
-    worker.postMessage({ module, role });
+    const worker = new Worker(work, { type: "module", name: role });
+    worker.postMessage({ glue, module, role });
     return worker;
   };
 }
 
-// Puts in the examples that are new. One that the user has changed stays as it is.
+// Puts in the examples that are new, and returns which. One that the user has changed
+// stays as it is, and one that cannot be loaded comes with the next visit.
 async function examples() {
   const names = Object.entries(contents.examples);
-  await Promise.all(names.map(async ([name, hash]) => {
-    if (!storage.outdated(name, hash)) return;
-    studio.refresh(await bytes(`examples/${name}.zip`), `/projects/${name}`);
-    storage.installed(name, hash);
+  const put = await Promise.all(names.map(async ([name, hash]) => {
+    const folder = `/projects/${name}`;
+    if (!storage.outdated(name, hash, studio.has(folder))) return [];
+    try {
+      studio.refresh(await bytes(`examples/${name}.zip`), folder);
+      return [[name, hash]];
+    } catch (problem) {
+      console.warn("an example is missing:", problem);
+      return [];
+    }
   }));
+  return put.flat();
 }
 
 // Only exporting a game needs these, so that nothing waits for them.
@@ -81,20 +104,23 @@ async function main() {
   }
   tell("Loading…");
   const [module, fonts, files] = await Promise.all([
-    program(), Promise.all(contents.fonts.map(bytes)), storage.open(tell),
+    program(), Promise.all(contents.fonts.map(bytes)), storage.open(warn),
   ]);
   await load({ module_or_path: module });
   // The first is that of the window.
   fonts.forEach((font) => studio.font(font));
   files.forEach(([path, contents]) => studio.put(path, contents ?? undefined));
   studio.stored();
-  await examples();
-  const recent = Object.keys(contents.examples).map((name) => `/projects/${name}`);
+  const put = await examples();
+  const recent = Object.keys(contents.examples).map((name) => `/projects/${name}`)
+    .filter(studio.has);
   studio.first(recent);
   tell("");
   studio.start(starter(module), storage.keep, speak, crashed, wanted());
+  // That has stored their files.
+  put.forEach(([name, hash]) => storage.installed(name, hash));
   storage.watch();
-  await players();
+  players().catch((problem) => console.warn("games cannot be exported:", problem));
 }
 
 main().catch((problem) => {
