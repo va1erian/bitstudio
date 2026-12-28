@@ -335,6 +335,7 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `front.part_over(x, y, w, h, LEVEL, TILES)` | the same with tiles over sprites |
 | `front.scroll(x, y)` | the pixel of the playfield at the screen's corner |
 | `screen.draw(STAR, frame, x, y, flip)` | a picture for this frame only, without an entity; the earlier one covers the later |
+| `screen.draw_over(STAR, frame, x, y, flip)` | the same in front of [tiles that are `over()`](#tiles-over-sprites) |
 | `screen.fade(level)` | brightness from 0 (black) to 15, and on to 30 (white): [light](#light-on-everything) on all that is seen |
 | `screen.stage(STAGE)` | loads the graphics of a [stage](#assets); do it while the screen is dark |
 | `screen.backdrop(color)` | the colour behind everything; ends a gradient |
@@ -377,6 +378,15 @@ stand in front of: the crown of a tree and not its trunk. Windows can share `fro
 with the tops. Add the tile at the corner of the screen to their places, open them
 while the picture stands still, and put the tops back when they close. `corner` in
 [`examples/emberfall/src/ui.rv`](../examples/emberfall/src/ui.rv) does that.
+
+What has to be in front of such tiles too, such as a bird over the trees, is drawn with
+`screen.draw_over`. Two things to know of it:
+
+- Which of two sprites is on top is still up to their order alone. Where one that was drawn
+  *earlier* and is not over the tiles overlaps it, that one shows, or the tile that is over
+  that one. So draw what is over tiles first.
+- It covers texts as well, but on a Super Nintendo not those with letters of `[font] letters`,
+  which are over everything there.
 
 ### Maps larger than a playfield
 

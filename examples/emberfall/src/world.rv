@@ -382,7 +382,7 @@ fn draw_cell(x: i16, y: i16) {
 
 fn draw_top(x: i16, y: i16, cell: i16) {
     if in_line { front.put(x, y, blank); return; }
-    if dark_here.on && darkened(x, y) { return; }
+    if dark_here.on && veil_covers(x, y) { return; }
     let ray = beam_at(x, y);
     // Light is behind whoever walks through it.
     if ray >= 0 { front.put(x, y, if here == Area::Saloon { GAZE.at(ray) } else { BEAM.at(ray) }); return; }

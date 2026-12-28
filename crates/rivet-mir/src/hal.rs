@@ -13,6 +13,9 @@ pub enum HalOp {
     /// `(image U8, frame U8, x I16, y I16, flags U8)`: adds a sprite to the
     /// frame. Earlier sprites are drawn on top. Flags: 1 flips x, 2 flips y.
     Sprite,
+    /// The same for a sprite that is in front of cells with the over-sprites bit. Which of
+    /// two sprites is on top is still up to their order alone.
+    SpriteOver,
     /// `(layer U8, x U16, y U16, cell U16)`: writes a playfield cell; `x`
     /// wraps at 64 and `y` at 32. Layer 0 is the back, 1 the front.
     SetCell,
@@ -236,7 +239,7 @@ impl HalOp {
     pub const fn params(self) -> &'static [Ty] {
         match self {
             HalOp::EndFrame | HalOp::ClearCanvas | HalOp::CanvasLeft => &[],
-            HalOp::Sprite => &[Ty::U8, Ty::U8, Ty::I16, Ty::I16, Ty::U8],
+            HalOp::Sprite | HalOp::SpriteOver => &[Ty::U8, Ty::U8, Ty::I16, Ty::I16, Ty::U8],
             HalOp::SetCell => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16],
             HalOp::GetCell => &[Ty::U8, Ty::U16, Ty::U16],
             HalOp::MapLine => &MAP_LINE,

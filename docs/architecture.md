@@ -298,12 +298,15 @@ for several frames does not hold up the picture before. It may do so only after
 `EndFrame` and before anything that holds up interrupts for longer than a blank, on
 the Super Nintendo through DMA channel 7, as the program may be using channel 0.
 
-**Priority**, top to bottom: cells with the over-sprites bit (front, then back),
-sprites, front cells, back cells, backdrop.
+**Priority**, top to bottom: sprites of `SpriteOver`, cells with the over-sprites bit (front,
+then back), sprites, front cells, back cells, backdrop. The letters' layer of a Super Nintendo
+is over all of them.
 
 **Sprites.** `Sprite` appends the pieces of a frame to the sprite list, skipping
 pieces wholly off screen, and ignores pieces beyond the hardware's limit (80 on
-Mega Drive and PC, 128 on Super Nintendo). Earlier sprites cover later ones.
+Mega Drive and PC, 128 on Super Nintendo). Earlier sprites cover later ones,
+whichever of `Sprite` and `SpriteOver` they come from: the hardware first finds the sprite that
+a pixel shows, and then compares it with the cells. The PC does the same.
 With a flip flag, both the piece offsets (`dx' = width - dx - 8*w`) and the
 pieces themselves are mirrored.
 

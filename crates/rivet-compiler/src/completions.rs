@@ -117,6 +117,11 @@ pub const COMPLETIONS: &[Completion] = &[
     flat("screen", "gradient", "(gradient, from: i16)"),
     flat("screen", "bar", "(gradient, y), for this frame"),
     flat("screen", "draw", "(image, frame: u8, x, y, flip: u8)"),
+    flat(
+        "screen",
+        "draw_over",
+        "(image, frame: u8, x, y, flip: u8), over tiles that are over()",
+    ),
     word("screen", "stage", "(stage)"),
     space(
         "screen",

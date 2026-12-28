@@ -6,7 +6,7 @@ use rivet_raster::Part;
 use super::{Display, LOG_LIMIT, State};
 use crate::image::{Image, TILE_BYTES};
 use crate::space::Scene;
-use crate::video::{CHANNELS, Video};
+use crate::video::{CHANNELS, Look, Video};
 use crate::vm::HalCall;
 
 fn index_below(value: i32, len: usize, what: &str) -> Result<usize, String> {
@@ -56,9 +56,14 @@ impl State {
                 }
                 Some(1)
             }
-            H::Sprite => {
+            H::Sprite | H::SpriteOver => {
+                let look = Look {
+                    flip_x: e & 1 != 0,
+                    flip_y: e & 2 != 0,
+                    over: call.op == H::SpriteOver,
+                };
                 self.video()?
-                    .add_sprite(&image.assets, a as usize, b as usize, (c, d), e as u8)?;
+                    .add_sprite(&image.assets, a as usize, b as usize, (c, d), look)?;
                 None
             }
             H::SetCell => {

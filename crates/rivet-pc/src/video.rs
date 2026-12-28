@@ -32,6 +32,15 @@ const FRONT: usize = 1;
 
 const CELL_PALETTE_SHIFT: u16 = 10;
 
+/// How a sprite is drawn.
+#[derive(Clone, Copy)]
+pub(crate) struct Look {
+    pub flip_x: bool,
+    pub flip_y: bool,
+    /// In front of cells with the over-sprites bit.
+    pub over: bool,
+}
+
 /// A sprite piece on screen.
 #[derive(Clone, Copy)]
 struct Placed {
@@ -39,8 +48,7 @@ struct Placed {
     y: i32,
     piece: Piece,
     palette: u8,
-    flip_x: bool,
-    flip_y: bool,
+    look: Look,
 }
 
 pub(crate) struct Video {
@@ -62,6 +70,9 @@ pub(crate) struct Video {
     rooms: Rooms,
     /// The picture as palette entries.
     indices: Vec<u8>,
+    /// The pixels of `indices` where a sprite is in front of all cells, and 0 elsewhere.
+    /// Empty until a program has such a sprite.
+    over_cells: Vec<u8>,
     rgba: Vec<u8>,
 }
 
@@ -80,6 +91,7 @@ impl Video {
             sprites: Vec::with_capacity(MAX_PIECES),
             rooms: Rooms::new(assets),
             indices: vec![0; PIXELS],
+            over_cells: Vec::new(),
             rgba: vec![0; PIXELS * 4],
         };
         video.load_stage(assets, 0);
@@ -170,7 +182,7 @@ impl Video {
         image: usize,
         frame: usize,
         (x, y): (i32, i32),
-        flags: u8,
+        look: Look,
     ) -> Result<(), String> {
         let missing = || format!("sprite {image} has no frame {frame}");
         let sprite = assets.sprites.get(image).ok_or_else(missing)?;
@@ -190,15 +202,14 @@ impl Video {
             }
         };
         let pieces = sprite.frames.get(frame).ok_or_else(missing)?;
-        let (flip_x, flip_y) = (flags & 1 != 0, flags & 2 != 0);
         for &piece in pieces {
             let (w, h) = (i32::from(piece.w) * 8, i32::from(piece.h) * 8);
             let mut dx = i32::from(piece.dx);
             let mut dy = i32::from(piece.dy);
-            if flip_x {
+            if look.flip_x {
                 dx = i32::from(sprite.width) - dx - w;
             }
-            if flip_y {
+            if look.flip_y {
                 dy = i32::from(sprite.height) - dy - h;
             }
             let (x, y) = (x + dx, y + dy);
@@ -209,8 +220,7 @@ impl Video {
                     y,
                     piece,
                     palette: sprite.palette,
-                    flip_x,
-                    flip_y,
+                    look,
                 });
             }
         }
@@ -271,6 +281,7 @@ impl Video {
         self.draw_sprites();
         self.draw_layer(BACK, true);
         self.draw_layer(FRONT, true);
+        self.draw_over_cells();
         self.color();
     }
 
@@ -319,24 +330,44 @@ impl Video {
         }
     }
 
-    /// Draws the sprite list back to front, so that earlier sprites win.
+    /// Draws the sprite list back to front, so that earlier sprites win. As on the consoles
+    /// that is also so where only the later one is over cells: what shows there is the
+    /// earlier one, or a cell that is over it.
     fn draw_sprites(&mut self) {
+        self.over_cells.fill(0);
+        if self.sprites.iter().any(|sprite| sprite.look.over) {
+            self.over_cells.resize(PIXELS, 0);
+        }
         for sprite in self.sprites.iter().rev() {
             let piece = sprite.piece;
             let (w, h) = (i32::from(piece.w) * 8, i32::from(piece.h) * 8);
             for y in sprite.y.max(0)..(sprite.y + h).min(HEIGHT) {
                 let row = y - sprite.y;
-                let row = if sprite.flip_y { h - 1 - row } else { row };
+                let row = if sprite.look.flip_y { h - 1 - row } else { row };
                 for x in sprite.x.max(0)..(sprite.x + w).min(WIDTH) {
                     let col = x - sprite.x;
-                    let col = if sprite.flip_x { w - 1 - col } else { col };
+                    let col = if sprite.look.flip_x { w - 1 - col } else { col };
                     // Sprite tiles run down each column, then across.
                     let tile = i32::from(piece.tile) + col / 8 * i32::from(piece.h) + row / 8;
                     let color = tile_pixel(&self.tiles, tile as usize, col % 8, row % 8);
                     if color != 0 {
-                        self.indices[(y * WIDTH + x) as usize] = sprite.palette * 16 + color;
+                        let at = (y * WIDTH + x) as usize;
+                        let color = sprite.palette * 16 + color;
+                        self.indices[at] = color;
+                        if let Some(over) = self.over_cells.get_mut(at) {
+                            *over = if sprite.look.over { color } else { 0 };
+                        }
                     }
                 }
+            }
+        }
+    }
+
+    /// Puts the sprites that are over cells back in front of them.
+    fn draw_over_cells(&mut self) {
+        for (pixel, &over) in self.indices.iter_mut().zip(&self.over_cells) {
+            if over != 0 {
+                *pixel = over;
             }
         }
     }

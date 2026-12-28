@@ -1,4 +1,4 @@
-// Written by tools/emberfall_art/dark.py: the circles of light, for `dark.rv`.
+// Written by tools/emberfall_art/dark.py: the circles of light, for `veil.rv`.
 
 // Which tile of the picture each circle has where. 0 is nothing but light.
 let DUSK_TILES: [u8; 2304] = [

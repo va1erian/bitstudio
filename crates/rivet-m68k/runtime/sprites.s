@@ -186,3 +186,26 @@ sprite_pieces:
     move.w d3,(rt_sprite_n).w
     movem.l (sp)+,d3-d7/a2
     rts
+; if over
+
+; The same, in front of cells with priority: bit 15 of what a sprite table entry has for
+; its tile (Genesis Software Manual, "Sprites"; jgenesis genesis-components/src/vdp/sprites.rs).
+; Which of two sprites is on top is up to the list alone.
+hal_sprite_over:
+    move.w (rt_sprite_n).w,-(sp)
+    jsr hal_sprite
+    move.w (sp)+,d0
+    move.w (rt_sprite_n).w,d1
+    sub.w d0,d1                         ; entries that came
+    beq .none
+    lsl.w #3,d0
+    lea (rt_sprites+4).w,a0
+    adda.w d0,a0
+    subq.w #1,d1
+.entry:
+    bset #7,(a0)
+    addq.l #8,a0
+    dbra d1,.entry
+.none:
+    rts
+; end if

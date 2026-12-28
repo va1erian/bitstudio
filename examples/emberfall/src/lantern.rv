@@ -68,11 +68,6 @@ system narrow_light if view == View::Explore && dark_here.on && !script.running 
     if !stepping && light_size() != dark_here.size { show_new_light(); }
 }
 
-fn show_new_light() {
-    look_for_dark();
-    draw_all_tops();
-}
-
 // ---- The fires ----
 
 // The last fire that was lit, and the cell before it. There always is one now.

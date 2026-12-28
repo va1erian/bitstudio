@@ -37,6 +37,7 @@ pub const fn routine(op: HalOp) -> &'static str {
     match op {
         HalOp::EndFrame => "hal_end_frame",
         HalOp::Sprite => "hal_sprite",
+        HalOp::SpriteOver => "hal_sprite_over",
         HalOp::SetCell => "hal_set_cell",
         HalOp::GetCell => "hal_get_cell",
         HalOp::MapLine => "hal_map_line",
