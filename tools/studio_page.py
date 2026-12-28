@@ -82,6 +82,9 @@ class Studio:
         self.page = context.new_page()
         self.page.on("pageerror", lambda error: self.problems.append(str(error)))
         self.page.on("console", self.heard)
+        # Playwright looks for file dialogs only while someone listens, and a slow page hears
+        # too late of one who starts right before a click.
+        self.page.on("filechooser", lambda _: None)
         self.page.goto(url + (f"?open={project}" if project else ""))
         self.page.wait_for_function("document.getElementById('notice').hidden")
         if project:
@@ -164,7 +167,29 @@ def visitor(browser: Browser, **options: object) -> Iterator[BrowserContext]:
         context.close()
 
 
+# Whether the browser has stored `text` as the file at `path`.
+STORED = """async ([path, text]) => {
+  const done = (request) => new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const database = await done(indexedDB.open("bitstudio"));
+  try {
+    const files = database.transaction("files").objectStore("files");
+    return new TextDecoder().decode(await done(files.get(path))) === text;
+  } finally {
+    database.close();
+  }
+}"""
+
+
 def put(studio: Studio, name: str, files: dict[str, str]) -> None:
+    """Writes files of a project, and waits until they are there after a reload too."""
     for path, text in files.items():
         studio.page.evaluate("([path, text]) => bitstudio.put(path, new TextEncoder().encode(text))",
                              [f"/projects/{name}/{path}", text])
+    for path, text in files.items():
+        end = time.monotonic() + 20
+        while not studio.page.evaluate(STORED, [f"projects/{name}/{path}", text]):
+            assert time.monotonic() < end, f"{path} of {name} is not stored"
+            studio.page.wait_for_timeout(30)

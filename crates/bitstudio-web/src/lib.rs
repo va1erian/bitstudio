@@ -48,6 +48,13 @@ pub fn stored() {
     tree::take_changes();
 }
 
+/// Takes the changes that are not stored yet, before `start`: arrays of a path and what
+/// it is now.
+#[wasm_bindgen]
+pub fn unstored() -> Array {
+    bitstudio_page::unstored()
+}
+
 /// Unpacks the ZIP archive of an example into its folder, in place of an older version.
 /// What was built of that one stays, with what its games have saved.
 ///

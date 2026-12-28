@@ -34,7 +34,7 @@ mod worker;
 #[cfg(target_arch = "wasm32")]
 pub use canvas::Canvas;
 #[cfg(target_arch = "wasm32")]
-pub use host::{Host, open};
+pub use host::{Host, open, unstored};
 #[cfg(target_arch = "wasm32")]
 pub use outside::{choose, download, guard, visit};
 #[cfg(target_arch = "wasm32")]

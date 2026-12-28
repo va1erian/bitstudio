@@ -21,6 +21,71 @@ IDBDatabase.prototype.transaction = function (...all) {
   if (window.cleared) throw new DOMException("it is closed", "InvalidStateError");
   return transaction.apply(this, all);
 };"""
+# Notes how many files are still being stored when the page lets the user in.
+WAITING = """let waiting = 0;
+const { put } = IDBObjectStore.prototype, { transaction } = IDBDatabase.prototype;
+IDBDatabase.prototype.transaction = function (...all) {
+  const work = transaction.apply(this, all);
+  work.puts = 0;
+  work.addEventListener("complete", () => waiting -= work.puts);
+  return work;
+};
+IDBObjectStore.prototype.put = function (...all) {
+  waiting++;
+  this.transaction.puts++;
+  return put.apply(this, all);
+};
+addEventListener("DOMContentLoaded", () => {
+  const notice = document.getElementById("notice");
+  new MutationObserver(() => {
+    if (notice.hidden) window.waitingAtStart ??= waiting;
+  }).observe(notice, { attributes: true });
+});"""
+# Lets everything that is stored from now on wait until `release()`.
+BUSY = """() => new Promise((resolve, reject) => {
+  const opened = indexedDB.open("bitstudio");
+  opened.onerror = () => reject(opened.error);
+  opened.onsuccess = () => {
+    const files = opened.result.transaction("files", "readwrite").objectStore("files");
+    let held = true;
+    window.release = () => { held = false; opened.result.close(); };
+    // A transaction lasts for as long as it is asked for more.
+    const hold = () => { if (held) files.count().onsuccess = hold; };
+    hold();
+    resolve();
+  };
+})"""
+# Lets nothing be stored while `full` is set.
+FULL = """const { commit } = IDBTransaction.prototype;
+window.full = true;
+IDBTransaction.prototype.commit = function () {
+  if (window.full) this.abort();
+  else commit.call(this);
+};"""
+# Refuses a file of 5000 bytes, as a browser does with one that does not fit any more.
+LARGE = """() => {
+  const { put } = IDBObjectStore.prototype;
+  IDBObjectStore.prototype.put = function (contents, ...all) {
+    if (contents?.length === 5000) throw new DOMException("it is too large", "QuotaExceededError");
+    return put.call(this, contents, ...all);
+  };
+}"""
+# Whether a page would close without a word.
+NOTHING_WAITS = """() => {
+  const leaving = new Event("beforeunload", { cancelable: true });
+  return dispatchEvent(leaving);
+}"""
+# The main source of `bricks` as it is stored.
+SOURCE = """() => new Promise((resolve, reject) => {
+  const opened = indexedDB.open("bitstudio");
+  opened.onerror = () => reject(opened.error);
+  opened.onsuccess = () => {
+    const files = opened.result.transaction("files").objectStore("files");
+    const found = files.get("projects/bricks/src/main.rv");
+    found.onsuccess = () => resolve(new TextDecoder().decode(found.result));
+    opened.result.close();
+  };
+})"""
 # Presses and lets go of a key 250 times in a second, and says how many frames ran.
 MASH = """async () => {
   const frames = () => JSON.parse(bitstudio.report()).frames;
@@ -96,6 +161,97 @@ def storage_fails(browser: Browser, url: str) -> None:
         assert page.locator("#warning").is_hidden()
 
 
+def saves_at_once(browser: Browser, url: str) -> None:
+    """On the first visit the examples are stored before the user can save: what is saved
+    would wait behind them, and be lost if the page is closed before its turn."""
+    with visitor(browser) as context:
+        context.add_init_script(WAITING)
+        studio = Studio(context, url, "bricks")
+        page = studio.page
+        waiting = page.evaluate("window.waitingAtStart")
+        # The settings may be on their way, but not the hundreds of files of the examples.
+        assert waiting is not None and waiting < 10, f"{waiting} files are not stored yet"
+        page.mouse.click(*EDITOR)
+        page.keyboard.type("// mine")
+        studio.keys("Control+s")
+        studio.until("it is saved", lambda s: not any(changed for _, changed in s["tabs"]))
+        studio.fine()
+        page.close()
+        again = Studio(context, url, "bricks")
+        assert "// mine" in again.page.evaluate(SOURCE), "the save is lost"
+        again.fine()
+
+
+def asks_while_storing(browser: Browser, url: str) -> None:
+    """The page is not closed without a word before what was saved is stored."""
+    with visitor(browser) as context:
+        studio = Studio(context, url, "bricks")
+        page, asked = studio.page, []
+        page.on("dialog", lambda dialog: (asked.append(dialog.type), dialog.dismiss()))
+        page.evaluate(BUSY)
+        page.mouse.click(*EDITOR)
+        page.keyboard.type("// mine")
+        studio.keys("Control+s")
+        studio.until("it is saved", lambda s: not any(changed for _, changed in s["tabs"]))
+        with page.expect_event("dialog"):
+            page.close(run_before_unload=True)
+        assert asked == ["beforeunload"], asked
+        page.evaluate("release()")
+        # This waits behind the save.
+        page.evaluate(SOURCE)
+        with page.expect_event("close"):
+            page.close(run_before_unload=True)
+        assert len(asked) == 1, asked
+        again = Studio(context, url, "bricks")
+        assert "// mine" in again.page.evaluate(SOURCE)
+        again.fine()
+
+
+def stores_whole_examples(browser: Browser, url: str) -> None:
+    """An example that the browser refused to store is not stored in part later on."""
+    with visitor(browser) as context:
+        first = context.new_page()
+        first.add_init_script(FULL)
+        context.new_page = lambda: first
+        studio = Studio(context, url, "bricks")
+        del context.new_page
+        first.locator("#warning").wait_for()
+        first.evaluate("window.full = false")
+        first.mouse.click(*EDITOR)
+        first.keyboard.type("// mine")
+        studio.keys("Control+s")
+        studio.until("it is saved", lambda s: not any(changed for _, changed in s["tabs"]))
+        assert "// mine" in first.evaluate(SOURCE), "the save is not stored"
+        first.close()
+        again = Studio(context, url, "bricks")
+        assert again.state()["project"] == "Brick Storm", "the example is broken"
+        assert "// mine" in again.page.evaluate(SOURCE), "the save is lost"
+        again.page.close()
+        # The others came with this visit.
+        assert Studio(context, url, "yard").state()["project"]
+
+
+def stores_what_fits(browser: Browser, url: str) -> None:
+    """Where a project of the user does not fit, its other files are stored."""
+    with visitor(browser) as context:
+        studio = Studio(context, url)
+        page = studio.page
+        page.evaluate(LARGE)
+        page.evaluate("""() => {
+          const bytes = (text) => new TextEncoder().encode(text);
+          bitstudio.put("/projects/mine/rivet.toml", bytes('title = "Mine"\\n'));
+          bitstudio.put("/projects/mine/large.bin", new Uint8Array(5000));
+          bitstudio.put("/projects/mine/src/main.rv", bytes("// mine"));
+        }""")
+        page.locator("#warning").wait_for()
+        assert "large" in page.locator("#warning").inner_text()
+        page.wait_for_function(NOTHING_WAITS)
+        page.close()
+        again = Studio(context, url, "mine")
+        assert again.state()["project"] == "Mine"
+        assert not again.page.evaluate("bitstudio.has('/projects/mine/large.bin')")
+
+
 def site_fails(browser: Browser, url: str) -> None:
     """What cannot be loaded comes with the next visit, and the rest works meanwhile."""
     with visitor(browser) as context:
@@ -126,7 +282,6 @@ def new_example(browser: Browser, url: str) -> None:
         context.route("**/contents.json*", without)
         studio = Studio(context, url)
         put(studio, "bricks", {"rivet.toml": 'title = "Mine"\n', "src/main.rv": "// mine"})
-        studio.page.wait_for_timeout(200)
         studio.page.close()
         context.unroute("**/contents.json*")
         assert Studio(context, url, "bricks").state()["project"] == "Mine"
@@ -184,5 +339,35 @@ def slow_computer(browser: Browser, url: str) -> None:
         studio.fine()
 
 
-TESTS = [redeployed, workers_fail, storage_fails, site_fails, new_example, makes, mashes,
-         slow_computer]
+# Notes from now on how wide the parts of the window itself are that are repainted.
+REPAINTS = """() => {
+  const known = CanvasRenderingContext2D.prototype, put = known.putImageData;
+  window.repaints = [];
+  known.putImageData = function (...given) {
+    if (this.canvas.classList.contains("xui-ui")) {
+      window.repaints.push(given[5] / this.canvas.width);
+    }
+    return put.apply(this, given);
+  };
+}"""
+
+
+def large_screen(browser: Browser, url: str) -> None:
+    """A running game repaints its status, not the bars across the window: on a large
+    screen that takes longer than a frame lasts."""
+    with visitor(browser, viewport={"width": 2560, "height": 1300},
+                 device_scale_factor=1.5) as context:
+        studio = Studio(context, url, "bricks")
+        studio.run()
+        studio.page.evaluate(REPAINTS)
+        studio.page.wait_for_timeout(2000)
+        widths = studio.page.evaluate("window.repaints")
+        assert widths, "the status did not change"
+        # The status is as wide as the game's panel, a quarter of the window.
+        assert max(widths) < 0.4, f"parts of the window's width: {widths[:6]}"
+        studio.fine()
+
+
+TESTS = [redeployed, workers_fail, storage_fails, saves_at_once, asks_while_storing,
+         stores_whole_examples, stores_what_fits, site_fails, new_example, makes, mashes,
+         slow_computer, large_screen]

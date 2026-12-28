@@ -1,6 +1,8 @@
 //! The screens that tell the player of a problem. An exported game has no
 //! console, so the window is the only place to read it.
 
+use super::canvas::{Canvas, WHITE};
+
 /// Says why the game stopped.
 pub(super) fn stopped(size: (u32, u32), problem: &str) -> Vec<u8> {
     picture(
@@ -48,36 +50,12 @@ pub(super) fn leaving(size: (u32, u32), problem: &str) -> Vec<u8> {
 /// An RGBA picture of `size` with `text` written on it in the built-in font.
 /// Text that does not fit is cut off at the bottom.
 fn picture(size: (u32, u32), text: &str) -> Vec<u8> {
-    let (width, height) = (size.0 as usize, size.1 as usize);
-    let mut pixels = [0, 0, 0, 255].repeat(width * height);
-    let columns = (width / 8).saturating_sub(2);
-    let font = rivet_assets::font();
+    let columns = (size.0 as usize / 8).saturating_sub(2);
+    let mut canvas = Canvas::black(size);
     for (row, line) in wrap(text, columns).iter().enumerate() {
-        for (column, c) in line.chars().enumerate() {
-            // Characters outside the font show as `?`.
-            let shown = u8::try_from(c)
-                .ok()
-                .filter(|c| c.is_ascii_graphic() || *c == b' ')
-                .unwrap_or(b'?');
-            let tile = usize::from(shown - b' ');
-            let (left, top) = ((column + 1) * 8, (row + 1) * 8);
-            if top + 8 > height {
-                return pixels;
-            }
-            for y in 0..8 {
-                for x in 0..8 {
-                    let source = (tile / 16 * 8 + y) * font.width as usize + tile % 16 * 8 + x;
-                    if let Some(&color) = font.pixels.get(source)
-                        && color[3] > 0
-                    {
-                        let at = ((top + y) * width + left + x) * 4;
-                        pixels[at..at + 4].copy_from_slice(&color);
-                    }
-                }
-            }
-        }
+        canvas.write((8, (row + 1) * 8), line, WHITE);
     }
-    pixels
+    canvas.into_pixels()
 }
 
 /// `text` as lines of at most `columns` characters, broken at spaces where a

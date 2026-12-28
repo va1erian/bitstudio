@@ -5,6 +5,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use rivet_machine::SaveFile;
+use rivet_machine::window::{SettingsFile, run_window};
 use rivet_pc::{Image, PcMachine, bundle};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -33,7 +34,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let title = image.title().to_owned();
     let machine = Box::new(PcMachine::new(image));
     let saves = SaveFile::beside(&file);
-    rivet_machine::window::run_window(machine, &title, 3, Some(saves))?;
+    let settings = SettingsFile::beside(&file);
+    run_window(machine, &title, 3, Some(saves), settings)?;
     Ok(())
 }
 
