@@ -188,7 +188,8 @@ fn place<'a>(
     let found = kinds.iter().position(|k| k.name.text == spec.kind);
     let Some(number) = found else {
         let message = format!("there is no thing `{}`", spec.kind);
-        return cx.error(nowhere, message);
+        let help = cx.meant(&spec.kind, kinds.iter().map(|kind| kind.name.text.as_str()));
+        return cx.error_maybe_help(nowhere, message, help);
     };
     let kind = kinds[number];
     let Some(Symbol::Function(id)) = cx.symbol(&kind.name.text) else {
@@ -200,7 +201,8 @@ fn place<'a>(
     for (name, _) in &spec.values {
         if !own.clone().any(|(param, _)| param.name.text == *name) {
             let message = format!("`{}` has no value `{name}`", spec.kind);
-            return cx.error(nowhere, message);
+            let help = cx.meant(name, own.map(|(param, _)| param.name.text.as_str()));
+            return cx.error_maybe_help(nowhere, message, help);
         }
     }
     let from = tables.len("__THING_VALUES");

@@ -16,6 +16,7 @@ use rivet_syntax::ast::{Block, Expr, ExprKind, Name, Query};
 use super::{Local, Lowerer, Value};
 use crate::context::{Checked, Symbol};
 use crate::fold;
+use crate::nearest::Wanted;
 use crate::parts::Parts;
 use crate::types::{NO_ENTITY, Type};
 
@@ -43,7 +44,8 @@ impl<'a> Lowerer<'_, 'a> {
             Some(Symbol::Struct(id)) => self.component_of(id, name.span),
             _ => {
                 let message = format!("there is no component `{}`", name.text);
-                self.cx.unknown(&name.text, name.span, message)
+                self.cx
+                    .unknown(&name.text, name.span, Wanted::Struct, message)
             }
         }
     }

@@ -15,6 +15,25 @@ pub struct Completion {
     pub kind: Option<Kind>,
 }
 
+impl Completion {
+    /// Whether it is written with values behind it.
+    pub fn is_called(&self) -> bool {
+        self.detail.starts_with('(')
+    }
+}
+
+/// What `owner` has in a kind of project, or the free-standing words if it is empty.
+pub fn words(kind: Kind, owner: &str) -> impl Iterator<Item = &'static Completion> {
+    // `back` has all that `front` has, and one pad what the other has.
+    let owner = match owner {
+        "back" => "front",
+        "pad2" => "pad",
+        other => other,
+    };
+    let of_owner = COMPLETIONS.iter().filter(move |c| c.owner == owner);
+    of_owner.filter(move |c| c.kind.is_none_or(|only| only == kind))
+}
+
 const fn word(owner: &'static str, word: &'static str, detail: &'static str) -> Completion {
     Completion {
         owner,

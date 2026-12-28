@@ -27,7 +27,10 @@ impl<'a> Lowerer<'_, 'a> {
             Some(Symbol::Enum(id)) if self.find(&of.text).is_none() => id,
             _ => {
                 let message = format!("`{}` is not an enum", of.text);
-                let help = "a loop visits a range such as `0..8`, or the names of an enum";
+                let enums = self.cx.enums.iter().map(|info| info.name);
+                let help = self.cx.meant(&of.text, enums).unwrap_or_else(|| {
+                    "a loop visits a range such as `0..8`, or the names of an enum".into()
+                });
                 let result = self.cx.error_help(of.span, message, help);
                 self.bind(&name.text, Local::Broken);
                 self.loop_body(body);

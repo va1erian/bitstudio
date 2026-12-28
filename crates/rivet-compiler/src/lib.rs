@@ -25,6 +25,7 @@ mod listing;
 mod lower;
 mod maps;
 mod meshes;
+mod nearest;
 mod options;
 mod parts;
 mod program;

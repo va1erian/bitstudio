@@ -8,6 +8,7 @@ use super::{Lowerer, Value};
 use crate::builtins;
 use crate::context::{Checked, START, Symbol};
 use crate::declared;
+use crate::nearest::Wanted;
 use crate::raster;
 use crate::space;
 use crate::types::Type;
@@ -59,7 +60,8 @@ impl<'a> Lowerer<'_, 'a> {
             }
             _ => {
                 let message = format!("there is no function `{}`", name.text);
-                self.cx.unknown(&name.text, name.span, message)
+                self.cx
+                    .unknown(&name.text, name.span, Wanted::Function, message)
             }
         }
     }

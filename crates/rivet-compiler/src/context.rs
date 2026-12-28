@@ -9,6 +9,7 @@ use rivet_syntax::{Diagnostic, Span};
 
 use crate::instruments::Instruments;
 use crate::listing::Literal;
+use crate::nearest::{Guesses, Wanted};
 use crate::parts::Parts;
 use crate::raster::Raster;
 use crate::settings::Field;
@@ -185,6 +186,7 @@ pub struct Context<'a> {
     /// For each table that no longer fits, where the declaration is that made it so.
     pub crossed: HashMap<usize, Span>,
     pub problems: &'a mut Vec<Diagnostic>,
+    pub guesses: Guesses,
     /// What the settings came to, by the position of their values.
     pub literals: HashMap<Span, Literal>,
     /// In a program with tests, what is known of them.
@@ -195,13 +197,6 @@ impl<'a> Context<'a> {
     pub fn error<T>(&mut self, span: Span, message: impl Into<String>) -> Checked<T> {
         self.problems.push(Diagnostic::new(span, message));
         Err(Reported)
-    }
-
-    /// Reports a name that is not declared: with `message`, or that only the other kind
-    /// of project has it.
-    pub fn unknown<T>(&mut self, name: &str, span: Span, message: String) -> Checked<T> {
-        let missing = crate::space::missing(self.target.kind(), "", name);
-        self.error(span, missing.unwrap_or(message))
     }
 
     pub fn error_help<T>(
@@ -294,7 +289,10 @@ impl<'a> Context<'a> {
                 format!("`{}` can only be a component or a global", name.text),
                 "for a component, pass the entity and use `entity[Component].field`",
             ),
-            _ => self.error(name.span, format!("there is no type `{}`", name.text)),
+            _ => {
+                let message = format!("there is no type `{}`", name.text);
+                self.unknown(&name.text, name.span, Wanted::Enum, message)
+            }
         }
     }
 

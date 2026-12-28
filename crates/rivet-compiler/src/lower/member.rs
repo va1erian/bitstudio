@@ -91,7 +91,7 @@ impl<'a> Lowerer<'_, 'a> {
             }
             _ => {
                 let message = format!("`{object}` has no field `{}`", name.text);
-                return self.cx.error(name.span, message);
+                return self.cx.not_of(object, false, name, message);
             }
         };
         Ok(Some(found))
@@ -299,7 +299,7 @@ impl<'a> Lowerer<'_, 'a> {
         self.in_kind(object, name)?;
         let Some((function, layer)) = builtins::object_method(object, &name.text) else {
             let message = format!("`{object}` has no method `{}`", name.text);
-            return self.cx.error(name.span, message);
+            return self.cx.not_of(object, true, name, message);
         };
         let id = self.prelude_function(function, name.span)?;
         if name.text.starts_with("write") && self.cx.letter_tiles == 0 {

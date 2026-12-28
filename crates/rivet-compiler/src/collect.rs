@@ -6,6 +6,7 @@ use rivet_syntax::ast::{File, Item, Name, Param};
 
 use crate::context::{ConstState, Constant, Context, EnumInfo, EventInfo, FunctionInfo, Symbol};
 use crate::declared;
+use crate::nearest::Wanted;
 use crate::structs::{self, StructInfo};
 use crate::things;
 use crate::types::Type;
@@ -226,7 +227,7 @@ fn handlers<'a>(cx: &mut Context<'a>, files: &'a [File]) {
             }
             _ => {
                 let message = format!("there is no event `{}`", event.text);
-                let _ = cx.error::<()>(event.span, message);
+                let _ = cx.unknown::<()>(&event.text, event.span, Wanted::Event, message);
                 continue;
             }
         };

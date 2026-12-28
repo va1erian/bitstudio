@@ -18,6 +18,7 @@ use crate::letter_use::LetterUse;
 use crate::limits;
 use crate::lower::entity::GROUP;
 use crate::maps::BLOCK_CELLS;
+use crate::nearest::Guesses;
 use crate::raster::Raster;
 use crate::spill::{self, Spill};
 use crate::texts::{self, Texts};
@@ -289,6 +290,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         crossed: HashMap::new(),
         problems,
         evaluating: 0,
+        guesses: Guesses::default(),
         literals: HashMap::new(),
         testing: None,
     };
