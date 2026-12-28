@@ -130,6 +130,18 @@ def points(path):
             (line[1:4] for line in lines if line[:1] == ["v"])]
 
 
+def volume(path):
+    """More than nothing if the faces of an OBJ file look outwards."""
+    corners, inside = [], 0
+    for words in map(str.split, path.read_text("utf-8").splitlines()):
+        if words[:1] == ["v"]:
+            corners.append(Vector(map(float, words[1:4])))
+        elif words[:1] == ["f"]:
+            first, *rest = [corners[int(word.partition("/")[0]) - 1] for word in words[1:]]
+            inside += sum(first.dot(a.cross(b)) for a, b in zip(rest, rest[1:]))
+    return inside
+
+
 class Written(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -228,7 +240,7 @@ class Written(unittest.TestCase):
         text = (self.project / "models/puppet/body.mtl").read_text("utf-8")
         colours = re.findall(r"^Kd (\S+) (\S+) (\S+)$", text, re.MULTILINE)
         self.assertEqual([[round(float(part), 2) for part in colour] for colour in colours],
-                         [[0.35, 0.54, 0.8]] * 2)
+                         [[0.35, 0.54, 0.8]] * 2 + [[1, 1, 1]], "one has no material")
 
     def test_a_skin_is_cut_by_its_weights(self):
         rig = puppet()
@@ -273,6 +285,175 @@ class Written(unittest.TestCase):
         self.write()
         self.assertIsNone(rig.animation_data.action)
 
+    def test_the_armature_may_be_shown_at_rest(self):
+        rig = puppet()
+        text = self.write()
+        rig.data.pose_position = "REST"
+        self.assertEqual(self.write(), text)
+        self.assertEqual(rig.data.pose_position, "REST")
+
+    def test_an_action_leaves_nothing_to_the_next(self):
+        rig = puppet()
+        rig.pose.bones["Arm.L"]["reach"] = 0.0
+        goal = rig.pose.bones["Arm.L"].constraints.new("DAMPED_TRACK")
+        goal.target = bpy.data.objects["Trunk"]
+        goal.influence = 0.0
+        rig.animation_data.action = None
+        text = self.write()
+        rig.animation_data.action = bpy.data.actions["Fall Down"]
+        goal.influence = 1.0
+        goal.keyframe_insert("influence", frame=1)
+        rig.pose.bones["Arm.L"]["reach"] = 1.0
+        rig.pose.bones["Arm.L"].keyframe_insert('["reach"]', frame=1)
+        rig.animation_data.action = None
+        goal.influence = rig.pose.bones["Arm.L"]["reach"] = 0.0
+        after = self.write()
+        self.assertNotEqual(after, text)
+        self.assertEqual(after.partition("move wave")[2], text.partition("move wave")[2])
+        self.assertEqual((goal.influence, rig.pose.bones["Arm.L"]["reach"]), (0.0, 0.0))
+
+    def test_keys_of_the_armature_itself_turn_nothing(self):
+        rig = puppet()
+        self.write()
+        body = self.project / "models/puppet/body.obj"
+        before = points(body)
+        rig.animation_data.action = bpy.data.actions["wave"]
+        for frame, turn in ((1, 0), (7, 1.5)):
+            rig.rotation_euler.z = turn
+            rig.keyframe_insert("rotation_euler", frame=frame)
+        rig.animation_data.action, rig.rotation_euler.z = None, 0
+        bpy.context.view_layer.update()
+        self.write()
+        self.assertEqual(points(body), before)
+        self.assertEqual(rig.rotation_euler.z, 0)
+        self.assertIn("`wave` also moves the armature itself", self.said[-1])
+
+    def test_a_mesh_is_as_it_is_seen(self):
+        puppet()
+        nose = bpy.data.objects["Nose"]
+        self.write()
+        body = self.project / "models/puppet/body.obj"
+        before = points(body)
+        nose.keyframe_insert("location", frame=1)
+        nose.location.z += 5
+        nose.keyframe_insert("location", frame=7)
+        bpy.context.scene.frame_set(1)
+        self.write()
+        for now, then in zip(points(body), before, strict=True):
+            self.assertLess((now - then).length, 0.001)
+
+    def test_a_mesh_that_is_sheared_keeps_its_shape(self):
+        rig = puppet()
+        hat, trunk = cube(rig, "Hat", (0, 0, 0), (1, 1, 1)), bpy.data.objects["Trunk"]
+        hat.parent, hat.rotation_euler = trunk, (0, 0.7, 0)
+        trunk.scale = (0.4, 0.3, -2)
+        bpy.data.objects.remove(bpy.data.objects["Nose"])
+        bpy.context.view_layer.objects.active = rig
+        bpy.context.view_layer.update()
+        wanted = {tuple(round(way, 2) + 0.0 for way in (3 - at.x, at.z - 1, -at.y)) for at in
+                  (hat.matrix_world @ corner.co for corner in hat.data.vertices)}
+        self.write()
+        body = self.project / "models/puppet/body.obj"
+        found = {tuple(round(way, 2) + 0.0 for way in point) for point in points(body)}
+        self.assertLessEqual(wanted, found)
+        self.assertGreater(volume(body), 0, "a mirror turns no mesh inside out")
+
+    def test_two_armatures_have_actions_of_their_own(self):
+        rig = puppet()
+        text = self.write()
+        ghost = rig.copy()
+        ghost.name = "Ghost"
+        ghost.animation_data_clear()
+        bpy.context.scene.collection.objects.link(ghost)
+        key(ghost, "Float", 1, "Body", turn=(0, 0, 0))
+        key(ghost, "Float", 3, "Body", turn=(0, 9, 0))
+        ghost.animation_data.action = bpy.data.actions["wave"]
+        ghost.animation_data.action_slot = bpy.data.actions["wave"].slots[0]
+        self.assertEqual(self.write(), text)
+        bpy.context.view_layer.objects.active = ghost
+        self.assertEqual(re.findall("^move (.*)", self.write(), re.MULTILINE), ["float once", "wave"])
+
+    def test_the_end_is_written_whatever_the_step(self):
+        puppet()
+        bpy.context.scene.frame_step = 2
+        self.assertRegex(self.write(), r"move fall_down once\n(pose .*\n){2}pose 8  .*hand_l=off\n")
+
+    def test_what_it_begins_with_is_named_as_in_blender(self):
+        puppet()
+        self.assertTrue(self.write("Fall Down").partition("move ")[2].startswith("fall_down once"))
+        self.assertEqual(self.said, [])
+        self.assertTrue(self.write("Wafe").partition("move ")[2].startswith("fall_down once"))
+        self.assertIn("no action `wafe`", self.said[-1])
+
+    def test_what_is_written_can_be_built(self):
+        rig = puppet()
+        red = bpy.data.materials.new("Red")
+        red.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (2, 0, 0, 1)
+        trunk, nose = bpy.data.objects["Trunk"].data, bpy.data.objects["Nose"].data
+        trunk.materials.append(red)
+        bright = nose.color_attributes.new("Bright", "FLOAT_COLOR", "POINT")
+        for corner in bright.data:
+            corner.color = (2, 0.25, 0.6, 1)
+        skin(rig, [("Body", range(16), 1.0)])
+        text = self.write()
+        folder = self.project / "models/puppet"
+        self.assertRegex((folder / "body.mtl").read_text("utf-8"), r"newmtl plain\n(.*\n){1,3}Kd 1.0+ 1.0+ 1.0+\n")
+        self.assertIn("Kd 1.0000 0.0000 0.0000", (folder / "body.mtl").read_text("utf-8"))
+        obj = (folder / "body.obj").read_text("utf-8")
+        self.assertEqual(obj.count("usemtl"), 4, "one for each object")
+        self.assertIn(" 1.0000 0.5371 0.7977\n", obj)
+        (self.project / "src/main.rv").write_text(GAME, "utf-8")
+        ran = subprocess.run([RIVET, "check", self.project], capture_output=True, text=True)
+        self.assertEqual(ran.returncode, 0, f"{text}\n{ran.stdout}{ran.stderr}")
+
+    def test_groups_of_a_modifier_are_known(self):
+        rig = puppet()
+        skin(rig, [("Body", range(16), 1.0)])
+        cap = cube(rig, "Cap", (3, 0, 2), (0.1, 0.1, 0.1))
+        cap.vertex_groups.new(name="Zed")
+        cap.vertex_groups.new(name="Arm.L").add(range(8), 1.0, "REPLACE")
+        tree = bpy.data.node_groups.new("Join", "GeometryNodeTree")
+        for way in ("INPUT", "OUTPUT"):
+            tree.interface.new_socket("Geometry", in_out=way, socket_type="NodeSocketGeometry")
+        ends = [tree.nodes.new(f"NodeGroup{way}") for way in ("Input", "Output")]
+        join, other = tree.nodes.new("GeometryNodeJoinGeometry"), tree.nodes.new("GeometryNodeObjectInfo")
+        other.inputs["Object"].default_value = cap
+        tree.links.new(other.outputs["Geometry"], join.inputs[0])
+        tree.links.new(ends[0].outputs[0], join.inputs[0])
+        tree.links.new(join.outputs[0], ends[1].inputs[0])
+        bpy.data.objects["Skin"].modifiers.new("Join", "NODES").node_group = tree
+        bpy.context.view_layer.objects.active = rig
+        self.assertIn("models/puppet/arm_l.obj", self.write())
+
+    def test_pictures(self):
+        puppet()
+        coat = bpy.data.materials.new("Coat")
+        bpy.data.objects["Trunk"].data.materials.append(coat)
+        node = coat.node_tree.nodes.new("ShaderNodeTexImage")
+        coat.node_tree.links.new(node.outputs["Color"], coat.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+        node.image = bpy.data.images.new("wood", 16, 16)
+        self.refused("picture `wood`")
+        node.image.filepath_raw, node.image.file_format = str(self.project / "wood.png"), "PNG"
+        node.image.save()
+        self.write()
+        self.assertIn("map_Kd ../../wood.png", (self.project / "models/puppet/body.mtl").read_text("utf-8"))
+        self.figure.unlink()
+        node.image.pack()
+        self.refused("unpack it")
+
+    def test_the_tweak_mode_is_left_alone(self):
+        rig = puppet()
+        strip = rig.animation_data.nla_tracks.new().strips.new("wave", 1, bpy.data.actions["wave"])
+        strip.select = True
+        rig.animation_data.action = None
+        rig.animation_data.nla_tracks[0].is_solo = False
+        rig.animation_data.nla_tracks.active = rig.animation_data.nla_tracks[0]
+        rig.animation_data.use_tweak_mode = True
+        self.assertTrue(rig.animation_data.use_tweak_mode)
+        rig.pose.bones["Tip"].location = (1, 2, 3)
+        self.refused("Tweak Mode")
+        self.assertEqual(tuple(rig.pose.bones["Tip"].location), (1, 2, 3))
+
     def test_what_cannot_be_written_is_refused(self):
         rig = puppet()
         rig.scale = (1, 2, 1)
@@ -281,6 +462,14 @@ class Written(unittest.TestCase):
         rig = puppet()
         bpy.data.actions["wave"].name = "Fall-Down"
         self.refused("both be `fall_down`")
+        rig = puppet()
+        bpy.context.scene.frame_step = 70
+        self.refused("Step of the frame range to 1")
+        rig = puppet()
+        bpy.data.libraries.write(str(self.project / "shared.blend"), {bpy.data.actions["stand"]})
+        with bpy.data.libraries.load(str(self.project / "shared.blend"), link=True) as (_, wanted):
+            wanted.actions = ["stand"]
+        self.refused("`stand` and `stand` would both be `stand`")
         rig = puppet()
         bpy.data.actions["stand"].layers[0].strips[0].channelbags[0].fcurves[0].keyframe_points[-1].co.x = 200
         key(rig, "stand", 200, "Body", turn=(0, 90, 0))

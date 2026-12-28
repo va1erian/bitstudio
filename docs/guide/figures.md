@@ -1,12 +1,12 @@
 # Figures from Blender
 
 A [figure](../language.md#figures) is a model in parts that moves. Its file is text, and a short movement is quickly typed. For many of them, pose the
-figure in [Blender](https://www.blender.org) instead and export it: `rivet_figure.py` writes the `.figure` file and the meshes of all parts.
+figure in [Blender](https://www.blender.org) instead and export it: the add-on `rivet_figure` writes the `.figure` file and the meshes of all parts.
 
 ## Setting it up
 
-You need Blender 5. The add-on is one file,
-[`tools/blender/rivet_figure.py`](../../tools/blender/rivet_figure.py), in the folder where BitStudio is.
+You need Blender 5. The add-on is `tools/blender/rivet_figure.zip` in the folder where BitStudio is. From [the source](../../tools/blender/rivet_figure/__init__.py),
+make it with `python -m zipfile -c rivet_figure.zip tools/blender/rivet_figure`.
 
 1. In Blender, open **Edit > Preferences > Add-ons**. In the menu at the top right, choose **Install from Disk** and pick the file.
 2. Set the **Frame Rate** to 15, in the Output properties. **Each frame is a pose**, and 15 in a second look like the games of the time.
@@ -34,7 +34,7 @@ Other modifiers are applied, so half a figure with a **Mirror** is enough. What 
 - **Let a part end where the next one begins.** If one reaches into the other, faces flicker there, as there is no depth buffer. And close both ends, as a joint opens when
   it turns.
 - Some 300 faces are enough for somebody. How they get their colours is [in the reference](../language.md#meshes): from the materials, from corners, or from a
-  picture. Save pictures in the folder of the project.
+  picture. Pictures have to be files in the folder of the project, and not packed into Blender's.
 
 ## The movements
 
@@ -47,6 +47,7 @@ Other modifiers are applied, so half a figure with a **Mirror** is enough. What 
 - **Give each action a Fake User**, the shield beside its name. Blender forgets actions that nothing uses when it saves.
 - A bone of size 0 is a part that is left out from there on, such as an arm that comes off. Other sizes cannot be written. To squash a whole figure, the game
   changes its `size`.
+- Move the bones, not the armature itself: what an action does with that is not written. An action that was made for another armature of the file is left out.
 - A figure begins with `stand`, or with another movement that you name in the export.
 
 ## Writing it
@@ -66,7 +67,7 @@ Warnings are shown at the bottom of the window, and all of them in the Info edit
 It works without a window too, for many figures at once:
 
 ```bash
-blender --background hero.blend --python rivet_figure.py -- mygame/models/hero.figure
+blender --background hero.blend --python tools/blender/rivet_figure/__main__.py -- mygame/models/hero.figure
 ```
 
 `--first idle` at the end names the movement that it begins with.

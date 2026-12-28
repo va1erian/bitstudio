@@ -318,7 +318,7 @@ of poses. What was decided on the way:
   less on crates.
 - *Of another size* is a model or a whole figure, by each axis from 0.25 to 4: a slime that is squashed, a child, a giant. Light stays as it was.
 
-**Figures from Blender (21).** `tools/blender/rivet_figure.py` is an add-on, and runs without a window too, for many figures at once:
+**Figures from Blender (21).** `tools/blender/rivet_figure` is an add-on, and runs without a window too, for many figures at once:
 
 - *A bone is a part and an action is a movement,* which is how people work there anyway. What counts is how the bones stand, so constraints and
   inverse kinematics need nothing of their own.

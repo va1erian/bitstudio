@@ -58,9 +58,10 @@ jobs:
           done
           cp target/release/rivet-player.html LICENSE THIRD_PARTY.md README.md "dist/$name/"
           cp -r examples docs "dist/$name/"
-          # The add-on for Blender, where the guide says that it is.
+          # The add-on for Blender, where the guide says that it is, as Blender installs it.
           mkdir "dist/$name/tools"
           cp -r tools/blender "dist/$name/tools/"
+          python -m zipfile -c "dist/$name/tools/blender/rivet_figure.zip" tools/blender/rivet_figure
           cd dist
           if [ "$RUNNER_OS" = Windows ]; then
             7z a "$name.zip" "$name"

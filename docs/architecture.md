@@ -150,7 +150,7 @@ scripts own time, screen, speakers and keys; `rivet_web::Player` is the game.
 deploys to GitHub Pages whenever `main` changes.
 `tools/test_site.py` plays its pages in a headless browser.
 
-`tools/blender/rivet_figure.py` is an add-on that writes figures from Blender.
+`tools/blender/rivet_figure` is an add-on that writes figures from Blender.
 `tools/test_blender.py` tests it in Blender as a Python module, and what it writes in a game.
 
 ## MIR rules
