@@ -11,7 +11,7 @@ use xui::Theme;
 const YARD: &str = "levels/yard.level";
 
 /// The project that the template for 3D makes.
-fn walk(fixture: &Fixture) -> PathBuf {
+pub fn walk(fixture: &Fixture) -> PathBuf {
     let root = fixture.folder.path().join("walk");
     let template = Template::find("walk").unwrap();
     template.create(&root, "A walk").unwrap();
@@ -19,7 +19,7 @@ fn walk(fixture: &Fixture) -> PathBuf {
 }
 
 /// Runs `script` on the project, and says what was opened in windows.
-fn asked(fixture: &Fixture, root: &Path, script: impl FnOnce(&Driver) + 'static) -> Asked {
+pub fn asked(fixture: &Fixture, root: &Path, script: impl FnOnce(&Driver) + 'static) -> Asked {
     let asked = Asked::default();
     let mut config = fixture.config(Some(root));
     config.editors = Box::new(Recording(asked.clone()));

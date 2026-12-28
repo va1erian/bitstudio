@@ -4,9 +4,14 @@
 //!   in a widget of the host's; the user can move it from one to the other.
 //! - Maps: [`open_map`] edits a `.map` file in a window; [`MapView`] is the
 //!   same editor as a piece of a host's own layout. Its model is in [`map`].
+//! - Levels: [`open_level`] does the same for a `.level` file, over [`level`].
+//! - Figures: [`open_figure`] shows a `.figure` file while it moves, and follows
+//!   the program that writes it.
 
 pub mod catalog;
 mod error;
+mod figure;
+mod figureview;
 mod file_window;
 pub mod level;
 mod levelview;
@@ -18,6 +23,7 @@ mod widgets;
 mod window;
 
 pub use error::EditorError;
+pub use figureview::{FigureMsg, FigureWindow, open_figure};
 pub use file_window::{FileView, FileWindow, ViewUi, WindowMsg};
 pub use levelview::{
     LevelFile, LevelMsg, LevelView, LevelWindow, LevelWindowMsg, PlacedMsg, SettingMsg,

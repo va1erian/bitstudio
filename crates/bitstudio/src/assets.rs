@@ -1,4 +1,4 @@
-//! The seam to the editors of pictures, maps and levels.
+//! The seam to the editors of pictures, maps and levels, and to what shows figures.
 
 use crate::model::files::FileKind;
 use crate::ui::Msg;
@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use xui::Ui;
 
-/// A picture, map or level to edit.
+/// A picture, map or level to edit, or a figure to look at.
 #[derive(Clone)]
 pub struct AssetFile {
     /// The project's folder.
@@ -25,8 +25,8 @@ pub struct AssetFile {
     pub saved: Arc<dyn Fn() + Send + Sync>,
 }
 
-/// The editors that have windows of their own: every map and level, and the
-/// pictures moved out of their tab.
+/// The editors that have windows of their own: every map, level and
+/// figure, and the pictures moved out of their tab.
 pub trait AssetEditors {
     /// Goes on editing a picture in a window. `on_move` is told when the user
     /// wants it back in a tab.
@@ -42,7 +42,7 @@ pub trait AssetEditors {
         on_move: OnMove,
     ) -> Result<(), String>;
 
-    /// Edits a map or a level.
+    /// Edits a map or a level, or shows a figure.
     ///
     /// # Errors
     ///
@@ -95,6 +95,8 @@ impl AssetEditors for EditorWindows {
         let saved = move |_: &Path| saved();
         let window = match FileKind::of(&file.name) {
             FileKind::Level => bitstudio_editors::open_level(ui, file.project, path, saved),
+            // Nothing is changed there, and so nothing is saved.
+            FileKind::Figure => bitstudio_editors::open_figure(ui, file.project, path),
             _ => bitstudio_editors::open_map(ui, file.project, path, saved),
         };
         let window = window.map_err(|e| e.to_string())?;

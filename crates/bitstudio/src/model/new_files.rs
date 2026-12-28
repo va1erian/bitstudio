@@ -3,6 +3,7 @@
 use super::files;
 use rivet_assets::{Map, Picture};
 use rivet_space::Level;
+use rivet_space::figure::Figure;
 use std::path::Path;
 
 /// The largest side of a new picture, and of a new map in cells.
@@ -64,6 +65,12 @@ pub fn level(root: &Path, name: &str) -> Result<(), String> {
 pub fn mistake_in_level(path: &Path) -> Option<usize> {
     let text = rivet_files::fs::read_to_string(path).ok()?;
     Level::parse(&text).err().map(|error| error.line)
+}
+
+/// The same for the figure at `path`. What is wrong with its meshes is not in its text.
+pub fn mistake_in_figure(path: &Path) -> Option<usize> {
+    let text = std::fs::read_to_string(path).ok()?;
+    Figure::parse(&text).err().map(|error| error.line)
 }
 
 #[cfg(test)]

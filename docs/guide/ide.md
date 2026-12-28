@@ -122,10 +122,12 @@ entities, use the debugger: see [Debugging](debugging.md).
   over them to see which are there.
 - **Levels** (`.level`) of 3D projects: put meshes and things into a place in space, and see it
   as the console draws it; see [below](#a-level-in-space).
+- **Figures** (`.figure`) of 3D projects: see how each movement looks, and go through its poses; see
+  [Figures from Blender](figures.md#seeing-it-move).
 - **Sounds** (`.snd`): the second face of a sound file; see [Sound and music](sound.md).
 
 They all write plain files that other programs can read, so you can use your own tools too.
-**File > Open as text** opens the selected map or level in the code editor.
+**File > Open as text** opens the selected map, level or figure in the code editor.
 
 ## A level in space
 

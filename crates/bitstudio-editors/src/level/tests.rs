@@ -103,7 +103,8 @@ fn what_is_drawn_is_where_the_ray_meets_it() {
     let level = editor.document.level();
     let shot = Shot {
         level,
-        looks: &looks,
+        textures: looks.textures(),
+        closer: 1.0,
     };
     let view = View::new(eye(), 320, 240);
     let bodies = looks.bodies(level, &view.eye);
@@ -303,11 +304,7 @@ fn another_text_of_the_file_keeps_the_choice() {
 fn budget(text: &str) -> Budget {
     let (editor, looks) = editor(text);
     let level = editor.document.level();
-    let shot = Shot {
-        level,
-        looks: &looks,
-    };
-    shot.budget(eye(), &looks.bodies(level, &eye()))
+    looks.budget(level, eye(), &looks.bodies(level, &eye()))
 }
 
 #[test]
@@ -380,11 +377,7 @@ fn lamps_light_the_corners_of_what_other_levels_put() {
     let level = editor.document.level();
     let mut is_lit = |other| {
         looks.read_levels(&files, [other].into_iter());
-        let shot = Shot {
-            level,
-            looks: &looks,
-        };
-        let budget = shot.budget(eye(), &looks.bodies(level, &eye()));
+        let budget = looks.budget(level, eye(), &looks.bodies(level, &eye()));
         budget.lamps.is_some()
     };
     for other in ["hidden.level", "odd.level", "none.level"] {

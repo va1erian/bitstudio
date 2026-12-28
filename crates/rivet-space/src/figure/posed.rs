@@ -19,8 +19,8 @@ pub struct Posed {
 /// How a part stands in its figure.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Stance {
-    /// What `x`, `y` and `z` of the mesh add to each of the three, row by row.
-    turn: Turn,
+    /// How it is turned.
+    pub turn: Turn,
     /// Where its middle is, in units.
     pub at: [f64; 3],
 }

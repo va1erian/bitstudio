@@ -2,7 +2,7 @@
 
 Status: milestones 0 to 4d, 8 and 6 are done: one can make games with levels, lamps, figures that walk, sounds and saves,
 for the PC and the PlayStation, as [the guide](guide/first-3d-game.md) and
-[the language reference](language.md#3d-projects) describe. Next is a [preview of figures](#what-emberfall-undergrounds-asks-for), and then discs. What was tried is marked *measured*; what
+[the language reference](language.md#3d-projects) describe. The movements come from Blender, and the IDE shows them. Next are discs. What was tried is marked *measured*; what
 was only read in a source is cited; what is neither is marked *to check*. The facts about the
 console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1-hardware.md).
 
@@ -297,7 +297,7 @@ for twenty things. These are the answers for those that touch the order of work:
 | 20. Songs with layers | **6, done** | A track has a `layer`, and `set_layer_volume` turns it down and up. It never loses its place |
 | 3. Models in parts, with 1 and 9 | **8, done**, before 5 | `Figure`, `smooth 60` and `size`. See below |
 | 8. More buttons | **done** | `pad.y`, `pad.l`, `pad.r` and `pad.select` in 3D projects, in tests and on the web page too |
-| 21. A way to make poses | **half done**, a preview is next | [Blender writes figures](guide/figures.md). See below |
+| 21. A way to make poses | **done** | [Blender writes figures](guide/figures.md), and [the IDE shows them](guide/figures.md#seeing-it-move). See below |
 | How many meshes there are | **8, done** | 1024 instead of 256, for a program. The numbers in the tables were large enough already |
 
 **Milestone 8 came before 5,** as models come from Blender as OBJ files since milestone 3, and movements came from nowhere. **7 comes before 5 too:** the game's third region
@@ -326,6 +326,8 @@ of poses. What was decided on the way:
 - *Meshes go the way they went,* as OBJ files, one for each part. Two things are put right that an export by hand leaves wrong: a figure looks along `z`, not at
   the camera, and materials are as bright as Blender shows them.
 - *Tested in Blender:* `tools/blender_tests` moves an armature with crooked bones, and asks a game whether each part is where Blender has the bone. The CI runs it.
+- *The IDE shows a figure while it moves,* with what the PC draws, and again a second after each export. So nobody has to build a game to see a movement. It only
+  shows: poses are made in Blender, or typed.
 
 **Rooms, in 4c.** `space.open` shows a level instead of all others, as before, and gives the number of its room; `space.add`
 opens one more, up to eight, mirrored, turned by quarters and at a place.

@@ -177,7 +177,7 @@ impl<M: 'static> LevelView<M> {
         let canvas = ui.window_bounds(self.handles.canvas.try_get()?.id());
         let state = self.state.borrow();
         let at = state.view().pixel(spot)?;
-        let [x, y] = at.map(|part| (part * f64::from(state.zoom())) as i32);
+        let [x, y] = at.map(|part| (part * f64::from(state.screen.zoom())) as i32);
         let is_seen = (0..canvas.width()).contains(&x) && (0..canvas.height()).contains(&y);
         is_seen.then_some((canvas.left + x, canvas.top + y))
     }

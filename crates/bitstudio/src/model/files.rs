@@ -17,6 +17,8 @@ pub enum FileKind {
     Map,
     /// The level editor.
     Level,
+    /// The window that shows a figure while it moves.
+    Figure,
     /// The previewer of recordings.
     Wave,
 }
@@ -30,6 +32,7 @@ impl FileKind {
             Some("png") => FileKind::Picture,
             Some("map") => FileKind::Map,
             Some("level") => FileKind::Level,
+            Some("figure") => FileKind::Figure,
             Some("wav") => FileKind::Wave,
             _ => FileKind::Text,
         }
@@ -265,6 +268,7 @@ mod tests {
         assert_eq!(FileKind::of("a.PNG"), FileKind::Picture);
         assert_eq!(FileKind::of("maps/a.map"), FileKind::Map);
         assert_eq!(FileKind::of("levels/a.level"), FileKind::Level);
+        assert_eq!(FileKind::of("models/a.figure"), FileKind::Figure);
         assert_eq!(FileKind::of("sounds/a.WAV"), FileKind::Wave);
         assert_eq!(FileKind::of("src/a.rv"), FileKind::Text);
         assert_eq!(FileKind::of("LICENSE"), FileKind::Text);

@@ -6,7 +6,7 @@ use super::msg::Msg;
 use super::state::Studio;
 use crate::assets::AssetFile;
 use crate::model::files::{self, FileKind, Node};
-use crate::model::new_files::mistake_in_level;
+use crate::model::new_files::{mistake_in_figure, mistake_in_level};
 use rivet_compiler::is_sound_file;
 use rivet_project::Kind;
 use std::path::Path;
@@ -23,6 +23,7 @@ fn icon(node: &Node) -> Lucide {
         FileKind::Picture => Lucide::Image,
         FileKind::Map => Lucide::Grid3x3,
         FileKind::Level => Lucide::Box,
+        FileKind::Figure => Lucide::Users,
         FileKind::Wave => Lucide::Volume2,
         FileKind::Text if node.name.ends_with(".rv") => Lucide::FileCode,
         FileKind::Text if is_sound_file(&node.name) => Lucide::Disc,
@@ -123,6 +124,7 @@ impl Studio {
         // Only as text can what is wrong be seen and put right.
         let mistake = match kind {
             FileKind::Level => mistake_in_level(&project.root().join(name)),
+            FileKind::Figure => mistake_in_figure(&project.root().join(name)),
             _ => None,
         };
         if let Some(line) = mistake {
@@ -140,7 +142,9 @@ impl Studio {
             }),
         };
         let outcome = match kind {
-            FileKind::Map | FileKind::Level => self.asset_editors.open_window(ui, file),
+            FileKind::Map | FileKind::Level | FileKind::Figure => {
+                self.asset_editors.open_window(ui, file)
+            }
             FileKind::Wave => self.open_wave(name),
             FileKind::Picture | FileKind::Text => self.open_picture(file),
         };
@@ -271,10 +275,11 @@ impl Studio {
         self.open_form(form, ui);
     }
 
-    /// The window of a picture, a map or a level would go on writing to the old path.
+    /// The window of a picture, a map or a level would go on writing to the old path, and that of a
+    /// figure would wait for it.
     fn refuse_while_edited(&self, root: &Path, name: &str) -> Result<(), String> {
         if self.asset_editors.is_open(&root.join(name)) {
-            return Err(format!("Close the window editing {name} first."));
+            return Err(format!("Close the window of {name} first."));
         }
         Ok(())
     }

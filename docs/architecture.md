@@ -39,7 +39,7 @@ an IDE around them.
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
 | `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |
 | `bitstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
-| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file), tile maps, levels in space, and the things in both |
+| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file), tile maps, levels in space, and the things in both; it shows figures while they move |
 | `bitstudio-sound` | The IDE's songs and effects: reading them, their piano roll, hearing them on every machine; previewing WAV files |
 | `bitstudio-page` | What the IDE needs of a web page: workers and their messages, turns, downloads, a canvas for the game |
 | `bitstudio-web` | The IDE as WebAssembly, and the page around it: see [web-ide.md](web-ide.md) |
@@ -624,6 +624,10 @@ be in a game.
   PlayStation. `level/` is the editor without
   widgets: the document, the camera, what a ray of the pointer meets, and the tools; `levelview/`
   has the widgets. A level that cannot be read opens as text, at the line that is wrong.
+- **Figures are only shown** (`figureview/`, over `figure/`), with the same `Shot` as levels and the poses that the compiler works out
+  (`Figure::posed`). The window keeps the time and the length of every file that the figure was read from, looks at them each second, and
+  reads all again if one is not as it was. A program that writes ten files is seen in between, so the last figure that
+  could be read stays until the next one can.
 
 - **Songs and effects** (`bitstudio-sound`) are a second face of a `.snd` tab,
   over the same document. A check also reads a `Book`: every `sound` and `music`
