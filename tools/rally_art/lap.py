@@ -113,7 +113,7 @@ def step(track: Track, car: dict[str, np.ndarray], held: Buttons) -> np.ndarray:
     # A car that has just landed feels what it is on. For others that is known.
     driven["ground"] = np.where(lands, _surface(track, car["x"], car["y"]), car["ground"])
     # In the air the tail has calmed down.
-    for name in ("nose", "swing", "loose"):
+    for name in ("nose", "swing", "loose", "drawn"):
         driven[name] = np.where(lands, 0, car[name])
     _mind_drift(driven, held)
     _pedals(driven, held)

@@ -249,7 +249,7 @@ changed.
 is not frozen before that is answered.** One person has played it: items and jumps are good, being crushed is funny, the puddle looked too
 plain, and the tracks use the same curve everywhere. So there are [more kinds of corners](tracks.md#what-a-track-is-made-of) now, and both tracks were laid out anew.
 They like that "much better", but a drift was "closer to a turn more button". So now the car [slides](gameplay.md#the-drift).
-*Measured* in 300 races on each of the three tracks without a player: everybody arrives, everybody wins between 17 and 82, and nobody a third.
+*Measured* in 300 races on each of the three tracks without a player: everybody arrives, everybody wins between 12 and 89, and nobody a third.
 
 What turned out otherwise than planned:
 
