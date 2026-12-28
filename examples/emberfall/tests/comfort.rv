@@ -1,0 +1,185 @@
+// What makes it easier, for whoever finds it: a second player, orders that need no second
+// word, a hand that begins in the right place, and lights caught from behind.
+
+// ---- Orders in a fight ----
+
+fn asked_for_orders(group: Group) {
+    begin_fight(group);
+    enter_battle(group);
+    run(give_orders);
+}
+
+// Guard is at the top of the second column, and Run below it.
+test "a second player orders the second hero" {
+    strong_party();
+    asked_for_orders(Group::Meadow);
+    mash(right);
+    wait(40);
+    release(right);
+    press(a);
+    // The first pad has nothing to say here.
+    wait(40);
+    expect(script.running && orders.what[0] == Order::Guard);
+    mash(pad2.right);
+    wait(40);
+    release(pad2.right);
+    press(pad2.a);
+    wait(20);
+    expect(!script.running && orders.what[1] == Order::Guard);
+}
+
+test "one player is enough" {
+    strong_party();
+    asked_for_orders(Group::Meadow);
+    for i in 0..2 {
+        mash(right);
+        wait(40);
+        release(right);
+        press(a);
+    }
+    wait(20);
+    expect(!script.running);
+    expect(orders.what[0] == Order::Guard && orders.what[1] == Order::Guard);
+}
+
+// The second of three heroes has fallen, and the first says to run.
+fn first_runs_from(group: Group) {
+    strong_party();
+    party.size = 3;
+    ready(2);
+    orders.what[1] = Order::Guard;
+    hero.hp[1] = 0;
+    asked_for_orders(group);
+    say_run();
+}
+
+fn say_run() {
+    mash(right);
+    wait(40);
+    release(right);
+    press(down);
+    press(a);
+    wait(80);
+}
+
+test "one says to run for all" {
+    first_runs_from(Group::Meadow);
+    expect(!script.running);
+    expect(orders.what[0] == Order::Run && orders.what[2] == Order::Run);
+    expect(orders.what[1] == Order::Fight);
+}
+
+// The same hero is asked again after a run, and then the next one who stands.
+test "nobody orders a run that leads nowhere" {
+    first_runs_from(Group::Wyrm);
+    expect(script.running && !second_player_too);
+    say_guard_after_run();
+    expect(script.running && second_player_too);
+    say_run();
+    expect(script.running && second_player_too);
+    say_guard_after_run();
+    expect(!script.running);
+    expect(orders.what[0] == Order::Guard && orders.what[2] == Order::Guard);
+}
+
+// The hand stays at what did not work.
+fn say_guard_after_run() {
+    press(up);
+    press(a);
+    wait(20);
+}
+
+// ---- Lights caught from behind ----
+
+// A round may see all of the foes miss, so they get a few.
+fn guarded_rounds(behind: bool) {
+    strong_party();
+    for i in 0..2 {
+        hero.hp[i] = 900;
+        hero.most_hp[i] = 900;
+        orders.what[i] = Order::Guard;
+    }
+    caught_from_behind = behind;
+    begin_fight(Group::Tundra);
+    enter_battle(Group::Tundra);
+    play_round();
+    if behind {
+        expect(hero.hp[0] + hero.hp[1] == 1800);
+    } else {
+        expect(hero.hp[0] + hero.hp[1] < 1800);
+    }
+    for round in 0..4 { play_round(); }
+    expect(hero.hp[0] + hero.hp[1] < 1800);
+}
+
+test "foes caught from behind miss their first round" { guarded_rounds(true); }
+test "foes that see the party coming do not" { guarded_rounds(false); }
+
+// ---- Where the hand begins ----
+
+test "the hand begins at whoever needs it" {
+    strong_party();
+    party.size = 3;
+    for i in 0..3 {
+        hero.most_hp[i] = 30;
+        hero.hp[i] = 30;
+        hero.most_mp[i] = 9;
+        hero.mp[i] = 9;
+    }
+    expect(most_hurt(1) == 1);
+    hero.hp[2] = 20;
+    hero.hp[1] = 25;
+    hero.mp[0] = 1;
+    expect(most_hurt(1) == 2 && first_for_item(Item::Herb, 1) == 2);
+    expect(first_for_item(Item::Dew, 1) == 0);
+    expect(is_wasted(Item::Herb, 0) && !is_wasted(Item::Dew, 0));
+    // The herb wakes the fallen, and is not for the hurt then.
+    hero.hp[0] = 0;
+    expect(most_hurt(1) == 2 && first_for_item(Item::Herb, 1) == 0);
+}
+
+test "a trial begins at whoever is best and there" {
+    strong_party();
+    party.size = 3;
+    for i in 0..3 { hero.stats[i * STATS + Stat::Might as i16] = 5 + i * 5; }
+    mash(a);
+    trial(Stat::Might, "Lift it");
+    expect(trial_now.who == 2);
+    alone = 0;
+    trial(Stat::Might, "Lift it");
+    expect(trial_now.who == 0);
+}
+
+test "a voyage begins at the aim" {
+    strong_party();
+    clear_goals();
+    add_goal(Area::FrozenPier, "");
+    add_goal(Area::GlassRoad, "");
+    add_goal(Area::SlagRoad, "");
+    expect(nearest_goal() == 0);
+    aimed = Area::Mine as i16;
+    expect(nearest_goal() == 2);
+    aimed = Area::Brightholm as i16;
+    expect(nearest_goal() == 1);
+    aimed = Area::Village as i16;
+    expect(nearest_goal() == 0);
+}
+
+// ---- What is written ----
+
+test "a number stays in its window" {
+    strong_party();
+    open_box();
+    pen.fast = true;
+    pen.x = pen.right * 8 - 10;
+    write_number(300);
+    expect(pen.x < pen.left * 8 + 30 && pen.y > pen.top);
+}
+
+test "a new level is told once" {
+    strong_party();
+    hero.xp[0] = level_price(0) + 3;
+    expect(has_just_enough(0, 4) && !has_just_enough(0, 3));
+    hero.xp[0] = level_price(0) - 1;
+    expect(!has_just_enough(0, 100));
+}

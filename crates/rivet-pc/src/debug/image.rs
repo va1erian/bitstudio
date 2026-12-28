@@ -1,5 +1,7 @@
 //! A program built for debugging.
 
+use std::sync::Arc;
+
 use rivet_mir::debug::{DebugInfo, FuncDebug, SystemInfo};
 use rivet_mir::{Program, SourceLine, Stmt};
 
@@ -12,7 +14,7 @@ use crate::op::Op;
 /// about it.
 #[derive(Clone, Debug)]
 pub struct DebugImage {
-    pub(super) image: Image,
+    pub(super) image: Arc<Image>,
     pub(super) table: Table,
 }
 
@@ -37,6 +39,7 @@ pub fn build_debug(program: &Program, info: DebugInfo) -> Result<DebugImage, Bui
     let (image, layout) = compile::compile(program)?;
     check::fits(program, &info)?;
     let table = Table::new(program, &image.code, info, layout);
+    let image = Arc::new(image);
     Ok(DebugImage { image, table })
 }
 
@@ -127,6 +130,11 @@ impl Table {
     /// one.
     pub fn body_of(&self, system: usize) -> usize {
         self.bodies.get(system).copied().unwrap_or(usize::MAX)
+    }
+
+    /// The first instruction of a function.
+    pub fn entry(&self, func: usize) -> Option<u32> {
+        self.entries.get(func).copied()
     }
 
     /// The slot of a local of `func`.

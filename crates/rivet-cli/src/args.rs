@@ -1,5 +1,6 @@
 //! The command line.
 
+use rivet_pc::debug::Path as ValuePath;
 use rivet_project::{Target, Targets};
 use std::path::PathBuf;
 use std::str::FromStr;
@@ -13,8 +14,9 @@ rivet - build games for the Mega Drive, the Super Nintendo, the PlayStation and 
   rivet build [folder] [--target <id>]... [--export] [--web]
   rivet size  [folder] [--target <id>]...
   rivet run   [folder] [--target <id>] [--scale 1-8] [--record <file>]
-  rivet test  [folder] [--target <id>] [--frames <n>]
-              [--script <file>] [--shot <frame>:<file.png>]... [--wav <file>]
+  rivet test  [folder] [--filter <text>] [--watch <value>]...
+  rivet test  [folder] [--target <id>] [--frames <n>] [--script <file>]
+              [--shot <frame>:<file.png>]... [--wav <file>] [--watch <value>]...
   rivet emit  [folder] [--target <id>] [--mir]
   rivet sample <font.sf2> [--preset <bank>:<number>] [--note <C4 or 0-127>]
               [--seconds <0.1-20>] [--velocity <1-127>] [--held | --once]
@@ -25,8 +27,11 @@ target of the project unless some are named; --export also makes a PC
 program that runs without rivet, and --web a page that plays in a browser.
 `size` tells what takes the memories of the consoles. `run --record` starts
 without saved games and writes the buttons down, for the --script of `test`; F5
-begins another list, in a file of its own. `test` runs without a window. `emit`
-prints the generated code. The folder is the current one unless given. `sample`
+begins another list, in a file of its own. `test` runs the tests in the folder
+`tests` of the project on the PC, or those whose names contain the text of
+--filter. With any of the options in its second line, it plays the game instead,
+without a window. --watch prints a value, such as party.gold or crates[2].x, in
+each frame that changes it. `emit` prints the generated code. The folder is the current one unless given. `sample`
 lists the presets of a SoundFont, or makes a recording of a note of one and
 prints the instrument that plays it.";
 
@@ -78,6 +83,10 @@ pub struct Args {
     pub shots: Vec<(u32, PathBuf)>,
     /// `--wav`.
     pub wav: Option<PathBuf>,
+    /// `--filter`.
+    pub filter: Option<String>,
+    /// `--watch`, in order.
+    pub watch: Vec<ValuePath>,
     /// Those of `sample`.
     pub sample: SampleArgs,
 }
@@ -109,6 +118,13 @@ impl Args {
                 "--frames" => args.frames = Some(number(&value()?)?),
                 "--script" => args.script = Some(value()?.into()),
                 "--wav" => args.wav = Some(value()?.into()),
+                "--filter" => args.filter = Some(value()?),
+                "--watch" => {
+                    let value = value()?;
+                    let path = ValuePath::parse(&value);
+                    args.watch
+                        .push(path.map_err(|e| format!("--watch {value}: {e}"))?);
+                }
                 "--target" => args.targets.push(value()?),
                 "--shot" => {
                     let shot = value()?;
@@ -137,7 +153,17 @@ impl Args {
         if (args.export || args.web) && !on_pc {
             return Err("--export and --web need the target pc".to_owned());
         }
+        if args.filter.is_some() && args.plays() {
+            let message = "--filter chooses tests, but the other options play the game";
+            return Err(message.to_owned());
+        }
         Ok(args)
+    }
+
+    /// Whether `test` plays the game instead of running its tests.
+    pub fn plays(&self) -> bool {
+        let files = self.script.is_some() || self.wav.is_some() || !self.shots.is_empty();
+        files || self.frames.is_some() || !self.targets.is_empty()
     }
 
     /// The targets that are named, which must be among those of a project.
@@ -188,6 +214,28 @@ mod tests {
     }
 
     #[test]
+    fn tests_run_unless_an_option_plays_the_game() {
+        let args = parse("test game --filter gold --watch party.gold --watch crates[2].x");
+        let args = args.expect("valid");
+        assert!(!args.plays());
+        assert_eq!(args.filter.as_deref(), Some("gold"));
+        let watched: Vec<String> = args.watch.iter().map(ToString::to_string).collect();
+        assert_eq!(watched, ["party.gold", "crates[2].x"]);
+        for line in [
+            "--frames 9",
+            "--script a.txt",
+            "--shot 1:a.png",
+            "--wav a.wav",
+            "--target pc",
+        ] {
+            assert!(
+                parse(&format!("test {line}")).expect(line).plays(),
+                "{line}"
+            );
+        }
+    }
+
+    #[test]
     fn a_note_of_a_font_is_described() {
         let args = parse("sample a.sf2 --preset 0:56 --note C#4 --seconds 0.8 --once");
         let sample = args.expect("valid").sample;
@@ -208,6 +256,9 @@ mod tests {
             ("sample a.sf2 --preset 56", "<bank>:<number>"),
             ("sample a.sf2 --velocity 300", "300"),
             ("build --web --target md", "the target pc"),
+            ("test --watch", "needs a value"),
+            ("test --watch party.", "--watch party."),
+            ("test --filter gold --frames 9", "--filter chooses tests"),
         ] {
             let problem = parse(line).expect_err(line);
             assert!(problem.contains(part), "{line}: {problem}");

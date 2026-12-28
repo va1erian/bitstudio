@@ -76,7 +76,7 @@ impl Search<'_> {
                     self.block(body);
                 }
             }
-            Item::System(_, _, body) => self.block(body),
+            Item::System(_, _, body) | Item::Test(_, body) => self.block(body),
             Item::Handler(_, names, body) => {
                 for name in names {
                     self.bind(name, body.span, None);

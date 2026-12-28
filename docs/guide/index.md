@@ -21,6 +21,7 @@ has no sound yet.
 | [Instruments, songs, effects](sound.md) | music written as text or drawn as notes |
 | [Saved games](../language.md#saved-games) | going on another day |
 | [The debugger](debugging.md) | finding out why a game does the wrong thing |
+| [Tests](testing.md) | knowing that a game still does what it did |
 | [One source, three machines](machines.md) | releasing real ROMs and a PC program |
 
 ## Three kinds of pages

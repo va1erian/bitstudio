@@ -17,8 +17,6 @@ mod bot;
 mod brightholm;
 #[path = "emberfall/collectors.rs"]
 mod collectors;
-#[path = "emberfall/comfort.rs"]
-mod comfort;
 #[path = "emberfall/console.rs"]
 mod console;
 #[path = "emberfall/continues.rs"]

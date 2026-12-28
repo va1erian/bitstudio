@@ -94,6 +94,11 @@ fn function<'a>(
             let func = lowerer.function(&name.text, &[], condition.as_ref(), body);
             (func, name, FuncKind::System)
         }
+        Item::Test(name, body) => {
+            let lowerer = lowerer(cx, lines, Type::Unit, recorder.as_mut());
+            let func = lowerer.function(&name.text, &[], None, body);
+            (func, name, FuncKind::Function)
+        }
         _ => unreachable!("not a function"),
     };
     let at = Lowerer::new(cx, lines, Type::Unit).source_line(name.span);

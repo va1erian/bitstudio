@@ -60,6 +60,23 @@ struct Frame {
     dst: Slot,
 }
 
+/// Where a program goes on: all of it that is not in the memory, so that several can
+/// share that.
+pub(crate) struct Thread {
+    pc: usize,
+    stack: Vec<Frame>,
+}
+
+impl Thread {
+    /// One that begins with the instruction at `pc`.
+    pub(crate) fn at(pc: u32) -> Thread {
+        Thread {
+            pc: pc as usize,
+            stack: Vec::new(),
+        }
+    }
+}
+
 /// The registers of a running program. `memory` is indexed by validated slots
 /// only, see [`Image`].
 pub(crate) struct Vm {
@@ -75,6 +92,12 @@ impl Vm {
             pc: image.entry as usize,
             stack: Vec::new(),
         }
+    }
+
+    /// Goes on with `other`, and leaves there what ran until now.
+    pub(crate) fn switch(&mut self, other: &mut Thread) {
+        std::mem::swap(&mut self.pc, &mut other.pc);
+        std::mem::swap(&mut self.stack, &mut other.stack);
     }
 
     /// The index of the instruction last started.

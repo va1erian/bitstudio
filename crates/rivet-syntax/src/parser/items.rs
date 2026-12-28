@@ -66,6 +66,9 @@ impl Parser<'_> {
     /// statements, so it only counts where no brace is open.
     fn starts_item(&self, outside: bool) -> bool {
         let after_end = self.at == 0 || matches!(self.tokens[self.at - 1].text, "}" | ";");
+        if self.at_test() {
+            return after_end;
+        }
         let word = self.peek().text;
         let former = FORMER.iter().any(|(old, _)| *old == word);
         let name_follows = self.peek_second().kind == TokenKind::Ident;
@@ -81,6 +84,9 @@ impl Parser<'_> {
 
     fn item(&mut self) -> Parsed<Item> {
         let first = self.peek();
+        if self.at_test() {
+            return self.test();
+        }
         if let Some((old, new)) = FORMER.iter().find(|(old, _)| *old == first.text) {
             let new = self.instead(old).unwrap_or_else(|| (*new).to_string());
             self.report(first.span, format!("there is no `{old}`; write {new}"));

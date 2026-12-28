@@ -1,0 +1,35 @@
+// The computer's player, against problems with one solution. A square is its row, then its
+// column, from 0: 0x34 is e4.
+
+fn thinks_about(position: text, depth: u16) {
+    begin_with(position);
+    value_kings(0);
+    think(depth, 60000);
+}
+
+test "it mates in one on the back rank" {
+    thinks_about("6k1/5ppp/8/8/8/8/5PPP/R5K1 w - -", 2);
+    expect(chosen_from == 0x00 && chosen_to == 0x70);
+    expect(chosen_value == 29999);
+}
+
+// One rook takes the seventh rank, and the other the last.
+test "it mates in two with two rooks" {
+    thinks_about("7k/8/8/8/8/8/R7/1R4K1 w - -", 4);
+    expect(chosen_value == 29997);
+}
+
+test "it takes a queen that nobody guards" {
+    thinks_about("4k3/8/8/3q4/8/8/8/3QK3 b - -", 3);
+    expect(chosen_from == 0x43 && chosen_to == 0x03);
+}
+
+test "it leaves a pawn that is guarded" {
+    thinks_about("4k3/2p5/3p4/8/8/8/3Q4/4K3 w - -", 1);
+    expect(chosen_from != 0x13 || chosen_to != 0x53);
+}
+
+test "it attacks king and queen at once" {
+    thinks_about("q3k3/8/8/3N4/8/8/8/4K3 w - -", 3);
+    expect(chosen_from == 0x43 && chosen_to == 0x62);
+}

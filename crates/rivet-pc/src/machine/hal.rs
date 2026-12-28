@@ -212,6 +212,9 @@ impl State {
                 None
             }
             H::CanvasLeft => Some(self.video()?.canvas.left()),
+            H::TestTurn | H::TestValue | H::TestFail => {
+                return Err("only `rivet test` runs programs with tests".into());
+            }
             H::ReadSave => Some(self.saved.read(a as usize)),
             H::WriteSave => {
                 self.saved.write(a as usize, b as u8);
