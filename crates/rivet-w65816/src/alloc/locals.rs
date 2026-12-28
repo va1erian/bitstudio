@@ -1,7 +1,5 @@
 //! The direct page goes to the variables used most, in loops above all.
 
-use std::collections::HashSet;
-
 use rivet_mir::{Expr, Program, Stmt, is_outer_half};
 
 use super::{LOCALS, STACK, words};
@@ -98,21 +96,23 @@ fn add(uses: &mut u64, weight: u64) {
     *uses = uses.saturating_add(weight);
 }
 
-/// Functions in an order where callers come before callees, with everything
-/// each one can reach. Fails on recursion, which MIR forbids.
-fn call_graph(uses: &[Uses]) -> Result<(Vec<usize>, Vec<HashSet<usize>>), BuildError> {
+/// Functions in an order where callers come before callees, with whether
+/// each one can reach each other one. Fails on recursion, which MIR forbids.
+fn call_graph(uses: &[Uses]) -> Result<(Vec<usize>, Vec<Vec<bool>>), BuildError> {
     let count = uses.len();
-    let mut reach = vec![HashSet::new(); count];
+    let mut reach = vec![vec![false; count]; count];
     let mut state = vec![0u8; count];
     let mut order = Vec::with_capacity(count);
     for root in 0..count {
         let mut stack = vec![(root, false)];
         while let Some((f, done)) = stack.pop() {
             if done {
-                let mut all = HashSet::new();
+                let mut all = vec![false; count];
                 for &(callee, _) in &uses[f].calls {
-                    all.insert(callee);
-                    all.extend(reach[callee].iter().copied());
+                    all[callee] = true;
+                    for (any, &further) in all.iter_mut().zip(&reach[callee]) {
+                        *any |= further;
+                    }
                 }
                 reach[f] = all;
                 state[f] = 2;
@@ -231,7 +231,7 @@ pub(super) fn place(program: &Program) -> Result<Placed, BuildError> {
                 let size = words(program.funcs[f].locals[i]);
                 let mut taken = everywhere.clone();
                 for (g, ranges) in held.iter().enumerate() {
-                    if g == f || reach[f].contains(&g) || reach[g].contains(&f) {
+                    if g == f || reach[f][g] || reach[g][f] {
                         taken.extend(ranges);
                     }
                 }

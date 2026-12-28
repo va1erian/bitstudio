@@ -76,6 +76,26 @@ fn far_jumps_become_an_inverted_branch_and_jmp() {
 }
 
 #[test]
+fn a_number_alone_is_what_it_is_among_operators() {
+    let alone = bytes(".long 10,$1F,007,-5,%101");
+    let among = bytes(".long (10),$1F+0,0+007,0-5,(%101)");
+    assert_eq!(alone, among);
+    for wrong in [
+        "",
+        "$",
+        "1F",
+        "+5",
+        "$+5",
+        "$-5",
+        "$1G",
+        "99999999999999999999",
+    ] {
+        let source = format!(".long {wrong},1");
+        assert!(assemble(&source, false).is_err(), "`{wrong}`");
+    }
+}
+
+#[test]
 fn errors_carry_the_line() {
     let error = assemble("nop\nfoo #1", false).unwrap_err();
     assert_eq!(error.line, 2);

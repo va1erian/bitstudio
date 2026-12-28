@@ -91,6 +91,25 @@ fn symbols_expressions_and_local_labels() {
 }
 
 #[test]
+fn a_number_alone_is_what_it_is_among_operators() {
+    let alone = assemble(" dc.l 10,$1F,007,-5,%101").unwrap();
+    let among = assemble(" dc.l (10),$1F+0,0+007,0-5,(%101)").unwrap();
+    assert_eq!(alone.bytes, among.bytes);
+    for wrong in [
+        "",
+        "$",
+        "1F",
+        "+5",
+        "$+5",
+        "$-5",
+        "$1G",
+        "99999999999999999999",
+    ] {
+        assert!(assemble(&format!(" dc.l {wrong},1")).is_err(), "`{wrong}`");
+    }
+}
+
+#[test]
 fn errors_carry_line_numbers() {
     for source in [
         "nop\nfoo d0",

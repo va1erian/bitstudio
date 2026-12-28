@@ -9,9 +9,24 @@ struct Parser<'a, 'c> {
     undefined: Option<String>,
 }
 
+/// The value of a number that stands alone, as nearly all of a table do: those need no
+/// walk down the levels of operators, which took a third of the time to build a large game.
+fn literal(text: &str) -> Option<i64> {
+    let (digits, radix) = match text.strip_prefix('$') {
+        Some(digits) => (digits, 16),
+        None => (text, 10),
+    };
+    // `from_str_radix` takes a sign too, which is an operator here.
+    let plain = digits.bytes().all(|c| c.is_ascii_hexdigit());
+    plain.then(|| i64::from_str_radix(digits, radix).ok())?
+}
+
 /// Evaluates `text`. `None` when it names a symbol that is not defined yet,
 /// which is an error in the last pass.
 pub(super) fn value(text: &str, context: &Context<'_>) -> Result<Option<i64>, String> {
+    if let Some(value) = literal(text) {
+        return Ok(Some(value));
+    }
     let mut parser = Parser {
         text: text.as_bytes(),
         at: 0,
