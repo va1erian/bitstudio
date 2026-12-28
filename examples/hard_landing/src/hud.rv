@@ -1,10 +1,15 @@
 // What stands over the picture: life, lives, cores, and how much a boss has left.
 
+let CORES = image("gfx/cores.png", 16, 16, 4);
+let SIGNS = image("gfx/signs.png", 8, 8);
+let LETTERS = image("gfx/letters.png", 8, 8, 16);
+
 // The pictures of SIGNS.
 let PIP: u8 = 0;
 let HEAD: u8 = 2;
 let BAR: u8 = 3;
 let ARROW: u8 = 5;
+let PLUS: u8 = 43;
 
 let mut onwards: u8 = 0;
 
@@ -17,11 +22,14 @@ fn show_hud() {
     screen.draw(SIGNS, HEAD, 16, 22, 0);
     show_letter(48 + hero.lives - if hero.lives > 0 { 1 } else { 0 }, 25, 22);
     if arms.first != Core::None { screen.draw(CORES, arms.first as u8 - 1, 54, 12, 0); }
-    if arms.second != Core::None { screen.draw(CORES, arms.second as u8 - 1, 71, 12, 0); }
-    if arms.told > 0 {
-        arms.told -= 1;
-        write_signs(NAMES[arms.gun], 90, 16);
+    if arms.second != Core::None {
+        // The two are one gun, and not two to choose from.
+        show_letter(PLUS, 69, 16);
+        screen.draw(CORES, arms.second as u8 - 1, 76, 12, 0);
     }
+    if arms.told > 0 { arms.told -= 1; }
+    // Sprites are dear on a console, which shows the name only for a while.
+    if target.pc || arms.told > 0 { write_signs(NAMES[arms.gun], 94, 16); }
     if onwards > 0 {
         onwards -= 1;
         if onwards & 16 != 0 {

@@ -1,14 +1,11 @@
 // The gunship: hangs in the air and shoots, flies over the beach and drops bombs, and brings
-// soldiers when it comes back. Its picture leans line by line when it is fast.
+// soldiers when it comes back. Its nose goes down when it is fast.
 
 let mut hull_of: Entity = none;
 
 fn wake_gunship() {
     boss.x = (view.x + 300) as fix;
     boss.y = 20.0;
-    front.map(0, 2, GUNSHIP_BODY, GUNSHIP);
-    front.map(0, 0, ROTOR_A, GUNSHIP);
-    front.map(32, 0, ROTOR_B, GUNSHIP);
     hull_of = add_part(SOFT);
 }
 
@@ -59,19 +56,34 @@ fn think_gunship() {
     fit_part(hull_of, 12, 44, 126, 100);
     touch(14, 50, 122, 96);
     if boss.hp < boss.most >> 2 && time & 7 == 0 { bit(Bit::Puff, boss.x + 110.0, boss.y + 40.0, 0.6, -0.8); }
-    lean();
+    show_gunship();
 }
 
-// Turns the rotor, and moves its lines apart. The two pictures of the rotor are side by side on the
-// playfield, so that turning it is only another place to look at.
-let ROTOR_LINES: i16 = 16;
+// The rows of its picture, and those of them that the rotor is in.
+let GUNSHIP_ROWS: i16 = 13;
+let ROTOR_ROWS: i16 = 3;
 
-fn lean() {
-    let x = view.x - boss.x as i16;
-    let y = boss.y as i16 - view.y;
-    front.scroll_lines(y, ROTOR_LINES, x + if screen.ticks & 2 == 0 { 0 } else { 256 });
-    let by = (boss.dx * 3.0) as i16;
-    if by == 0 { return; }
-    front.scroll_lines(y + ROTOR_LINES, 30, x - by);
-    front.scroll_lines(y + 76, 40, x + by);
+// It is level or leans, and its rotor turns, which only changes the cells of that. The rotor cannot
+// be beside the picture for a change of place, as a wide screen shows nearly all of a playfield.
+fn show_gunship() {
+    // It stays as it is in between, so that it does not nod.
+    let leans = if boss.pose == 1 { boss.dx < -0.6 } else { boss.dx < -1.5 };
+    let pose: u8 = if leans { 1 } else { 0 };
+    if boss.pose != pose {
+        boss.pose = pose;
+        draw_gunship(GUNSHIP_ROWS);
+    } else if screen.ticks & 1 == 0 {
+        draw_gunship(ROTOR_ROWS);
+    }
+}
+
+// Its first rows, with the rotor as it is now.
+fn draw_gunship(rows: i16) {
+    let first = screen.ticks & 2 == 0;
+    let picture = if boss.pose == 1 {
+        if first { GUNSHIP_LEAN_A } else { GUNSHIP_LEAN_B }
+    } else {
+        if first { GUNSHIP_A } else { GUNSHIP_B }
+    };
+    front.part(0, 0, 23, rows, picture, GUNSHIP);
 }

@@ -6,21 +6,56 @@ fn title() {
     game.safe = false;
     enter(Mode::Title);
     open_sight(Sight::Title);
-    back.write((screen.width - "PRESS START".width()) / 2, WORDS_ROW + 1, "PRESS START");
+    back.write((screen.width - "PRESS START".width()) / 2, WORDS_ROW, "PRESS START");
+    show_choice();
     if game.best > 0 {
         let end = back.write(screen.width / 2 - 40, WORDS_ROW + 4, "BEST ");
         back.write_number(end, WORDS_ROW + 4, game.best);
     }
     play_music(TITLE_SONG);
     light_up();
-    for i in 0..1100 {
+    let mut idle = 0;
+    while idle < 1100 {
         wait(1);
+        idle += 1;
+        if chooses() { idle = 0; show_choice(); }
         if pad.pressed.start || pad.pressed.a {
             begin_game();
             return;
         }
     }
     show_how();
+}
+
+// Where the game begins, as the number of a place. Left and right go to another stage, up and down
+// to another part of it.
+let mut begins_at: i16 = 0;
+let PLACES: i16 = 20;
+let PARTS: [text; 4] = ["THE WAY IN", "SMALL BOSS", "THE WAY ON", "BOSS"];
+
+fn chooses() -> bool {
+    let mut step: i16 = 0;
+    if pad.pressed.right { step = 4; }
+    if pad.pressed.left { step = -4; }
+    if pad.pressed.down { step = 1; }
+    if pad.pressed.up { step = -1; }
+    if step == 0 { return false; }
+    begins_at = (begins_at + step + PLACES) % PLACES;
+    play(CLANG);
+    true
+}
+
+fn show_choice() {
+    let stage = STAGE_NAMES[begins_at >> 2];
+    let part = PARTS[begins_at & 3];
+    let row = WORDS_ROW + 2;
+    back.fill(0, row, 64, 1, blank);
+    let mut x = (screen.width - "< ".width() - stage.width() - " - ".width() - part.width() - " >".width()) / 2;
+    x = back.write(x, row, "< ");
+    x = back.write(x, row, stage);
+    x = back.write(x, row, " - ");
+    x = back.write(x, row, part);
+    back.write(x, row, " >");
 }
 
 // Without anybody at the pad the game plays by itself for a while.
@@ -62,6 +97,15 @@ fn begin_game() {
     play(POWER_UP);
     dim();
     fresh_hero();
+    let at = At.at(begins_at, At::Beach);
+    if at != At::Beach {
+        // Whoever begins later has found something on the way.
+        arms.second = Core::Spread;
+        fit_gun();
+        if begins_at & 3 == 0 { tell_next(at); }
+        enter_place(at);
+        return;
+    }
     play_music(SCENE_SONG);
     tell(Sight::Drop, "Six days ago something fell into the sea.", "The army went out to meet it.", "Now the army is on its side.");
     tell(Sight::Cabin, "Nobody else is left to send.", "The ramp is open. The coast is dark.", "This will not be a soft landing.");

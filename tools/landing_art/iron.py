@@ -4,7 +4,10 @@ of its own: a rotor, legs, a door that opens."""
 import math
 import random
 
-from solids import box, cone, wheel
+import bpy
+from mathutils import Matrix, Vector
+
+from solids import UNIT, box, cone, wheel
 from stone import plain, rock, rough_look, tube
 
 
@@ -61,7 +64,7 @@ def gunship():
     box(body, (52, 24, 13), (80, 3, 62), bevel=4, top=(0.7, 0.8))
     for x in (60, 100):
         box(dark(), (11, 5, 7), (x, -9, 62), bevel=1.6)
-    cone(steel(), 4, 3, 14, (80, 3, 66))
+    cone(steel(), 4, 3, 22, (80, 3, 66))
     box(steel(), (20, 8, 5), (80, 3, 79), bevel=1.5)
     # A short wing with pods, and the guns below the nose.
     box(body, (34, 30, 5), (82, -22, 33), bevel=1.6)
@@ -82,16 +85,49 @@ def gunship():
     bolts([(56 + 8 * i, 31) for i in range(8)], -17.4, 1.0)
 
 
+def _rotor(length):
+    """Two blades on the mast. Seen from the side they only get longer and shorter as they turn."""
+    box(steel(), (length, 9, 2.2), (80, 3, 91), (0, 0, 3), 0.4)
+    box(steel(), (18, 12, 5), (80, 3, 90), bevel=1.2)
+
+
 def rotora():
-    box(steel(), (172, 9, 1.8), (88, 0, 8), (0, 0, 3), 0.4)
-    box(steel(), (18, 12, 4), (88, 0, 7), bevel=1.2)
+    _rotor(156)
 
 
 def rotorb():
-    box(steel(), (76, 9, 1.8), (88, 0, 8), (0, 0, 24), 0.4)
-    box(steel(), (18, 12, 4), (88, 0, 7), bevel=1.2)
-    for x in (36, 140):
-        box(steel(), (30, 3, 1), (x, 0, 8), bevel=0.3)
+    _rotor(84)
+
+
+# How far its nose goes down when it is fast, in degrees, and the place that it turns around.
+LEAN = 6
+MIDDLE = Vector((80, 0, 44))
+
+
+def _leaning():
+    """Turns all that is there."""
+    turn = Matrix.Translation(MIDDLE / UNIT) @ Matrix.Rotation(math.radians(-LEAN), 4, "Y") @ Matrix.Translation(-MIDDLE / UNIT)
+    pivot = bpy.data.objects.new("lean", None)
+    parts = [part for part in bpy.context.scene.collection.objects if part.type in ("MESH", "CURVE") and part.parent is None]
+    bpy.context.scene.collection.objects.link(pivot)
+    for part in parts:
+        part.parent = pivot
+    pivot.matrix_world = turn
+
+
+def gunshiplean():
+    gunship()
+    _leaning()
+
+
+def rotorleana():
+    rotora()
+    _leaning()
+
+
+def rotorleanb():
+    rotorb()
+    _leaning()
 
 
 # ---- The crab: a tank that came out of the sea on six legs ----

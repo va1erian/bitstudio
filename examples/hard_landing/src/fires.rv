@@ -1,0 +1,15 @@
+// The pictures of fire and smoke at an age in frames. Video memory has room for a few, so each is
+// shown for four frames. The PC has one for every frame: fires.pc.rv.
+
+let BLAST = image("gfx/blast.png", 32, 32, 4);
+let PUFF = image("gfx/puff.png", 16, 16, 4);
+let FLAME = image("gfx/flame.png", 16, 16);
+let RING = image("gfx/ring.png", 32, 32, 1);
+
+fn draw_blast(age: u8, x: i16, y: i16, flip: u8) { screen.draw(BLAST, shared(Crowd::Blast, age >> 2), x, y, flip); }
+fn draw_puff(age: u8, x: i16, y: i16, flip: u8) { screen.draw(PUFF, shared(Crowd::Puff, age >> 2), x, y, flip); }
+fn draw_flame(age: u8, x: i16, y: i16, flip: u8) { screen.draw(FLAME, age >> 2, x, y, flip); }
+fn draw_ring(age: u8, x: i16, y: i16, flip: u8) { screen.draw(RING, age >> 2, x, y, flip); }
+
+// The age of a flame of the gun that has so many frames left.
+fn flame_age(life: u8) -> u8 { if life > 14 { 4 } else if life > 8 { 8 } else { 12 } }

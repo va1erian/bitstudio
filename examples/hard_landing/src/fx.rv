@@ -1,10 +1,12 @@
 // Fire, smoke and pieces: what is only for the eye. Nothing here costs an entity.
 
+let SPARK = image("gfx/spark.png", 8, 8);
+let SCRAP = image("gfx/scrap.png", 8, 8);
+let GOO = image("gfx/goo.png", 8, 8);
+
 enum Bit { None, Puff, Spark, Scrap, Goo, Flame }
 
-let BIT_LOOKS: [image; Bit] = [Puff: PUFF, Spark | None: SPARK, Scrap: SCRAP, Goo: GOO, Flame: FLAME];
-// How long each picture shows, as a shift, and how many frames it is there.
-let BIT_STEPS: [u8; Bit] = [Puff: 2, Spark: 3, Scrap: 2, Goo: 3, Flame: 2, None: 0];
+// How many frames each is there.
 let BIT_LIVES: [u8; Bit] = [Puff: 24, Spark: 24, Scrap: 40, Goo: 24, Flame: 16, None: 0];
 let BIT_HALVES: [i16; Bit] = [Puff | Flame: 8, _: 4];
 // What is added to the speed in every other frame, when they move.
@@ -120,7 +122,7 @@ fn show_blasts() {
         let age = blast_age[i];
         if age != 0 {
             if age >= READY {
-                screen.draw(BLAST, shared(Crowd::Blast, (age - READY) >> 2), blast_x[i] - view.x - 16, blast_y[i] - view.y - 16, (i & 1) as u8);
+                draw_blast(age - READY, blast_x[i] - view.x - 16, blast_y[i] - view.y - 16, (i & 1) as u8);
             }
             blast_age[i] = if age == READY + BLAST_LIFE - 1 { 0 } else { age + 1 };
         }
@@ -129,13 +131,12 @@ fn show_blasts() {
 }
 
 fn show_wave() {
-    let frame = wave_of.age >> 2;
     let x = wave_of.x - view.x;
     let y = wave_of.y - view.y;
-    screen.draw(RING, frame, x - 32, y - 32, 0);
-    screen.draw(RING, frame, x, y - 32, 1);
-    screen.draw(RING, frame, x - 32, y, 2);
-    screen.draw(RING, frame, x, y, 3);
+    draw_ring(wave_of.age, x - 32, y - 32, 0);
+    draw_ring(wave_of.age, x, y - 32, 1);
+    draw_ring(wave_of.age, x - 32, y, 2);
+    draw_ring(wave_of.age, x, y, 3);
     wave_of.age += 1;
 }
 
@@ -144,17 +145,25 @@ fn show_bits() {
         let kind = bit_kind[i];
         if kind != Bit::None {
             let age = bit_age[i];
-            // Each moves in every other frame, and twice as far: that halves the work, and nobody
-            // sees it in something so small.
-            if (i ^ screen.ticks) & 1 == 0 {
+            // On a console each moves in every other frame, and twice as far: that halves the work.
+            if target.pc {
+                bit_x[i] += bit_dx[i] * 0.5;
+                bit_y[i] += bit_dy[i] * 0.5;
+                bit_dy[i] += BIT_FALLS[kind] * 0.5;
+            } else if (i ^ screen.ticks) & 1 == 0 {
                 bit_x[i] += bit_dx[i];
                 bit_y[i] += bit_dy[i];
                 bit_dy[i] += BIT_FALLS[kind];
             }
             let half = BIT_HALVES[kind];
-            let mut picture = if kind == Bit::Scrap { age >> 2 & 3 } else { age >> BIT_STEPS[kind] };
-            if kind == Bit::Puff { picture = shared(Crowd::Puff, picture); }
-            screen.draw(BIT_LOOKS[kind], picture, bit_x[i] as i16 - view.x - half, bit_y[i] as i16 - view.y - half, 0);
+            let x = bit_x[i] as i16 - view.x - half;
+            let y = bit_y[i] as i16 - view.y - half;
+            match kind {
+                Bit::Puff => draw_puff(age, x, y, 0),
+                Bit::Flame => draw_flame(age, x, y, 0),
+                Bit::Scrap => screen.draw(SCRAP, age >> 2 & 3, x, y, 0),
+                _ => screen.draw(if kind == Bit::Goo { GOO } else { SPARK }, age >> 3, x, y, 0),
+            }
             bit_age[i] = age + 1;
             if age + 1 >= BIT_LIVES[kind] { bit_kind[i] = Bit::None; }
         }

@@ -59,7 +59,10 @@ COAST_BEHIND = (("clouds", 7), ("ridge", 18), ("cliffs", 18), ("sea", 18), ("fle
 
 SCENERIES: dict[str, Scenery | Arena] = {
     "coast": Scenery({"beach": coastway.beach, "seawall": coastway.seawall}, COAST_BEHIND, 24, 480, 400),
-    "gunship": Arena(coastway.landing, COAST_BEHIND, 24, _alone("gunship", "rotora", "rotorb")),
+    "gunship": Arena(coastway.landing, COAST_BEHIND, 24, {
+        "gunshipa": (("gunship", 0), ("rotora", 0)), "gunshipb": (("gunship", 0), ("rotorb", 0)),
+        "gunshipleana": (("gunshiplean", 0), ("rotorleana", 0)), "gunshipleanb": (("gunshiplean", 0), ("rotorleanb", 0)),
+    }, (), 430, 430),
     "crab": Arena(coastway.harbour, COAST_BEHIND, 24, _alone("crab"), (("crabheart", 10, 7),)),
     "jungle": Scenery({"swamp": jungleway.swamp}, (("junglefar", 25),)),
     "strider": Arena(jungleway.clearing, (("junglefar", 25),), 0, {"stridera": (("stridea", 7), ("strider", 0)), "striderb": (("strideb", 7), ("strider", 0))}, (), 330, 510),
