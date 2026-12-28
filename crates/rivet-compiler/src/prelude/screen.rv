@@ -128,9 +128,9 @@ fn __stage(s: stage) {
     __letter_next = __first_letter;
 }
 
-// `screen.fade`: the brightness, from 0 for black to 15.
+// `screen.fade`: the brightness, from 0 for black over 15 to 30 for white.
 fn __fade(level: u8) {
-    hal::fade(level.min(15));
+    hal::fade(level.min(30));
 }
 
 // `screen.backdrop`: the colour behind everything. It ends a gradient.

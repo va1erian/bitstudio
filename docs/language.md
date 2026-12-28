@@ -335,11 +335,31 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `front.part_over(x, y, w, h, LEVEL, TILES)` | the same with tiles over sprites |
 | `front.scroll(x, y)` | the pixel of the playfield at the screen's corner |
 | `screen.draw(STAR, frame, x, y, flip)` | a picture for this frame only, without an entity; the earlier one covers the later |
-| `screen.fade(level)` | brightness from 0 (black) to 15 |
+| `screen.fade(level)` | brightness from 0 (black) to 15, and on to 30 (white): [light](#light-on-everything) on all that is seen |
 | `screen.stage(STAGE)` | loads the graphics of a [stage](#assets); do it while the screen is dark |
 | `screen.backdrop(color)` | the colour behind everything; ends a gradient |
 | `screen.ticks` | frames since the start, wrapping (`u16`) |
 | `t.over()`, `t.flip_x()`, `t.flip_y()` | a tile drawn over sprites, or mirrored |
+
+### Light on everything
+
+`screen.fade` goes from black at 0 to the colours as they are at 15. From there on it adds white to
+every colour, sprites and letters included, until all is white at 30. So an explosion can light up
+the whole screen, and a picture can come out of the light instead of the dark:
+
+```rust
+let mut lit: u8 = 0;
+
+fn explode() { lit = 8; }
+
+system light {
+    if lit > 0 { lit -= 1; }
+    screen.fade(15 + lit);
+}
+```
+
+A Super Nintendo does this without work, in 15 steps. A Mega Drive sends all colours again when the
+level changes, and has 7 steps, so every second level may look like the one before.
 
 ### Tiles over sprites
 
@@ -984,7 +1004,7 @@ The font is a setting of the project and not a value. `file` under `[font]` in
 `rivet.toml` replaces the built-in one: 96 tiles from the space on.
 [Letters of their own width](#letters-of-their-own-width) are set aside there too.
 
-A `.map` file starts with `map WIDTH HEIGHT` (1 to 256), then has one line
+A `.map` file starts with `map WIDTH HEIGHT` (1 to 1024 and 1 to 256), then has one line
 per row of tile numbers (0 to 16383), `.` for an empty cell. `#` starts a
 comment. The comment `# tiles gfx/bricks.png`, before the first row, names the
 tile set the map editor draws the map with; the compiler ignores it, and the

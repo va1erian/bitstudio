@@ -317,9 +317,10 @@ details; a program without such images has none of it.
 - **Super Nintendo:** a room is a rectangle of the sprite area, and each row of it a DMA.
 
 **Colour.** 64 entries, four palettes of 16. On Super Nintendo they are loaded
-as both background palettes 0-3, or 4-7 beside a layer for letters, and sprite palettes 0-3; `SetColor` writes both.
+as both background palettes 0-3, or 4-7 beside a layer for letters, and sprite palettes 4-7; `SetColor` writes both.
 `Fade` scales brightness in 16 steps: the brightness register on Super Nintendo,
-a scaled palette upload elsewhere.
+a scaled palette upload elsewhere. In 15 more it adds light: a fixed colour that the Super
+Nintendo adds to everything but its sprite palettes 0-3, and the same palette upload elsewhere.
 
 **Lines.** `Lines` gives lines of the picture values of their own, copied from
 `Assets::lines` and raised by a number: the colour of the backdrop, or the x of

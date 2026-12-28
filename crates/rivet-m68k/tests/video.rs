@@ -182,6 +182,31 @@ fn only_eighty_sprites_are_taken() {
 }
 
 #[test]
+fn light_is_added_above_full_brightness() {
+    let lit = |level| {
+        let body = vec![
+            cell(FRONT, 1, 1, 1),
+            hal(HalOp::Fade, vec![u8c(level)]),
+            forever(vec![end_frame()]),
+        ];
+        let mut console = Console::boot(&program(Vec::new(), Vec::new(), body));
+        console.run(BOOT, 0);
+        [console.pixel(100, 100), console.pixel(12, 12)]
+    };
+    let (full, more, white) = (lit(15), lit(20), lit(30));
+    for (f, m) in full.as_flattened().iter().zip(more.as_flattened()) {
+        assert!(m > f || *f == white[0][0], "{full:?} {more:?}");
+    }
+    assert!(
+        white
+            .as_flattened()
+            .iter()
+            .all(|part| *part == white[0][0] && *part > 230)
+    );
+    assert_eq!(lit(200), white);
+}
+
+#[test]
 fn palette_changes_and_fades() {
     // Fade level and colours follow the pad.
     let pad = rivet_mir::Stmt::Hal(Some(rivet_mir::LocalId(0)), HalOp::Pad, vec![u8c(0)]);

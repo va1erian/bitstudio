@@ -1,13 +1,12 @@
 //! Empty pictures, maps and levels.
 
 use super::files;
-use rivet_assets::{Map, Picture};
+use rivet_assets::{MAX_MAP_HEIGHT, MAX_MAP_WIDTH, Map, Picture};
 use rivet_space::Level;
 use std::path::Path;
 
-/// The largest side of a new picture, and of a new map in cells.
+/// The largest side of a new picture.
 const PICTURE_SIDE: u32 = 1024;
-const MAP_SIDE: u32 = 256;
 
 /// Creates a transparent picture.
 ///
@@ -36,13 +35,15 @@ pub fn picture(root: &Path, name: &str, width: u32, height: u32) -> Result<(), S
 ///
 /// When the size is out of range or the file exists or cannot be written.
 pub fn map(root: &Path, name: &str, width: u32, height: u32, tiles: &str) -> Result<(), String> {
-    let side = |n: u32| {
+    let side = |n: u32, most: u16| {
         u16::try_from(n)
             .ok()
-            .filter(|_| (1..=MAP_SIDE).contains(&n))
-            .ok_or(format!("a map side is 1 to {MAP_SIDE} cells"))
+            .filter(|n| (1..=most).contains(n))
+            .ok_or(format!(
+                "a map is 1 to {MAX_MAP_WIDTH} cells wide and 1 to {MAX_MAP_HEIGHT} high"
+            ))
     };
-    let mut text = Map::new(side(width)?, side(height)?).to_text();
+    let mut text = Map::new(side(width, MAX_MAP_WIDTH)?, side(height, MAX_MAP_HEIGHT)?).to_text();
     if !tiles.trim().is_empty() {
         let tiles = files::clean_name(tiles)?;
         let after_header = text.find('\n').map_or(text.len(), |i| i + 1);

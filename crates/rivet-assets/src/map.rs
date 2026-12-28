@@ -36,8 +36,13 @@ use std::fmt::Write as _;
 
 use crate::AssetError;
 
-/// The largest width and height of a map.
-const MAX_SIDE: u16 = 256;
+/// The largest width of a map: a level that is passed from left to right is long. A thing can
+/// still be anywhere in one of tiles.
+pub const MAX_MAP_WIDTH: u16 = 1024;
+
+/// The largest height of a map. The Super Nintendo notes the cells of a column one by one, and
+/// its list has room for as many (`CELLS` in `rivet-w65816/src/runtime/vars.s`).
+pub const MAX_MAP_HEIGHT: u16 = 256;
 
 /// The side of a tile, which a cell is unless the map says otherwise.
 const TILE: u16 = 8;
@@ -87,10 +92,10 @@ impl Map {
     /// The grids things can be placed on.
     pub const SNAPS: [u16; 5] = [1, 4, 8, 16, 32];
 
-    /// An empty map. Sides are brought into 1..=256.
+    /// An empty map. Its sides are brought into 1..=[`MAX_MAP_WIDTH`] and 1..=[`MAX_MAP_HEIGHT`].
     pub fn new(width: u16, height: u16) -> Map {
-        let width = width.clamp(1, MAX_SIDE);
-        let height = height.clamp(1, MAX_SIDE);
+        let width = width.clamp(1, MAX_MAP_WIDTH);
+        let height = height.clamp(1, MAX_MAP_HEIGHT);
         Map {
             width,
             height,
@@ -347,16 +352,16 @@ fn split_comment(line: &str) -> (&str, &str) {
 
 fn parse_header(number: usize, line: &str) -> Result<(u16, u16), AssetError> {
     let words: Vec<&str> = line.split_whitespace().take(4).collect();
-    let side = |word: &str| {
-        word.parse::<u16>()
-            .ok()
-            .filter(|n| (1..=MAX_SIDE).contains(n))
-    };
+    let side = |word: &str, most| word.parse::<u16>().ok().filter(|n| (1..=most).contains(n));
     match words.as_slice() {
-        ["map", width, height] => side(width).zip(side(height)).ok_or_else(|| {
-            let message = format!("map sides must be 1 to {MAX_SIDE}");
-            AssetError::at_line(number, message)
-        }),
+        ["map", width, height] => side(width, MAX_MAP_WIDTH)
+            .zip(side(height, MAX_MAP_HEIGHT))
+            .ok_or_else(|| {
+                let message = format!(
+                    "a map is 1 to {MAX_MAP_WIDTH} cells wide and 1 to {MAX_MAP_HEIGHT} high"
+                );
+                AssetError::at_line(number, message)
+            }),
         _ => Err(AssetError::at_line(number, "expected `map WIDTH HEIGHT`")),
     }
 }

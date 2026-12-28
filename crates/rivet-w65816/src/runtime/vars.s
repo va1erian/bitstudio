@@ -60,6 +60,7 @@ CANVAS_FREE = $23A6     ; nonzero while a blank may send tiles by itself
 CELLS_END = $23A8       ; bytes of CELLS in use (cells.s)
 LETTER_CELLS = $23AA    ; how many cells of the letters' layer show one (layer.s),
 LETTERS_NONE = $23AC    ; and $1000 if none does, else 0
+GLOW = $23AE            ; the light added to everything, from 0 to 31
 STREAM_NEXT = $2370     ; where the queue of frames to send goes on (streams.s),
 STREAM_LOW = $2372      ; the end of those that no room on the screen is for,
 STREAM_HIGH = $2374     ; and the first of the others

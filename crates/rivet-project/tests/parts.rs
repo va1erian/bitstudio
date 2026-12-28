@@ -9,13 +9,13 @@ use common::machine;
 use rivet_machine::{Machine, Pad, encode_png};
 use rivet_project::{Target, Unsaved};
 
-/// The sides of the maps in cells: beyond a playfield, and odd.
-const SIDES: [(i32, i32); 2] = [(70, 40), (33, 35)];
+/// The sides of the maps in cells: beyond a playfield, odd, and as wide as one can be.
+const SIDES: [(i32, i32); 3] = [(70, 40), (33, 35), (1024, 33)];
 
 /// Parts as `x, y, w, h`: long and tall ones, from even and odd places, over the edges
 /// of the two halves of a playfield and of the whole, beyond the map, beside it, and
 /// without a cell.
-const PARTS: [[i32; 4]; 12] = [
+const PARTS: [[i32; 4]; 14] = [
     [0, 0, 64, 32],
     [1, 1, 40, 2],
     [27, 6, 1, 25],
@@ -28,6 +28,8 @@ const PARTS: [[i32; 4]; 12] = [
     [28, 30, 12, 9],
     [200, 3, 4, 4],
     [5, 5, 0, 3],
+    [700, 2, 64, 3],
+    [1017, 9, 11, 20],
 ];
 
 /// A map of 16 kinds of cells and empty ones, without a pattern that a wrong place in it
