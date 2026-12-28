@@ -51,8 +51,6 @@ fn think_mother() {
     fit_part(womb, 64, 46, 128, 124);
     fit_part(back_of, 44, 0, 148, 46);
     if time & 7 == 0 { bit(Bit::Spark, if time & 8 == 0 { 6.0 } else { (screen.width - 6) as fix }, 190.0, about(1), -3.0); }
-    front.scroll(0, view.jolt);
-    front.scroll_lines(0, 140, -(boss.x as i16) + if boss.flash & 2 != 0 { 1 } else { 0 });
 }
 
 fn glow(on: bool) {

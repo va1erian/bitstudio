@@ -285,8 +285,13 @@ fn lost_in_a_pit() {
     hero.y = hero.safe_y;
     hero.x = hero.safe_x.max((view.x + 24) as fix);
     let top = step_to(hero.x as i16, hero.y as i16);
-    // Where the last safe place has left the screen they come down from above.
-    if top == NO_GROUND { hero.y = (view.y - 10) as fix; hero.air = LATE + 1; } else { hero.air = 0; }
+    hero.air = 0;
+    if top == NO_GROUND {
+        // The last safe place has left the screen: they come down from above.
+        hero.x = where_ground_is(hero.x as i16) as fix;
+        hero.y = (view.y - 10) as fix;
+        hero.air = LATE + 1;
+    }
     hero.dy = 0.0;
     hero.dx = 0.0;
     hero.hurt = 0;
@@ -298,6 +303,20 @@ fn lost_in_a_pit() {
     if hero.life > 0 { hero.life -= 1; }
     if hero.life == 0 { fall_in_battle(); }
     hero.mercy = MERCY;
+}
+
+// The first place from `x` to the right on the screen with something to stand on below, or `x`.
+fn where_ground_is(x: i16) -> i16 {
+    let mut at = x;
+    while at < view.x + screen.width - 16 {
+        let mut y = view.y;
+        while y < view.y + screen.height {
+            if top_of(at, y, true) != NO_GROUND { return at; }
+            y += 8;
+        }
+        at += 8;
+    }
+    x
 }
 
 // Whether a place is within the part of the hero that can be hurt.

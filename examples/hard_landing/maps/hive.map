@@ -33,20 +33,20 @@ thing leaper 280 168
 thing egg 330 168
 thing husk 450 168
 thing leaper 500 168
-thing polyp 640 144
+thing egg 640 144
 thing leaper 690 144
 thing egg 780 136
 thing husk 920 168
 thing leaper 980 168
 thing egg 1030 168 core=Core::Spread
 thing leaper 1160 136
-thing polyp 1210 88
+thing egg 1210 88
 thing husk 1300 136
 thing leaper 1450 144
 thing egg 1560 168
 thing husk 1610 168
 thing leaper 1740 144
-thing polyp 1800 144
+thing egg 1800 144
 thing husk 1930 168
 thing egg 1980 112 core=Core::Fire
 thing leaper 2060 168
@@ -54,7 +54,7 @@ thing leaper 2220 128
 thing egg 2340 168
 thing husk 2400 168
 thing leaper 2440 168
-thing polyp 2560 136
+thing egg 2560 136
 thing husk 2620 136
 thing egg 2770 112
 thing leaper 2830 168

@@ -33,9 +33,16 @@ fn show_how() {
     enter_place(At.at(random(3) as i16 * 4, At::Beach));
 }
 
-system end_of_demo if game.demo && !script.running && game.mode == Mode::Play {
-    if game.time > 1500 || pad.pressed.start || pad.pressed.a { run(title); }
+// How long that is, in frames.
+let SHOWN_FOR: u16 = 1500;
+
+system end_of_demo if game.demo && game.mode == Mode::Play {
+    // An ambush has to hear of it first.
+    if pad.pressed.start || pad.pressed.a { game.time = SHOWN_FOR + 1; }
+    if demo_is_over() && !script.running { run(title); }
 }
+
+fn demo_is_over() -> bool { game.demo && game.time > SHOWN_FOR }
 
 fn fresh_hero() {
     hero.lives = LIVES;
@@ -88,6 +95,10 @@ fn tell_next(next: At) {
 }
 
 fn finish() {
+    // The last of it goes up in fire.
+    stop_music();
+    wait(100);
+    dim();
     play_music(END_SONG);
     tell(Sight::Dawn, "The sea took it back.", "Command asks how the landing was.", "Tell them it was hard.");
     if game.score > game.best { game.best = game.score; }

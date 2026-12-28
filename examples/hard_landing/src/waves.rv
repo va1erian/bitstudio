@@ -23,7 +23,7 @@ fn free_view() {
 
 // Somebody comes from the right, or from the left, on the height of the ground there.
 fn comes(kind: Kind, from_left: bool) {
-    if game.over || game.mode != Mode::Play { return; }
+    if called_off() { return; }
     let x = if from_left { view.x - 16 } else { view.x + screen.width + 16 };
     let mut y = view.y + 60;
     if kind != Kind::Flyer && kind != Kind::Drone {
@@ -33,12 +33,25 @@ fn comes(kind: Kind, from_left: bool) {
     if e != none { e[Foe].left = !from_left; }
 }
 
+// Nobody else comes, as there is no hero left or no game to show.
+fn called_off() -> bool { game.over || game.mode != Mode::Play || demo_is_over() }
+
+// Waits as `wait` does while an ambush goes on, which is a script: nothing else can let the game
+// rest meanwhile.
+fn let_pass(frames: u16) {
+    for i in 0..frames {
+        if called_off() { return; }
+        wait(1);
+        if asks_for_rest() { rest(); }
+    }
+}
+
 // Until nobody is left, or for 25 seconds: whoever got stuck somewhere must not hold the game.
 fn until_beaten() {
     let mut left: u16 = 1500;
-    wait(2);
-    while left > 0 && foes_here > 0 && !game.over && game.mode == Mode::Play {
-        wait(1);
+    let_pass(2);
+    while left > 0 && foes_here > 0 && !called_off() {
+        let_pass(1);
         left -= 1;
     }
 }
@@ -49,7 +62,7 @@ fn until_beaten() {
 fn stream_of(kind: Kind, count: i16, pause: u16) {
     for i in 0..count {
         comes(kind, i & 1 == 1);
-        wait(pause);
+        let_pass(pause);
     }
 }
 
@@ -68,7 +81,7 @@ fn air_raid() {
     hold_view();
     comes(Kind::Flyer, false);
     comes(Kind::Flyer, true);
-    wait(90);
+    let_pass(90);
     stream_of(Kind::Runner, 4, 30);
     until_beaten();
     comes(Kind::Flyer, false);
@@ -102,7 +115,7 @@ fn last_stand() {
     hold_view();
     stream_of(Kind::Runner, 6, 16);
     comes(Kind::Flyer, false);
-    wait(60);
+    let_pass(60);
     comes(Kind::Flyer, true);
     until_beaten();
     stream_of(Kind::Guard, 3, 40);

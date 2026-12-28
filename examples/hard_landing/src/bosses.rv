@@ -84,7 +84,7 @@ fn rule() {
         if !boss.wild && boss.hp < boss.most >> 1 { boss.wild = true; }
         if boss.hp <= 0 { begin_to_fall(); }
     }
-    if place.arena && place.at != At::Mother { show_boss(); }
+    if place.arena { show_boss(); }
 }
 
 fn next(state: u8) {
@@ -95,6 +95,12 @@ fn next(state: u8) {
 fn show_boss() {
     // Whoever is hit trembles.
     let shiver = if boss.flash & 2 != 0 { 1 } else { 0 };
+    if place.at == At::Mother {
+        // The lift below her stays where it is.
+        front.scroll(0, view.jolt);
+        front.scroll_lines(0, 140, shiver - boss.x as i16);
+        return;
+    }
     front.scroll(view.x - boss.x as i16 + shiver, view.y - boss.y as i16);
 }
 

@@ -45,8 +45,7 @@ impl Listed {
                 // The prelude has a function of this kind for every program.
                 Item::Function(function) => {
                     let own = !function.name.text.starts_with("__");
-                    let gives = function.ret.as_ref().is_some_and(is_sheet);
-                    own && (gives || function.params.iter().any(|param| is_sheet(&param.ty)))
+                    own && function.params.iter().any(|param| is_sheet(&param.ty))
                 }
                 _ => false,
             };
@@ -104,13 +103,15 @@ mod tests {
         Listed::of(&[file])
     }
 
-    /// Emberfall has almost as many cells as the table can hold, and one table of sheets.
+    /// Emberfall has almost as many cells as the table can hold, one table of sheets, and functions
+    /// that give one of those.
     #[test]
     fn only_the_sheets_of_a_table_are_listed() {
         let listed = listed(
             "let SHEETS: [tiles; Area] = [Wood | Cave: TREES, _: ROOFS];
             let ONE: tiles = LAKE;
-            let OTHER = DESERT;",
+            let OTHER = DESERT;
+            fn sheet_of(area: Area) -> tiles { SHEETS[area] }",
         );
         assert!(
             ["TREES", "ROOFS", "LAKE"]
@@ -124,7 +125,6 @@ mod tests {
     fn whatever_can_get_any_sheet_has_all_listed() {
         for source in [
             "fn paint(sheet: tiles) {}",
-            "fn ground() -> tiles { TREES }",
             "struct Ground { sheet: tiles }",
             "let mut ground: tiles = TREES;",
         ] {

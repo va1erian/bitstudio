@@ -41,7 +41,7 @@ let CRAB_AT = tiles("gfx/crab_at.png");
 let CRAB_LAND = map("maps/crab_at.map");
 let CRAB_SOLID = map("maps/crab_at_solid.map");
 
-let ON_BEACH = stage(COAST, COAST_FAR, SOLDIER, TURRET, MORTAR, POD, CHUTE);
+let ON_BEACH = stage(COAST, COAST_FAR, SOLDIER, TURRET, MORTAR, POD, CHUTE, DRONE);
 let ON_GUNSHIP = stage(GUNSHIP, GUNSHIP_AT, SOLDIER);
 let ON_SEAWALL = stage(COAST, COAST_FAR, SOLDIER, TURRET, MORTAR, POD, DRONE);
 let ON_CRAB = stage(CRAB, CRAB_AT, TURRET, MORTAR);
@@ -67,9 +67,9 @@ let RAPIDS_SOLID = map("maps/rapids_solid.map");
 let POOL = map("maps/pool.map");
 let POOL_SOLID = map("maps/pool_solid.map");
 
-let ON_SWAMP = stage(JUNGLE, JUNGLE_FAR, SOLDIER, HOUND, POD, RAFT);
+let ON_SWAMP = stage(JUNGLE, JUNGLE_FAR, SOLDIER, HOUND, POD, RAFT, TURRET);
 let ON_STRIDER = stage(STRIDER, STRIDER_AT, DRONE);
-let ON_RAPIDS = stage(FALLS, FALLS_FAR, SOLDIER, HOUND, TURRET, POD, RAFT);
+let ON_RAPIDS = stage(FALLS, FALLS_FAR, SOLDIER, HOUND, TURRET, POD, RAFT, DRONE);
 let ON_POOL = stage(FALLS, FALLS_FAR, WURM, LEAPER);
 
 // ---- The train and the works ----

@@ -1020,8 +1020,8 @@ must fit in 4 palettes of 15 colours, which the compiler arranges.
 
 `BRICKS.at(n)` is tile `n` of a sheet, and `BRICKS.from(n)` the sheet without the tiles before that. A sheet with at most 15 colours and 256
 tiles is simple: its name is a `tile`, and `BRICKS + n` is the same as `BRICKS.at(n)`.
-In a table (`let LANDS: [tiles; 2] = [BRICKS, FOREST];`), in a field of a struct, and where a function gets or
-gives `tiles`, it is one of these, too.
+In a table (`let LANDS: [tiles; 2] = [BRICKS, FOREST];`), in a field of a struct, and where a function gets
+`tiles`, it is one of these, too. A function can give such a sheet if one of these can hold it.
 Larger and richer sheets are paintings, of the type `tiles`: a tile
 that they repeat, mirrored or not, is in video memory once, and `n` is looked up.
 The paintings of a program have at most 65535 tiles in all.

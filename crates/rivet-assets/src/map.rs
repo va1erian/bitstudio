@@ -139,7 +139,8 @@ impl Map {
     }
 
     /// The map cut or grown to another size, keeping what fits from the top
-    /// left. Things beyond its new edges go. Sides are brought into 1..=256.
+    /// left. Things beyond its new edges go. Sides are brought into
+    /// 1..=[`MAX_MAP_WIDTH`] and 1..=[`MAX_MAP_HEIGHT`].
     #[must_use]
     pub fn resized(&self, width: u16, height: u16) -> Map {
         let empty = Map::new(width, height);
@@ -156,10 +157,10 @@ impl Map {
                 next.set(x, y, self.get(x, y).unwrap_or(Map::EMPTY));
             }
         }
-        // A side is at most 256 blocks of 64 pixels.
-        let right = next.width * self.block;
-        let bottom = next.height * self.block;
-        let inside = |thing: &&Thing| thing.x < right as i16 && thing.y < bottom as i16;
+        // A wide map of large blocks has more pixels than an `i16` can count.
+        let end = |side: u16| i32::from(side) * i32::from(self.block);
+        let (right, bottom) = (end(next.width), end(next.height));
+        let inside = |thing: &&Thing| i32::from(thing.x) < right && i32::from(thing.y) < bottom;
         next.things = self.things.iter().filter(inside).cloned().collect();
         next
     }

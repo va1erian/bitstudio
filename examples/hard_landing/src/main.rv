@@ -94,9 +94,11 @@ fn play_frame() {
     look_for_exit();
 }
 
-system pause if !script.running && !game.demo {
-    if game.mode == Mode::Play && pad.pressed.start { run(rest); }
+system pause if !script.running {
+    if asks_for_rest() { run(rest); }
 }
+
+fn asks_for_rest() -> bool { game.mode == Mode::Play && !game.demo && pad.pressed.start }
 
 // The picture is dim while the game rests.
 fn rest() {

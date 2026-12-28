@@ -1,0 +1,54 @@
+// An ambush is a script, and nothing that waits for the end of scripts may have to wait for it.
+
+fn into_an_ambush(demo: bool) {
+    fresh_hero();
+    game.demo = demo;
+    game.safe = true;
+    enter_place(At::Beach);
+    run(landing_party);
+    wait(40);
+    expect(held_back);
+}
+
+test "the game rests in the middle of an ambush" {
+    into_an_ambush(false);
+    press(start);
+    wait(4);
+    expect(game.mode == Mode::Paused);
+    let x = hero.x;
+    hold(right);
+    wait(30);
+    release(right);
+    expect(hero.x == x);
+    press(start);
+    wait(4);
+    expect(game.mode == Mode::Play);
+    // It goes on where it was.
+    expect(held_back);
+}
+
+test "whoever plays may begin although an ambush is shown" {
+    into_an_ambush(true);
+    press(start);
+    wait(60);
+    expect(game.mode == Mode::Title);
+}
+
+test "the end does not wait for an ambush" {
+    into_an_ambush(false);
+    game.over = true;
+    wait(100);
+    expect(game.mode == Mode::Over);
+}
+
+// The last ruler goes up in fire, and the next picture leaves time to see it.
+test "the last explosion is seen" {
+    fresh_hero();
+    game.safe = true;
+    enter_place(At::Alien);
+    game.clear = true;
+    wait(60);
+    expect(game.mode == Mode::Play);
+    wait(120);
+    expect(game.mode == Mode::Scene);
+}
