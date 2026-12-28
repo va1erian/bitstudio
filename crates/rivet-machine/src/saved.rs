@@ -36,10 +36,7 @@ impl SaveFile {
     /// `<program>.sav` beside a program, or in the user's folder for the data of
     /// programs when that cannot be written.
     pub fn beside(program: &Path) -> SaveFile {
-        let beside = program.with_extension("sav");
-        let own = data_folder().zip(beside.file_name());
-        let own = own.map(|(folder, name)| folder.join(FOLDER).join(name));
-        SaveFile::of(std::iter::once(beside).chain(own).collect())
+        SaveFile::of(places_beside(program, "sav"))
     }
 
     fn of(places: Vec<PathBuf>) -> SaveFile {
@@ -141,8 +138,17 @@ impl SaveFile {
     }
 }
 
+/// `<program>.<extension>` beside a program, and in the user's folder for the data
+/// of programs, for when the first cannot be written.
+pub(crate) fn places_beside(program: &Path, extension: &str) -> Vec<PathBuf> {
+    let beside = program.with_extension(extension);
+    let own = data_folder().zip(beside.file_name());
+    let own = own.map(|(folder, name)| folder.join(FOLDER).join(name));
+    std::iter::once(beside).chain(own).collect()
+}
+
 /// Whether there is no file, as opposed to one that cannot be reached.
-fn missing(error: &io::Error) -> bool {
+pub(crate) fn missing(error: &io::Error) -> bool {
     // `NotADirectory`: a file stands where one of the folders would be.
     matches!(
         error.kind(),
@@ -172,7 +178,7 @@ fn set_aside(path: &Path) -> io::Result<()> {
 }
 
 /// Saves into `path`, making its folder.
-fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
+pub(crate) fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(folder) = path.parent() {
         rivet_files::fs::create_dir_all(folder)?;
     }

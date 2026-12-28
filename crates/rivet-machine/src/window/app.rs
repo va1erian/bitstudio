@@ -2,8 +2,12 @@
 
 use super::game::Game;
 use super::input::{Command, Keyboard, Stroke};
+use super::menu::{Menu, Outcome};
+use super::reminder::Reminder;
+use super::settings::{Settings, SettingsFile};
 use super::surface::Screen;
-use super::{MachineError, failed};
+use super::{MachineError, failed, menu_view};
+use crate::Pad;
 use crate::gamepad::Gamepads;
 use crate::pace::Pacer;
 use rivet_screen::Look;
@@ -27,7 +31,13 @@ pub(super) struct App {
     deadline: Option<Instant>,
     keyboard: Keyboard,
     gamepads: Gamepads,
-    look: Look,
+    settings: Settings,
+    settings_file: SettingsFile,
+    /// The settings while they are open, which holds the game back.
+    menu: Option<Menu>,
+    reminder: Reminder,
+    /// What the pads held in the last frame.
+    held: [Pad; 2],
     pacer: Pacer,
     next_frame: Instant,
     window: Option<Arc<Window>>,
@@ -37,7 +47,13 @@ pub(super) struct App {
 }
 
 impl App {
-    pub(super) fn new(game: Game, title: &str, scale: u32, autoclose: Option<Duration>) -> App {
+    pub(super) fn new(
+        game: Game,
+        title: &str,
+        scale: u32,
+        autoclose: Option<Duration>,
+        settings_file: SettingsFile,
+    ) -> App {
         let now = Instant::now();
         App {
             game,
@@ -47,7 +63,11 @@ impl App {
             deadline: None,
             keyboard: Keyboard::default(),
             gamepads: Gamepads::open(),
-            look: Look::default(),
+            settings: settings_file.read(),
+            settings_file,
+            menu: None,
+            reminder: Reminder::default(),
+            held: Default::default(),
             pacer: Pacer::new(now),
             next_frame: now,
             window: None,
@@ -93,18 +113,62 @@ impl App {
             repeat: event.repeat,
             synthetic,
         };
-        match self.keyboard.stroke(stroke) {
+        let command = self.keyboard.stroke(stroke);
+        let before = self.settings.clone();
+        if let Some(menu) = &mut self.menu {
+            match menu.stroke(stroke, &mut self.settings) {
+                Outcome::Taken => {}
+                Outcome::Closed => self.close_menu(),
+                // The game cannot be seen: it is not to begin again unnoticed.
+                Outcome::Passed if command != Some(Command::Reset) => {
+                    self.obey(event_loop, command);
+                }
+                Outcome::Passed => {}
+            }
+        } else {
+            self.obey(event_loop, command);
+        }
+        if self.settings != before {
+            self.keep_settings();
+        }
+    }
+
+    fn obey(&mut self, event_loop: &ActiveEventLoop, command: Option<Command>) {
+        let look = &mut self.settings.look;
+        match command {
+            Some(Command::OpenMenu) => {
+                self.menu = Some(Menu::default());
+                self.reminder.dismiss();
+            }
             Some(Command::Quit) => self.quit(event_loop),
             Some(Command::Reset) => self.game.reset(),
-            Some(Command::ToggleCrt) => self.look.crt = !self.look.crt,
-            Some(Command::ToggleWhole) => self.look.whole = !self.look.whole,
+            Some(Command::ToggleCrt) => look.crt = !look.crt,
+            Some(Command::ToggleWhole) => look.whole = !look.whole,
             Some(Command::ToggleFullscreen) => self.toggle_fullscreen(),
             None => {}
         }
     }
 
+    /// Goes back to the game, which is not to hear of the keys that led there.
+    fn close_menu(&mut self) {
+        self.menu = None;
+        self.keyboard.unfocus();
+    }
+
+    fn keep_settings(&mut self) {
+        let kept = self.settings_file.write(&self.settings);
+        if let Err(problem) = &kept {
+            eprintln!("{problem}");
+        }
+        if let Some(menu) = &mut self.menu {
+            menu.unsaved = kept.is_err();
+        }
+    }
+
     /// Closes the window, unless there is something left to say.
     fn quit(&mut self, event_loop: &ActiveEventLoop) {
+        // What the game may have to say is not to be hidden.
+        self.close_menu();
         if self.game.leave() {
             event_loop.exit();
         } else if let Some(window) = &self.window {
@@ -123,7 +187,9 @@ impl App {
 
     /// One step of the game, then asks for it to be shown.
     fn frame(&mut self) {
-        let [one, two] = self.keyboard.pads();
+        let [one, two] = self
+            .keyboard
+            .pads(&self.settings.keys, self.game.shows_message());
         // Read even without the focus, so that nothing piles up for later.
         let mut held = self.gamepads.pads();
         if !self
@@ -133,8 +199,14 @@ impl App {
         {
             held = Default::default();
         }
-        let pads = [one | held[0], two | held[1]];
-        let stopped = self.game.step(pads).map(ToString::to_string);
+        self.held = [one | held[0], two | held[1]];
+        let stopped = match self.menu {
+            Some(_) => None,
+            None => self.game.step(self.held).map(ToString::to_string),
+        };
+        if self.menu.is_none() && !self.game.shows_message() {
+            self.reminder.frame();
+        }
         if let Some(window) = &self.window {
             if let Some(reason) = stopped {
                 window.set_title(&format!("{} - stopped: {reason}", self.title));
@@ -146,13 +218,24 @@ impl App {
     }
 
     fn draw(&mut self) {
-        // A message is to be read, not admired.
-        let look = Look {
-            crt: self.look.crt && !self.game.shows_message(),
-            ..self.look
+        let Some(screen) = &mut self.screen else {
+            return;
         };
-        if let Some(screen) = &mut self.screen {
-            screen.draw(self.game.picture(), look);
+        let (size, picture) = (self.game.size(), self.game.picture());
+        if let Some(menu) = &self.menu {
+            let shown = menu_view::picture(size, picture, menu, &self.settings, self.held);
+            screen.draw(&shown, self.settings.look);
+        } else if self.game.shows_message() {
+            // A message is to be read, not admired.
+            let look = Look {
+                crt: false,
+                ..self.settings.look
+            };
+            screen.draw(picture, look);
+        } else if self.reminder.is_up() {
+            screen.draw(&self.reminder.over(size, picture), self.settings.look);
+        } else {
+            screen.draw(picture, self.settings.look);
         }
     }
 }
