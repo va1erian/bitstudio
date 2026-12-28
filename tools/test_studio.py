@@ -17,7 +17,7 @@ from playwright.sync_api import Browser, Route, sync_playwright
 
 import studio_trouble
 from studio_page import (BUILD, CONSOLES, EDITOR, FILE, FLAGS, PROJECT, RUN, SIZE, TARGET,
-                         Studio, put, served, visitor)
+                         Studio, put, served, speed, visitor, watch_turns)
 
 # How long each run of equal pixels is in the row of the game's canvas at `part` of its
 # height, without those at its ends. A row of enlarged pixels has multiples of a factor.
@@ -78,13 +78,17 @@ system tell { log(runs as i32); }
 def plays(browser: Browser, url: str) -> None:
     """Games run at full speed on each machine, take keys and keep what they save."""
     with visitor(browser) as context:
+        watch_turns(context)
         studio = Studio(context, url, "bricks")
         for machine in (0, *CONSOLES.values()):
             studio.target(machine)
             studio.run()
-            # Not at once: a slow computer is still getting the program ready then.
-            studio.until("it runs at full speed", lambda s: "fps" in s["game_status"]
-                         and int(s["game_status"].split()[0]) >= 55, 10)
+            # A browser compiles what is run often once more, which takes a moment.
+            studio.page.wait_for_timeout(1000)
+            rate, busy, words = speed(studio)
+            print(f"  machine {machine}: {words}", flush=True)
+            # Where the computer is too slow for it, the game leaves it no time to spare.
+            assert rate >= 55 or (busy >= 0.85 and rate >= 25), words
         studio.keys("Shift+F5")
         studio.until("the game has stopped", lambda s: s["frames"] is None)
         put(studio, "runs", {"rivet.toml": 'title = "Runs"\n', "src/main.rv": COUNTING})

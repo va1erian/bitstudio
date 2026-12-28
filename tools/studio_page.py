@@ -9,7 +9,7 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
-from playwright.sync_api import Browser, BrowserContext
+from playwright.sync_api import Browser, BrowserContext, Route
 
 SITE = pathlib.Path(__file__).resolve().parent.parent / "target/site"
 FLAGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
@@ -19,6 +19,24 @@ FILE, PROJECT, BUILD, RUN = (22, 14), (136, 14), (203, 14), (259, 14)
 TARGET, NEW = (1200, 49), (20, 49)
 EDITOR = (400, 550)
 CONSOLES = {"Mega Drive": 1, "Super Nintendo": 2}
+
+
+# Has a worker note for how long its turns work and how late its timers are, in ms.
+WATCH = """{
+  const set = self.setTimeout;
+  self.turns = { count: 0, work: 0, late: 0 };
+  self.setTimeout = (turn, wait = 0) => {
+    const due = performance.now() + wait;
+    return set(() => {
+      const began = performance.now();
+      turn();
+      self.turns.count++;
+      self.turns.work += performance.now() - began;
+      self.turns.late += began - due;
+    }, wait);
+  };
+}
+"""
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -89,6 +107,32 @@ class Studio:
 
     def fine(self) -> None:
         assert not self.problems, self.problems
+
+
+def watch_turns(context: BrowserContext) -> None:
+    def watched(route: Route) -> None:
+        answer = route.fetch()
+        route.fulfill(response=answer, body=WATCH + answer.text())
+    context.route("**/worker.js*", watched)
+
+
+def speed(studio: Studio, seconds: float = 2) -> tuple[float, float, str]:
+    """The frames a second of the game that runs, which part of the time its worker
+    works, and both in words. The visitor's turns must be watched."""
+    # The game's, which started last.
+    worker = studio.page.workers[-1]
+
+    def look() -> tuple[float, int, dict]:
+        turns = worker.evaluate("({ ...self.turns, now: performance.now() })")
+        return turns["now"], studio.state()["frames"], turns
+    (began, first, before), _ = look(), studio.page.wait_for_timeout(seconds * 1000)
+    ended, last, after = look()
+    took, turns = ended - began, max(after["count"] - before["count"], 1)
+    rate = (last - first) / took * 1000
+    work, late = (after[key] - before[key] for key in ("work", "late"))
+    words = (f"{rate:.0f} fps, {turns} turns of {work / turns:.1f} ms, "
+             f"timers {late / turns:.1f} ms late, {work / took:.0%} busy")
+    return rate, work / took, words
 
 
 @contextmanager
