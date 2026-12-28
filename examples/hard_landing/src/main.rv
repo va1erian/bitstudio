@@ -23,13 +23,15 @@ let BODY = image("gfx/body.png", 40, 40, 2);
 let LEGS = image("gfx/legs.png", 32, 24, 2);
 let WHOLE = image("gfx/whole.png", 48, 32, 1);
 
-let BLAST = image("gfx/blast.png", 32, 32, 4);
-let PUFF = image("gfx/puff.png", 16, 16, 4);
-let FLAME = image("gfx/flame.png", 16, 16);
+// Fire and smoke have a picture for every frame on the PC. No console has room for that, and shows
+// each of a few for four frames.
+let BLAST = image(if target.pc { "gfx/blast_smooth.png" } else { "gfx/blast.png" }, 32, 32, if target.pc { 24 } else { 4 });
+let PUFF = image(if target.pc { "gfx/puff_smooth.png" } else { "gfx/puff.png" }, 16, 16, if target.pc { 24 } else { 4 });
+let FLAME = image(if target.pc { "gfx/flame_smooth.png" } else { "gfx/flame.png" }, 16, 16);
+let RING = image(if target.pc { "gfx/ring_smooth.png" } else { "gfx/ring.png" }, 32, 32, if target.pc { 12 } else { 1 });
 let SPARK = image("gfx/spark.png", 8, 8);
 let SCRAP = image("gfx/scrap.png", 8, 8);
 let GOO = image("gfx/goo.png", 8, 8);
-let RING = image("gfx/ring.png", 32, 32, 1);
 let SHOTS = image("gfx/shots.png", 16, 16, 6);
 let MUZZLE = image("gfx/muzzle.png", 16, 16, 1);
 let BULLET = image("gfx/bullet.png", 8, 8);

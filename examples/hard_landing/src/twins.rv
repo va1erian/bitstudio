@@ -92,7 +92,7 @@ fn link() {
     let mut y = twin_y[0] + step_y;
     for i in 1..10 {
         let shiver = SHIVERS[(screen.ticks + i as u16 * 3) & 7];
-        screen.draw(FLAME, (screen.ticks as u8 >> 1) + i as u8 & 3, x as i16 - view.x - 8, y as i16 + shiver - view.y - 8, i as u8 & 3);
+        draw_flame(screen.ticks as u8 * 2 + i as u8 * 4 & 15, x as i16 - view.x - 8, y as i16 + shiver - view.y - 8, i as u8 & 3);
         // Half of it hurts in each frame: nobody gets through between two.
         if (i ^ screen.ticks as i16) & 1 == 0 && meets_hero(x as i16, y as i16, 9) { hurt_hero(); }
         x += step_x;

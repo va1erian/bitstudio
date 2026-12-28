@@ -66,3 +66,35 @@ test "whoever falls into wide water comes back over ground" {
     expect(hero.air == 0);
     expect(hero.life == life - 1);
 }
+
+test "nothing hurts whoever slides until they get up" {
+    stands_on_the_beach();
+    hero.mercy = 0;
+    let life = hero.life;
+    hold(down);
+    press(a);
+    release(down);
+    expect(hero.slide > GETS_UP);
+    while hero.slide > GETS_UP {
+        hurt_hero();
+        expect(hero.life == life);
+        // Another slide does not begin before this one is over.
+        hero.asked = 0;
+        wait(1);
+    }
+    hurt_hero();
+    expect(hero.life == life - 1);
+}
+
+test "whoever keeps asking for slides is not safe all the time" {
+    stands_on_the_beach();
+    hold(down);
+    hold(right);
+    let mut open: i16 = 0;
+    for i in 0..120 {
+        hero.asked = 0;
+        wait(1);
+        if hero.slide <= GETS_UP { open += 1; }
+    }
+    expect(open > 25);
+}

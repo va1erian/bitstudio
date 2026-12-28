@@ -8,6 +8,9 @@ let WEIGHT: fix = 0.22;
 let FALL: fix = 5.0;
 let SLIDE: fix = 3.4;
 let SLIDE_TIME: u8 = 22;
+// Nothing hurts whoever slides until so many frames before the end, when they get up. Another slide
+// has to wait for that end, so that nobody is safe for ever.
+let GETS_UP: u8 = 6;
 // Small mistakes are forgiven: a leap counts this many frames after the edge, and before the ground.
 let LATE: u8 = 6;
 let LIVES: u8 = 3;
@@ -116,8 +119,9 @@ fn choose_speed() {
 
 fn choose_leap() {
     if keys.jumped { hero.asked = 0; } else if hero.asked < 99 { hero.asked += 1; }
-    if hero.asked > LATE || hero.air > LATE || hero.slide > 6 { return; }
+    if hero.asked > LATE || hero.air > LATE || hero.slide > GETS_UP { return; }
     if keys.down && hero.air == 0 {
+        if hero.slide > 0 { return; }
         hero.asked = 99;
         // Through a plank, or along the ground.
         if kind_at(hero.x as i16, hero.y as i16 + 2) == PLANK && !(keys.left || keys.right) {
@@ -236,7 +240,7 @@ fn come_down() {
 // ---- Being hurt ----
 
 fn hurt_hero() {
-    if hero.mercy > 0 || hero.hurt > 0 || hero.drops || game.safe { return; }
+    if hero.mercy > 0 || hero.hurt > 0 || hero.slide > GETS_UP || hero.drops || game.safe { return; }
     game.hits += 1;
     hero.hurt = 34;
     hero.dy = -2.4;

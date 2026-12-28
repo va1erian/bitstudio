@@ -26,12 +26,14 @@ rivet test examples/hard_landing                 # its tests: the machine plays 
 | Start | Start | Enter | begin, pause |
 
 A stage has two ways, the first with a small boss at its end and the second with a large one. Four
-hits cost a life, and a life costs the newest core. Whoever leaves the title alone sees the machine play.
+hits cost a life, and a life costs the newest core. Nothing hurts whoever slides, until they get up.
+On the title, left and right choose the stage to begin in, and up and down the part of it. Whoever leaves the title alone sees the machine play.
 
 ## Two cores make a gun
 
 A core is in every pod with a light. The gun holds two, and the newest takes the place of
-the older, so there are ten guns and no menu (`src/guns.rv`):
+the older, so there are ten guns and nothing to switch (`src/guns.rv`). The two are shown with a `+`
+between them, and the name of what they make beside them:
 
 | | Rapid | Spread | Fire | Seeker |
 |---|---|---|---|---|
@@ -58,9 +60,11 @@ How it was planned, and what it costs, is in [its design](design/README.md).
 ## What it shows of Rivet
 
 - **Line by line**: clouds, sea and rails each with their own speed, heat over the lava, walls that
-  breathe, and a gunship whose lines lean (`src/behind.rv`, `src/gunship.rv`).
+  breathe (`src/behind.rv`).
 - **Light**: `screen.fade` above 15 lights the whole picture up for a moment with each large explosion
   (`src/fx.rv`), and the lamps of the ward go out with it.
+- **A picture for every frame on the PC**: explosions, smoke and fire have four times the pictures there,
+  which `if target.pc` in their `image` chooses (`src/main.rv`).
 - **Rooms for pictures**: soldiers, fires and smoke have more pictures than video memory holds, and
   share a few places in it (`src/rooms.rv`).
 - **Bosses as large as the screen** are a playfield of their own; the ground is on the one behind.
