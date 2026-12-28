@@ -163,6 +163,15 @@ fn time_goes_on_by_itself() {
 }
 
 #[test]
+fn nobody_waits_for_a_movement_that_a_figure_lacks() {
+    let over = "log(space.over(hero) as i32);";
+    // It begins as others do, and is over then.
+    assert_eq!(logged("guard", over, 4), [0, 1, 1, 1]);
+    let later = format!("if round == 2 {{ hero[Figure].plays = movement(\"guard\"); }} {over}");
+    assert_eq!(logged("walk", &later, 5), [0, 0, 0, 1, 1]);
+}
+
+#[test]
 fn a_new_figure_can_begin_in_the_middle() {
     let source = "let mut hero: Entity = none;
         on start {

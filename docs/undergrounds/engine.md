@@ -90,9 +90,9 @@ So steps 1 to 3 of [the order of work](production.md#the-order-of-work) wait for
 
 Found when milestone 8 was reviewed, at commit `57775ca`:
 
-- **Joints must not reach into each other.** The reference says to let parts end inside one another. For this game that is wrong: [the numbers](#faces-in-the-right-order).
-- **A figure that lacks a movement plays its first,** and `space.over` never becomes true then (*tried*, on both machines). Twelve foes that share code will meet that and stand still for ever.
-  Wanted: a warning, or that it is over at once. Until then a test asks each foe for each movement that shared code names.
+- **Joints must not reach into each other.** What does so shows through: [the numbers](#faces-in-the-right-order).
+- **A figure that lacks a movement plays its first.** `space.over` never became true then, and foes that share code would have waited for ever. **Mended:** it is over as soon as it begins.
+  Nothing says that it is lacking, so a test asks each foe for each movement that shared code names.
 - **The table of turns is full at 7,281** different ones in a program (65,535 numbers, 9 for each). *Tried* with 22 figures and 1,760 poses in seven parts, of which none were alike: the compiler refused.
   One region fits. All of the game in one program may not, also on the PC, so it needs stages there too, or a larger table.
 - **A fifth lamp is left out without a word.** The game [counts its lamps](production.md#lamps-in-a-room).
@@ -223,7 +223,7 @@ Three quarters of the mistakes were legs and coat. So parts end where the next b
 **What follows for the game:** a cell is 4 units, all models are closed skins, and both are [checked by a test](production.md#tests). Part of the 5.5% are corners that moved by up to two thirds of a
 pixel when faces were saved, so it is not all flicker. The aim for models cleaned by hand is under 3%.
 
-**What follows for the engine:** nothing has to change in how it sorts. But the reference has to say how [joints](#what-figures-still-lack) are made, the guide should say that size matters for sorting, and
+**What follows for the engine:** nothing has to change in how it sorts. The reference says how [joints](#what-figures-still-lack) are made. But the guide should say that size matters for sorting, and
 a check for open edges and crossing faces at the import (13 above) would have saved this whole search.
 
 ## In which order

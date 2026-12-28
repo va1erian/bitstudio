@@ -44,8 +44,8 @@ const TABLES: [(&str, Type); 14] = [
     ("__PLACES", Type::Fix),
 ];
 
-/// In place of a mesh for a part that is only a place, and of a turn for one that is left
-/// out.
+/// In place of a mesh for a part that is only a place, of a turn for one that is left out,
+/// and of a movement that a figure lacks.
 const NONE: i32 = 0xFFFF;
 
 /// The most names of movements, and of parts, whose numbers are bytes.
@@ -228,9 +228,10 @@ impl Figures {
     pub fn finish(mut self, cx: &mut Context<'_>) {
         let names = cx.figures.movements.len() + 1;
         for (begins, moves) in &self.moves {
-            // A movement that a figure does not have is the one that it begins with.
-            let of = |name: usize| moves.get(&name).copied().unwrap_or(*begins);
-            self.tables.extend("__FIGURE_MOVES", (0..names).map(of));
+            // Names are counted from 1. The library has to know which ones a figure lacks.
+            let of = |name: usize| moves.get(&name).copied().unwrap_or(NONE);
+            let moves = std::iter::once(*begins).chain((1..names).map(of));
+            self.tables.extend("__FIGURE_MOVES", moves);
         }
         let any = Symbol::number(Type::Bool, (!self.moves.is_empty()).into());
         cx.symbols.insert("__HAS_FIGURES", (any, PRELUDE_FILE));

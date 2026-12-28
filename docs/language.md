@@ -847,14 +847,15 @@ system walk {
 | `figure.plays` | what it does. Another one begins at its first pose; the same one goes on |
 | `figure.tick` | how far it is, in 60ths of a second. Set it to 0 to begin again, or give a new figure another number, so that a crowd does not walk in step |
 | `figure.still` | while it is true, the figure is held as it is |
-| `space.over(who)` | whether a movement that is `once` has come to its end |
+| `space.over(who)` | whether a movement that is `once` has come to its end. One that the figure lacks is over as soon as it begins, so nobody waits for it for ever |
 | `space.part(who, "hand")` | where the middle of a part is, for what a hand holds or throws. Without such a part, it is the place of the figure |
 
 - What tells the game that a blow lands is `tick`: `if figure.tick == 12 { .. }`.
 - A `movement` is a value: it can be in a component, an array or a constant.
 - A figure is lit as models are, with one amount from [lamps](#lamps) for all of its parts. It costs about as much as
   its parts would as models, whatever they are on.
-- Parts are meshes of their own, so their faces are sorted among each other. Let them end inside one another, and close both.
+- Parts are meshes of their own, so their faces are sorted among each other. A part that reaches into another shows through it,
+  so let a leg end where the coat does, and close both.
 
 ### Levels
 
