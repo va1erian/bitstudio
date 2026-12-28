@@ -719,7 +719,7 @@ Whatever has a `Pos` and one of the others is drawn after the systems.
 **Faces are sorted by the distance of their middle**, from the farthest to the nearest, so that large ones beside small
 ones may cover what they should not. The ground would hide the feet of what stands on the far half of one of its
 faces. `behind` counts the faces of a model as so many units farther away, up to 15: for a ground, about the length
-of a face.
+of a face. [`rivet models`](guide/checking.md#models) tells how well the models of a project are sorted.
 
 ### The camera and the light
 
@@ -957,7 +957,13 @@ system walk {
 | `figure.still` | while it is true, the figure is held as it is |
 | `space.over(who)` | whether a movement that is `once` has come to its end. If the figure lacks it, that is as soon as it begins, so nobody waits for ever |
 | `space.part(who, "hand")` | where the middle of a part is, for what a hand holds or throws. Without such a part, it is the place of the figure |
+| `space.swap_part(who, "hand", HAMMER)` | gives a part of `who` another mesh, also one that is only a place |
+| `space.hide_part(who, "scarf")` | the part is not drawn; what is on it still is |
+| `space.tint_part(who, "coat", tint)` | tints a part, on top of the `tint` of the figure |
+| `space.reset_part(who, "hand")` | the part is as it is in the file again |
 
+- A part stays changed until it is changed again, whatever the figure plays, and all of them can be. Another `figure`, or a new
+  `Figure`, has none of it. What a pose leaves out with `off` stays out.
 - What tells the game that a blow lands is `tick`: `if figure.tick == 12 { .. }`.
 - A `movement` is a value: it can be in a component, an array or a constant.
 - A figure is lit as models are, with one amount from [lamps](#lamps) for all of its parts. It costs about as much as
@@ -1615,7 +1621,19 @@ On the PC and the Super Nintendo, instruments with the same recording and `root`
 
 ## Other functions
 
-`random(n)` is a `u16` below `n`; `sin(angle)` and `cos(angle)` take a `u8` angle
+`random(n)` is a `u16` below `n`. How long the player takes has a say in it, so no two games are alike.
+Where a number of the game is to give the same each time, as for a map that is made from it, there is a series of its own:
+
+```text
+seed_random(4711);                       // begins the series of any i32
+let wide = 4 + seeded_random(5);         // the next one, a u16 below 5
+```
+
+Only `seed_random` and `seeded_random` change this series, and it is the same on all machines. It can be used for as many
+frames as it takes. Numbers beside each other give series that have nothing in common, so `seed_random(mission + floor)`
+is fine. There is one series at a time, so what is made from a number is made before anything else asks.
+
+`sin(angle)` and `cos(angle)` take a `u8` angle
 (256 is a full turn) and give a `fix`; `log(value)` prints to BitStudio's console
 on PC and does nothing on the consoles.
 

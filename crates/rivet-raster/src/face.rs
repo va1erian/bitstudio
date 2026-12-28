@@ -183,10 +183,15 @@ fn any(piece: &[At]) -> u8 {
     piece.iter().fold(0, |any, at| any | at.seen.odd)
 }
 
-/// `AVSZ3` and `AVSZ4` of the GTE: which of the [`DEPTHS`] the mean of some depths is, with
-/// the factor for their count rounded down to 12 bits.
+/// Which of the [`DEPTHS`] the mean of some depths is. A third is 341 of 1024, as on the
+/// console: with the 12 bits that `AVSZ3` of the GTE has for its factor, triangles would be
+/// 1.6% nearer than faces with four corners, and more of a model that has both in the wrong
+/// order.
 fn mean(piece: &[At]) -> usize {
     let sum: i32 = piece.iter().map(|at| at.seen.depth).sum();
-    let factor = 0x1000 / (piece.len() as i32 * DEPTH);
-    ((factor * sum) >> 12).clamp(0, DEPTHS as i32 - 1) as usize
+    let mean = match piece.len() {
+        3 => (sum * 341) >> 10,
+        count => sum / count as i32,
+    };
+    (mean / DEPTH).clamp(0, DEPTHS as i32 - 1) as usize
 }

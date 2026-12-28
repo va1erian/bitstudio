@@ -13,11 +13,13 @@ mod fog;
 mod lamp;
 mod light;
 mod near;
+mod order;
 mod scene;
 mod triangle;
 mod view;
 
 pub use flat::Part;
+pub use order::{Order, SIDES, Standing, order};
 pub use scene::{Lit, Scene};
 
 /// The colours of a picture, 15 bits each as the PlayStation has them.

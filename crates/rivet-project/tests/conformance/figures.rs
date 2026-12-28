@@ -88,6 +88,31 @@ fn a_figure_moves_alike_on_both_machines() {
 }
 
 #[test]
+fn changed_parts_are_alike_on_both_machines() {
+    let start = |changes: &str| {
+        format!(
+            "let who = spawn(Pos {{ at: vec(-1.2, 0.0, 0.0) }}, Turn {{ yaw: 5000 }},
+                 Figure {{ {DANCING}, tint: color(255, 220, 200) }});
+             spawn(Pos {{ at: vec(1.6, 0.0, 0.0) }}, Figure {{ {DANCING} }});
+             {changes}"
+        )
+    };
+    let changes = "space.hide_part(who, \"left\");
+        space.swap_part(who, \"hand\", BOX);
+        space.tint_part(who, \"body\", color(90, 255, 120));";
+    let lamp = "space.lamp(vec(0.0, 1.5, -1.5), 4.0, color(255, 120, 60));";
+    for each in ["", lamp] {
+        let [usual, _] = compared(&game(&start(""), each), 200);
+        let [changed, _] = compared(&game(&start(changes), each), 200);
+        let different = difference(&usual, &changed);
+        assert!(different.len() > 1000, "only {} changed", different.len());
+        // The other one is as it was.
+        let right = different.iter().filter(|at| *at % 320 > 190).count();
+        assert_eq!(right, 0);
+    }
+}
+
+#[test]
 fn sizes_are_alike_on_both_machines() {
     let start = format!(
         "spawn(Pos {{ at: vec(-1.2, 0.0, 0.0) }}, Turn {{ yaw: 60000 }},

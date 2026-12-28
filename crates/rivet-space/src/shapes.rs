@@ -85,21 +85,30 @@ impl Shapes {
         Ok(number)
     }
 
-    fn read(&mut self, files: Files<'_>, path: &str) -> Result<Mesh, String> {
-        if self.meshes.len() == MAX_MESHES {
-            return Err(too_many());
-        }
+    /// The mesh in a file as it is written, which still knows its lines.
+    ///
+    /// # Errors
+    ///
+    /// What is wrong with it.
+    pub fn written(&mut self, files: Files<'_>, path: &str) -> Result<crate::Mesh, String> {
         let bytes = files(path);
         let bytes = bytes.map_err(|reason| format!("cannot read `{path}`: {reason}"))?;
         let text = String::from_utf8_lossy(&bytes);
-        let wrong = |problem: crate::Error| format!("`{path}`, {problem}");
         let mesh = if imported::is_obj(path) {
             let size = |picture: &str| self.texture(files, picture).map(|skin| skin.size);
             imported::mesh(files, path, &text, size)
         } else {
             crate::Mesh::parse(&text)
         };
-        let mesh = mesh.map_err(wrong)?;
+        mesh.map_err(|problem| format!("`{path}`, {problem}"))
+    }
+
+    fn read(&mut self, files: Files<'_>, path: &str) -> Result<Mesh, String> {
+        if self.meshes.len() == MAX_MESHES {
+            return Err(too_many());
+        }
+        let mesh = self.written(files, path)?;
+        let wrong = |problem: crate::Error| format!("`{path}`, {problem}");
         let mut skins = Vec::new();
         for texture in &mesh.textures {
             let skin = match texture.frames {

@@ -290,11 +290,13 @@ find_depth:
     j       .found
 .three:
     addu    t5, t5, t7
-    sll     at, t5, 2
+    sll     at, t5, 2               ; 341 of 65536, as `faces.rs` has it
     addu    at, at, t5
-    sll     t5, t5, 4
+    sll     at, at, 2
     addu    t5, t5, at
-    srl     t5, t5, 12
+    sll     at, at, 4
+    addu    t5, t5, at
+    srl     t5, t5, 16
 .found:
     sll     t5, t5, 2
     addu    s3, t5, a3

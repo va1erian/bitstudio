@@ -1,0 +1,249 @@
+//! What is wrong with the skin of a mesh. Machines sort whole faces, and that goes well for a
+//! closed skin whose faces only meet at their edges: through an open edge one sees inside,
+//! and of two faces that go through each other one hides all of the other
+//! (`docs/undergrounds/engine.md`, "Faces in the right order").
+
+use std::collections::HashMap;
+
+use crate::build::cross;
+use crate::{Error, Face, Mesh};
+
+/// How far something has to reach through a face to count, in parts of a
+/// [`UNIT`](rivet_mir::space::UNIT). Corners were moved to whole parts when they were saved.
+const THROUGH: f64 = 1.5;
+
+type Place = [i16; 3];
+
+/// What is wrong with a skin.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Flaws {
+    /// Edges at which no other face goes on, with the line of a face that has it.
+    pub open: Vec<Error>,
+    /// Pairs of faces that go through each other, with the line of the first.
+    pub crossing: Vec<Error>,
+}
+
+impl Mesh {
+    /// Looks for holes, and for faces that go through each other. Faces that are mixed with
+    /// what is behind them are no skin, and are left out.
+    pub fn flaws(&self) -> Flaws {
+        let faces: Vec<&Face> = self
+            .faces
+            .iter()
+            .filter(|face| face.mix.is_none())
+            .collect();
+        Flaws {
+            open: self.open_edges(&faces),
+            crossing: self.crossings(&faces),
+        }
+    }
+
+    fn at(&self, face: &Face, corner: usize) -> Place {
+        self.points[face.corners[corner % face.corners.len()].point].at
+    }
+
+    /// In a closed skin, each edge has one face for either way along it. Places count and not
+    /// points, as two of these may be at one place.
+    fn open_edges(&self, faces: &[&Face]) -> Vec<Error> {
+        let edges = |face: &Face| -> Vec<[Place; 2]> {
+            (0..face.corners.len())
+                .map(|corner| [self.at(face, corner), self.at(face, corner + 1)])
+                .collect()
+        };
+        let mut ways: HashMap<[Place; 2], usize> = HashMap::new();
+        for edge in faces.iter().flat_map(|face| edges(face)) {
+            *ways.entry(edge).or_default() += 1;
+        }
+        let mut open = Vec::new();
+        for face in faces {
+            for (corner, [from, to]) in edges(face).into_iter().enumerate() {
+                let back = ways.get(&[to, from]).copied().unwrap_or(0);
+                if from != to && ways[&[from, to]] > back {
+                    let name = |corner: usize| {
+                        let corner = &face.corners[corner % face.corners.len()];
+                        &self.points[corner.point].name
+                    };
+                    open.push(Error {
+                        line: face.line,
+                        message: format!(
+                            "no face goes on at the edge from `{}` to `{}`",
+                            name(corner),
+                            name(corner + 1)
+                        ),
+                    });
+                }
+            }
+        }
+        open
+    }
+
+    fn crossings(&self, faces: &[&Face]) -> Vec<Error> {
+        let flats: Vec<Flat> = faces.iter().map(|face| Flat::new(self, face)).collect();
+        let mut crossing = Vec::new();
+        for (number, one) in flats.iter().enumerate() {
+            for other in &flats[number + 1..] {
+                if one.is_near(other) && (one.goes_through(other) || other.goes_through(one)) {
+                    crossing.push(Error {
+                        line: one.line,
+                        message: format!("the face goes through that of line {}", other.line),
+                    });
+                }
+            }
+        }
+        crossing
+    }
+}
+
+/// A face as something flat in space.
+struct Flat {
+    line: usize,
+    corners: Vec<[f64; 3]>,
+    /// Upright on it, with a length of 1, or 0 without an area.
+    up: [f64; 3],
+    least: [f64; 3],
+    most: [f64; 3],
+}
+
+impl Flat {
+    fn new(mesh: &Mesh, face: &Face) -> Flat {
+        let corners: Vec<[f64; 3]> = (0..face.corners.len())
+            .map(|corner| mesh.at(face, corner).map(f64::from))
+            .collect();
+        let up = cross(mesh, &face.corners);
+        let length = dot(up, up).sqrt();
+        let end = |end: fn(f64, f64) -> f64| {
+            [0, 1, 2].map(|axis| corners.iter().map(|c| c[axis]).reduce(end).unwrap_or(0.0))
+        };
+        Flat {
+            line: face.line,
+            up: up.map(|part| if length > 0.0 { part / length } else { 0.0 }),
+            least: end(f64::min),
+            most: end(f64::max),
+            corners,
+        }
+    }
+
+    fn is_near(&self, other: &Flat) -> bool {
+        (0..3).all(|axis| {
+            self.least[axis] <= other.most[axis] && other.least[axis] <= self.most[axis]
+        })
+    }
+
+    /// Whether an edge of this one goes through the inside of the other.
+    fn goes_through(&self, other: &Flat) -> bool {
+        let next = |corner: usize| self.corners[(corner + 1) % self.corners.len()];
+        self.corners
+            .iter()
+            .enumerate()
+            .any(|(corner, from)| other.is_hit(*from, next(corner)))
+    }
+
+    /// Whether the way between two places goes through the inside, and is on both sides.
+    fn is_hit(&self, from: [f64; 3], to: [f64; 3]) -> bool {
+        let above = |place: [f64; 3]| dot(self.up, way(self.corners[0], place));
+        let (first, last) = (above(from), above(to));
+        if first.abs() < THROUGH || last.abs() < THROUGH || (first > 0.0) == (last > 0.0) {
+            return false;
+        }
+        let along = first / (first - last);
+        let hit = [0, 1, 2].map(|axis| from[axis] + (to[axis] - from[axis]) * along);
+        self.has_inside(hit)
+    }
+
+    /// Whether a place in its plane is not only at its edge. Corners go clockwise, so that
+    /// the inside is on the same side of all edges.
+    fn has_inside(&self, place: [f64; 3]) -> bool {
+        let count = self.corners.len();
+        (0..count).all(|corner| {
+            let from = self.corners[corner];
+            let edge = way(from, self.corners[(corner + 1) % count]);
+            let length = dot(edge, edge).sqrt();
+            let inwards = product(self.up, edge);
+            dot(inwards, way(from, place)) > THROUGH * length
+        })
+    }
+}
+
+fn way(from: [f64; 3], to: [f64; 3]) -> [f64; 3] {
+    [0, 1, 2].map(|axis| to[axis] - from[axis])
+}
+
+fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a.iter().zip(b).map(|(a, b)| a * b).sum()
+}
+
+fn product(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A cube of two units, with one face a line.
+    const CUBE: &str = "point a -1 -1 -1\npoint b 1 -1 -1\npoint c 1 1 -1\npoint d -1 1 -1
+point e -1 -1 1\npoint f 1 -1 1\npoint g 1 1 1\npoint h -1 1 1
+face d c b a\nface g h e f\nface h d a e\nface c g f b\nface h g c d\nface a b f e\n";
+
+    fn flaws(text: &str) -> [Vec<String>; 2] {
+        let flaws = Mesh::parse(text).expect("it is right").flaws();
+        [flaws.open, flaws.crossing].map(|all| all.iter().map(ToString::to_string).collect())
+    }
+
+    fn none() -> Vec<String> {
+        Vec::new()
+    }
+
+    #[test]
+    fn a_cube_is_closed() {
+        assert_eq!(flaws(CUBE), [none(), none()]);
+        // Also if its corners are points of their own at the same places.
+        let apart = CUBE.replace("face c g f b", "point i 1 1 -1\nface i g f b");
+        assert_eq!(flaws(&apart), [none(), none()]);
+    }
+
+    #[test]
+    fn a_hole_has_open_edges() {
+        let [open, crossing] = flaws(&CUBE.replace("face a b f e\n", ""));
+        assert_eq!(open.len(), 4, "{open:?}");
+        assert_eq!(
+            open[0],
+            "line 9: no face goes on at the edge from `b` to `a`"
+        );
+        assert_eq!(crossing, none());
+        // A face that looks the wrong way is one, too.
+        let [open, _] = flaws(&CUBE.replace("face a b f e", "face e f b a"));
+        assert_eq!(open.len(), 8, "{open:?}");
+        // Something flat is closed if one sees it from both sides.
+        let flat = "point a 0 0 0\npoint b 0 1 0\npoint c 1 0 0\nface a b c\n";
+        assert_eq!(flaws(flat)[0].len(), 3);
+        assert_eq!(flaws(&format!("{flat}face c b a")), [none(), none()]);
+    }
+
+    #[test]
+    fn faces_that_go_through_each_other_are_found() {
+        // A spike that is closed itself, from the inside of the cube to its outside.
+        let spike = "point p 0.2 0 0.5\npoint q -0.2 0 0.5\npoint r 0 0.4 0.5\npoint s 0 0 -2
+face p q r\nface s q p\nface s r q\nface s p r\n";
+        let [open, crossing] = flaws(&format!("{CUBE}{spike}"));
+        assert_eq!(open, none());
+        let through = |line| format!("line 9: the face goes through that of line {line}");
+        assert_eq!(crossing, [20, 21, 22].map(through));
+        // One that only touches it from outside does not go through.
+        let beside = spike.replace("0.5\n", "-1\n");
+        assert_eq!(flaws(&format!("{CUBE}{beside}"))[1], none());
+    }
+
+    #[test]
+    fn what_is_mixed_is_no_skin() {
+        let glass = "point p -2 0 -2\npoint q -2 0 2\npoint r 2 0 2\npoint s 2 0 -2\n";
+        let pane = format!("{CUBE}{glass}face p q r s mix=half\n");
+        assert_eq!(flaws(&pane), [none(), none()]);
+        let [open, crossing] = flaws(&pane.replace(" mix=half", ""));
+        assert_eq!((open.len(), crossing.len()), (4, 4));
+    }
+}

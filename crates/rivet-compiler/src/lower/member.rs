@@ -341,12 +341,13 @@ impl<'a> Lowerer<'_, 'a> {
             let room = self.save(room);
             return self.call_with(name, id, vec![room, number], std::slice::from_ref(on));
         }
-        if function == "__space_part"
-            && let [who, part] = args
+        if builtins::names_a_part(function)
+            && let [who, part, others @ ..] = args
         {
             let who = Value::new(Type::Entity, self.typed(who, Type::Entity)?.one());
             let number = Value::constant(Type::U8, self.part_of_figure(part)?);
-            return self.call_with(name, id, vec![who, number], &[]);
+            let who = self.save(who);
+            return self.call_with(name, id, vec![who, number], others);
         }
         if object == "canvas" || name.text == "canvas" {
             self.canvas_size(name)?;

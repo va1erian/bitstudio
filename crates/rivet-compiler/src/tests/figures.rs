@@ -42,6 +42,9 @@ impl Files for Figures {
             "guard.figure" => Ok(GUARD.into()),
             "bad.figure" => Ok("part a 0 0 0\nmove run\npose x\n".into()),
             "lost.figure" => Ok("part a gone.mesh 0 0 0\nmove run\npose 1\n".into()),
+            "far.mesh" => {
+                Ok("point a -30 0 0\npoint b 0 30 0\npoint c 30 0 30\nface a b c\n".into())
+            }
             "far.figure" => Ok("part a 40 0 0\npart b 40 0 0 on=a\nmove run\npose 1\n".into()),
             _ => Project("").read(path),
         }
@@ -214,6 +217,108 @@ fn a_program_can_ask_where_a_part_is() {
     assert_eq!(logged("walk", &nobody, 1), [0, 0, 0]);
 }
 
+/// The mesh and the tint of each part that is drawn in the last round, if a game does so
+/// much in the first ones.
+fn worn(rounds: &[&str]) -> Vec<(i32, i32)> {
+    let each: String = (0..)
+        .zip(rounds)
+        .map(|(n, code)| format!("if round == {n} {{ {code} }} "))
+        .collect();
+    let source = format!(
+        "{HERO} let CRATE = mesh(\"crate.mesh\"); let RAMP = mesh(\"ramp.mesh\");
+         let FAR = mesh(\"far.mesh\");
+         on start {{ figure_of(WALKER, movement(\"stand\")); }}
+         let mut round: i32 = 0;
+         system each {{ {each} round += 1; }}"
+    );
+    let recorder = ran(&source, rounds.len() as u32);
+    let meshes = calls(&recorder, HalOp::Mesh);
+    let last = calls(&ran(&source, rounds.len() as u32 - 1), HalOp::Mesh).len();
+    meshes[last..]
+        .iter()
+        .map(|mesh| (mesh[0], mesh[1]))
+        .collect()
+}
+
+const WHITE: i32 = 0x7FFF;
+
+#[test]
+fn a_game_changes_parts() {
+    // The body is mesh 0 and the arm mesh 1. The hand is only a place.
+    assert_eq!(worn(&[""]), [(0, WHITE), (1, WHITE)]);
+    let square = worn(&["space.swap_part(hero, \"hand\", FAR);", "", ""]);
+    let [body, arm, (hand, WHITE)] = square[..] else {
+        panic!("{square:?}")
+    };
+    assert_eq!([body, arm], [(0, WHITE), (1, WHITE)]);
+    assert!(hand > 1);
+    let hidden = "space.hide_part(hero, \"body\");";
+    assert_eq!(worn(&[hidden]), [(1, WHITE)]);
+    assert_eq!(
+        worn(&[hidden, "space.swap_part(hero, \"body\", RAMP);"]),
+        [(1, WHITE), (1, WHITE)]
+    );
+    // It is as it was, and others stay as they are.
+    let both = "space.hide_part(hero, \"body\"); space.swap_part(hero, \"arm\", CRATE);";
+    let reset = "space.reset_part(hero, \"body\");";
+    assert_eq!(worn(&[both, reset, reset]), [(0, WHITE), (0, WHITE)]);
+}
+
+#[test]
+fn the_tint_of_a_part_is_on_top_of_that_of_the_figure() {
+    let red = "space.tint_part(hero, \"arm\", color(255, 0, 0));";
+    assert_eq!(worn(&[red]), [(0, WHITE), (1, 31)]);
+    let half = "hero[Figure].tint = color(128, 128, 128);";
+    let dark = 16 << 10 | 16 << 5 | 16;
+    assert_eq!(worn(&[red, half]), [(0, dark), (1, 16)]);
+    // A part that gets another mesh keeps it, and one that is reset does not.
+    let other = "space.swap_part(hero, \"arm\", CRATE);";
+    assert_eq!(worn(&[red, other]), [(0, WHITE), (0, 31)]);
+    let reset = "space.reset_part(hero, \"arm\");";
+    assert_eq!(worn(&[red, reset, other]), [(0, WHITE), (0, WHITE)]);
+}
+
+#[test]
+fn what_is_changed_ends_with_the_figure() {
+    let hidden = "space.hide_part(hero, \"arm\");";
+    let usual = [(0, WHITE), (1, WHITE)];
+    // Its slot is the one of the next entity.
+    let next = "hero.despawn(); figure_of(WALKER, movement(\"stand\"));";
+    assert_eq!(worn(&[hidden, next]), usual);
+    // The parts of another figure have other numbers. Back again, it is as at first.
+    let guard = "hero[Figure].figure = GUARD;";
+    assert_eq!(worn(&[hidden, guard]), usual);
+    assert_eq!(
+        worn(&[hidden, guard, "hero[Figure].figure = WALKER;"]),
+        usual
+    );
+    let both = format!("{guard} {hidden}");
+    assert_eq!(worn(&[hidden, &both]), usual[..1]);
+    // Nothing happens to nobody, to who has no figure, and to what a figure lacks.
+    let nobody = "let nobody: Entity = none; space.hide_part(nobody, \"arm\");
+        let bare = spawn(Pos { }); space.swap_part(bare, \"arm\", CRATE);
+        space.tint_part(hero, \"sword\", color(0, 0, 0));
+        space.reset_part(hero, \"sword\");";
+    assert_eq!(worn(&[nobody]), usual);
+}
+
+#[test]
+fn a_large_part_is_seen_when_the_figure_is_not() {
+    let source = |change: &str| {
+        format!(
+            "{HERO} let FAR = mesh(\"far.mesh\");
+             on start {{
+                 figure_of(WALKER, movement(\"stand\"));
+                 hero[Pos].at = vec(0.0, 0.0, -5.0);
+                 {change}
+             }}"
+        )
+    };
+    assert_eq!(drawn(&ran(&source(""), 1)).len(), 0);
+    let swapped = source("space.swap_part(hero, \"arm\", FAR);");
+    assert_eq!(drawn(&ran(&swapped, 1)).len(), 2);
+}
+
 #[test]
 fn a_figure_out_of_sight_is_not_drawn() {
     let source = |at: &str| {
@@ -266,6 +371,15 @@ fn mistakes_are_reported() {
             "no figure has a part with the name `leg`",
         ),
         ("on start { space.part(none); }", "value"),
+        ("on start { space.swap_part(none, \"arm\"); }", "value"),
+        (
+            "on start { space.hide_part(none, \"leg\"); }",
+            "no figure has a part with the name `leg`",
+        ),
+        (
+            "on start { space.tint_part(none, \"arm\", WALKER); }",
+            "expected `color`",
+        ),
         (
             "on start { space.part(WALKER, \"arm\"); }",
             "expected `Entity`",

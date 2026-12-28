@@ -53,7 +53,7 @@ Nearly every feature that Rivet3D has or plans has a place in the game, and a mi
 | A room | two or three meshes for each pattern, as `behind` holds for a whole one: the floor, and what stands on it, `space.draw(ROOM, at, yaw, ...)` | *tried*: the previews are rooms as meshes |
 | A floor of a mission | nothing but the room where one is, and the next one, [without its foes](#how-many-fit-into-a-room), while the camera slides | |
 | Walls to touch | a table of letters beside the mesh, looked up by cell | plain Rivet |
-| Missions from a number | a generator of one's own in Rivet. `random` also counts the time, so it never gives the same twice | |
+| Missions from a number | a generator of one's own in Rivet, with `seed_random`. `random` also counts the time, so it never gives the same twice | |
 | People | whole meshes for each pose, as in the previews. Enough to try fighting, too large for the game | |
 | Words | `screen.text`, 8 pixels wide | |
 
@@ -77,12 +77,12 @@ So steps 1 to 3 of [the order of work](production.md#the-order-of-work) wait for
 | 20 | **A song of which one layer can be silenced**, for the Turn | **done**: a `layer` for each track, and `set_layer_volume` | 6 | **B** |
 | 9 | **Models of another size**, by axis: squashed, grown | **done**: `size` | 8 | **B** |
 | 21 | **A way to make poses**: from Blender to a `.figure` file, and a preview | **done**: [Blender writes figures](../guide/figures.md), for [about 180 movements](presentation.md#movement), and the IDE shows them | **done** | **A** |
-| 22 | **A part of a figure that a game swaps, hides or tints**: the tool in the hand, thicker arms | a figure of its own for each case | none | **B** |
+| 22 | **A part of a figure that a game swaps, hides or tints**: the tool in the hand, thicker arms | **done**: `space.swap_part`, `hide_part`, `tint_part` and `reset_part` | | **B** |
 | 10 | **Added and see-through faces**: water, glow, shadows | **done**: `mix=half` and `mix=add` on a face, `half` and `add` behind a `texture`, also for `screen.draw`; a material of an OBJ file that is not solid is half | | **B** |
 | 11 | **Where a place is on the screen**, for bars and words over somebody | **done**: `space.on_screen(at)` | | **B** |
 | 12 | **Textures that move**: water, stove fire | **done**: a `texture` with frames in a `.mesh`, 16 for a program | | **B** |
-| 13 | **A check for models**: holes, and faces that go through each other | none | the mesh importer, or 5 | **B** |
-| 14 | `random` from a number of the game's | `random` mixes in the time | small | **C** |
+| 13 | **A check for models**: holes, and faces that go through each other | **done**: [`rivet models`](../guide/checking.md#models), also for how much is drawn in the wrong order | | **B** |
+| 14 | `random` from a number of the game's | **done**: `seed_random` and `seeded_random`, the same on all machines | | **C** |
 | 15 | Letters of different widths | 8 pixels each | with 4 | **C** |
 | 16 | The analogue stick | none | later | **C** |
 
@@ -219,13 +219,15 @@ no such place, as faces share their corners. The check finds 94 pixels in its 27
 | **As it is now, its thighs ending below the coat** | **1.2%** |
 
 Three quarters of the mistakes were legs and coat. So parts end where the next begins, and do not reach into it. That is one figure.
+These are *calculated* with a mean of the depths that is exact. The machines took triangles for 1.6% nearer than they are, and 2.4% were wrong there. Now they
+have a better third ([the GTE](../ps1-hardware.md#the-gte)), and `rivet models` finds 1.1%.
 In pictures of it on both machines the specks of legs on the coat are gone, and no gap is seen: the hem is wider than the legs, and one looks from above. The joint stays inside of the coat; only the mesh begins lower.
 
 **What follows for the game:** a cell is 4 units, all models are closed skins, and both are [checked by a test](production.md#tests). Part of the 5.5% are corners that moved by up to two thirds of a
 pixel when faces were saved, so it is not all flicker. The aim for models cleaned by hand is under 3%.
 
-**What follows for the engine:** nothing has to change in how it sorts. The reference says how [joints](#what-figures-still-lack) are made. But the guide should say that size matters for sorting, and
-a check for open edges and crossing faces at the import (13 above) would have saved this whole search.
+**What follows for the engine:** only its third had to change. The reference says how [joints](#what-figures-still-lack) are made, and the guide
+that size matters for sorting. `rivet models` (13 above) finds open edges and crossing faces, which would have saved this whole search.
 
 ## In which order
 
@@ -238,7 +240,7 @@ Rivet3D follows this order. All up to 6 is done but for the small ones:
 | **4c. Rooms and pictures** | rooms at a place, turned, mirrored, two at once (5, 6); meshes that are switched on and off (18); walls for large foes (17); `screen.draw` (4); larger tables | step 4 |
 | **4d. Lamps** | a trial, and then `space.lamp` if the trial says so (2) | step 5 |
 | **8. Movement** | parts, movements from a file of poses, a normal for each corner (1), size (9) | step 6 |
-| **Small ones** | the buttons that were left (8), a way to make poses (21), mixed faces (10), places on the screen (11) and textures that move (12), all **done** | steps 2 and 6 |
+| **Small ones** | the buttons that were left (8), a way to make poses (21), mixed faces (10), places on the screen (11), textures that move (12), a check for models (13), a series of random numbers (14) and parts that a game changes (22), all **done** | steps 2 and 6 |
 | **6. Sound and saves** | with a side and a loudness (19), and songs in layers (20) | step 8 |
 | **7. Discs** | **done**, but for a real console | more than two regions, step 7 |
 | **5. Mesh editor** | with the check for closed skins (13) | nothing waits for it: Blender does until then |

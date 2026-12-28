@@ -34,7 +34,7 @@ pub struct Scene {
     glow: Option<([i16; 3], u16)>,
     lit: Lit,
     /// Faces and how deep they are, in the order they came.
-    faces: Vec<(usize, Placed)>,
+    pub(crate) faces: Vec<(usize, Placed)>,
     /// The words that are left of [`FRAME_WORDS`].
     room: usize,
     /// Whether something came for which there was no room.

@@ -75,6 +75,10 @@ const SPACE_METHODS: &[(&str, &str)] = &[
     ("slide", "__space_slide"),
     ("over", "__space_over"),
     ("part", "__space_part"),
+    ("swap_part", "__space_swap_part"),
+    ("hide_part", "__space_hide_part"),
+    ("tint_part", "__space_tint_part"),
+    ("reset_part", "__space_reset_part"),
     ("play", "__space_play"),
     ("play_from", "__space_play_from"),
 ];
@@ -94,6 +98,18 @@ const SAVE_METHODS: &[(&str, &str)] = &[
     ("word", "__save_word"),
     ("long", "__save_long"),
 ];
+
+/// Whether a prelude function takes an entity and the name of a part of its figure.
+pub fn names_a_part(function: &str) -> bool {
+    matches!(
+        function,
+        "__space_part"
+            | "__space_swap_part"
+            | "__space_hide_part"
+            | "__space_tint_part"
+            | "__space_reset_part"
+    )
+}
 
 /// Whether a prelude function gives lines of the picture a colour.
 pub fn colors_lines(function: &str) -> bool {
