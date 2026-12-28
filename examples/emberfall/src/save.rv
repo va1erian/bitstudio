@@ -45,7 +45,6 @@ fn of_kind(number: u8, kind: Kind, other: Item) -> Item {
     if ITEM_KIND[item] == kind { item } else { other }
 }
 
-
 // ---- What is saved ----
 
 // The most that the menu has room for.

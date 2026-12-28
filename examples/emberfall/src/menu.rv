@@ -201,7 +201,6 @@ fn draw_bag_page(first: i16, shown: i16, more: bool) {
 fn bag_x(place: i16) -> i16 { LEFT + 3 + place / BAG_LINES * BAG_WIDE }
 fn bag_y(place: i16) -> i16 { CAMP_Y + 1 + place % BAG_LINES * LINE }
 
-
 fn until_button() {
     wait(1);
     while !pressed_a() && !pressed_b() { wait(1); }

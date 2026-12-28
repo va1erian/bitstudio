@@ -21,7 +21,6 @@ enum Debt {
     Bell, Throw,
 }
 
-
 // What is owed, and to whom.
 let DEBT_LINES: [text; Debt] = [
     FortyGold: "Forty gold. Captain Ysra.",

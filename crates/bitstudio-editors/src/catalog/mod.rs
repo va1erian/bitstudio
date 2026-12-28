@@ -48,10 +48,20 @@ pub struct Kind {
 pub struct Catalog {
     kinds: Vec<Kind>,
     constants: HashMap<String, Expr>,
+    /// The names that stand for the length of constants which are arrays, such as an enum.
+    counted: HashMap<String, String>,
     /// The names of each enum, whose numbers are their places.
     enums: HashMap<String, Vec<String>>,
     /// The pictures and meshes that constants are.
     assets: HashMap<String, Asset>,
+}
+
+/// `Foe` in `let HP: [i16; Foe] = ..`.
+fn length_name(variable: &Variable) -> Option<&str> {
+    match &variable.ty.as_ref()?.len.as_ref()?.kind {
+        ExprKind::Name(name) => Some(name),
+        _ => None,
+    }
 }
 
 impl Catalog {
@@ -68,6 +78,9 @@ impl Catalog {
                 match item {
                     Item::Let(variable) if !variable.mutable => {
                         let (name, value) = (variable.name.text.clone(), variable.value.clone());
+                        if let Some(of) = length_name(variable) {
+                            catalog.counted.insert(name.clone(), of.to_owned());
+                        }
                         catalog.constants.insert(name, value);
                     }
                     Item::Enum(name, names) => {
@@ -79,44 +92,12 @@ impl Catalog {
                 }
             }
         }
-        let variables = files.iter().flat_map(|file| &file.items);
-        for item in variables {
-            if let Item::Let(variable) = item
-                && !variable.mutable
-                && let Some(value) = catalog.in_order(variable)
-            {
-                let name = variable.name.text.clone();
-                catalog.constants.insert(name, value);
-            }
-        }
         catalog.assets = catalog
             .constants
             .iter()
             .filter_map(|(name, value)| Some((name.clone(), catalog.asset(value)?)))
             .collect();
         catalog
-    }
-
-    /// A table with a value for each name of an enum as the list that it is: the
-    /// values in the order of the enum.
-    fn in_order(&self, table: &Variable) -> Option<Expr> {
-        let ExprKind::Table(entries) = &table.value.kind else {
-            return None;
-        };
-        let ExprKind::Name(of) = &table.ty.as_ref()?.len.as_ref()?.kind else {
-            return None;
-        };
-        let value = |name: &String| {
-            let mut found = entries.iter();
-            let named =
-                found.find(|e| e.names.is_empty() || e.names.iter().any(|n| n.text == *name));
-            named.map(|entry| entry.value.clone())
-        };
-        let values = self.enums.get(of)?.iter().map(value);
-        Some(Expr {
-            kind: ExprKind::Array(values.collect::<Option<_>>()?),
-            span: table.value.span,
-        })
     }
 
     /// The kinds, in the order of the code.

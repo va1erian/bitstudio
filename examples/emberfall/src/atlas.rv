@@ -87,7 +87,6 @@ fn hearth_of(city: Town) -> Hearth {
     }
 }
 
-
 // Who brings each a light in the end. That of Emberfall is there before.
 let TOWN_KEEPERS: [Keeper; Town] = [
     Emberfall: Keeper::Aldric, Saltmere: Keeper::Oona, Brightholm: Keeper::Orsola, Oster: Keeper::Grell,

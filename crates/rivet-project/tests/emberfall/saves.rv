@@ -1,10 +1,10 @@
 // Added to the game by its test of saved games.
 
-// Everything that a save holds. `start` 0 is the state of a new game; every other gives
-// each value one of its own, and none that a new game has.
 let MIXED_WEAPONS: [Item; 3] = [Item::Emberblade, Item::Axe, Item::Pike];
 let MIXED_ARMORS: [Item; 3] = [Item::Mail, Item::Cloak, Item::Plate];
 
+// Everything that a save holds. `start` 0 is the state of a new game; every other gives
+// each value one of its own, and none that a new game has.
 fn mix(start: i16) {
     let new = start == 0;
     party.size = if new { 0 } else { 3 };
