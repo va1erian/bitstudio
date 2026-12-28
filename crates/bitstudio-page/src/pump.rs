@@ -5,6 +5,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 use wasm_bindgen::prelude::*;
+use web_sys::MessageChannel;
 
 #[wasm_bindgen]
 extern "C" {
@@ -18,20 +19,52 @@ extern "C" {
 struct State {
     turn: RefCell<Box<dyn FnMut() -> Option<Duration>>>,
     timer: Cell<Option<f64>>,
-    ring: RefCell<Option<Closure<dyn FnMut()>>>,
+    /// Whether a turn is wanted when the message under way arrives.
+    soon: Cell<bool>,
+    /// Whether a message is under way.
+    sent: Cell<bool>,
+    /// For messages to itself. Browsers have a timer that is set again and again wait for
+    /// 4 ms at least, which a game that is late does not have.
+    channel: MessageChannel,
+    rings: RefCell<Option<Rings>>,
+}
+
+/// What the browser calls.
+struct Rings {
+    timer: Closure<dyn FnMut()>,
+    _message: Closure<dyn FnMut()>,
 }
 
 impl State {
     fn plan(&self, wait: Option<Duration>) {
+        self.soon.set(false);
         if let Some(timer) = self.timer.take() {
             clear_timeout(timer);
         }
-        if let (Some(wait), Some(ring)) = (wait, &*self.ring.borrow()) {
-            let ring = ring.as_ref().unchecked_ref();
+        match wait {
+            None => {}
             // A timer counts whole milliseconds, and rounds down.
-            let timer = set_timeout(ring, wait.as_secs_f64() * 1000.0);
-            self.timer.set(Some(timer));
+            Some(wait) if wait < Duration::from_millis(1) => {
+                self.soon.set(true);
+                if !self.sent.replace(true) {
+                    let sent = self.channel.port2().post_message(&JsValue::NULL);
+                    // There is nothing in it that could not be sent.
+                    sent.unwrap_or_else(|_| self.sent.set(false));
+                }
+            }
+            Some(wait) => {
+                if let Some(rings) = &*self.rings.borrow() {
+                    let ring = rings.timer.as_ref().unchecked_ref();
+                    self.timer
+                        .set(Some(set_timeout(ring, wait.as_secs_f64() * 1000.0)));
+                }
+            }
         }
+    }
+
+    fn take_turn(&self) {
+        let wait = (self.turn.borrow_mut())();
+        self.plan(wait);
     }
 }
 
@@ -41,21 +74,40 @@ pub struct Pump(Rc<State>);
 impl Pump {
     /// Calls `turn` soon, and then again after as long as it says, until it says
     /// nothing. It must not drop the pump.
+    ///
+    /// # Panics
+    ///
+    /// In a browser without `MessageChannel`, where nothing of this program runs.
     pub fn start(turn: impl FnMut() -> Option<Duration> + 'static) -> Pump {
         let state = Rc::new(State {
             turn: RefCell::new(Box::new(turn)),
             timer: Cell::new(None),
-            ring: RefCell::new(None),
+            soon: Cell::new(false),
+            sent: Cell::new(false),
+            channel: MessageChannel::new().expect("every browser has message channels"),
+            rings: RefCell::new(None),
         });
-        let ringing = Rc::downgrade(&state);
-        let ring = Closure::new(move || {
-            if let Some(state) = ringing.upgrade() {
+        let (rung, told) = (Rc::downgrade(&state), Rc::downgrade(&state));
+        let timer = Closure::new(move || {
+            if let Some(state) = rung.upgrade() {
                 state.timer.set(None);
-                let wait = (state.turn.borrow_mut())();
-                state.plan(wait);
+                state.take_turn();
             }
         });
-        *state.ring.borrow_mut() = Some(ring);
+        let message = Closure::<dyn FnMut()>::new(move || {
+            if let Some(state) = told.upgrade() {
+                state.sent.set(false);
+                if state.soon.take() {
+                    state.take_turn();
+                }
+            }
+        });
+        let port = state.channel.port1();
+        port.set_onmessage(Some(message.as_ref().unchecked_ref()));
+        *state.rings.borrow_mut() = Some(Rings {
+            timer,
+            _message: message,
+        });
         state.plan(Some(Duration::ZERO));
         Pump(state)
     }
@@ -69,5 +121,8 @@ impl Pump {
 impl Drop for Pump {
     fn drop(&mut self) {
         self.0.plan(None);
+        let port = self.0.channel.port1();
+        port.set_onmessage(None);
+        port.close();
     }
 }

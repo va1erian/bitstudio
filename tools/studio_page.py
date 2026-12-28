@@ -21,19 +21,38 @@ EDITOR = (400, 550)
 CONSOLES = {"Mega Drive": 1, "Super Nintendo": 2}
 
 
-# Has a worker note for how long its turns work and how late its timers are, in ms.
+# Has a worker note for how long its turns work and how late its timers are, in ms. With
+# `least` it works for as long in each turn, and with `tick` timers only ring at multiples
+# of it, both as on a slow computer.
 WATCH = """{
   const set = self.setTimeout;
-  self.turns = { count: 0, work: 0, late: 0 };
+  const turns = self.turns = { count: 0, work: 0, late: 0 };
+  const watched = (turn, due) => (event) => {
+    const began = performance.now();
+    // Before it plans the next one.
+    while (performance.now() - began < least);
+    turn(event);
+    turns.count++;
+    turns.work += performance.now() - began;
+    turns.late += due ? began - due : 0;
+  };
   self.setTimeout = (turn, wait = 0) => {
-    const due = performance.now() + wait;
-    return set(() => {
-      const began = performance.now();
-      turn();
-      self.turns.count++;
-      self.turns.work += performance.now() - began;
-      self.turns.late += began - due;
-    }, wait);
+    const now = performance.now(), due = now + wait;
+    // Browsers wait for 4 ms at least where a timer is set again and again.
+    const rings = tick ? Math.ceil((now + Math.max(wait, 4)) / tick) * tick : due;
+    return set(watched(turn, due), rings - now);
+  };
+  // The other way to have a turn, which is a message to itself. What has a content is
+  // for the sound, and no turn.
+  self.MessageChannel = class extends MessageChannel {
+    constructor() {
+      super();
+      Object.defineProperty(this.port1, "onmessage", { set(turn) {
+        const note = watched(turn);
+        this.addEventListener("message", (event) => (event.data === null ? note : turn)(event));
+        this.start();
+      } });
+    }
   };
 }
 """
@@ -109,18 +128,19 @@ class Studio:
         assert not self.problems, self.problems
 
 
-def watch_turns(context: BrowserContext) -> None:
+def watch_turns(context: BrowserContext, least: float = 0, tick: float = 0) -> None:
     def watched(route: Route) -> None:
         answer = route.fetch()
-        route.fulfill(response=answer, body=WATCH + answer.text())
+        route.fulfill(response=answer, body=f"const least = {least}, tick = {tick};" + WATCH + answer.text())
     context.route("**/worker.js*", watched)
 
 
 def speed(studio: Studio, seconds: float = 2) -> tuple[float, float, str]:
     """The frames a second of the game that runs, which part of the time its worker
     works, and both in words. The visitor's turns must be watched."""
-    # The game's, which started last.
-    worker = studio.page.workers[-1]
+    # The newest one: that of the last game may still be ending.
+    worker = [worker for worker in studio.page.workers
+              if worker.evaluate("self.name") == "game"][-1]
 
     def look() -> tuple[float, int, dict]:
         turns = worker.evaluate("({ ...self.turns, now: performance.now() })")

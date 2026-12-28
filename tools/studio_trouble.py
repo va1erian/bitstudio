@@ -3,7 +3,7 @@ tools/test_studio.py."""
 
 from playwright.sync_api import Browser, Route
 
-from studio_page import EDITOR, NEW, PROJECT, Studio, put, visitor
+from studio_page import EDITOR, NEW, PROJECT, Studio, put, speed, visitor, watch_turns
 
 # The first field and the button of the form for a new project.
 FOLDER, CREATE = (600, 373), (716, 543)
@@ -167,4 +167,18 @@ def mashes(browser: Browser, url: str) -> None:
         studio.fine()
 
 
-TESTS = [redeployed, workers_fail, storage_fails, site_fails, new_example, makes, mashes]
+def slow_computer(browser: Browser, url: str) -> None:
+    """A game runs at full speed as long as the computer has the time for its frames."""
+    with visitor(browser) as context:
+        # Of the 16.7 there are. 15.6 is the tick of Windows, unless a program asks for less.
+        watch_turns(context, least=12, tick=15.6)
+        studio = Studio(context, url, "bricks")
+        studio.run()
+        rate, busy, words = speed(studio)
+        print(f"  {words}", flush=True)
+        assert rate >= 57 or busy >= 0.9, words
+        studio.fine()
+
+
+TESTS = [redeployed, workers_fail, storage_fails, site_fails, new_example, makes, mashes,
+         slow_computer]
