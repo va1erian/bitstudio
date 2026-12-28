@@ -4,7 +4,6 @@ use rivet_mir::HalOp;
 use rivet_raster::Part;
 
 use super::{Display, LOG_LIMIT, State};
-use crate::audio::VOICES;
 use crate::image::{Image, TILE_BYTES};
 use crate::space::Scene;
 use crate::video::{CHANNELS, Video};
@@ -93,13 +92,18 @@ impl State {
             }
             H::Pad => Some(i32::from(self.pads[index_below(a, 2, "player")?].0)),
             H::Voice => {
-                let voice = index_below(a, VOICES, "voice")?;
+                let voice = index_below(a, self.synth.voices(), "voice")?;
                 if d == 0 {
                     self.synth.release(voice);
                 } else {
                     let instrument = index_below(b, self.synth.instruments(), "instrument")?;
                     self.synth.play(voice, instrument, c as u16, d as u8);
                 }
+                None
+            }
+            H::Sides => {
+                let voice = index_below(a, self.synth.voices(), "voice")?;
+                self.synth.set_sides(voice, [b as u16, c as u16]);
                 None
             }
             // The front end makes the program play its notes itself here.

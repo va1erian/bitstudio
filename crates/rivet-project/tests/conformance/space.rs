@@ -284,7 +284,7 @@ fn the_memory_is_accounted_for() {
     let source = "let mut a: [i16; 100] = [0; 100]; let mut one: i32 = 5;
         system s { a[1] += 1; one += 1; screen.text(1, 1, \"X\"); }";
     let footprint = game(source, &files(), Target::Ps1).footprint.expect("one");
-    let [memory, textures] = footprint.areas.as_slice() else {
+    let [memory, textures, sounds] = footprint.areas.as_slice() else {
         panic!("{footprint:?}")
     };
     let part = |name: &str| {
@@ -300,8 +300,11 @@ fn the_memory_is_accounted_for() {
     let components = 128 * (12 + 6 + 20 + 9);
     assert_eq!(part("Arrays and components"), Some(200 + components));
     assert!(part("Code") > Some(100) && part("Library") > Some(1000));
-    assert!(part("Pictures") > Some(3072));
     assert!(part("Faces of two frames") > Some(128 * 1024));
     // The letters: 128 by 48 pixels of 4 bits.
     assert_eq!(textures.used(), 128 * 48 / 2);
+    // They lie where the lists of faces come once the program has started.
+    assert_eq!(part("Pictures and recordings"), None);
+    // A block of silence.
+    assert_eq!(sounds.used(), 64);
 }

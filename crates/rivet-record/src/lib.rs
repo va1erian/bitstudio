@@ -7,6 +7,7 @@
 //! puts back in. All of them share its memory, so the more there are, the shorter they get.
 #![forbid(unsafe_code)]
 
+mod blocks;
 mod envelope;
 mod note;
 mod rate;
@@ -15,6 +16,7 @@ mod recorded;
 use rivet_mir::footprint::Remark;
 use rivet_mir::instruments::{NoteRange, Sample, Timbre};
 
+pub use blocks::{Block, Decoder, blocks, decoded};
 pub use envelope::{Envelope, decibels};
 use note::Note;
 pub use note::{Recording, UNCHANGED};

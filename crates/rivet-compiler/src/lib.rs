@@ -120,6 +120,7 @@ prelude!(
     "raster.rv",
     "numbers.rv",
     "sound.rv",
+    "effects.rv",
     "canvas.rv",
     "save.rv",
 );
@@ -143,6 +144,8 @@ prelude!(
     "texts.rv",
     "space/screen.rv",
     "numbers.rv",
+    "sound.rv",
+    "space/sounds.rv",
 );
 
 /// The prelude of a kind of project.

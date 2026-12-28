@@ -2774,6 +2774,7 @@ version = "0.1.0"
 dependencies = [
  "rivet-mips",
  "rivet-mir",
+ "rivet-record",
 ]
 
 [[package]]

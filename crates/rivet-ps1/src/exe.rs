@@ -8,8 +8,10 @@ use rivet_mir::space::{
     BENDS, CLOSE, DEPTHS, FRAME_WORDS, MOST_BEHIND, MOST_WORDS, PICTURE_WORDS, Space,
 };
 use rivet_mir::{Program, Target};
+use rivet_record::Quality;
 
 use crate::font::{self, Sheet};
+use crate::sound::{self, Sounds};
 use crate::vram::{self, Picture, VideoMemory};
 use crate::{BuildError, Executable, mesh, odd};
 
@@ -19,12 +21,16 @@ const BASE: u32 = 0x8001_0000;
 const STACK: u32 = 0x801F_FF00;
 /// The bytes kept free for it.
 const STACK_BYTES: u32 = 0x8000;
+/// Where everything else ends.
+const END: u32 = STACK - STACK_BYTES;
 /// The size of the header, and what the size of the rest is a multiple of (psx-spx
 /// `cdromfileformats.md`, "FILENAME.EXE").
 const BLOCK: usize = 0x800;
 
-const RUNTIME: [&str; 7] = [
+const RUNTIME: [&str; 9] = [
     include_str!("../runtime/start.s"),
+    include_str!("../runtime/blank.s"),
+    include_str!("../runtime/sound.s"),
     include_str!("../runtime/list.s"),
     include_str!("../runtime/frame.s"),
     include_str!("../runtime/pads.s"),
@@ -59,21 +65,40 @@ pub fn build(program: &Program) -> Result<Executable, BuildError> {
     items.push(Item::Section(Section::Text));
     items.extend(mesh::items(&space.meshes, &video.places[1..]));
     items.extend(video.rectangles());
+    items.push(Item::Section(Section::Start));
     items.extend(video.uploads());
+    items.push(Item::Section(Section::Text));
+    let sounds = sounds(program, &items)?;
+    items.extend(sounds.tables());
+    items.extend(sounds.uploads());
     let linked = rivet_mips::link(items, BASE)?;
-    if let Some(excess) = linked
-        .end
-        .checked_sub(STACK - STACK_BYTES)
-        .filter(|e| *e > 0)
-    {
+    let excess = linked.end.saturating_sub(END);
+    if excess > 0 {
         return Err(BuildError::OutOfMemory(excess));
     }
     let bytes = file(&linked);
     Ok(Executable {
         bytes,
-        footprint: footprint(program, &linked, video.used),
+        footprint: footprint(program, &linked, video.used, &sounds),
         listing: linked.listing,
     })
+}
+
+/// The sounds, whose recordings get what the `items` of the program leave: they wait in it
+/// until the chip has them, where its variables will be.
+fn sounds(program: &Program, items: &[Item]) -> Result<Sounds, BuildError> {
+    let assets = &program.assets;
+    let room = if assets.instruments.is_empty() {
+        0
+    } else {
+        let mut items = items.to_vec();
+        items.extend(Sounds::none().tables());
+        items.extend(Sounds::none().uploads());
+        let linked = rivet_mips::link(items, BASE)?;
+        let taken = linked.symbols["recordings"] + sound::table_bytes(assets);
+        END.saturating_sub(taken)
+    };
+    Sounds::new(assets, room as usize).map_err(BuildError::Invalid)
 }
 
 /// The source of the runtime, with what it has to know of the program.
@@ -93,6 +118,7 @@ fn runtime(space: &Space, video: &VideoMemory) -> String {
         ("CORNER_BYTES", mesh::CORNER_BYTES),
         ("CLOSE_DEPTH", CLOSE as u32),
         ("BENDS_SHIFT", BENDS.trailing_zeros()),
+        ("RECORDINGS", sound::OWN / 8),
     ];
     let constants = constants.map(|(name, value)| format!("{name} = {value}\n"));
     let faces = mesh::kinds(&space.meshes).into_iter();
@@ -152,25 +178,26 @@ fn file(linked: &Linked) -> Vec<u8> {
 }
 
 /// What is in the memory. Everything is there at once: there is no cartridge.
-fn footprint(program: &Program, linked: &Linked, textures: u32) -> Footprint {
+fn footprint(program: &Program, linked: &Linked, textures: u32, sounds: &Sounds) -> Footprint {
     let symbols: &HashMap<String, u32> = &linked.symbols;
     let runtime = symbols["start"];
     let tables = symbols.get("t0").copied().unwrap_or(runtime);
-    let meshes = symbols["meshes"];
+    let (meshes, meshes_end) = (symbols["meshes"], symbols["instruments"]);
     let frames = symbols["lists_end"] - symbols["lists"];
-    let (uploads, text_end) = (symbols["uploads"], symbols["uploads_end"]);
     let mut variables = Variables::default();
     for global in &program.globals {
         let bytes = global.ty.bytes() * u32::from(global.len.unwrap_or(1));
         variables.add(global, bytes);
     }
+    // What goes to the chips at the start lies where the variables come, or beyond them.
+    let beyond = linked.end - symbols["__end"];
     // Those of the library, the runtime, and what is lost between them.
-    let rest = linked.end - text_end - variables.single - variables.arrays - frames;
+    let rest = symbols["__end"] - meshes_end - variables.single - variables.arrays - frames;
     let parts = [
         ("Code", tables - BASE),
         ("Maps, texts and tables", runtime - tables),
-        ("Pictures", text_end - uploads),
-        ("Meshes", uploads - meshes),
+        ("Pictures and recordings", beyond),
+        ("Meshes", meshes_end - meshes),
         ("Faces of two frames", frames),
         ("Variables", variables.single),
         ("Arrays and components", variables.arrays),
@@ -185,6 +212,14 @@ fn footprint(program: &Program, linked: &Linked, textures: u32) -> Footprint {
                 vram::CAPACITY,
                 [("Letters and textures", textures)],
             ),
+            Area {
+                remarks: sounds.quality.map_or(Vec::new(), Quality::remarks),
+                ..Area::new(
+                    Memory::SoundRam,
+                    sound::CAPACITY - sound::OWN,
+                    [("Recordings", sounds.used())],
+                )
+            },
         ],
     }
 }

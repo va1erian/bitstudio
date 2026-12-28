@@ -14,23 +14,23 @@ mod values;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use rivet_compiler::settings::{Field, MANNER, SPEED, VOLUME};
+use rivet_compiler::settings::{Field, LAYER, MANNER, SPEED, VOLUME};
 use rivet_compiler::{Source, Usage};
-use rivet_project::Target;
+use rivet_project::{Kind as Project, Target};
 
 use crate::text::{Item, Place};
 pub use instrument::{Fm, Instrument, OPERATORS, Recorded, builtin};
 pub use limits::{Limit, TOP, limits};
 pub use recordings::Recordings;
 pub use roll::{Lane, Mark, Roll};
-pub(crate) use script::KEY_BITS;
+pub(crate) use script::key_buttons;
 pub use script::{KEYS, LOWEST_KEY, Script, Voice, word};
 pub use values::{Origin, Switch, Value};
 
 /// What a piece is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
-    /// `music`: up to four tracks that go round.
+    /// `music`: tracks that go round, up to four of them or eight in a 3D project.
     Song,
     /// `sound`: one track, played once.
     Effect,
@@ -49,8 +49,9 @@ pub enum Step {
     Named(String),
 }
 
-/// The numbers a track has, in the order of [`Track::settings`].
-pub const TRACK: [Field; 5] = [VOLUME, SPEED, MANNER[0], MANNER[1], MANNER[2]];
+/// The numbers a track has, in the order of [`Track::settings`]. Only tracks of songs in 3D
+/// projects have the last.
+pub const TRACK: [Field; 6] = [VOLUME, SPEED, MANNER[0], MANNER[1], MANNER[2], LAYER];
 
 /// A track as it is played, with what it leaves out filled in.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -87,19 +88,24 @@ impl Track {
 /// What is wrong with a declaration, by machine: an instrument may lack the part
 /// that one of them plays.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Problems(Vec<(Target, String)>);
+pub struct Problems {
+    /// What the declaration is for.
+    project: Project,
+    found: Vec<(Target, String)>,
+}
 
 impl Problems {
     /// Why `target` cannot play it.
     pub fn on(&self, target: Target) -> Option<&str> {
-        let found = self.0.iter().find(|(other, _)| *other == target);
+        let found = self.found.iter().find(|(other, _)| *other == target);
         found.map(|(_, message)| message.as_str())
     }
 
     /// Why no machine can play it.
     pub fn everywhere(&self) -> Option<&str> {
-        let all = Target::FLAT.iter().all(|target| self.on(*target).is_some());
-        all.then(|| self.0[0].1.as_str())
+        let mut targets = self.project.targets().iter();
+        let all = targets.all(|target| self.on(*target).is_some());
+        all.then(|| self.found[0].1.as_str())
     }
 }
 
@@ -150,6 +156,8 @@ impl Piece {
 /// The songs, effects and instruments of a project, by file.
 #[derive(Clone, Debug)]
 pub struct Book {
+    /// What the project is made for, which decides the machines.
+    project: Project,
     /// What it was read from.
     sources: Arc<[Source]>,
     pieces: BTreeMap<String, Vec<Arc<Piece>>>,
@@ -163,6 +171,7 @@ pub struct Book {
 impl Default for Book {
     fn default() -> Book {
         Book {
+            project: Project::default(),
             sources: Arc::new([]),
             pieces: BTreeMap::new(),
             instruments: BTreeMap::new(),
@@ -173,6 +182,11 @@ impl Default for Book {
 }
 
 impl Book {
+    /// What the project is made for.
+    pub fn project(&self) -> Project {
+        self.project
+    }
+
     /// The pieces that `file` declares: the songs and then the effects, each in
     /// the order of the text.
     pub fn pieces(&self, file: &str) -> &[Arc<Piece>] {

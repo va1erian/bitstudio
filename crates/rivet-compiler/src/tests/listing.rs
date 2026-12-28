@@ -7,7 +7,11 @@ use crate::{Literal, sounds};
 
 /// What is told about a sound file beside `code`, with the text of each literal.
 fn listed(code: &str, text: &str) -> (crate::Sounds, Vec<(String, Literal)>) {
-    let sounds = sounds(&with_sounds(text, code), &super::Project);
+    let sounds = sounds(
+        rivet_mir::Kind::Flat,
+        &with_sounds(text, code),
+        &super::Project,
+    );
     let cut = |span: &rivet_syntax::Span| text[span.start as usize..span.end as usize].to_owned();
     let mut found: Vec<_> = sounds.literals.iter().collect();
     found.sort_by_key(|(span, _)| span.start);

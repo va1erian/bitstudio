@@ -1,12 +1,15 @@
 //! The PlayStation, on the starpsx core.
 
 use crate::{log::Log, rom};
-use rivet_machine::{Button, Machine, MachineError, Pad, SAMPLE_RATE};
+use rivet_machine::{Button, Machine, MachineError, Pad, Resampler};
 use starpsx_core::{Media, PSXBuilder, System};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 const WIDTH: usize = 320;
 const HEIGHT: usize = 240;
+
+/// The samples that its sound chip makes in a second.
+const SOUND_RATE: f64 = 44_100.0;
 
 /// The size of the console's own ROM.
 const BOOT_BYTES: usize = 0x8_0000;
@@ -48,8 +51,9 @@ pub struct PlayStation {
     system: Option<System>,
     rgba: Vec<u8>,
     log: Log,
+    resampler: Resampler,
     /// Samples produced and not taken yet.
-    samples: usize,
+    samples: Vec<[f32; 2]>,
 }
 
 impl PlayStation {
@@ -66,8 +70,22 @@ impl PlayStation {
             system: Some(system),
             rgba: black(),
             log: Log::new(),
-            samples: 0,
+            resampler: Resampler::new(SOUND_RATE),
+            samples: Vec::new(),
         })
+    }
+
+    /// Keeps what the console was heard to play in the last frame.
+    fn listen(&mut self) {
+        let Some(system) = &self.system else {
+            return;
+        };
+        let level = |sample: i16| f32::from(sample) / 32_768.0;
+        let mut heard = system.audio_samples.iter().map(|sides| sides.map(level));
+        let mut source = || heard.next();
+        while let Some(sample) = self.resampler.next(&mut source) {
+            self.samples.push(sample);
+        }
     }
 }
 
@@ -128,13 +146,14 @@ impl Machine for PlayStation {
         // A core can panic on a hostile program, and its state is then unusable.
         let run = AssertUnwindSafe(|| run_frame(system, pads[0], &mut self.rgba));
         let outcome = self.log.listen(|| catch_unwind(run));
-        self.samples += SAMPLE_RATE as usize / 60;
-        outcome.unwrap_or_else(|_| {
+        let outcome = outcome.unwrap_or_else(|_| {
             self.system = None;
             Err(MachineError(
                 "the emulator crashed running this program".into(),
             ))
-        })
+        });
+        self.listen();
+        outcome
     }
 
     fn picture(&self) -> &[u8] {
@@ -142,8 +161,7 @@ impl Machine for PlayStation {
     }
 
     fn take_audio(&mut self, out: &mut Vec<[f32; 2]>) {
-        // Nothing makes sounds yet, but who plays them counts on their number.
-        out.resize(out.len() + std::mem::take(&mut self.samples), [0.0; 2]);
+        out.append(&mut self.samples);
     }
 
     fn take_log(&mut self) -> Vec<String> {
@@ -152,7 +170,8 @@ impl Machine for PlayStation {
 
     fn reset(&mut self) {
         self.rgba = black();
-        self.samples = 0;
+        self.resampler = Resampler::new(SOUND_RATE);
+        self.samples.clear();
         self.log.take();
         // The same program was loaded before, so this cannot fail in practice; if it
         // does, `step` reports the console as crashed.

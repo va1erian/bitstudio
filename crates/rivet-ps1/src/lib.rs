@@ -10,6 +10,7 @@ mod faces;
 mod font;
 mod mesh;
 mod odd;
+mod sound;
 mod vram;
 
 pub use exe::build;

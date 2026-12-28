@@ -49,6 +49,23 @@ impl Kind {
         self.targets().iter().copied().find(|t| t.id() == id)
     }
 
+    /// How many voices play at once.
+    pub const fn voices(self) -> usize {
+        match self {
+            Kind::Flat => 6,
+            Kind::Space => 16,
+        }
+    }
+
+    /// How many of [`Kind::voices`], from the first on, are for the tracks of a song. The
+    /// others play effects.
+    pub const fn song_voices(self) -> usize {
+        match self {
+            Kind::Flat => 4,
+            Kind::Space => 8,
+        }
+    }
+
     /// The PC of this kind.
     pub const fn pc(self) -> Target {
         match self {
@@ -155,7 +172,7 @@ impl Target {
     /// [`Program::at_blank`](crate::Program::at_blank), so that music goes on in a
     /// frame that takes long.
     pub const fn calls_at_blanks(self) -> bool {
-        matches!(self, Target::MegaDrive)
+        matches!(self, Target::MegaDrive | Target::Ps1)
     }
 
     /// Encodes a 24-bit colour the way this machine stores it: Mega Drive

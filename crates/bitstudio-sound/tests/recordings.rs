@@ -2,7 +2,7 @@
 
 use bitstudio_sound::{Book, Limit, Machines, Recordings, Roll, Voice, limits};
 use rivet_compiler::Source;
-use rivet_project::{Project, Target, Unsaved};
+use rivet_project::{Kind, Project, Target, Unsaved};
 
 fn sampler() -> Book {
     example("sampler").0
@@ -14,7 +14,7 @@ fn example(name: &str) -> (Book, Vec<String>) {
     let project = Project::open(root).expect("an example");
     let files = Unsaved::new();
     let sources = project.sources(&files).expect("sources");
-    let book = Book::read(&sources, &project.files(&files));
+    let book = Book::read(Kind::Flat, &sources, &project.files(&files));
     (book, sources.into_iter().map(|s| s.name).collect())
 }
 
@@ -55,7 +55,7 @@ fn a_file_that_is_not_there_is_the_instruments_problem() {
         text: text.into(),
     };
     let text = "instrument A { sample { file: \"none.wav\" } }";
-    let book = Book::read(&[source(text)], &Recordings::default());
+    let book = Book::read(Kind::Flat, &[source(text)], &Recordings::default());
     let problem = book.instruments("a.snd")[0].problems.everywhere();
     assert!(problem.is_some_and(|p| p.contains("none.wav")));
 }

@@ -4,10 +4,10 @@
 use rivet_mir::Kind;
 use rivet_mir::assets::{Assets, LETTERS};
 use rivet_mir::space::{Face, Mesh, Space, UNIT};
-use rivet_syntax::ast::{File, SoundFile, SoundItem};
+use rivet_syntax::ast::File;
 
 use crate::assets::{self, Graphics, MANIFEST};
-use crate::context::{Checked, Context, Symbol};
+use crate::context::{Context, Symbol};
 use crate::declared::{self, Declared};
 use crate::figures::Figures;
 use crate::levels::Levels;
@@ -138,14 +138,4 @@ fn refuse<'a>(cx: &mut Context<'a>, asset: Declared<'a>) {
         _ => Type::Tile,
     };
     cx.declare(&asset.variable.name, Symbol::number(ty, 0));
-}
-
-/// Reports the sounds of a program, as nothing plays them yet.
-pub fn no_sounds(cx: &mut Context<'_>, files: &[SoundFile]) {
-    let first = files.iter().filter_map(|file| file.items.first());
-    for item in first {
-        let (SoundItem::Sound(group) | SoundItem::Music(group) | SoundItem::Instrument(group)) =
-            item;
-        let _: Checked<()> = cx.error(group.name.span, "a 3D project has no sounds yet");
-    }
 }

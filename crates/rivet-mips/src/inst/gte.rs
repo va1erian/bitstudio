@@ -46,13 +46,15 @@ operations!(
         Ctc2 = "ctc2", 0x48C0_0000;
         /// To the system registers of the processor itself.
         Mtc0 = "mtc0", 0x4080_0000;
+        /// From those.
+        Mfc0 = "mfc0", 0x4000_0000;
     }
 );
 
 impl Transfer {
     /// Whether it brings something into a register of the first processor.
     pub const fn fetches(self) -> bool {
-        matches!(self, Transfer::Mfc2 | Transfer::Cfc2)
+        matches!(self, Transfer::Mfc2 | Transfer::Cfc2 | Transfer::Mfc0)
     }
 }
 

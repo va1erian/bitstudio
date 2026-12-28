@@ -150,6 +150,7 @@ mod tests {
     /// The limits that the first song of `text` meets, by the frame.
     fn met(text: &str) -> Vec<(u32, Limit)> {
         let book = Book::read(
+            rivet_project::Kind::Flat,
             &[Source {
                 name: "a.snd".into(),
                 text: text.into(),

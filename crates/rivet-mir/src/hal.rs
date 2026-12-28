@@ -45,7 +45,8 @@ pub enum HalOp {
     /// between two `EndFrame`s, and the high byte has those that the turn before
     /// already had and that were let go and pressed again; else it is 0.
     Pad,
-    /// `(voice U8, instrument U8, pitch U16, volume U8)`: plays a voice (0..=5).
+    /// `(voice U8, instrument U8, pitch U16, volume U8)`: plays a voice, one of
+    /// [`Kind::voices`].
     /// The volume is in the lower half of its byte; the upper half is how many steps
     /// quieter the game wants it, and a note that this makes silent is held all the
     /// same. The first volume above 0 strikes a note with an instrument of
@@ -155,6 +156,10 @@ pub enum HalOp {
     /// `Mesh` alone. A face gets half of it wherever it looks, and the other half as much as
     /// it looks to where it comes from.
     Glow,
+    /// `(voice U8, left U16, right U16)`: how loud a voice is on each side, beside what
+    /// `Voice` says: 256 for all of it, as at first, down to 0. It holds for what sounds and
+    /// what comes, until it is told anew.
+    Sides,
 }
 
 /// The arguments of [`HalOp::Transform`].
@@ -227,6 +232,7 @@ impl HalOp {
             HalOp::Picture => &PICTURE,
             HalOp::Lamp => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16, Ty::U16],
             HalOp::Glow => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16],
+            HalOp::Sides => &[Ty::U8, Ty::U16, Ty::U16],
         }
     }
 
@@ -244,9 +250,10 @@ impl HalOp {
             | HalOp::Fog
             | HalOp::Picture
             | HalOp::Lamp
-            | HalOp::Glow => !flat,
-            HalOp::Voice => flat && !target.plays_scores(),
-            HalOp::Effect | HalOp::Song | HalOp::Volume => flat && target.plays_scores(),
+            | HalOp::Glow
+            | HalOp::Sides => !flat,
+            HalOp::Voice => !target.plays_scores(),
+            HalOp::Effect | HalOp::Song | HalOp::Volume => target.plays_scores(),
             HalOp::MapLine => flat && target.is_console(),
             _ => flat,
         }

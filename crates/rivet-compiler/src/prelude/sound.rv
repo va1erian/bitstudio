@@ -1,7 +1,7 @@
 // ---- Sound ----
 //
-// Voices 0 to 3 play the song and voices 4 and 5 the effects. `sound.rs`
-// describes the format of `__NOTES` and `__STEPS`. How loud a note is over time
+// The first `__SONG_VOICES` of the `__VOICES` play the song and the others the effects,
+// which `effects.rv` and `space/sounds.rv` choose for them. `sound.rs` describes the format of `__NOTES` and `__STEPS`. How loud a note is over time
 // is for the most part up to its instrument, in the hardware; here it can only
 // fade, and swing.
 //
@@ -9,29 +9,31 @@
 // and is only told what to play. Its driver, `runtime/driver.s` of `rivet-w65816`,
 // has to do the same as what is here: a test of that crate compares them.
 
-let __VOICES: u16 = 6;
-
 // The track each voice plays; 0 when it is idle.
-let mut __track: [u16; 6] = [0; 6];
+let mut __track: [u16; __VOICES] = [0; __VOICES];
 // Where the instrument and manner of its note are: the track, or what it struck.
-let mut __sound: [u16; 6] = [0; 6];
-let mut __repeats: [bool; 6] = [false; 6];
+let mut __sound: [u16; __VOICES] = [0; __VOICES];
+let mut __repeats: [bool; __VOICES] = [false; __VOICES];
 // The position in `__STEPS` of the next one.
-let mut __step: [u16; 6] = [0; 6];
-let mut __wait: [u16; 6] = [0; 6];
+let mut __step: [u16; __VOICES] = [0; __VOICES];
+let mut __wait: [u16; __VOICES] = [0; __VOICES];
 // The frames a note has sounded; from `__VIBRATO_AT` on it goes round.
-let mut __age: [u16; 6] = [0; 6];
+let mut __age: [u16; __VOICES] = [0; __VOICES];
 // Whether a note still sounds and does more than what its instrument does.
-let mut __moves: [bool; 6] = [false; 6];
+let mut __moves: [bool; __VOICES] = [false; __VOICES];
 // The volume in quarters, and what the hardware was last told.
-let mut __level: [i16; 6] = [0; 6];
-let mut __pitch: [u16; 6] = [0; 6];
-let mut __told_volume: [u8; 6] = [0; 6];
-let mut __told_pitch: [u16; 6] = [0; 6];
+let mut __level: [i16; __VOICES] = [0; __VOICES];
+let mut __pitch: [u16; __VOICES] = [0; __VOICES];
+let mut __told_volume: [u8; __VOICES] = [0; __VOICES];
+let mut __told_pitch: [u16; __VOICES] = [0; __VOICES];
 // How many steps of volume the game has turned a voice down, in the upper half of a
 // byte, where `hal::voice` takes it beside the volume.
-let mut __quieter: [u8; 6] = [0; 6];
-let mut __next_effect: u16 = 4;
+let mut __quieter: [u8; __VOICES] = [0; __VOICES];
+// The voice of the last effect.
+let mut __next_effect: u16 = __SONG_VOICES;
+// What a song's voices are turned down by: the music, and the layers of its tracks.
+let mut __music_quieter: u8 = 0;
+let mut __layer_quieter: [u8; 4] = [0; 4];
 // Whether the interrupt has to leave all this alone, and the ticks it has done.
 let mut __sound_busy: bool = false;
 let mut __sound_ticks: u16 = 0;
@@ -54,17 +56,6 @@ fn __silence(voice: u16) {
     if __told_volume[voice] != 0 {
         __told_volume[voice] = 0;
         hal::voice(voice as u8, 0 as u8, 0 as u16, 0 as u8);
-    }
-}
-
-// Plays an effect. Two can sound at once; see `__play` for which makes room.
-fn play(effect: sound) {
-    if __PLAYS_SCORES {
-        hal::effect(effect as u16);
-    } else {
-        __sound_busy = true;
-        __play(effect);
-        __sound_busy = false;
     }
 }
 
@@ -97,10 +88,10 @@ fn set_music_volume(volume: u8) {
 }
 
 fn set_effect_volume(volume: u8) {
-    __set_volume(4, volume);
+    __set_volume(__SONG_VOICES, volume);
 }
 
-// Turns down the song's voices, from 0 on, or the effects', from 4 on.
+// Turns down the song's voices, from 0 on, or the effects', from the one behind them on.
 fn __set_volume(first: u16, volume: u8) {
     let mut quieter: u8 = 0;
     if volume < 15 { quieter = 15 - volume; }
@@ -109,14 +100,33 @@ fn __set_volume(first: u16, volume: u8) {
     } else {
         __sound_busy = true;
         let mut end = __VOICES;
-        if first == 0 { end = 4; }
-        for voice in first..end {
-            __quieter[voice] = quieter << 4;
-            // What sounds now is told again, without moving it on.
-            if __told_volume[voice] != 0 { __speak(voice); }
+        if first == 0 { end = __SONG_VOICES; }
+        if __HAS_LAYERS && first == 0 {
+            __music_quieter = quieter;
+            __quieten_song();
+        } else {
+            for voice in first..end {
+                __quieter[voice] = quieter << 4;
+                // What sounds now is told again, without moving it on.
+                if __told_volume[voice] != 0 { __speak(voice); }
+            }
         }
         __sound_busy = false;
     }
+}
+
+// Turns down each voice of the song as the music and its layer are.
+fn __quieten_song() {
+    for voice in 0..__SONG_VOICES {
+        __quieten(voice);
+        if __told_volume[voice] != 0 { __speak(voice); }
+    }
+}
+
+// The layer is where an effect has its priority.
+fn __quieten(voice: u16) {
+    let layer = (__NOTES[__track[voice]] >> 9) & 3;
+    __quieter[voice] = (__music_quieter + __layer_quieter[layer]).min(15) << 4;
 }
 
 // Where the machine `__CALLS_AT_BLANKS`, it interrupts the program for this, with
@@ -141,34 +151,17 @@ fn __rank(voice: u16) -> u16 {
     (__NOTES[track] >> 9) + 1
 }
 
-// An effect takes a voice that is free, or else the one with the lowest priority; of
-// two alike, the one that the last effect did not. It is not played if all there is
-// holds an effect above it.
-fn __play(effect: sound) {
-    let notes = __NOTES[effect as u16];
-    let mut voice = __next_effect ^ 1;
-    if __SAMPLES_APART {
-        // The Mega Drive's sixth voice cannot play FM in a program with samples: it is
-        // kept for effects that have nothing else, which `sound.rs` marks.
-        voice = 4 + ((notes >> 8) & 1);
-    } else if __rank(voice ^ 1) < __rank(voice) {
-        voice ^= 1;
-    }
-    if __rank(voice) > (notes >> 9) + 1 { return; }
-    __next_effect = voice;
-    __start_voice(voice, effect as u16, false);
-}
-
 fn __play_music(song: music) {
     __stop_music();
     let start = song as u16;
     for i in 0..__NOTES[start] {
         __start_voice(i, __NOTES[start + 1 + i], true);
+        if __HAS_LAYERS { __quieten(i); }
     }
 }
 
 fn __stop_music() {
-    for voice in 0..4 as u16 {
+    for voice in 0..__SONG_VOICES {
         __track[voice] = 0;
         __silence(voice);
     }

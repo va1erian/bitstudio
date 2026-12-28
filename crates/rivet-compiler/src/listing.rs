@@ -58,17 +58,16 @@ pub struct Sounds {
     pub drums: BTreeSet<String>,
 }
 
-/// Checks the instruments, sounds and songs of a program for every machine of 2D
-/// projects: those of 3D projects play none yet.
-/// `files` are the recordings.
-pub fn sounds(sources: &[Source], files: &dyn Files) -> Sounds {
+/// Checks the instruments, sounds and songs of a program for every machine of a kind of
+/// projects. `files` are the recordings.
+pub fn sounds(kind: Kind, sources: &[Source], files: &dyn Files) -> Sounds {
     let mut wrong = Vec::new();
-    let mut trees = trees::parse(Kind::Flat, sources, &mut wrong);
+    let mut trees = trees::parse(kind, sources, &mut wrong);
     let mut literals = HashMap::new();
     let mut problems = Vec::new();
     let mut usage = Usage::default();
     let mut drums = BTreeSet::new();
-    for target in Target::FLAT {
+    for &target in kind.targets() {
         let mut found = wrong.clone();
         let (numbers, used, struck) = checked(&trees, files, target, &mut found);
         literals.extend(numbers);

@@ -3,7 +3,7 @@
 use rivet_mir::assets::LETTERS;
 use rivet_mir::{HalOp, Target};
 
-use super::{messages, options, run, try_compile, try_sounds, try_with};
+use super::{messages, options, run, try_compile, try_with};
 use crate::{Canvas, Ink};
 
 /// Asserts that `source` has exactly one problem in a 3D project, which is `message`.
@@ -65,8 +65,6 @@ fn what_only_2d_projects_have_is_reported() {
         ("things.look(0, 0);", "things.look"),
         ("spawn(Sprite { });", "Sprite"),
         ("for (Depth) { }", "Depth"),
-        ("play(1);", "play"),
-        ("stop_music();", "stop_music"),
         ("let a = letter(65);", "letter"),
     ] {
         let source = format!("fn f() {{ {body} }}");
@@ -95,10 +93,7 @@ fn letters_are_only_of_3d_projects() {
 }
 
 #[test]
-fn sounds_and_2d_settings_are_reported() {
-    let sounds = "sound HIT { instrument: lead, notes: \"C4\" }";
-    let problems = try_sounds(sounds, "", Target::Ps1).expect_err("sounds");
-    assert_eq!(problems[0].message, "a 3D project has no sounds yet");
+fn settings_of_2d_projects_are_reported() {
     let mut wanted = options(Target::Ps1);
     wanted.font.letters = Some(10);
     wanted.canvas = Some(Canvas {

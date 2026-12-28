@@ -10,6 +10,7 @@ pub mod keys;
 pub mod pace;
 mod pad;
 mod players;
+mod rate;
 pub mod record;
 mod saved;
 pub mod script;
@@ -20,6 +21,7 @@ pub mod window;
 pub use image::{encode_png, picture_png};
 pub use pad::{Button, Pad};
 pub use players::Players;
+pub use rate::Resampler;
 pub use saved::{Found, SaveFile};
 pub use wav::wav_bytes;
 

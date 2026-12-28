@@ -114,6 +114,8 @@ const SPACE_METHODS: &[(&str, &str)] = &[
     ("slide", "__space_slide"),
     ("over", "__space_over"),
     ("part", "__space_part"),
+    ("play", "__space_play"),
+    ("play_from", "__space_play_from"),
 ];
 
 const SAVE_METHODS: &[(&str, &str)] = &[
@@ -251,6 +253,8 @@ pub const COMPLETIONS: &[Completion] = &[
         "(who: Entity) -> bool, whether a movement that is `once` has ended",
     ),
     space("space", "part", "(who: Entity, name of a part) -> vec"),
+    space("space", "play", "(sound, at: vec, reach: fix)"),
+    space("space", "play_from", "(sound, who: Entity, reach: fix)"),
     flat("save", "slots", "u8"),
     flat("save", "found", "(slot: u8, version: u8) -> bool"),
     flat("save", "begin", "(slot: u8, version: u8)"),
@@ -287,11 +291,16 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "wait", "(frames: u16), not in a system"),
     flat("", "letter", "(code: u8) -> tile"),
     flat("", "letter_width", "(code: u8) -> i16"),
-    flat("", "play", "(sound)"),
-    flat("", "play_music", "(music)"),
-    flat("", "stop_music", "()"),
-    flat("", "set_music_volume", "(volume: u8), 0 to 15"),
-    flat("", "set_effect_volume", "(volume: u8), 0 to 15"),
+    word("", "play", "(sound)"),
+    word("", "play_music", "(music)"),
+    word("", "stop_music", "()"),
+    word("", "set_music_volume", "(volume: u8), 0 to 15"),
+    word("", "set_effect_volume", "(volume: u8), 0 to 15"),
+    space(
+        "",
+        "set_layer_volume",
+        "(layer: u8, volume: u8), 0 to 15, of the tracks of songs with that `layer`",
+    ),
     word("", "log", "(value: i32)"),
     word("", "color", "(r, g, b) -> color"),
     flat(
@@ -446,6 +455,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "picture" => HalOp::Picture,
         "lamp" => HalOp::Lamp,
         "glow" => HalOp::Glow,
+        "sides" => HalOp::Sides,
         "draw_letter" => HalOp::DrawLetter,
         "lines" => HalOp::Lines,
         "clear_canvas" => HalOp::ClearCanvas,

@@ -64,10 +64,7 @@ pub fn lower(
         Kind::Space => space::load(&mut cx, trees, files, options),
     };
     prelude_constants(&mut cx, options, &graphics, &levels);
-    match options.target.kind() {
-        Kind::Flat => sounds(&mut cx, sound_trees, files),
-        Kind::Space => space::no_sounds(&mut cx, &sound_trees[1..]),
-    }
+    sounds(&mut cx, sound_trees, files);
     sampled_constants(&mut cx);
     collect::values(&mut cx, trees);
     things::declare(&mut cx, trees, &levels);
@@ -165,6 +162,18 @@ fn prelude_constants(
         (
             "__CALLS_AT_BLANKS",
             Symbol::number(Type::Bool, options.target.calls_at_blanks().into()),
+        ),
+        (
+            "__VOICES",
+            Symbol::number(Type::U16, options.target.kind().voices() as i32),
+        ),
+        (
+            "__SONG_VOICES",
+            Symbol::number(Type::U16, options.target.kind().song_voices() as i32),
+        ),
+        (
+            "__HAS_LAYERS",
+            Symbol::number(Type::Bool, (options.target.kind() == Kind::Space).into()),
         ),
         (
             "__SHOWS_HALF",

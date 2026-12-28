@@ -101,7 +101,7 @@ impl State {
         State {
             vm: Vm::new(image),
             display: Display::new(image),
-            synth: Synth::new(&image.assets.instruments),
+            synth: Synth::new(&image.assets.instruments, image.target.kind()),
             pads: [Pad::default(); 2],
             audio: VecDeque::new(),
             log: VecDeque::new(),

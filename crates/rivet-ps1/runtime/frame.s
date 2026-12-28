@@ -2,10 +2,10 @@
 ; draws into the other. What it draws is what the game did in the frame before.
 
 BUFFER = 240            ; the lines of a buffer, and so where the second begins
-FRAME_LINES = 263       ; of a frame of the television, seen or not
 
 section bss
 back:   ds 4            ; the first line of the buffer that is drawn into
+shown:  ds 4            ; which of `blanks` the picture has been there since
 section text
 
 ; Waits until everything is drawn. Changes v0 and v1, sets t0 to IO.
@@ -23,12 +23,11 @@ wait_gpu:
     beqz    v0, .wait
     jr      ra
 
-start_video:
+; Sets the chip up and gives it the textures. No variable is known here yet.
+load_pictures:
     addiu   sp, sp, -4
     sw      ra, 0(sp)
     li      t0, IO
-    li      t1, $08000800           ; channels 2 and 6
-    sw      t1, DMA_ON(t0)
     sw      zero, GP1(t0)           ; all off
     li      t1, $08000001           ; 320x240 for NTSC with 15 bits a pixel
     sw      t1, GP1(t0)
@@ -50,10 +49,16 @@ start_video:
     sw      t1, GP0(t0)
     addiu   a0, a0, 4
     bne     a0, a1, .upload
+    lw      ra, 0(sp)
+    addiu   sp, sp, 4
+    jr      ra
+
+start_video:
+    addiu   sp, sp, -4
+    sw      ra, 0(sp)
+    li      t0, IO
     li      t1, $04000002           ; lists go to the chip from now on
     sw      t1, GP1(t0)
-    li      t1, $0100               ; timer 1 counts lines
-    sw      t1, LINES_MODE(t0)
     la      a0, lists
     jal     begin_list
     jal     next_frame
@@ -82,25 +87,16 @@ next_frame:
     addiu   sp, sp, -8
     sw      ra, 0(sp)
     jal     wait_gpu
-.blank:
     ; One that has passed already is too late to change the buffers.
-    li      t1, -2                  ; writing a 0 forgets an interrupt
-    sw      t1, I_STAT(t0)
+    lw      t1, blanks
+    lw      t3, shown
 .wait:
-    lw      t1, I_STAT(t0)
-    andi    t1, t1, 1
-    beqz    t1, .wait
-    ; The lines to whole frames, to the nearest: 131 is half of one. The timer has enough
-    ; for 249 of them.
-    lw      t2, LINES(t0)
-    andi    t2, t2, $FFFF
-    addiu   t2, t2, 131
-    li      t1, FRAME_LINES
-    divu    t2, t1
-    mflo    v0
-    sltiu   at, v0, BLANKS
-    bnez    at, .blank
-    sw      zero, LINES(t0)
+    lw      t2, blanks
+    subu    v0, t2, t3
+    beq     t1, t2, .wait
+    sltiu   t4, v0, BLANKS
+    bnez    t4, .wait
+    sw      t2, shown
     sw      v0, 4(sp)
 
     lw      t3, back

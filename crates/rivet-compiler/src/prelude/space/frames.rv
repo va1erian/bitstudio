@@ -8,6 +8,7 @@
 let mut __unseen: bool = false;
 
 fn __frame() {
+    __place_sounds();
     if __SHOWS_HALF && __unseen {
         __unseen = false;
         __ticks += 1;
@@ -20,6 +21,7 @@ fn __frame() {
         }
     }
     __take_pads();
+    if !__CALLS_AT_BLANKS { __sound_tick(); }
     // How long a player takes is what makes numbers random.
     __seed += __held + __ticks;
     __look_around();

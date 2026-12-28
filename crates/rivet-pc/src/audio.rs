@@ -1,27 +1,26 @@
-//! The synthesiser: six voices of FM, noise and recordings.
+//! The synthesiser: voices of FM, noise and recordings.
 //!
 //! The FM voices are those of the Mega Drive, sample for sample, through
-//! the console's filter. The mix is then brought from that chip's rate to ours. Changes of level are ramped over
-//! 1.5 ms, and what a new note cuts off dies away as fast, so that nothing
-//! clicks.
+//! the console's filter. The mix is then brought from that chip's rate to ours.
+//! Changes of level are ramped over 1.5 ms, and what a new note cuts off dies
+//! away as fast, so that nothing clicks.
 
 mod noise;
-mod rate;
 mod recorded;
 
 use rivet_fm::{LOUDEST, LowPass, RATE, Voice as Fm};
-use rivet_machine::SAMPLE_RATE;
+use rivet_machine::{Resampler, SAMPLE_RATE};
+use rivet_mir::Kind;
 use rivet_mir::instruments::Timbre;
 
 use noise::Noise;
-use rate::Resampler;
 use recorded::Recorded;
 
-pub(crate) const VOICES: usize = 6;
 /// The samples produced by one step: 1/60 s.
 pub(crate) const FRAME_SAMPLES: usize = SAMPLE_RATE as usize / 60;
-/// The level of one voice at full volume; six of them come to 1.
-const VOICE_LEVEL: f32 = 1.0 / VOICES as f32;
+/// The level of one voice at full volume. Those of a 2D project come to 1 together; more of
+/// them are seldom all that loud, and what is too loud is cut off.
+const VOICE_LEVEL: f32 = 1.0 / Kind::Flat.voices() as f32;
 const RAMP_SAMPLES: f32 = RATE as f32 * 0.0015;
 /// What is left of a cut off note after each sample.
 const RESIDUE: f32 = 0.95;
@@ -43,6 +42,9 @@ struct Voice {
     /// The sample before, and what is left of the note before.
     last: f32,
     residue: f32,
+    /// How loud it is on the left and on the right, and how loud it is to be there.
+    sides: [f32; 2],
+    side_targets: [f32; 2],
 }
 
 impl Voice {
@@ -54,6 +56,8 @@ impl Voice {
         slope: 0.0,
         last: 0.0,
         residue: 0.0,
+        sides: [1.0; 2],
+        side_targets: [1.0; 2],
     };
 
     fn strike(&mut self, number: usize, instrument: &Timbre, pitch: u16) {
@@ -116,6 +120,15 @@ impl Voice {
         self.last = (value * self.level).clamp(-1.0, 1.0) + self.residue;
         self.last
     }
+
+    /// The next sample as it is heard on the left and on the right.
+    fn sides(&mut self) -> [f32; 2] {
+        let sample = self.sample();
+        for (side, target) in self.sides.iter_mut().zip(self.side_targets) {
+            *side = approach(*side, target, 1.0 / RAMP_SAMPLES);
+        }
+        self.sides.map(|side| sample * side)
+    }
 }
 
 fn approach(value: f32, goal: f32, step: f32) -> f32 {
@@ -128,24 +141,31 @@ fn approach(value: f32, goal: f32, step: f32) -> f32 {
 
 pub(crate) struct Synth {
     instruments: Vec<Timbre>,
-    voices: [Voice; VOICES],
-    filter: LowPass,
+    voices: Vec<Voice>,
+    /// One for each side.
+    filters: [LowPass; 2],
     resampler: Resampler,
 }
 
 impl Synth {
-    pub(crate) fn new(instruments: &[Timbre]) -> Synth {
+    /// One with the voices of a kind of project.
+    pub(crate) fn new(instruments: &[Timbre], kind: Kind) -> Synth {
         Synth {
             instruments: instruments.to_vec(),
-            voices: [Voice::SILENT; VOICES],
-            filter: LowPass::default(),
-            resampler: Resampler::new(),
+            voices: (0..kind.voices()).map(|_| Voice::SILENT).collect(),
+            filters: Default::default(),
+            resampler: Resampler::new(RATE),
         }
     }
 
     /// How many instruments there are.
     pub(crate) fn instruments(&self) -> usize {
         self.instruments.len()
+    }
+
+    /// How many voices there are.
+    pub(crate) fn voices(&self) -> usize {
+        self.voices.len()
     }
 
     /// Lets go of the note of voice `index`.
@@ -171,16 +191,27 @@ impl Synth {
         }
     }
 
+    /// How loud voice `index` is on the left and on the right, as
+    /// [`HalOp::Sides`](rivet_mir::HalOp::Sides) has it.
+    pub(crate) fn set_sides(&mut self, index: usize, sides: [u16; 2]) {
+        self.voices[index].side_targets = sides.map(|side| f32::from(side.min(256)) / 256.0);
+    }
+
     /// Appends one step's worth of stereo samples.
     pub(crate) fn render(&mut self, out: &mut impl Extend<[f32; 2]>) {
-        let (voices, filter) = (&mut self.voices, &mut self.filter);
+        let (voices, filters) = (&mut self.voices, &mut self.filters);
         let mut mix = || {
-            let sum: f32 = voices.iter_mut().map(Voice::sample).sum();
-            filter.next(f64::from(sum * VOICE_LEVEL)) as f32
+            let sides = voices.iter_mut().map(Voice::sides);
+            let sums = sides.fold([0.0; 2], |sums: [f32; 2], sides| {
+                [sums[0] + sides[0], sums[1] + sides[1]]
+            });
+            let [left, right] = &mut *filters;
+            let filtered = [(left, sums[0]), (right, sums[1])]
+                .map(|(filter, sum)| filter.next(f64::from(sum * VOICE_LEVEL)) as f32);
+            Some(filtered)
         };
-        out.extend((0..FRAME_SAMPLES).map(|_| {
-            let sample = self.resampler.next(&mut mix).clamp(-1.0, 1.0);
-            [sample, sample]
-        }));
+        let next = |_| self.resampler.next(&mut mix);
+        let samples = (0..FRAME_SAMPLES).filter_map(next);
+        out.extend(samples.map(|sides| sides.map(|side| side.clamp(-1.0, 1.0))));
     }
 }

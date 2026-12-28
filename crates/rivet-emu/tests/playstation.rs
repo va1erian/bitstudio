@@ -46,7 +46,9 @@ fn a_program_that_does_nothing_shows_black_and_is_silent() {
     }
     assert_eq!(machine.size(), (320, 240));
     assert_eq!(machine.picture().len(), 320 * 240 * 4);
-    assert_eq!(sound, vec![[0.0; 2]; 3 * 800]);
+    // A picture takes the console a little longer than a 60th of a second.
+    assert!((2300..2440).contains(&sound.len()), "{}", sound.len());
+    assert!(sound.iter().all(|sides| *sides == [0.0; 2]));
     assert!(machine.take_log().is_empty());
 }
 

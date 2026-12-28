@@ -44,9 +44,8 @@ pub struct News {
     pub problems: Vec<(Target, String)>,
     /// Whether it was to be heard but there is no usable sound device.
     pub no_device: bool,
-    /// How loud each machine was in the last frame, in the order of
-    /// [`Target::FLAT`].
-    pub levels: [f32; Target::FLAT.len()],
+    /// How loud each machine was in the last frame, in the order in which tools list them.
+    pub levels: Vec<f32>,
     /// What the machine that is heard played in the last frame.
     pub wave: Vec<f32>,
     /// For a keyboard, how loud a note is on each machine, once that is known.
