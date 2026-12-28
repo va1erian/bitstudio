@@ -1,0 +1,68 @@
+// The Long Night, and who brings a light after it.
+
+// ---- Ways that are closed that night ----
+
+// Somebody says so at the door. A story that has already made it dark goes on instead: nobody
+// would light the place again that it has left.
+fn leaves_for(area: Area, x: i16, y: i16) {
+    for in_the_dark in 0..2 {
+        party_with_a_quest();
+        set(Flag::FiresOut);
+        travel_to(Area::Village, 21, 20, Dir::Down);
+        go_on_until_free();
+        if in_the_dark == 1 { fade_out(); }
+        warp(area, x, y, Dir::Down);
+        go_on_until_free();
+        wait(60);
+        expect(here == if in_the_dark == 1 { area } else { Area::Village });
+        expect(!dark);
+    }
+}
+
+test "no story ends in the dark before Low Harbour" { leaves_for(Area::LowHarbour, 13, 4); }
+test "no story ends in the dark before Saltmere" { leaves_for(Area::Haven, 15, 24); }
+test "no story ends in the dark before Hearthrow" { leaves_for(Area::Hearthrow, 21, 8); }
+test "no story ends in the dark before the mountains" { leaves_for(Area::Mountains, 22, 40); }
+
+// ---- Passing a light on ----
+
+// Whoever keeps their light for now is not told off, and can come back.
+fn can_wait(comes: Flag, asks: script, area: Area, x: i16, y: i16) {
+    party_of_three(18);
+    chapter = 9;
+    set(Flag::Relit);
+    set(Flag::DoorOpened);
+    enter_area(area, x, y, Dir::Up);
+    wait(2);
+    run(asks);
+    wait(1);
+    while script.running { press(b); }
+    expect(!is(comes));
+    run(asks);
+    wait(1);
+    say_yes();
+    expect(is(comes));
+}
+
+test "Oona's light can wait" { can_wait(Flag::OonaComes, oona, Area::Haven, 17, 13); }
+test "Orsola's light can wait" { can_wait(Flag::OrsolaComes, orsola_in_the_square, Area::Brightholm, 22, 15); }
+test "Grell's light can wait" { can_wait(Flag::GrellComes, grell_at_the_furnace, Area::Oster, 8, 19); }
+test "the Harbourmaster's light can wait" { can_wait(Flag::HarbourComes, madam_at_the_wall, Area::LowHarbour, 33, 13); }
+test "the king's light can wait" { can_wait(Flag::AldricComes, king_and_the_way_north, Area::Castle, 14, 7); }
+test "Halvard's light can wait" { can_wait(Flag::HalvardComes, halvard, Area::Mountains, 16, 21); }
+
+test "Mister Vail's light can wait" {
+    for keeper in Keeper { if keeper != Keeper::Vail { set(KEEPER_COMES[keeper]); } }
+    set(Flag::LetterRegretted);
+    can_wait(Flag::VailComes, vail_at_the_brazier, Area::Hearthrow, 18, 24);
+}
+
+// To whoever is at home on a floor it opens by itself, and nobody holds too many.
+test "each floor has somebody who is at home there" {
+    chapter = 9;
+    for floor in 0..TOWER_FLOORS {
+        expect(can_stay(FITS[floor]));
+        stays[floor] = FITS[floor] as i16 + 1;
+    }
+    for floor in 0..TOWER_FLOORS { expect(floor_is_lit(floor) && !can_stay(FITS[floor])); }
+}

@@ -5,7 +5,6 @@ use rivet_machine::Button;
 
 use super::bot::{self, Area, Bot, Place, flag};
 use super::chapter;
-use super::debts::numbers;
 
 const GRELL: Place = Place(Area::House(23), 6, 7);
 const MARN: Place = Place(Area::House(24), 6, 7);
@@ -20,15 +19,6 @@ fn in_chapter(opening: &str) -> Bot {
     chapter(&format!(
         "for i in 0..3 {{ hero.weapon[i] = Item::Spear; hero.armor[i] = Item::Plate; }}
         chapter = 3; {opening}"
-    ))
-}
-
-/// The same with Red Marn in the mine.
-fn in_the_mine(opening: &str) -> Bot {
-    in_chapter(&format!(
-        "set(Flag::MetGrell); set(Flag::MarnRides); set(Flag::MineSeen);
-        trade_seats(); for i in 0..STATS {{ hero.stats[GUEST_SEAT * STATS + i] = MARN_SAYS[i]; }}
-        ready(GUEST_SEAT); marn_catches_up(); {opening}"
     ))
 }
 
@@ -89,14 +79,6 @@ fn end_the_chapter(bot: &mut Bot) {
     bot.visit(Place(Area::SlagRoad, 16, 22));
 }
 
-/// A lost fight in the mine ends beside the cart, with Marn.
-#[test]
-fn nobody_leaves_the_mine_without_the_engine() {
-    let mut bot = in_the_mine("here = Area::Mine; run(wake_up);");
-    bot.go_on();
-    assert!(bot.is_at(Place(Area::Mine, 6, 9)), "{:?}", bot.state);
-}
-
 /// Before Master Grell, after the fight.
 fn before_grell(mind: i32, broken: bool) -> Bot {
     let what = if broken { "EngineBroken" } else { "EngineLow" };
@@ -132,33 +114,4 @@ fn a_party_can_sail_to_the_slag_road() {
     bot.visit(Place(Area::Oster, 19, 36));
     bot.act_at(Place(Area::SlagRoad, 16, 23), Button::Right);
     assert!(bot.is_at(Place(Area::Landing, 16, 19)), "the boat stays");
-}
-
-/// Marn's rent and the mat are settled in Oster, and Magpie loses her die in the end.
-#[test]
-fn debts_of_oster_are_paid() {
-    let told = numbers(
-        "party.gold = 30000; owe(Debt::Rent); cinder(); log(has_paid(Debt::Rent) as i32); log(party.gold as i32);
-        owe(Debt::Mat); hob(); log(has_paid(Debt::Mat) as i32);
-        while !is(Flag::MagpieBeaten) { magpie(); } log(dice_found[Die::Iron] as i32);",
-        4,
-    );
-    assert_eq!(told, [1, 30000 - 44, 1, 1]);
-}
-
-/// Marn is as good as the others on average, and what is learnt meanwhile is Finn's.
-#[test]
-fn marn_keeps_up_and_finn_misses_nothing() {
-    let told = numbers(
-        "party.size = 3; for i in 0..3 { ready(i); hero.xp[i] = 0; }
-        trade_seats(); for i in 0..STATS { hero.stats[GUEST_SEAT * STATS + i] = MARN_SAYS[i]; }
-        ready(GUEST_SEAT); marn_catches_up();
-        for i in 0..3 { hero.xp[i] += 5000; }
-        log(can_rise(GUEST_SEAT) as i32);
-        for i in 0..4 { rise(0, Stat::Might); rise(1, Stat::Mind); }
-        marn_keeps_up(); log((hero.level[GUEST_SEAT] == hero.level[0]) as i32);
-        guest_leaves(); log(hero.xp[GUEST_SEAT]);",
-        3,
-    );
-    assert_eq!(told, [0, 1, 5000]);
 }

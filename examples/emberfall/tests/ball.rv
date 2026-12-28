@@ -1,0 +1,111 @@
+// Low Harbour, and the ball in the house of its Harbourmaster.
+
+fn at_the_ball(x: i16, y: i16, dir: Dir) {
+    begin_ball();
+    enter_area(Area::Saloon, x, y, dir);
+    wait(2);
+}
+
+// The box comes to the party whether it bids or not, and it is owed for in both cases.
+test "whoever bids for the box pays, and owes for it" {
+    party_of_three(18);
+    party.gold = 300;
+    at_the_ball(13, 7, Dir::Up);
+    mash(a);
+    auction();
+    expect(owes(Debt::Glove) && party.gold == 250);
+}
+
+test "whoever does not bid for the box gets it, and owes for it" {
+    party_of_three(18);
+    party.gold = 300;
+    at_the_ball(13, 7, Dir::Up);
+    mash(b);
+    auction();
+    expect(owes(Debt::Glove) && party.gold == 300);
+}
+
+// Every hero can have every part, and does something in it, well or badly.
+fn opens_the_office(luck: i16, dances: i16, distracts: i16, opens: i16) {
+    let good = luck == 18;
+    party_of_three(luck);
+    ball.cast[Part::Dance] = dances;
+    ball.cast[Part::Distract] = distracts;
+    ball.cast[Part::Safe] = opens;
+    mash(a);
+    at_the_ball(14, 22, Dir::Up);
+    evening_begins();
+    expect(ball.one_less != good && is(Flag::SecretTalk) == good);
+    enter_area(Area::Saloon, 9, 5, Dir::Left);
+    wait(2);
+    who = person_at(8, 5);
+    office_is_closed();
+    expect(ball.office_open);
+    expect(secrets_known() == if good { 2 } else { 0 });
+}
+
+test "Bran dances well" { opens_the_office(18, 0, 1, 2); }
+test "Lyra dances well" { opens_the_office(18, 1, 2, 0); }
+test "Finn dances well" { opens_the_office(18, 2, 0, 1); }
+test "Bran dances badly" { opens_the_office(3, 0, 1, 2); }
+test "Lyra dances badly" { opens_the_office(3, 1, 2, 0); }
+test "Finn dances badly" { opens_the_office(3, 2, 0, 1); }
+
+// How many cells all ushers see, once each of them has turned.
+fn cells_seen(caught_before: i16) -> i16 {
+    party_of_three(18);
+    begin_ball();
+    ball.caught = caught_before;
+    enter_area(Area::Saloon, 11, 17, Dir::Up);
+    wait(LOOK_FRAMES as u16 + 2);
+    let mut seen = 0;
+    for i in 0..USHERS { seen += glances.count[i]; }
+    seen
+}
+
+test "the ushers look about" { expect(cells_seen(0) > 0); }
+test "whoever is shown out often enough is not seen any more" { expect(cells_seen(BLIND_AFTER) == 0); }
+
+// Whoever stands where an usher looks comes in again by the kitchen.
+test "an usher shows the way to the kitchen" {
+    party_with_a_quest();
+    chapter = 5;
+    begin_ball();
+    warp(Area::Saloon, 18, 17, Dir::Up);
+    go_on_until_free();
+    wait(300);
+    go_on_until_free();
+    expect(is_leader_at(Area::Saloon, 26, 22));
+}
+
+fn nell_asks() {
+    strong_party();
+    set(Flag::HarbourBeaten);
+    enter_area(Area::LowHarbour, 13, 4, Dir::Up);
+}
+
+// What nobody told Nell stays with the Harbourmaster, and the boat sails all the same.
+test "one may tell Nell of the wall" {
+    nell_asks();
+    mash(a);
+    nell_at_the_plank();
+    expect(is(Flag::WallTold) && is(Flag::LowDone));
+}
+
+test "one may leave it to the Harbourmaster" {
+    nell_asks();
+    mash(b);
+    nell_at_the_plank();
+    expect(!is(Flag::WallTold) && is(Flag::LowDone));
+}
+
+// Whoever believes everything wins from the cousin of Rook, too, sooner or later.
+test "Cormorant loses his die" {
+    party_of_three(18);
+    party.gold = 9000;
+    house = CORMORANTS;
+    enter_area(Area::Cabin, 6, 8, Dir::Up);
+    wait(2);
+    mash(a);
+    while !is(Flag::CormorantBeaten) { cormorant(); }
+}

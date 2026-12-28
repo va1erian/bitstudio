@@ -64,8 +64,8 @@ HEARTHROW = layout(
 
 # Six floors, each above the last. From below: the bell, the ice, the mirror, the lift, the
 # beds, and the last hall. Whoever holds which in chapter 9 finds what they need. The ice is
-# crossed in seven slides, and from wherever one stops there is a way on: `ice_ways` in
-# tests/emberfall/hearthrow.rs tries them all.
+# crossed in seven slides, and from wherever one stops there is a way on: the test
+# in examples/emberfall/tests/steps.rv tries them all.
 TOWER = layout(
     """
 #########==#########
