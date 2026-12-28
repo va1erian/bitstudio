@@ -12,13 +12,6 @@ let HAVEN_HOUSES: i16 = 8;
 let HOUSE_X: [i16; 6] = [5, 38, 5, 5, 38, 38];
 let HOUSE_Y: [i16; 6] = [8, 8, 17, 31, 17, 31];
 
-fn door_elder() { go_inside(0); }
-fn door_inn() { go_inside(1); }
-fn door_shop() { go_inside(2); }
-fn door_ranger() { go_inside(3); }
-fn door_den() { go_inside(4); }
-fn door_smith() { go_inside(5); }
-
 fn go_inside(which: i16) {
     if is_out(which != 0, "It is dark in there. They are all at the brazier.") { walk_party(Dir::Down); return; }
     house = which;

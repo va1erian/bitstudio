@@ -100,6 +100,22 @@ impl Written {
     }
 }
 
+/// What is wrong with a `rivet.toml`.
+pub(crate) struct Mistake {
+    /// The bytes it is about, when they are known.
+    pub place: Option<Range<usize>>,
+    pub message: String,
+}
+
+impl Mistake {
+    fn of_all(message: String) -> Mistake {
+        Mistake {
+            place: None,
+            message,
+        }
+    }
+}
+
 /// A value that is written, which has no place yet.
 fn unplaced<T>(value: T) -> Spanned<T> {
     Spanned::new(0..0, value)
@@ -140,16 +156,42 @@ impl Manifest {
     ///
     /// What is wrong with it, for people.
     pub fn parse(text: &str) -> Result<Manifest, String> {
-        let written: Written = toml::from_str(text).map_err(|e| e.to_string())?;
-        let manifest = written.manifest().map_err(|(place, message)| {
-            let line = text[..place.start].matches('\n').count() + 1;
-            format!("line {line}: {message}")
+        Manifest::read(text).map_err(|mistake| match mistake.place {
+            Some(place) => {
+                let line = text[..place.start].matches('\n').count() + 1;
+                format!("line {line}: {}", mistake.message)
+            }
+            None => mistake.message,
+        })
+    }
+
+    /// The same, with the place of a mistake apart from what it is.
+    pub(crate) fn read(text: &str) -> Result<Manifest, Mistake> {
+        let written: Written = toml::from_str(text).map_err(|e| {
+            // One that is not there is missing at the beginning.
+            let place = e.span().unwrap_or(0..0);
+            let mut message = e.message().to_owned();
+            // One about a value does not name its setting.
+            if message.starts_with("invalid") {
+                let line = text[..place.start].matches('\n').count();
+                let line = text.lines().nth(line).unwrap_or_default().trim();
+                message = format!("{message} in `{line}`");
+            }
+            Mistake {
+                place: Some(place),
+                message,
+            }
+        })?;
+        let manifest = written.manifest().map_err(|(place, message)| Mistake {
+            place: Some(place),
+            message,
         })?;
         if manifest.title.trim().is_empty() {
-            return Err("`title` is empty".into());
+            return Err(Mistake::of_all("`title` is empty".into()));
         }
         if !(1..=MAX_ENTITIES).contains(&manifest.entities) {
-            return Err(format!("`entities` goes from 1 to {MAX_ENTITIES}"));
+            let message = format!("`entities` goes from 1 to {MAX_ENTITIES}");
+            return Err(Mistake::of_all(message));
         }
         Ok(manifest)
     }

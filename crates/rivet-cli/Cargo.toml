@@ -21,6 +21,8 @@ rivet-mir.workspace = true
 rivet-pc.workspace = true
 rivet-project.workspace = true
 rivet-sample.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 
 [build-dependencies]
 winresource.workspace = true

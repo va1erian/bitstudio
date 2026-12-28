@@ -124,15 +124,15 @@ map 80 122
 . . . . 677 678 679 680 677 678 679 680 677 678 679 680 677 678 679 680 677 678 679 680 677 678 679 680 677 678 679 680 677 678 679 680 284 285 282 283 284 285 282 283 677 678 679 680 677 678 679 680 677 678 679 680 677 678 679 680 677 678 679 680 677 678 679 680 677 678 679 680 677 678 679 680 . . . .
 . . . . 683 684 685 686 683 684 685 686 683 684 685 686 683 684 685 686 683 684 685 686 683 684 685 686 683 684 685 686 683 684 685 686 278 279 280 281 278 279 280 281 683 684 685 686 683 684 685 686 683 684 685 686 683 684 685 686 683 684 685 686 683 684 685 686 683 684 685 686 683 684 685 686 . . . .
 . . . . 689 690 691 692 689 690 691 692 689 690 691 692 689 690 691 692 689 690 691 692 689 690 691 692 689 690 691 692 689 690 691 692 282 283 284 285 282 283 284 285 689 690 691 692 689 690 691 692 689 690 691 692 689 690 691 692 689 690 691 692 689 690 691 692 689 690 691 692 689 690 691 692 . . . .
-thing way 288 752 to=brightholm_to_glassroad wide=4
+thing way 288 752 to=warp(Area::GlassRoad, 15, 1, Dir::Down) wide=4
 thing way 304 160 to=into_lamp_house wide=2
-thing way 96 192 to=door_guild
-thing way 512 192 to=door_bright_inn
-thing way 96 416 to=door_bright_shop
+thing way 96 192 to=into_parlour(BRIGHT_HOUSES)
+thing way 512 192 to=into_parlour(BRIGHT_INN)
+thing way 96 416 to=into_parlour(BRIGHT_SHOP)
 thing way 512 416 to=door_archive
-thing way 96 608 to=door_hospital
-thing way 288 608 to=door_jackdaw
-thing way 512 608 to=door_empty_house
+thing way 96 608 to=into_parlour(HOSPITAL)
+thing way 288 608 to=into_parlour(JACKDAWS)
+thing way 512 608 to=into_parlour(EMPTY_HOUSE)
 thing sight 272 160 says=tower_plate wide=2
 thing sight 288 208 says=sundial wide=4 high=2
 thing sight 192 240 says=bench

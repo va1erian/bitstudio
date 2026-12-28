@@ -41,10 +41,13 @@ pub fn frame(cx: &Context<'_>, trees: &[File]) -> Func {
 pub fn main_loop(cx: &Context<'_>, step: FuncId) -> Func {
     let mut body = match cx.symbol(START) {
         Some(Symbol::Event(_)) if cx.testing.is_some() => Vec::new(),
-        Some(start @ Symbol::Event(_)) => calls(cx, start),
+        Some(start @ Symbol::Event(_)) => calls(cx, start, &[]),
         _ => unreachable!("the prelude declares {START}"),
     };
-    let scripts: Vec<Vec<Stmt>> = cx.scripts.iter().map(|&s| calls(cx, s)).collect();
+    let scripts: Vec<Vec<Stmt>> = {
+        let scripts = cx.scripts.iter();
+        scripts.map(|s| calls(cx, s.runs, &s.with)).collect()
+    };
     let mut frame = vec![Stmt::Call(None, step, Vec::new())];
     let mut locals = Vec::new();
     // A test calls functions as a script does, also where the game has none.
@@ -82,8 +85,9 @@ fn run_scripts(cx: &Context<'_>, scripts: Vec<Vec<Stmt>>, chosen: LocalId) -> [S
 }
 
 /// The calls that running a function or an event comes to.
-fn calls(cx: &Context<'_>, symbol: Symbol) -> Vec<Stmt> {
-    let call = |id: FuncId| Stmt::Call(None, id, Vec::new());
+fn calls(cx: &Context<'_>, symbol: Symbol, with: &[(i32, Ty)]) -> Vec<Stmt> {
+    let args = || with.iter().map(|&(part, ty)| Expr::Const(part, ty));
+    let call = |id: FuncId| Stmt::Call(None, id, args().collect());
     match symbol {
         Symbol::Function(id) => vec![call(cx.functions[id].id)],
         Symbol::Event(id) => cx.events[id].handlers.iter().copied().map(call).collect(),

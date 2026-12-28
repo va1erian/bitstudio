@@ -68,9 +68,9 @@ const UNKIND: &str = "for debt in Debt { owed[debt] = Owed::Open; } party.gold =
 fn that_morning(before: &str) -> Bot {
     let mut bot = chapter(&format!(
         "for i in 0..3 {{ hero.xp[i] = 20000; hero.weapon[i] = Item::OldIce; hero.armor[i] = Item::WhiteCoat; }}
-        for flag in 0..flags.len() {{ flags[flag] = flag < Flag::OonaComes as i16; }}
-        flags[Flag::Never as i16] = false; flags[Flag::ReceiptsTorn as i16] = false; flags[Flag::EngineLow as i16] = false;
-        flags[Flag::LightLower as i16] = false; flags[Flag::WallTold as i16] = false; flags[Flag::WaitedAtDoor as i16] = false;
+        for flag in Flag {{ flags[flag] = flag as i16 < Flag::OonaComes as i16; }}
+        flags[Flag::Never] = false; flags[Flag::ReceiptsTorn] = false; flags[Flag::EngineLow] = false;
+        flags[Flag::LightLower] = false; flags[Flag::WallTold] = false; flags[Flag::WaitedAtDoor] = false;
         receipts = 0; chapter = 9; {before}"
     ));
     bot.go_on();

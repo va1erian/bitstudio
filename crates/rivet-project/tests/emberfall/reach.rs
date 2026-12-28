@@ -12,18 +12,14 @@ use super::stages::{Stage, arrivals, stages};
 use super::{ROOT, opens_with};
 
 /// Scripts of cells that let whoever steps on them go on, if they want or have won.
-const PASSING: [&str; 11] = [
+const PASSING: [&str; 7] = [
     "sentry",
     "auction",
     "see_the_beds",
     "last_hall",
     "down_from_the_hall",
     "long_table",
-    "floor_of_ice",
-    "floor_of_mirror",
-    "floor_of_lift",
-    "floor_of_beds",
-    "floor_of_brooms",
+    "come_to_floor",
 ];
 
 const SOLID: i32 = 0;
@@ -323,7 +319,7 @@ fn everything_can_be_reached_with_oster_first() {
 
 /// What stands between the brackets of each call of a function, if the call names an area.
 fn calls<'a>(source: &'a str, function: &str) -> Vec<Vec<&'a str>> {
-    let name = format!(" {function}(Area::");
+    let name = format!("{function}(Area::");
     let calls = source.split(name.as_str()).skip(1);
     let inside = calls.filter_map(|call| call.split_once(')'));
     inside
@@ -347,7 +343,11 @@ fn ends(function: &str, words: &[&str]) -> Vec<Cell> {
 fn every_way_ends_on_open_ground() {
     let maps = maps::maps();
     let mut count = 0;
-    for file in std::fs::read_dir(format!("{ROOT}/src")).expect("the source") {
+    let files = ["src", "maps"].map(|folder| {
+        let files = std::fs::read_dir(format!("{ROOT}/{folder}"));
+        files.expect("the source")
+    });
+    for file in files.into_iter().flatten() {
         let path = file.expect("a file").path();
         let source = std::fs::read_to_string(&path).expect("text");
         for function in ["go_over", "go_down", "warp", "enter_area"] {
@@ -365,5 +365,5 @@ fn every_way_ends_on_open_ground() {
             }
         }
     }
-    assert!(count > 60, "only {count} ways were found");
+    assert!(count > 100, "only {count} ways were found");
 }

@@ -13,9 +13,6 @@ fn enter_slag_road() {
     aim("Go north on the Slag Road, to Oster. One can hear it.", Area::Oster);
 }
 
-fn slag_road_to_oster() { warp(Area::Oster, 19, 37, Dir::Up); }
-fn oster_to_slag_road() { warp(Area::SlagRoad, 15, 1, Dir::Down); }
-
 fn enter_oster() {
     if is(Flag::OsterSeen) { return; }
     set(Flag::OsterSeen);
@@ -126,14 +123,6 @@ let HOBS_HOUSE: i16 = 29;
 // The cells before their doors.
 let OSTER_DOOR_X: [i16; 7] = [6, 19, 33, 7, 14, 26, 34];
 let OSTER_DOOR_Y: [i16; 7] = [10, 10, 10, 28, 28, 28, 28];
-
-fn door_grell() { go_inside(GRELLS_OFFICE); }
-fn door_pit() { go_inside(PIT_HOUSE); }
-fn door_infirmary() { go_inside(INFIRMARY); }
-fn door_oster_inn() { go_inside(OSTER_INN); }
-fn door_canteen() { go_inside(CANTEEN); }
-fn door_ida() { go_inside(IDAS_SMITHY); }
-fn door_hob() { go_inside(HOBS_HOUSE); }
 
 fn back_to_oster() {
     let door = house - OSTER_HOUSES;

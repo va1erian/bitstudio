@@ -186,7 +186,9 @@ pub fn with_sounds(name: &str, text: &str) -> (Fixture, PathBuf) {
     let root = fixture.starter();
     std::fs::write(root.join(SOUND), text).unwrap();
     // A number that the code works out.
-    std::fs::write(root.join("src/soft.rv"), "let SOFT: i16 = 9;\n").unwrap();
+    if text.contains("SOFT") {
+        std::fs::write(root.join("src/soft.rv"), "let SOFT: i16 = 9;\n").unwrap();
+    }
     (fixture, root)
 }
 

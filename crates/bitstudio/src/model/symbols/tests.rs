@@ -212,6 +212,8 @@ fn every_keyword_is_explained() {
     }
     let text = "@place fn f(x: i16, y: i16) {}";
     check("@place", find(Kind::Flat, &[], "src/main.rv", text, 1));
+    let text = "@saved(0..=9) let mut a: i16 = 3;";
+    check("@saved", find(Kind::Flat, &[], "src/main.rv", text, 1));
     for word in SOUND_WORDS {
         check(word, find(Kind::Flat, &[], "src/a.snd", word, 0));
     }

@@ -11,18 +11,20 @@ let GUEST_SEAT: i16 = 2;
 fn lent_seat() -> i16 { if siege.on { YSRA_SEAT } else { GUEST_SEAT } }
 
 struct Absent {
-    level: i16 = 1,
-    xp: i32,
-    hp: i16, most_hp: i16 = 1, mp: i16, most_mp: i16,
-    stats: [i16; 5] = [0; 5],
-    weapon: Item = Item::Dagger,
-    armor: Item = Item::Tunic,
-    die: Die = Die::Plain,
+    @saved(1..=MOST_LEVEL) level: i16 = 1,
+    @saved(0..=MOST_XP) xp: i32,
+    @saved(0..=MOST_HP) hp: i16,
+    @saved(1..=MOST_HP) most_hp: i16 = 1,
+    @saved(0..=MOST_MP) mp: i16,
+    @saved(0..=MOST_MP) most_mp: i16,
+    @saved(0..=MOST_STAT) stats: [i16; 5] = [0; 5],
+    @saved weapon: Item = Item::Dagger,
+    @saved armor: Item = Item::Tunic,
+    @saved die: Die = Die::Plain,
 }
 // Whoever of the two is not here.
 let mut absent = Absent {};
-let mut leaving = Absent {};
-let mut guest_here = false;
+@saved let mut guest_here = false;
 
 fn marn_is_here() -> bool { guest_here && !siege.on }
 
@@ -35,38 +37,38 @@ fn trade_of(who: i16) -> text { if is_guest(who) { "Bandit" } else { JOB_NAMES[h
 // The two change places.
 fn trade_seats() {
     let seat = lent_seat();
-    leaving.level = hero.level[seat];
-    leaving.xp = hero.xp[seat];
-    leaving.hp = hero.hp[seat];
-    leaving.most_hp = hero.most_hp[seat];
-    leaving.mp = hero.mp[seat];
-    leaving.most_mp = hero.most_mp[seat];
-    leaving.weapon = hero.weapon[seat];
-    leaving.armor = hero.armor[seat];
-    leaving.die = hero.die[seat];
+    let level = hero.level[seat];
+    hero.level[seat] = absent.level;
+    absent.level = level;
+    let xp = hero.xp[seat];
+    hero.xp[seat] = absent.xp;
+    absent.xp = xp;
+    let hp = hero.hp[seat];
+    hero.hp[seat] = absent.hp;
+    absent.hp = hp;
+    let most_hp = hero.most_hp[seat];
+    hero.most_hp[seat] = absent.most_hp;
+    absent.most_hp = most_hp;
+    let mp = hero.mp[seat];
+    hero.mp[seat] = absent.mp;
+    absent.mp = mp;
+    let most_mp = hero.most_mp[seat];
+    hero.most_mp[seat] = absent.most_mp;
+    absent.most_mp = most_mp;
+    let weapon = hero.weapon[seat];
+    hero.weapon[seat] = absent.weapon;
+    absent.weapon = weapon;
+    let armor = hero.armor[seat];
+    hero.armor[seat] = absent.armor;
+    absent.armor = armor;
+    let die = hero.die[seat];
+    hero.die[seat] = absent.die;
+    absent.die = die;
     for i in 0..STATS {
         let number = hero.stats[seat * STATS + i];
         hero.stats[seat * STATS + i] = absent.stats[i];
         absent.stats[i] = number;
     }
-    hero.level[seat] = absent.level;
-    hero.xp[seat] = absent.xp;
-    hero.hp[seat] = absent.hp;
-    hero.most_hp[seat] = absent.most_hp;
-    hero.mp[seat] = absent.mp;
-    hero.most_mp[seat] = absent.most_mp;
-    hero.weapon[seat] = absent.weapon;
-    hero.armor[seat] = absent.armor;
-    hero.die[seat] = absent.die;
-    absent.level = leaving.level;
-    absent.xp = leaving.xp;
-    absent.hp = leaving.hp;
-    absent.most_hp = leaving.most_hp;
-    absent.mp = leaving.mp;
-    absent.most_mp = leaving.most_mp;
-    absent.weapon = leaving.weapon;
-    absent.armor = leaving.armor;
-    absent.die = leaving.die;
     guest_here = !guest_here;
     hero.job[seat] = if guest_here { Job::Knight } else if seat == GUEST_SEAT { Job::Ranger } else { Job::Mage };
 }
@@ -178,21 +180,4 @@ fn refuses(who: i16, line: text) -> bool {
     read_on();
     close_box();
     true
-}
-
-// ---- What is saved ----
-
-fn record_guest() {
-    guest_here = save.flag(guest_here);
-    hero.job[GUEST_SEAT] = if guest_here { Job::Knight } else { Job::Ranger };
-    absent.level = limited_level(save.word(absent.level));
-    absent.xp = save.long(absent.xp).clamp(0, MOST_XP);
-    absent.most_hp = save.word(absent.most_hp).clamp(1, MOST_HP);
-    absent.hp = save.word(absent.hp).clamp(0, absent.most_hp);
-    absent.most_mp = save.word(absent.most_mp).clamp(0, MOST_MP);
-    absent.mp = save.word(absent.mp).clamp(0, absent.most_mp);
-    for i in 0..STATS { absent.stats[i] = save.word(absent.stats[i]).clamp(0, MOST_STAT); }
-    absent.weapon = weapon_of(save.byte(absent.weapon as u8));
-    absent.armor = armor_of(save.byte(absent.armor as u8));
-    absent.die = Die.at(save.byte(absent.die as u8), Die::Blank);
 }

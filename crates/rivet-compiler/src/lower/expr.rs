@@ -7,8 +7,10 @@ use rivet_syntax::ast::{Expr, ExprKind, Name, TypeRef};
 use super::call::START_IS_NOT_YOURS;
 use super::control::Goal;
 use super::{Local, Lowerer, Value};
+use crate::builtins;
 use crate::context::{Checked, Reported, Symbol};
 use crate::fold;
+use crate::nearest::Wanted;
 use crate::tables::Size;
 use crate::types::{NO_ENTITY, ONE, Type};
 
@@ -55,7 +57,9 @@ impl<'a> Lowerer<'_, 'a> {
     fn struct_value(&mut self, span: Span, name: &Name) -> Checked<Value> {
         let Some(Symbol::Struct(_)) = self.cx.symbol(&name.text) else {
             let message = format!("there is no struct `{}`", name.text);
-            return self.cx.unknown(&name.text, name.span, message);
+            return self
+                .cx
+                .unknown(&name.text, name.span, Wanted::Struct, message);
         };
         self.cx.error_help(
             span,
@@ -116,11 +120,20 @@ impl<'a> Lowerer<'_, 'a> {
                 .error(span, format!("`{name}` is an array; use `{name}[index]`")),
             Some(_) => self.cx.error(span, format!("`{name}` is not a value")),
             None if name == "blank" => Ok(Value::constant(Type::Tile, 0)),
-            None => {
-                let message = format!("there is no `{name}` here");
-                self.cx.unknown(name, span, message)
+            None if builtins::is_object(self.cx.target.kind(), name) => {
+                let message = format!("`{name}` is not a value; use something it has");
+                self.cx.error(span, message)
             }
+            None => self.not_here(span, name),
         }
+    }
+
+    /// Reports a name that means nothing here.
+    pub(super) fn not_here<T>(&mut self, span: Span, name: &str) -> Checked<T> {
+        let message = format!("there is no `{name}` here");
+        let locals = self.scopes.iter().flat_map(|scope| scope.names.keys());
+        self.cx
+            .unknown_beside(name, span, Wanted::Value, message, locals.copied())
     }
 
     /// For [`Symbol::Unknown`], which was reported.
@@ -150,7 +163,7 @@ impl<'a> Lowerer<'_, 'a> {
             _ => unreachable!("only functions and events are scripts"),
         };
         if !takes && !gives {
-            let value = self.cx.script(symbol);
+            let value = self.cx.script(symbol, Vec::new());
             return Ok(Value::constant(Type::Script, value));
         }
         let message = if want != Some(Type::Script) {
@@ -174,9 +187,10 @@ impl<'a> Lowerer<'_, 'a> {
 
     fn path(&mut self, owner: &Name, member: &Name) -> Checked<Value> {
         let Some(Symbol::Enum(id)) = self.cx.symbol(&owner.text) else {
+            let message = format!("there is no enum `{}`", owner.text);
             return self
                 .cx
-                .error(owner.span, format!("there is no enum `{}`", owner.text));
+                .unknown(&owner.text, owner.span, Wanted::Enum, message);
         };
         let index = self.cx.member(id, member)?;
         Ok(Value::constant(Type::Enum(id), index as i32))

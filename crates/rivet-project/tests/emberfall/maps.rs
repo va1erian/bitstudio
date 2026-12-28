@@ -109,13 +109,17 @@ fn read(name: &str, ground: &[i32]) -> Map {
 }
 
 fn thing(line: &str) -> Option<Thing> {
-    let words: Vec<&str> = line.strip_prefix("thing ")?.split(' ').collect();
+    let words = rivet_assets::words(line.strip_prefix("thing ")?);
     let cell = |at: usize| words[at].parse::<i32>().expect("a place") / 16;
     let of = |key: &str| {
         let value = words.iter().find_map(|word| word.strip_prefix(key));
         value.map_or(1, |value| value.parse().expect("a size"))
     };
-    let script = |key: &str| words.iter().find_map(|word| word.strip_prefix(key));
+    // Of a call, the function.
+    let script = |key: &str| {
+        let value = words.iter().find_map(|word| word.strip_prefix(key))?;
+        value.split('(').next()
+    };
     Some(Thing {
         name: words[0].to_owned(),
         runs: script("to=").or(script("says=")).unwrap_or("").to_owned(),

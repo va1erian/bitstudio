@@ -6,6 +6,7 @@ use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Field, Name, StructInit, Variable};
 
 use crate::context::{Checked, ComponentInfo, Context, FieldInfo, Reported, Symbol};
+use crate::nearest::Wanted;
 use crate::parts::Parts;
 use crate::tables::Size;
 use crate::types::{NO_ENTITY, Type};
@@ -115,7 +116,7 @@ pub fn variable<'a>(cx: &mut Context<'a>, variable: &'a Variable) {
 fn instance<'a>(cx: &mut Context<'a>, variable: &'a Variable, init: &'a StructInit) {
     let Some(Symbol::Struct(id)) = cx.symbol(&init.name.text) else {
         let message = format!("there is no struct `{}`", init.name.text);
-        let _ = cx.unknown::<()>(&init.name.text, init.name.span, message);
+        let _ = cx.unknown::<()>(&init.name.text, init.name.span, Wanted::Struct, message);
         return;
     };
     if let Some(ty) = &variable.ty
@@ -156,14 +157,16 @@ impl<'a> Context<'a> {
         let mut result = Ok(());
         for (index, (name, _)) in given.iter().enumerate() {
             let info = &self.structs[id];
+            let mut help = None;
             let message = if !info.fields.iter().any(|f| f.name == name.text) {
+                help = self.meant(&name.text, info.fields.iter().map(|f| f.name));
                 format!("`{}` has no field `{}`", info.name.text, name.text)
             } else if given[..index].iter().any(|(o, _)| o.text == name.text) {
                 format!("`{}` is given twice", name.text)
             } else {
                 continue;
             };
-            result = self.error(name.span, message);
+            result = self.error_maybe_help(name.span, message, help);
         }
         result
     }

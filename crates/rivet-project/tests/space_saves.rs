@@ -311,3 +311,41 @@ fn asking_costs_no_frames_once_a_card_is_known() {
         assert_eq!(after, None, "asking changes nothing");
     }
 }
+
+/// What is marked is kept by itself, and seen before it is loaded.
+#[test]
+fn marked_values_come_back_on_both_machines() {
+    let marked = "enum Lamp { Porch, Cellar }
+        struct Purse { @saved(0..=999999) oil: i32, @saved(-1.5..=1.5) lean: fix }
+        let mut purse = Purse {};
+        @saved let mut lit: [bool; Lamp] = [false; Lamp];
+        @saved let mut all: [i16; 620] = [0; 620];
+        fn tell_all() {
+            log(purse.oil); log((purse.lean * 4.0) as i32); log(lit[Lamp::Cellar] as i32); log(all[619] as i32);
+        }";
+    let first = "on start {
+            say(save.kept(1)); say(save.keep(3));
+            purse.oil = 70001; purse.lean = -0.75; lit[Lamp::Cellar] = true; all[619] = -9;
+            say(save.keep(1));
+        }";
+    let second = "on start {
+            say(save.kept(0)); say(save.kept(1)); log(save.peek(purse.oil));
+            log(save.peek(all[619]) as i32); tell_all(); say(save.load(1)); tell_all();
+        }";
+    for target in Target::SPACE {
+        let mut console = game(&format!("{marked} {first}"), target);
+        assert_eq!(numbers(console.as_mut(), 3), [0, 0, 1], "{target:?}");
+        let saved = console.take_save().expect("it saved");
+        let mut console = game(&format!("{marked} {second}"), target);
+        console.insert_save(&saved);
+        let wanted = [0, 1, 70001, -9, 0, 0, 0, 0, 1, 70001, -3, 1, -9];
+        assert_eq!(
+            numbers(console.as_mut(), wanted.len()),
+            wanted,
+            "{target:?}"
+        );
+    }
+    // Without room on the card nothing is kept, and the game can say so.
+    let code = format!("{marked} on start {{ say(save.keep(0)); say(save.kept(0)); }}");
+    assert_eq!(with_card(&code, &full_card(), 2), (vec![0, 0], None));
+}

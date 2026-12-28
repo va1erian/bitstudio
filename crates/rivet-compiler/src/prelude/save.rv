@@ -71,6 +71,7 @@ fn __save_newest(slot: u8) -> u16 {
 }
 
 fn __save_close() {
+    __saved_from = 0;
     __save_at = 0;
     __save_end = 0;
     __save_writing = false;

@@ -72,7 +72,7 @@ see and write "PC" for both. `kind.targets()` is what a project may be for, and
 
 - The prelude has two sets of parts, `rivet_compiler::prelude_parts(kind)`. Entities, pads, scripts
   and numbers are in both; the parts of 3D alone are in `prelude/space/`.
-- `builtins.rs` says of every built-in name which kind has it. So a word of the other kind is
+- `completions.rs` says of every built-in name which kind has it. So a word of the other kind is
   reported as that, and code completion does not offer it.
 - An image for the PC says in its first four bytes which of the two machines it is for.
 - `HalOp::is_on` says which hardware operations a target has. No backend is handed another.
@@ -573,7 +573,7 @@ be in a game.
 - **Checks and builds** (`jobs`) run on worker threads. A check covers the text
   in the editors, saved or not, and one that is out of date is dropped.
 - **Sizes** (`jobs::measure`) are found by building the game for both consoles,
-  on a thread of their own after each check without problems, as that takes many
+  on a thread of their own after each check without errors, as that takes many
   times as long as the check. A backend fills in a `rivet_mir::footprint` while
   it places things, so nothing is estimated twice. Its `remarks` on the fullest stage
   come from `Assets::census`: `rivet-assets` counts the tiles of each sheet, and

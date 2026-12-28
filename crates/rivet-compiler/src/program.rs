@@ -18,14 +18,16 @@ use crate::instruments::{self, Instruments};
 use crate::letter_use::LetterUse;
 use crate::limits;
 use crate::maps::BLOCK_CELLS;
+use crate::nearest::Guesses;
 use crate::raster::Raster;
 use crate::spill::{self, Spill};
 use crate::texts::Texts;
 use crate::trees::Trees;
 use crate::types::Type;
+use crate::unused::{self, Uses};
 use crate::{
-    Files, Options, PRELUDE_FILE, Source, assets, collect, copies, debug, inline, prune, sound,
-    space, testing, things, turns,
+    Files, Options, PRELUDE_FILE, Source, assets, collect, copies, debug, inline, prune, saved,
+    sound, space, testing, things, turns,
 };
 
 /// ROM tables are at most 32 KiB, so that every machine can index them.
@@ -50,6 +52,8 @@ pub struct Extras<'t> {
     pub table: Option<&'t mut DebugInfo>,
     /// For a program with tests.
     pub tests: Option<&'t mut Tests>,
+    /// What nothing uses.
+    pub unused: Option<&'t mut Vec<Diagnostic>>,
 }
 
 /// Far more than fits a cartridge, and few enough for 16-bit numbers.
@@ -83,6 +87,9 @@ pub fn lower(
     things::declare(&mut cx, trees, &levels);
     let lines: Vec<LineIndex> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
     let lowered = functions(&mut cx, trees, &lines, table.is_some());
+    if let Some(unused) = extras.unused {
+        *unused = unused::warnings(&cx, &trees[1..], sources);
+    }
     let Lowered {
         mut funcs,
         mut records,
@@ -90,8 +97,9 @@ pub fn lower(
     let step = FuncId(funcs.len() as u16);
     funcs.push(turns::frame(&cx, trees));
     funcs.push(things::maker(&cx));
+    funcs.push(saved::all(&cx));
     funcs.push(turns::main_loop(&cx, step));
-    records.extend([None, None, None]);
+    records.extend([None, None, None, None]);
     graphics.assets.instruments = std::mem::take(&mut cx.instruments.carried);
     if options.target.is_console() {
         graphics.assets.ranges = std::mem::take(&mut cx.instruments.ranges);
@@ -179,6 +187,9 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         crossed: HashMap::new(),
         problems,
         evaluating: 0,
+        guesses: Guesses::default(),
+        uses: Uses::default(),
+        saving: saved::Saving::default(),
         literals: HashMap::new(),
         testing: None,
     };

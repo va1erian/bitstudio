@@ -1,6 +1,7 @@
 # Plan: saved games in Rivet, and crystals in Emberfall
 
-Status: built, with three slots. What was tried for the plan is marked *measured*. Emberfall has
+Status: built, with three slots. [What is marked](#marked-values) came later, and is how a game
+saves its variables now; `save.byte` and its relatives stay for the rest. What was tried for the plan is marked *measured*. Emberfall has
 grown since: what it saves now is in [its design](../examples/emberfall/design/production.md#saved-games).
 
 ## In short
@@ -215,3 +216,56 @@ Step 7 depends on none of the others.
 - **Pictures:** each crystal looked at on both consoles.
 - **Hosts:** a file that cannot be written, one of the wrong size, and a page that is loaded again
   in `tools/test_site.py`.
+
+## Marked values
+
+`record` wrote what a game saves a second time, far from where it lives. Forgetting a value was silent,
+and so was forgetting to raise the version. Now a value is marked where it is declared, and the
+compiler makes the rest: see [Saved games](language.md#saved-games).
+
+```rust
+struct Party {
+    @saved(2..=3) size: i16 = 2,
+    @saved(0..=999999) gold: i32,
+}
+let mut party = Party {};
+@saved let mut met: [bool; 8] = [false; 8];
+```
+
+**Order.** The values are kept by name, those that are flags after the others, eight to a byte. So the
+order in the sources means nothing, and moving a declaration to another file changes no save.
+
+**Size.** The range says how many bytes a number needs, whatever its type is. Emberfall went from
+324 bytes to 285, with the mark. Saving takes as long as with `record` (*measured* with 150
+numbers and 200 flags: two frames on both consoles, either way).
+
+**The version** is a mark of 32 bits, the hash (FNV-1a) of a description of the layout: of each
+value the name, type, way it is kept, least it can be, length, and the names of the enums that it or
+its index is of. Any change of these gives another mark, and nobody has to think of it. The most a value can be
+is not among them, as a wider range that is kept in the same way reads the older one right. A slot with an
+unknown mark counts as empty. The price is that a new name in an enum refuses older games, too:
+the compiler cannot know whether what it stands for is only new, or another.
+
+**Older games, and adding at the end.** `since 2` puts a value after all that have a smaller number. A
+program knows the mark of its own layout and of each that ends before a `since`. So it goes on with
+older games, and what they do not have stays as it is. Something new without `since` changes the first
+layout, and older games are refused: forgetting it is never wrong, only strict.
+
+**Rules between values** are code after `save.load`, as only the game knows them. In Emberfall this is
+`make_sense` in `save.rv`: nobody has more health than their most, somebody stands, and no two have
+the same part at the ball. The ranges hold by then, so it never sees a number that finds no place in a list.
+
+**What a slot shows** needs no place of its own at the beginning. The compiler knows where each value is, so
+`save.kept(slot)` checks the slot once and `save.peek(hero.level[0])` reads that alone.
+
+**What cannot be marked** is an error at its place: a `text` or a picture, whose number is another one in the
+next version; a constant; a struct that only entities have; more than a slot has room for. A struct is
+marked field by field, and each variable with it is saved.
+
+**The calls by hand** (`save.begin`, `save.byte`, ..) stay. The marks are built on them, and they are for what
+is not a variable. Their version 0 belongs to the marks.
+
+**3D projects** have the same marks, with 1268 bytes in a slot, so that a memory card has all three in one
+of its blocks. A `vec` cannot be marked: save its three parts. A card is slow, can be missing or full, and is not
+the program's alone. So there the machine keeps a copy in memory, which `save.kept` fills and `save.keep` writes, and
+a game should tell its player when `save.keep` is `false`.

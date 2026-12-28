@@ -16,6 +16,7 @@ mod named;
 mod names;
 mod operator;
 mod place;
+mod saved;
 mod stmt;
 mod testing;
 mod vector;
@@ -105,7 +106,8 @@ enum Local {
 /// A block of the source: its names, and the locals to reuse after it.
 #[derive(Default)]
 struct Scope<'a> {
-    names: HashMap<&'a str, Local>,
+    /// Each with the position of a `let` that declares it.
+    names: HashMap<&'a str, (Local, Option<Span>)>,
     locals: Vec<LocalId>,
 }
 
@@ -213,7 +215,15 @@ impl<'c, 'a> Lowerer<'c, 'a> {
     fn bind(&mut self, name: &'a str, local: Local) {
         self.record_local(name, local);
         let scope = self.scopes.last_mut().expect("a function has a scope");
-        scope.names.insert(name, local);
+        scope.names.insert(name, (local, None));
+    }
+
+    /// Binds the name of a `let`, which something should use.
+    fn bind_let(&mut self, name: &'a Name, local: Local) {
+        self.cx.uses.declare(name.span);
+        self.record_local(&name.text, local);
+        let scope = self.scopes.last_mut().expect("a function has a scope");
+        scope.names.insert(&name.text, (local, Some(name.span)));
     }
 
     /// Reports the first name that is there twice.
@@ -225,11 +235,14 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         }
     }
 
+    /// What `name` means here, if it is the function's own. Who asks uses it.
     fn find(&self, name: &str) -> Option<Local> {
-        self.scopes
-            .iter()
-            .rev()
-            .find_map(|scope| scope.names.get(name).copied())
+        let mut scopes = self.scopes.iter().rev();
+        let (local, declared) = scopes.find_map(|scope| scope.names.get(name))?;
+        if let Some(at) = declared {
+            self.cx.uses.variable(*at);
+        }
+        Some(*local)
     }
 
     /// Runs `body` in a scope of its own.
@@ -413,6 +426,17 @@ impl<'a> Context<'a> {
     /// The same for a type that is known not to be `vec`.
     pub fn eval(&mut self, expr: &'a Expr, ty: Type) -> Checked<i32> {
         self.eval_parts(expr, ty).map(Parts::one)
+    }
+
+    /// The `script` that makes this call.
+    pub fn eval_script(
+        &mut self,
+        call: &'a Expr,
+        name: &Name,
+        args: &'a [Expr],
+    ) -> Checked<Parts<i32>> {
+        let value = Lowerer::new(self, &[], Type::Unit).script_call(call, name, args)?;
+        self.known(call.span, &value)
     }
 
     fn known(&mut self, span: Span, value: &Value) -> Checked<Parts<i32>> {

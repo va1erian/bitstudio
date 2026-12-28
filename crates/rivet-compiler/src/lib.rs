@@ -8,6 +8,7 @@
 mod assets;
 mod builtins;
 mod collect;
+mod completions;
 mod constants;
 mod context;
 mod copies;
@@ -27,12 +28,14 @@ mod listing;
 mod lower;
 mod maps;
 mod meshes;
+mod nearest;
 mod options;
 mod parts;
 mod program;
 mod prune;
 mod raster;
 mod recorded;
+mod saved;
 mod screens;
 pub mod settings;
 mod sound;
@@ -46,6 +49,7 @@ mod things;
 mod trees;
 mod turns;
 mod types;
+mod unused;
 
 use rivet_mir::debug::DebugInfo;
 use rivet_mir::testing::Tests;
@@ -55,7 +59,8 @@ use rivet_syntax::Diagnostic;
 use program::Extras;
 
 /// The words tools offer when completing code, and what is behind them.
-pub use builtins::{COMPLETIONS, Completion, object_method};
+pub use builtins::object_method;
+pub use completions::{COMPLETIONS, Completion};
 pub use instruments::MAX_USED as MAX_INSTRUMENTS;
 pub use listing::{Literal, Sounds, Usage, sounds};
 pub use options::{Canvas, Font, Ink, Options, Rate};
@@ -133,6 +138,7 @@ prelude!(
     "effects.rv",
     "canvas.rv",
     "save.rv",
+    "saved.rv",
 );
 
 prelude!(
@@ -157,6 +163,7 @@ prelude!(
     "sound.rv",
     "space/sounds.rv",
     "save.rv",
+    "saved.rv",
 );
 
 /// The prelude of a kind of project.
@@ -202,7 +209,7 @@ pub fn compile_debug(
     let mut table = DebugInfo::default();
     let extras = Extras {
         table: Some(&mut table),
-        tests: None,
+        ..Extras::default()
     };
     let program = build(sources, sources.len(), files, options, extras)?;
     Ok((program, table))
@@ -225,9 +232,35 @@ pub fn compile_tests(
     let extras = Extras {
         table: Some(&mut table),
         tests: Some(&mut tests),
+        unused: None,
     };
     let program = build(sources, first_test, files, options, extras)?;
     Ok((program, table, tests))
+}
+
+/// The functions, constants and variables of a program that nothing uses: neither the
+/// game with its maps nor its tests, which are the `sources` from `first_test` on. Those
+/// with a name that begins with `_` are left out. Whatever the target is, they are the
+/// same, but tests need a PC.
+///
+/// # Errors
+///
+/// Those of [`compile_tests`]: only a program without mistakes says what it uses.
+pub fn unused(
+    sources: &[Source],
+    first_test: usize,
+    files: &dyn Files,
+    options: &Options,
+) -> Result<Vec<Diagnostic>, Vec<Diagnostic>> {
+    let (mut tests, mut unused) = (Tests::default(), Vec::new());
+    let extras = Extras {
+        table: None,
+        tests: (first_test < sources.len()).then_some(&mut tests),
+        unused: Some(&mut unused),
+    };
+    build(sources, first_test, files, options, extras)?;
+    unused.sort_by(|a, b| a.at.cmp(&b.at));
+    Ok(unused)
 }
 
 fn build(

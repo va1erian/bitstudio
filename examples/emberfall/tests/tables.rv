@@ -4,11 +4,11 @@ test "whatever can be worn can be saved" {
     let mut worn = 0;
     for item in Item {
         if ITEM_KIND[item] == Kind::Weapon {
-            expect(weapon_of(item as u8) == item);
+            expect(as_weapon(item) == item);
             worn += 1;
         }
         if ITEM_KIND[item] == Kind::Armor {
-            expect(armor_of(item as u8) == item);
+            expect(as_armor(item) == item);
             worn += 1;
         }
     }

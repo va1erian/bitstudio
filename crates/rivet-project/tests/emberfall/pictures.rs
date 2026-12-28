@@ -227,7 +227,7 @@ fn the_consoles_draw_the_same_areas() {
 #[test]
 fn the_consoles_draw_the_same_map_of_the_world() {
     // The spark and the ring move with time, and not in step.
-    let opening = "for i in 0..flags.len() { flags[i] = true; }
+    let opening = "for flag in Flag { flags[flag] = true; }
         enter_area(Area::Landing, 16, 13, Dir::Up);
         unroll(); chart.hearth[Town::Emberfall] = Hearth::Out; chart.hearth[Town::LowHarbour] = Hearth::Out;
         banner(AREA_NAMES[Area::Lake]); lights_on(); wait(30000);";
