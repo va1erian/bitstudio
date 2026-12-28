@@ -87,7 +87,7 @@ python -m http.server -d target/site       # then open localhost:8000/studio/
 python tools/test_studio.py                # needs playwright
 ```
 
-`tools/test_studio.py` edits, runs, debugs, listens, exports, uploads and reloads, at 1, 1.25, 1.5, 2
+`tools/test_studio.py` edits, runs, plays with keys and a controller, debugs, listens, exports, uploads and reloads, at 1, 1.25, 1.5, 2
 and 3 pixels to a unit, and while the window moves between such displays. For the players that
 "Export" needs, run `tools/build_site.py` instead, as the workflow does. `?open=bricks`
 opens a project.

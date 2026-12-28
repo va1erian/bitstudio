@@ -1,0 +1,106 @@
+"""Drives BitStudio in a headless browser, for tools/test_studio.py."""
+
+import functools
+import http.server
+import json
+import pathlib
+import threading
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+
+from playwright.sync_api import Browser, BrowserContext
+
+SITE = pathlib.Path(__file__).resolve().parent.parent / "target/site"
+FLAGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+SIZE = {"width": 1280, "height": 800}
+# Where things are, in units that do not depend on the scale.
+FILE, PROJECT, BUILD, RUN = (22, 14), (136, 14), (203, 14), (259, 14)
+TARGET = (1200, 49)
+EDITOR = (400, 550)
+CONSOLES = {"Mega Drive": 1, "Super Nintendo": 2}
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *_: object) -> None:
+        pass
+
+
+@contextmanager
+def served() -> Iterator[str]:
+    handler = functools.partial(Quiet, directory=str(SITE))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/studio/"
+    finally:
+        server.shutdown()
+
+
+class Studio:
+    """The IDE in one tab."""
+
+    def __init__(self, context: BrowserContext, url: str, project: str = "") -> None:
+        self.problems: list[str] = []
+        self.page = context.new_page()
+        self.page.on("pageerror", lambda error: self.problems.append(str(error)))
+        self.page.on("console", self.heard)
+        self.page.goto(url + (f"?open={project}" if project else ""))
+        self.page.wait_for_function("document.getElementById('notice').hidden")
+        if project:
+            self.until("the project is checked", lambda s: s["checks"] and not s["checking"])
+
+    def heard(self, message: object) -> None:
+        if message.type == "error":
+            self.problems.append(message.text)
+
+    def state(self) -> dict:
+        return json.loads(self.page.evaluate("bitstudio.report()"))
+
+    def until(self, what: str, right: Callable[[dict], object], seconds: float = 20) -> dict:
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            state = self.state()
+            if right(state):
+                return state
+            self.page.wait_for_timeout(30)
+        state = {key: value for key, value in self.state().items() if key != "files"}
+        raise AssertionError(f"not so: {what}\n{state}\n{self.problems}")
+
+    def keys(self, *keys: str) -> None:
+        for key in keys:
+            self.page.keyboard.press(key)
+
+    def menu(self, menu: tuple[int, int], letter: str) -> None:
+        self.page.mouse.click(*menu)
+        self.page.wait_for_timeout(60)
+        self.keys(letter)
+
+    def target(self, number: int) -> None:
+        """Chooses the machine `number` of the list."""
+        self.page.mouse.click(*TARGET)
+        self.page.wait_for_timeout(60)
+        self.keys(*["ArrowUp"] * 3, *["ArrowDown"] * number, "Enter")
+        self.page.wait_for_timeout(60)
+
+    def run(self) -> dict:
+        self.keys("F5")
+        return self.until("the game runs", lambda s: (s["frames"] or 0) > 20)
+
+    def fine(self) -> None:
+        assert not self.problems, self.problems
+
+
+@contextmanager
+def visitor(browser: Browser, **options: object) -> Iterator[BrowserContext]:
+    context = browser.new_context(**{"viewport": SIZE, "accept_downloads": True, **options})
+    try:
+        yield context
+    finally:
+        context.close()
+
+
+def put(studio: Studio, name: str, files: dict[str, str]) -> None:
+    for path, text in files.items():
+        studio.page.evaluate("([path, text]) => bitstudio.put(path, new TextEncoder().encode(text))",
+                             [f"/projects/{name}/{path}", text])
