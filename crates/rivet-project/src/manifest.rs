@@ -21,6 +21,8 @@ pub struct Manifest {
     pub entities: u16,
     /// How often there is a new picture. Only 3D projects can choose.
     pub rate: Rate,
+    /// Whether consoles keep the pictures packed. Only 2D projects can choose.
+    pub pack_pictures: bool,
     /// The letters.
     pub font: Font,
     /// The bitmap to draw into. Only 2D projects have one.
@@ -42,6 +44,8 @@ struct Written {
     entities: u16,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     rate: Option<Spanned<Rate>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pack_pictures: Option<Spanned<bool>>,
     #[serde(default, skip_serializing_if = "is_default")]
     font: Font,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -85,6 +89,11 @@ impl Written {
             (Kind::Flat, _, Some(rate)) => Some((rate.span(), "a 2D project has no `rate`")),
             _ => None,
         };
+        let wrong = wrong.or_else(|| {
+            let pack = self.pack_pictures.as_ref();
+            let pack = pack.filter(|_| targets.kind() == Kind::Space)?;
+            Some((pack.span(), "a 3D project has no `pack_pictures`"))
+        });
         if let Some((place, message)) = wrong {
             return Err((place, message.into()));
         }
@@ -94,6 +103,7 @@ impl Written {
             targets,
             entities: self.entities,
             rate: self.rate.map(Spanned::into_inner).unwrap_or_default(),
+            pack_pictures: self.pack_pictures.is_some_and(Spanned::into_inner),
             font: self.font,
             canvas: self.canvas.map(Spanned::into_inner),
         })
@@ -145,6 +155,7 @@ impl Manifest {
                 Kind::Flat => Rate::default(),
                 Kind::Space => Rate::Half,
             },
+            pack_pictures: false,
             font: Font::default(),
             canvas: None,
         }
@@ -216,6 +227,7 @@ impl Manifest {
             targets: (!self.targets.are_all()).then(|| unplaced(ids())),
             entities: self.entities,
             rate: (self.rate != Rate::default()).then(|| unplaced(self.rate)),
+            pack_pictures: self.pack_pictures.then(|| unplaced(true)),
             font: self.font.clone(),
             canvas: self.canvas.clone().map(unplaced),
         }
@@ -240,6 +252,7 @@ impl Manifest {
         // stay.
         let before = Manifest::parse(old).ok();
         let same_rate = before.as_ref().map(|m| m.rate) == Some(self.rate);
+        let same_pack = before.as_ref().map(|m| m.pack_pictures) == Some(self.pack_pictures);
         let same_font = before.as_ref().map(|m| &m.font) == Some(&self.font);
         let same_canvas = before.as_ref().map(|m| &m.canvas) == Some(&self.canvas);
         let same_targets = before.as_ref().map(|m| &m.targets) == Some(&self.targets);
@@ -248,6 +261,7 @@ impl Manifest {
             ("kind", same_targets),
             ("targets", same_targets),
             ("rate", same_rate),
+            ("pack_pictures", same_pack),
             ("font", same_font),
             ("canvas", same_canvas),
         ] {
@@ -416,6 +430,19 @@ mod tests {
     }
 
     #[test]
+    fn whether_pictures_are_packed_is_kept_and_changed() {
+        let old = "title = \"A\"\npack_pictures = true # it was full\n\n[font]\nletters = 9\n";
+        let mut manifest = Manifest::parse(old).unwrap();
+        assert!(manifest.pack_pictures);
+        assert_eq!(manifest.edit(old).as_deref(), Ok(old));
+        assert_eq!(Manifest::parse(&manifest.to_text()), Ok(manifest.clone()));
+        manifest.pack_pictures = false;
+        let new = manifest.edit(old).unwrap();
+        assert!(!new.contains("pack_pictures"), "{new}");
+        assert_eq!(Manifest::parse(&new), Ok(manifest), "{new}");
+    }
+
+    #[test]
     fn mistakes_about_targets_are_reported_with_their_line() {
         for (lines, wanted) in [
             ("kind = '4d'", "line 2: `kind` is \"2d\" or \"3d\""),
@@ -428,6 +455,10 @@ mod tests {
                 "line 3: `md` is no target of a 3d project; there are `pc`, `ps1`",
             ),
             ("rate = 30", "line 2: a 2D project has no `rate`"),
+            (
+                "kind = '3d'\npack_pictures = true",
+                "line 3: a 3D project has no `pack_pictures`",
+            ),
             ("targets = []", "line 2: `targets` is empty"),
             (
                 "kind = '3d'\n[canvas]\nwidth = 8\nheight = 8\ninks = []",

@@ -1,4 +1,4 @@
-//! The game with more files in it, and the way to its sections.
+//! The game with a probe in it, and the way to its sections.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -13,11 +13,11 @@ pub const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/teth
 const PROBE: &str = include_str!("probe.rv");
 const FOLDERS: [&str; 6] = ["src", "gfx", "maps", "maps/rooms", "maps/dusk", "samples"];
 
-/// A copy of the game with the probe and more files in it, gone when dropped.
+/// A copy of the game with the probe in it, gone when dropped.
 pub struct Copy(PathBuf);
 
 impl Copy {
-    pub fn new(name: &str, more: &[(&str, &str)]) -> Copy {
+    pub fn new(name: &str) -> Copy {
         let folder = format!("rivet-tether-{name}-{}", std::process::id());
         let to = std::env::temp_dir().join(folder);
         let _ = fs::remove_dir_all(&to);
@@ -32,9 +32,7 @@ impl Copy {
             }
         }
         fs::copy(Path::new(ROOT).join("rivet.toml"), to.join("rivet.toml")).expect("a copy");
-        for (name, source) in [("probe.rv", PROBE)].iter().chain(more) {
-            fs::write(to.join("src").join(name), source).expect("a file");
-        }
+        fs::write(to.join("src/probe.rv"), PROBE).expect("a file");
         Copy(to)
     }
 

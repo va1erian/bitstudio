@@ -77,6 +77,7 @@ fn program(sounds: &str, code: &str) -> Program {
         font: Font::default(),
         canvas: None,
         rate: Default::default(),
+        pack_pictures: false,
     };
     compile(&sources, &NoFiles, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
 }

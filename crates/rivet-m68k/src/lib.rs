@@ -40,7 +40,8 @@ pub struct Rom {
 pub enum BuildError {
     /// The program breaks a rule of the MIR or a limit of the machine.
     Invalid(String),
-    /// The variables do not fit in the 64 KiB of work RAM.
+    /// The variables, or the canvas and what else a program keeps, do not fit in the 64 KiB
+    /// of work RAM.
     OutOfRam,
     /// Code and data exceed 4 MiB; the size in bytes.
     RomTooLarge(usize),
@@ -54,7 +55,9 @@ impl std::fmt::Display for BuildError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             BuildError::Invalid(what) => f.write_str(what),
-            BuildError::OutOfRam => f.write_str("the variables do not fit in work RAM"),
+            BuildError::OutOfRam => {
+                f.write_str("the variables, the canvas and the letters do not fit in work RAM")
+            }
             BuildError::RomTooLarge(bytes) => write!(f, "{bytes} bytes exceed the 4 MiB cartridge"),
             BuildError::NoRoomToSave(bytes) => write!(
                 f,

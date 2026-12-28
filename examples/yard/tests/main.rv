@@ -1,0 +1,35 @@
+// Where one can walk. What decides an evening is tested on both machines, in
+// `crates/rivet-project/tests/yard.rs`.
+
+// Walks on for so many frames. Nobody is lost meanwhile.
+fn walk_on(count: u16) {
+    for i in 0..count {
+        sight = AT_FIRST;
+        wait(1);
+        expect(camera.at.x.abs() <= 11.31 && camera.at.z.abs() <= 11.31);
+        // In a crate there is a floor over one's knees.
+        expect(space.floor(feet + vec(0.0, 3.0, 0.0)) <= feet.y + 0.5);
+        farthest = farthest.max(camera.at.x.abs()).max(camera.at.z.abs());
+    }
+}
+let mut farthest: fix = 0.0;
+
+test "nobody walks through walls or crates" {
+    begin();
+    hold(up);
+    walk_on(488);
+    hold(right);
+    walk_on(60);
+    release(right);
+    walk_on(340);
+    release(up);
+    hold(b, left);
+    walk_on(400);
+    release(b);
+    hold(up);
+    walk_on(40);
+    release(left);
+    walk_on(360);
+    // One got as far as the walls.
+    expect(farthest >= 10.0);
+}

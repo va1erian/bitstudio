@@ -160,8 +160,9 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
     init.push_str(&canvas::code(&program.assets));
     blocks.extend(image);
     let prelude = format!(
-        "{constants}LINE_RAM = {}\nentry_point = {}\n",
+        "{constants}LINE_RAM = {}\nPACK_RAM = {}\nentry_point = {}\n",
         alloc.lines,
+        alloc.pack,
         codegen::label(program.entry)
     );
     let needs = link::Needs {
@@ -169,6 +170,7 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
         saves: program.saves(),
         maps: maps::Readers::new(program),
         streams: !program.assets.streams.is_empty(),
+        packed: program.assets.packed,
         letter_layer: program.assets.lettering.layer.is_some(),
     };
     let link::Linked { code, rom } = link::link(&prelude, &init, functions, blocks, &needs)?;

@@ -24,11 +24,12 @@ const MIN_SIZE: usize = 0x2_0000;
 /// The save memory in KiB, whose logarithm the header has.
 const SAVE_KIB: usize = rivet_mir::SAVE_BYTES / 1024;
 
-const PARTS: [&str; 14] = [
+const PARTS: [&str; 15] = [
     include_str!("runtime/vars.s"),
     include_str!("runtime/boot.s"),
     include_str!("runtime/frame.s"),
     include_str!("runtime/video.s"),
+    include_str!("runtime/unpack.s"),
     include_str!("runtime/cells.s"),
     include_str!("runtime/maps.s"),
     include_str!("runtime/letters.s"),
@@ -61,6 +62,8 @@ pub(crate) struct Needs {
     pub maps: Option<Readers>,
     /// Sprites with rooms for their frames.
     pub streams: bool,
+    /// Pictures that are packed.
+    pub packed: bool,
     /// A layer of their own for letters.
     pub letter_layer: bool,
 }
@@ -80,6 +83,7 @@ fn select(text: &str, needs: &Needs) -> String {
             "; if maps" => needs.maps.is_some(),
             "; if streams" => needs.streams,
             "; if no streams" => !needs.streams,
+            "; if packed" => needs.packed,
             "; if letter layer" => needs.letter_layer,
             "; if no letter layer" => !needs.letter_layer,
             "; end if" => {

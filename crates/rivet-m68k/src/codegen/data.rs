@@ -1,9 +1,10 @@
 //! Addresses, initial values, constant tables and graphics.
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
-use rivet_mir::assets::{Lettering, Load, MAX_LETTER_TILES, MapTables, SpriteImage, Stage};
-use rivet_mir::{FuncId, Program, Ty};
+use rivet_mir::assets::{Assets, Lettering, Load, MAX_LETTER_TILES, MapTables, SpriteImage, Stage};
+use rivet_mir::{FuncId, Program, Ty, pack};
 
 use super::Gen;
 use super::operand::absolute;
@@ -44,6 +45,9 @@ impl Gen<'_> {
         let _ = writeln!(self.out, "letter_ram equ ${:08X}", self.layout.letters);
         if !self.program.assets.lines.is_empty() {
             let _ = writeln!(self.out, "line_ram equ ${:08X}", self.layout.lines);
+        }
+        if self.program.assets.packed {
+            let _ = writeln!(self.out, "pack_ram equ ${:08X}", self.layout.pack);
         }
         let _ = writeln!(self.out, "game_entry equ fn{}", self.program.entry.0);
         if let Some(FuncId(id)) = self.program.at_blank {
@@ -151,7 +155,7 @@ pub(super) fn assets(out: &mut String, program: &Program) -> Result<(), BuildErr
     }
     let _ = writeln!(out, "sprite_images equ {}", assets.sprites.len());
     out.push_str("    even\ntile_data:\n");
-    values(out, "dc.b", assets.tiles.iter().map(|&b| i64::from(b)));
+    let places = tiles_in_rom(out, assets, &stages);
     letters(out, &assets.lettering)?;
     if !assets.has_valid_lines() {
         let message = "the values for lines are too many or begin without zeros";
@@ -167,7 +171,7 @@ pub(super) fn assets(out: &mut String, program: &Program) -> Result<(), BuildErr
         let _ = writeln!(out, "    dc.l stage{i}");
     }
     for (i, one) in stages.iter().enumerate() {
-        stage(out, i, one);
+        stage(out, i, one, &places);
     }
     out.push_str("sprite_table:\n");
     for i in 0..assets.sprites.len() {
@@ -179,6 +183,41 @@ pub(super) fn assets(out: &mut String, program: &Program) -> Result<(), BuildErr
     Ok(())
 }
 
+/// Where the tiles of a load are in `tile_data`.
+enum Places {
+    /// As they are, all of them.
+    Plain,
+    /// In packed pieces: where each is, by its first tile.
+    Packed(HashMap<usize, usize>),
+}
+
+impl Places {
+    fn of(&self, load: &Load) -> usize {
+        let first = usize::from(load.from);
+        match self {
+            Places::Plain => first * 32,
+            Places::Packed(places) => places[&first],
+        }
+    }
+}
+
+/// Writes the tiles that `stages` load.
+fn tiles_in_rom(out: &mut String, assets: &Assets, stages: &[Stage]) -> Places {
+    if !assets.packed {
+        values(out, "dc.b", assets.tiles.iter().map(|&b| i64::from(b)));
+        return Places::Plain;
+    }
+    let loads = stages.iter().flat_map(|stage| &stage.tiles);
+    let mut places = HashMap::new();
+    let mut at = 0;
+    for piece in pack::pieces(&assets.tiles, loads) {
+        places.insert(piece.first, at);
+        at += piece.packed.len();
+        values(out, "dc.b", piece.packed.iter().map(|&b| i64::from(b)));
+    }
+    Places::Packed(places)
+}
+
 /// The command to write video memory from a tile on (Genesis Software Manual, "VDP
 /// Control Port"): the upper two bits of the address are the lowest.
 pub(crate) fn write_command(tile: u16) -> u32 {
@@ -186,14 +225,14 @@ pub(crate) fn write_command(tile: u16) -> u32 {
     0x4000_0000 | (address & 0x3FFF) << 16 | address >> 14
 }
 
-fn stage(out: &mut String, index: usize, stage: &Stage) {
+fn stage(out: &mut String, index: usize, stage: &Stage, places: &Places) {
     let _ = writeln!(out, "stage{index}:");
     let colors = (0..64).map(|i| i64::from(stage.palette.get(i).copied().unwrap_or(0)));
     values(out, "dc.w", colors);
     let _ = writeln!(out, "    dc.w {}", stage.tiles.len());
     for load in &stage.tiles {
         let command = write_command(load.to);
-        let source = u32::from(load.from) * 32;
+        let source = places.of(load);
         let _ = writeln!(
             out,
             "    dc.l tile_data+{source},{command}\n    dc.w {}",

@@ -1,4 +1,5 @@
-//! Plays `examples/yard`, the 3D game to walk around in, on both of its machines.
+//! Plays `examples/yard`, the 3D game to walk around in, on both of its machines. Where
+//! one cannot walk has a test in Rivet, in `examples/yard/tests`.
 
 use rivet_machine::script::Script;
 use rivet_project::{Game, Project, Target, Unsaved};
@@ -66,23 +67,6 @@ fn whoever_finds_all_gems_wins() {
 
 /// Nobody is lost while walking.
 const ENDLESS: &str = "system endless { if part == Part::Playing { sight = 15.0; } }";
-
-#[test]
-fn nobody_walks_through_walls_or_crates() {
-    // In a crate there is a floor over one's knees.
-    let probe = "system probe {
-        let mut most = camera.at.x.abs().max(camera.at.z.abs());
-        if space.floor(feet + vec(0.0, 3.0, 0.0)) > feet.y + 0.5 { most = 99.0; }
-        log((most * 100.0) as i32);
-    }";
-    let walk = "10 1 a\n12 1 up\n500 1 up+right\n560 1 up\n900 1 b+left\n1300 1 up+left\n1340 1 up";
-    let far = played(&format!("{probe} {ENDLESS}"), walk, 1700, Target::Pc3d);
-    let farthest = far.iter().max();
-    assert!(
-        farthest.is_some_and(|far| (1000..=1131).contains(far)),
-        "{farthest:?}"
-    );
-}
 
 #[test]
 fn a_ramp_leads_to_the_gem_on_the_terrace() {

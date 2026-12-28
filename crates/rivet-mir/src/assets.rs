@@ -253,6 +253,9 @@ pub struct Assets {
     /// blank. Mega Drive and PC: packed 4 bits per pixel, high nibble left, and
     /// sprite tiles are here too. Super Nintendo: planar 4bpp.
     pub tiles: Vec<u8>,
+    /// Whether a console keeps `tiles` packed in its cartridge ([`crate::pack`]). It is
+    /// all the same what a program shows, but loading a stage takes longer.
+    pub packed: bool,
     /// Super Nintendo sprite tiles (planar 4bpp); empty elsewhere.
     pub sprite_tiles: Vec<u8>,
     /// The frames of the images in `streams`, in the format of the other sprite tiles.

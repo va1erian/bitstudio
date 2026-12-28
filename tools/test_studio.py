@@ -286,11 +286,10 @@ def scales(browser: Browser, url: str) -> None:
             assert factors and len(found["runs"]) > 8, f"uneven pixels at {scale}: {found}"
             # The picture stays when a menu lies over it, and after it.
             studio.page.mouse.click(*TARGET)
-            studio.page.wait_for_timeout(100)
-            assert studio.page.evaluate(RUNS, 0.5) is None, "the list is under the game"
+            studio.until("the list is over the game",
+                         lambda _: studio.page.evaluate(RUNS, 0.5) is None, 5)
             studio.keys("Escape")
-            studio.page.wait_for_timeout(100)
-            assert studio.page.evaluate(RUNS, 0.5), "the game does not come back"
+            studio.until("the game comes back", lambda _: studio.page.evaluate(RUNS, 0.5), 5)
             studio.fine()
 
 

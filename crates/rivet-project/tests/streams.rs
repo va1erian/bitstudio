@@ -282,10 +282,8 @@ fn late_frames_disturb_nothing_else() {
         instrument HELD { sample { file: \"held.wav\" } }
         music TUNE { speed: 2, track { instrument: HELD, volume: 12, notes: \"A4 C5 E5 -\" }
                      track { instrument: bass, volume: 12, notes: \"A2 - E2 -\" } }";
-    // The sky changes where the program waits: a Mega Drive that computes may be late with
-    // the colour of a line, and show it as a dot, with or without frames to send.
     let extra = r#"
-        let SKY: gradient = gradient(112, color(0, 0, 80), 223, color(60, 0, 0));
+        let SKY: gradient = gradient(0, color(0, 0, 80), 223, color(60, 0, 0));
         on start { screen.gradient(SKY, 0); play_music(TUNE); }
         system tell {
             front.write_number(3, 20, (time % 1000) as i32);
@@ -303,9 +301,19 @@ fn late_frames_disturb_nothing_else() {
     let manifest = "title = \"Test\"\n[font]\nletters = 100\n";
     files.insert(MANIFEST.into(), manifest.into());
     let source = crowd + extra;
-    for (target, expected) in [(Target::MegaDrive, 8), (Target::Snes, 8)] {
+    // The sky changes while the program computes, which divides: other work before that
+    // moves the divisions to other places of the lines (`line_ends.rs` of rivet-m68k).
+    for (target, turns) in [
+        (Target::MegaDrive, 0),
+        (Target::MegaDrive, 5),
+        (Target::MegaDrive, 12),
+        (Target::MegaDrive, 19),
+        (Target::Snes, 0),
+    ] {
+        let work = format!("system show {{ for i in 0..{turns} {{ }} ");
+        let source = source.replace("system show {", &work);
         let late = late(&source, &files, target, 60);
-        assert_eq!(late, expected, "{}", target.title());
+        assert_eq!(late, 8, "{turns} turns on {}", target.title());
     }
 }
 

@@ -1,0 +1,252 @@
+// Items: who gets one, what each of them does, and that nobody suffers for long.
+
+// ---- Lumps ----
+
+fn all_lie() -> bool {
+    for i in 0..LUMPS_LIE {
+        if !lies[i] { return false; }
+    }
+    true
+}
+
+test "a lump gives one item and is back after four seconds" {
+    begin_alone(1, false);
+    while all_lie() { wait(1); }
+    let gone = frames;
+    expect(holds[0] != Item::Nothing);
+    while !all_lie() { wait(1); }
+    // The last look at it may just have been when it was taken.
+    expect(frames - gone >= 230 && frames - gone <= 250);
+}
+
+// Whether a car that is so far beside the road gets something at the first lump of Long Drop.
+fn gets_one(beside: i16) -> bool {
+    let stop = LUMPS[3];
+    holds[0] = Item::Nothing;
+    place_x[0] = STOP_X[stop] + if AHEAD_Y[stop] == 0 { 0 } else { beside };
+    place_y[0] = STOP_Y[stop] + if AHEAD_Y[stop] == 0 { beside } else { 0 };
+    pick_up(0, stop);
+    holds[0] != Item::Nothing
+}
+
+test "whoever drives past a lump gets nothing" {
+    begin_alone(1, false);
+    until(200);
+    expect(!gets_one(40));
+    // At the edge of the road one takes the lump, and so there is none for the next.
+    expect(gets_one(26));
+    expect(!gets_one(12));
+}
+
+// On every track, and where a road is slanted too.
+test "each of three lumps lies across the road and is taken by who drives there" {
+    begin_alone(1, false);
+    until(200);
+    for number in 0..WORLDS.len() as u16 {
+        track.number = number;
+        open_track();
+        lay_out();
+        for i in 0..LUMPS_LIE {
+            let stop = LUMPS[number * 3 + i / 3];
+            holds[0] = Item::Nothing;
+            place_x[0] = lies_x[i] * 8 + 8;
+            place_y[0] = lies_y[i] * 8 + 8;
+            // From the left to the right.
+            let off = beside_road(0, stop) - (i % 3) as i16 * 20 + 20;
+            expect(off.abs() <= 5);
+            pick_up(0, stop);
+            expect(!lies[i] && holds[0] != Item::Nothing);
+        }
+    }
+}
+
+test "a lump is seen where a puddle was or is" {
+    begin_alone(1, true);
+    until(200);
+    lies_x[0] = drawn.column + 12;
+    lies_y[0] = drawn.row + 12;
+    lies_x[9] = lies_x[0];
+    lies_y[9] = lies_y[0];
+    change(0, true);
+    change(9, true);
+    expect(lump_seen());
+    change(9, false);
+    // Each one is looked at within seven frames.
+    until(210);
+    expect(lump_seen());
+    change(0, false);
+    change(9, true);
+    expect(!lump_seen());
+    change(0, true);
+    expect(lump_seen());
+}
+
+fn lump_seen() -> bool { front.get(lies_x[0], lies_y[0]) == WARES.at(0) }
+
+// ---- Those who are hit ----
+
+test "whoever is hit is flat and slow and then safe" {
+    begin_alone(1, false);
+    until(200);
+    flatten(0, 3);
+    let mut flat: u16 = 0;
+    while state[0] == State::Flat {
+        // Half as fast as at top speed at most.
+        if frames > 210 { expect(own_speed() <= 1.4); }
+        flat += 1;
+        wait(1);
+    }
+    expect(flat >= 48 && flat <= 62);
+    let mut safe: u16 = 0;
+    while state[0] == State::Safe {
+        // Nothing can hit it when it has got up.
+        expect(!flatten(0, 3));
+        safe += 1;
+        wait(1);
+    }
+    expect(safe >= 110 && safe <= 124);
+    expect(state[0] == State::Fine);
+}
+
+test "a glaze takes one hit" {
+    begin_alone(1, false);
+    until(200);
+    use_now(Item::Glaze);
+    expect(state[0] == State::Glazed);
+    flatten(0, 3);
+    expect(state[0] == State::Safe);
+}
+
+// ---- What is thrown ----
+
+test "a lump flattens the first car on its way and not who has thrown it" {
+    begin_alone(1, false);
+    until(200);
+    use_now(Item::Lump);
+    // Five stops further, and in the lane of the ball.
+    let ahead = ball.stop + 5;
+    ball.lane = 0;
+    while frames < 260 {
+        stand_at(5, ahead);
+        wait(1);
+    }
+    // The car alone is steered, so the other one stays as it is.
+    expect(state[5] == State::Flat && state[0] == State::Fine);
+    expect(ball.left == 0);
+}
+
+test "a roller is fast and leaves nobody standing" {
+    begin_alone(1, false);
+    until(200);
+    use_now(Item::Roller);
+    part(5, 0, 4, 0);
+    expect(state[5] == State::Flat);
+    until(240);
+    expect(own_speed() > 2.3);
+    while state[0] == State::Rolling { wait(1); }
+    // Four seconds.
+    expect(frames >= 436 && frames <= 444);
+}
+
+test "a car that comes down on another flattens it" {
+    begin_alone(1, false);
+    until(200);
+    use_now(Item::Spring);
+    while frames < 250 {
+        place_x[5] = place_x[0];
+        place_y[5] = place_y[0];
+        // Up there it touches nobody.
+        if frames == 230 { expect(state[5] == State::Fine); }
+        wait(1);
+    }
+    expect(state[5] == State::Flat);
+}
+
+// ---- Slips ----
+
+test "a puddle makes whoever drives through it slide and dries" {
+    begin_alone(1, false);
+    until(200);
+    use_now(Item::Slip);
+    let i = LUMPS_LIE;
+    expect(lies[i]);
+    until(210);
+    expect(state[0] == State::Fine);
+    place_x[0] = lies_x[i] * 8 + 8;
+    place_y[0] = lies_y[i] * 8 + 8;
+    feel_slips(0);
+    expect(state[0] == State::Sliding);
+    while lies[i] { wait(1); }
+    // Twelve seconds, but for the last look.
+    expect(frames >= 900 && frames <= 930);
+}
+
+// A puddle lies in whole tiles, and so nearer in some places than in others.
+test "nobody slides on the puddle that they just left" {
+    begin_alone(1, false);
+    until(200);
+    for heading in 0..256 {
+        for at in 0..64 {
+            place_x[0] = 400 + (at & 7);
+            place_y[0] = 400 + (at >> 3);
+            spill(0, heading as u8);
+            feel_slips(0);
+            expect(state[0] == State::Fine);
+            for i in LUMPS_LIE..ALL_LIE { lies[i] = false; }
+        }
+        wait(1);
+    }
+}
+
+// ---- What comes from behind ----
+
+// Whether one hears something come in this frame.
+fn rumbles() -> bool { noise.left == 20 && noise.rank == RANK_REWARD }
+
+// A Super Nintendo has time for one ball and one Roller. And whoever drives has to know.
+test "a player is warned of a lump from behind" {
+    begin_alone(1, true);
+    until(500);
+    // It is thrown from far behind at somebody who stands still.
+    throw(3, player.stop);
+    ball.stop = player.stop - 20;
+    ball.x = STOP_X[ball.stop];
+    ball.y = STOP_Y[ball.stop];
+    ball.lane = beside_road(0, player.stop);
+    aim_ball();
+    let mut warned = false;
+    while state[0] != State::Flat {
+        wait(1);
+        if rumbles() { warned = true; }
+    }
+    expect(warned);
+}
+
+// Whether a Roller is announced that is so many stops behind the player on the road, and has
+// passed so many more in the race.
+fn is_announced(behind: u16, passed: i16) -> bool {
+    begin_race(1, true);
+    take_out(1, 5);
+    until(200);
+    become(5, State::Rolling, ROLLS_FOR);
+    let mut told = false;
+    while frames < 240 {
+        passed_stops[5] = passed_stops[0] + passed;
+        for (car: mut Car) {
+            if car.number == 5 {
+                car.stop = player.stop - behind;
+                // Out of sight.
+                car.x = (view.x + 300) as fix;
+            }
+        }
+        wait(1);
+        if frames >= 210 && rumbles() { told = true; }
+    }
+    told
+}
+
+// It is right behind on the road, but more than a lap ahead in the race.
+test "a roller is announced by where it is" { expect(is_announced(16, 600)); }
+
+// It is far away on the road, but so far ahead that a lap less is just behind.
+test "a roller is not announced by its lap" { expect(!is_announced(60, 290)); }

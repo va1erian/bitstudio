@@ -149,6 +149,7 @@ fn program(entities: u16) -> Program {
         font: Default::default(),
         canvas: None,
         rate: Default::default(),
+        pack_pictures: false,
     };
     compile(&sources, &NoFiles, &options).unwrap_or_else(|p| panic!("{p:#?}"))
 }
