@@ -81,12 +81,12 @@ let HAND: u8 = 6;
 let IN_VILLAGE = stage(VILLAGE, DARK, HEROES, VILLAGE_FOLK);
 let IN_LIT_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, FIRE);
 let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GATE, DIE);
-let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, HALVARD, PINS, BANDIT, CHIEF, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
+let IN_MOUNTAINS = stage(MOUNTAINS, CLIFF_FALL, HEROES, HALVARD, PINS, BANDIT, CHIEF, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, PINS, DRAPED, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 let IN_HAVEN = stage(HAVEN, HEROES, HAVEN_FOLK, THINGS, PINS, DIE);
 let ON_GATE_ROAD = stage(GATE_ROAD, DARK, HEROES, VAIL, VAIL_SMOKES, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
-let ON_EAST_ROAD = stage(EAST_ROAD, DARK, HEROES, THINGS, GLIMMER, DIE);
-let AT_RUINS = stage(RUINS, DARK, HEROES, BANDIT, CANDLE, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
+let ON_EAST_ROAD = stage(EAST_ROAD, CLIFF_FALL, DARK, HEROES, THINGS, GLIMMER, DIE);
+let AT_RUINS = stage(RUINS, BRIDGE_FALL, DARK, HEROES, BANDIT, CANDLE, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
 let AT_LANDING = stage(SHORE, HEROES, ROAD_FOLK, THINGS, DIE);
 let IN_FROSTMARK = stage(FROZEN, HEROES, ROAD_FOLK, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, GLIMMER, DIE);
 let ON_DECK = stage(DECK, HEROES, ROAD_FOLK, FOAM, EFFECTS);
@@ -282,6 +282,7 @@ fn show_area() {
     scroll_area();
     things.look(camera.x, camera.y);
     look_for_dark();
+    look_for_water();
     draw_area();
     view = View::Explore;
     play_song();
@@ -389,6 +390,10 @@ fn draw_top(x: i16, y: i16, cell: i16) {
     let ray = beam_at(x, y);
     // Light is behind whoever walks through it.
     if ray >= 0 { front.put(x, y, if here == Area::Saloon { GAZE.at(ray) } else { BEAM.at(ray) }); return; }
+    if bridge_here {
+        let water = fall_at(x, y);
+        if water >= 0 { front.put(x, y, BRIDGE_FALL.at(water).over()); return; }
+    }
     let mut top = blank;
     if cell >= 0 { top = area_tile(cell + TOPS[here]); }
     // The fire is in front of its bowl.

@@ -43,6 +43,7 @@ import pavement
 import pennant
 import people
 import pit
+import pour
 import saloons
 import scenery
 import snow
@@ -105,7 +106,7 @@ SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_
 # The sheets that are there a second time, without any fire: see `moonlight.py`.
 NIGHTS = ("village", "gate_road", "shore", "mountains", "meadow")
 # How many tiles the ground of an area may take, where it would take more than there are.
-MOST = {"village": 680, "mountains": 695, "brightholm": 730, "low_harbour": 715}
+MOST = {"village": 680, "mountains": 670, "brightholm": 730, "low_harbour": 715}
 
 
 def render(names):
@@ -171,6 +172,7 @@ def save_other_lights(known):
     """The sheets that are there once more in other colours, once all that they are made from is there."""
     for name in NIGHTS:
         save_relit(relit(name, "moon"), f"night_{name}")
+    save_relit(relit("cliff_fall", "moon"), "night_cliff_fall")
     save_relit(wake(relit("hearthrow", "sunny"), "hearthrow", known["hearthrow"][0]), "hearthrow_thawed")
     save(pale(numbers_of("village", f"{LAND} {TOWN}"), INDEX), "pale_village.png")
     save(candlelight(numbers_of("village", f"{LAND} {TOWN}"), known["village"][1]), "candle_square.png")
@@ -193,7 +195,7 @@ def main():
              "slash": effects.slashes(), "logo": title.logo(), "the_end": title.logo("the_end"),
              "dead_hearth": haven.dead_hearth(), "dark": dark.circles(), "eye": dark.eye(),
              "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings(),
-             "track": track.track(),
+             "track": track.track(), "bridge_fall": pour.pour(), "cliff_fall": pour.cliff(),
              "beam": lamphouse.beam(), "mirrors": lamphouse.sprites(), "gaze": saloons.gaze()}
     atlas.save_atlas()
     strait.save_strait()
