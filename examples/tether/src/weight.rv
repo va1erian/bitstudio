@@ -5,7 +5,7 @@
 let WEIGHT_WIDE: i16 = 8;
 let WEIGHT_HIGH: i16 = 6;
 // The lid, in cells: its number, its row, its first column, and how many there are.
-let LID: u8 = 36;
+let LID: u8 = SOLID_FROM as u8 + 2;
 let LID_AT: u16 = 12;
 let LID_FROM: u16 = 5;
 let LID_WIDE: u16 = 10;

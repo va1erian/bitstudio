@@ -33,9 +33,9 @@ fn rest(frames: u16) {
     }
 }
 
-// The world is saved, and names go by over the city. Then the moon jerks.
+// The world is saved, and names go by over the city. Then the moon jerks. The screen is dark
+// when this begins.
 fn false_ending() {
-    dim();
     things.clear();
     enter(Mode::Scene);
     skipped = false;

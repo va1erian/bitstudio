@@ -39,20 +39,23 @@ fn forget_all() {
 fn recall(slot: u8) {
     forget_all();
     kept.slot = slot;
-    if save.open(slot, VERSION) { record(); }
+    if !save.open(slot, VERSION) { return; }
+    record();
+    // The levels may have fewer cells now than when the game was saved.
+    for i in 0..LEVELS { gathered[i] = gathered[i].min(count_cells(i) as u8); }
 }
 
-// Keeps what became of this level, and tells whether it was the best time so far.
-fn keep_level() -> bool {
+// Keeps what became of this level. It is done in the dark, as a console stands still for that.
+fn keep_level() {
     let which = trip.level;
-    let new = game.clock < best[which];
-    if new { best[which] = game.clock; }
+    log(game.clock);
+    trip.new = game.clock < best[which];
+    if trip.new { best[which] = game.clock; }
     gathered[which] = gathered[which].max(game.cells.min(MOST_CELLS as u16) as u8);
     kept.done = kept.done.max(which + 1);
     save.begin(kept.slot, VERSION);
     record();
     save.end();
-    new
 }
 
 // ---- The choice of a slot ----

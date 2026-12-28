@@ -198,6 +198,36 @@ fn a_level_is_kept_on_the_super_nintendo() {
     does_a_level(Target::Snes);
 }
 
+/// Whoever turns the machine off while the names go by has done the last level all the same.
+#[test]
+fn the_last_level_is_kept_before_the_scene_after_it() {
+    let game = Copy::new("scene", &[]);
+    let mut machine = game.load(Target::Pc);
+    let first = machine.as_mut();
+    open_section(first, MACHINE, false);
+    play(first, WAYS[MACHINE][0]);
+    for _ in 0..ENDING {
+        first.step([Pad(0); 2]).expect("it runs");
+    }
+    press(first, Button::Start);
+    next_picture(first);
+    let saved = first.take_save().expect("it is saved");
+    let new = slots(game.load(Target::Pc).as_mut());
+    let mut machine = game.load(Target::Pc);
+    machine.insert_save(&saved);
+    assert!(slots(machine.as_mut()) != new, "the slot looks empty");
+}
+
+/// The levels may lose cells after somebody has found them all.
+#[test]
+fn a_saved_game_with_too_many_cells_opens_the_map() {
+    let game = Copy::new("older", &[("older.rv", include_str!("tether/older.rv"))]);
+    let mut machine = game.load(Target::Pc);
+    see_title(machine.as_mut());
+    press(machine.as_mut(), Button::Up);
+    next_picture(machine.as_mut());
+}
+
 fn source(name: &str) -> String {
     fs::read_to_string(Path::new(ROOT).join("src").join(name)).expect("a source")
 }

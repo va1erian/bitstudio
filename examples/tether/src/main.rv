@@ -250,8 +250,16 @@ fn ending() {
     front.text(x - 11, y + 1, " THE WORLD IS SAVED.  ");
     wait(60);
     await_button();
-    if kept.done < LEVELS { false_ending(); }
-    end_level();
+    say(SAVED_CELL);
+    dim();
+    let first = kept.done < LEVELS;
+    // Before the scene, as somebody may turn the machine off when it seems to be over.
+    keep_level();
+    if first {
+        false_ending();
+        dim();
+    }
+    close_level();
 }
 
 // ---- A pause ----

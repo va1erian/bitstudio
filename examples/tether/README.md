@@ -165,5 +165,5 @@ Cells, drones, beacons and the entrance are [things](../../docs/language.md#thin
 of `maps/level.map`: open it in BitStudio and drag them. The tools leave them where they are.
 To change the ground, change `layout.py` and run `make.py --reduce`. A block of any size is
 put together from the tiles of one piece: its edges, and between them 4 tiles that repeat.
-The map has a cell for 16x16 pixels, and its 2048 cells are of about 90 kinds. The sky is a gradient, and
+The map has a cell for 16x16 pixels, and its 2048 cells are of about 160 kinds. The sky is a gradient, and
 the city a second playfield that moves more slowly.

@@ -20,8 +20,9 @@ let LEVEL_WORDS: [text; 3] = ["HITCH: NOBODY WOKE UP. GOOD.", "HITCH: I PARKED T
 // The time of somebody who knows a level well, in frames.
 let PARS: [i32; 3] = [6000, 6000, 6000];
 
-// The level one is in, and its section, counted through the whole game.
-struct Trip { level: u8 = 0, section: u8 = 0 }
+// The level one is in, and its section, counted through the whole game. `new` tells whether
+// nobody was faster in the level that was done last.
+struct Trip { level: u8 = 0, section: u8 = 0, new: bool = false }
 let mut trip = Trip {};
 
 fn begin_level() {
@@ -61,6 +62,13 @@ fn next_section() {
 
 fn end_level() {
     say(SAVED_CELL);
+    dim();
+    keep_level();
+    close_level();
+}
+
+// The level is kept, and the screen is dark when this begins.
+fn close_level() {
     show_board();
     dim();
     open_map();
@@ -73,13 +81,10 @@ fn leave_level() {
     show_map_of(trip.level);
 }
 
-// The time, before the city. It is kept in the dark, as a console stands still for that.
+// The time, before the city.
 fn show_board() {
-    dim();
     things.clear();
     enter(Mode::Board);
-    log(game.clock);
-    let new = keep_level();
     clear_front();
     let x = screen.width / 16 - 14;
     front.text(x, 6, LEVEL_NAMES[trip.level]);
@@ -93,7 +98,7 @@ fn show_board() {
     front.number(x + 11, 13, count_cells(trip.level), 2);
     if game.clock <= PARS[trip.level] {
         front.text(x + 17, 9, "UNDER PAR");
-    } else if new {
+    } else if trip.new {
         front.text(x + 17, 9, "YOUR BEST");
     }
     front.text(x, 17, LEVEL_WORDS[trip.level]);

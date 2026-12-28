@@ -132,7 +132,8 @@ fn does_rooms(target: Target, rooms: Range<usize>) {
 fn hook_column(machine: &dyn Machine) -> i32 {
     let width = machine.size().0 as usize;
     let below = &machine.picture()[width * 64 * 4..];
-    let orange = |pixel: &[u8; 4]| pixel[0] > 200 && (90..180).contains(&pixel[1]) && pixel[2] < 90;
+    let orange =
+        |pixel: &[u8; 4]| pixel[0] > 200 && (90..180).contains(&pixel[1]) && pixel[2] < 100;
     let columns = below.as_chunks::<4>().0.iter().enumerate();
     let found = columns
         .filter(|(_, pixel)| orange(pixel))

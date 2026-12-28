@@ -10,10 +10,14 @@ CELL = 16
 HEIGHT = 16
 
 # What a cell does. The sheet has them in this order, so that the game can tell from the
-# number of a cell: see `KIND_NAMES`.
+# number of a cell: see `KIND_NAMES` and `KIND_STARTS`.
 AIR, HURT, GOAL, SLICK, SOLID = range(5)
 # The names of the first cell of each kind but the first in `src/layout.rv`.
 KIND_NAMES = {HURT: "HURT_FROM", GOAL: "GOAL_FROM", SLICK: "SLICK_FROM", SOLID: "SOLID_FROM"}
+
+# The first cell of each kind. It is the same in every sheet, `gfx/grey.png` included, whose
+# maps no tool writes: the game has one list of kinds for all places.
+KIND_STARTS = {AIR: 0, HURT: 80, GOAL: 84, SLICK: 96, SOLID: 112}
 
 STYLES = {"hull": SOLID, "beam": SOLID, "glass": SLICK, "acid": HURT, "reactor": GOAL}
 
@@ -73,12 +77,12 @@ def _array(name: str, of: str, numbers: Sequence[int]) -> list[str]:
     return [f"let {name}: [{of}; {len(numbers)}] = [", *(f"    {row}," for row in rows), "];"]
 
 
-def source(first: dict[int, int], windows: Sequence[int], lit: Sequence[int]) -> str:
-    """`src/layout.rv`. `first` has the first cell of each kind, `windows` pairs of tiles of
-    the city that differ in a light, and `lit` the tiles of the coast with a window."""
+def source(windows: Sequence[int], lit: Sequence[int]) -> str:
+    """`src/layout.rv`. `windows` has pairs of tiles of the city that differ in a light, and
+    `lit` the tiles of the coast with a window."""
     lines = ["// Made by tools/tether_art: what the cells of the level do.", "",
              "// Cells from these numbers on hurt, end the level, stop the robot, and hold the hook."]
-    lines += [f"let {name}: i16 = {first[kind]};" for kind, name in KIND_NAMES.items()]
+    lines += [f"let {name}: i16 = {KIND_STARTS[kind]};" for kind, name in KIND_NAMES.items()]
     lines += ["", "// Tiles of the city in pairs: a window, and the same with the light on or off."]
     lines += _array("WINDOWS", "i16", windows)
     lines += ["", "// The tiles of the coast with a window, in the order in which they are lit."]

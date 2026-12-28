@@ -1,10 +1,10 @@
 // Made by tools/tether_art: what the cells of the level do.
 
 // Cells from these numbers on hurt, end the level, stop the robot, and hold the hook.
-let HURT_FROM: i16 = 45;
-let GOAL_FROM: i16 = 47;
-let SLICK_FROM: i16 = 56;
-let SOLID_FROM: i16 = 66;
+let HURT_FROM: i16 = 80;
+let GOAL_FROM: i16 = 84;
+let SLICK_FROM: i16 = 96;
+let SOLID_FROM: i16 = 112;
 
 // Tiles of the city in pairs: a window, and the same with the light on or off.
 let WINDOWS: [i16; 48] = [

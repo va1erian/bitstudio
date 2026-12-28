@@ -138,9 +138,8 @@ class Place:
                 self.light[to][mask] = light[from_][mask]
                 self.there[to] |= mask
 
-    def sheet(self) -> tuple[np.ndarray, list[list[int | None]], dict[int, int]]:
-        """The different cells as one picture, the number of each in the sections, and the
-        first of each kind."""
+    def sheet(self) -> tuple[np.ndarray, list[list[int | None]]]:
+        """The different cells as one picture, and the number of each in the sections."""
         shown = colors.dithered(colors.to_lab(self.light), DITHER)
         grids = [layout.grid(section) for section in self.sections]
         cells = [[cell for grid in grids for cell in grid[row]] for row in range(layout.HEIGHT)]
@@ -161,20 +160,30 @@ class Place:
                 line.append(key)
             keys.append(line)
         order = sorted(looks, key=lambda key: key[0])
-        # `ground` in `src/ground.rv` holds each as a byte, and 0 for none.
-        if len(order) > 255:
-            raise SystemExit(f"{len(order)} different cells are too many")
-        numbers = {key: i for i, key in enumerate(order)}
-        first = {kind: sum(key[0] < kind for key in order) for kind in layout.KIND_NAMES}
+        numbers = _numbered(order)
         inks, owners = colors.share_palettes([looks[key][0][looks[key][1]] for key in order], LEVEL_PALETTES)
         # `tile_of` in `src/world.rv` counts on 16 in a row.
         columns = 16
-        picture = np.zeros((-(-len(order) // columns) * CELL, columns * CELL, 4), np.uint8)
-        for i, (key, owner) in enumerate(zip(order, owners)):
+        picture = np.zeros((-(-(numbers[order[-1]] + 1) // columns) * CELL, columns * CELL, 4), np.uint8)
+        for key, owner in zip(order, owners):
             lab, there = looks[key]
-            y, x = divmod(i, columns)
+            y, x = divmod(numbers[key], columns)
             picture[y * CELL:(y + 1) * CELL, x * CELL:(x + 1) * CELL] = inked(lab, there, inks[owner])
-        return picture, [[None if key is None else numbers[key] for key in line] for line in keys], first
+        return picture, [[None if key is None else numbers[key] for key in line] for line in keys]
+
+
+def _numbered(order: list[tuple[int, bytes]]) -> dict[tuple[int, bytes], int]:
+    """The number of each cell in the sheet, counting from the first of its kind."""
+    starts = layout.KIND_STARTS
+    numbers: dict[tuple[int, bytes], int] = {}
+    for kind, start in starts.items():
+        # `ground` in `src/ground.rv` holds each as a byte, and 0 for none.
+        end = min((other for other in starts.values() if other > start), default=255)
+        same = [key for key in order if key[0] == kind]
+        if len(same) > end - start:
+            raise SystemExit(f"{len(same)} different cells of kind {kind} are too many")
+        numbers |= {key: start + i for i, key in enumerate(same)}
+    return numbers
 
 
 def inked(lab, there, inks) -> np.ndarray:
@@ -253,7 +262,7 @@ def _coast() -> tuple[np.ndarray, list[int]]:
 def write(renders_in: pathlib.Path, project: pathlib.Path) -> None:
     """Makes the pictures, the map and `src/layout.rv`."""
     renders = Renders(renders_in)
-    land, cells, first = Place(renders, dusk.SECTIONS).sheet()
+    land, cells = Place(renders, dusk.SECTIONS).sheet()
     town, windows = city.paint(renders, inked)
     shore, lit = _coast()
     pictures = {"land": land, "city": town, "coast": shore, **sprites(renders)}
@@ -268,4 +277,4 @@ def write(renders_in: pathlib.Path, project: pathlib.Path) -> None:
         rows = [["." if cell is None else cell for cell in row[left:left + section.width]] for row in cells]
         levels.write(project / f"maps/dusk/{section.name}.map", ABOUT, rows)
         left += section.width
-    (project / "src/layout.rv").write_text(layout.source(first, windows, lit), "utf-8", newline="\n")
+    (project / "src/layout.rv").write_text(layout.source(windows, lit), "utf-8", newline="\n")
