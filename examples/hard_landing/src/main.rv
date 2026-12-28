@@ -34,9 +34,9 @@ let SHOTS = image("gfx/shots.png", 16, 16, 6);
 let MUZZLE = image("gfx/muzzle.png", 16, 16, 1);
 let BULLET = image("gfx/bullet.png", 8, 8);
 let GRENADE = image("gfx/grenade.png", 8, 8);
-let CORES = image("gfx/cores.png", 16, 16, 3);
+let CORES = image("gfx/cores.png", 16, 16, 4);
 let SIGNS = image("gfx/signs.png", 8, 8);
-let LETTERS = image("gfx/letters.png", 8, 8, 14);
+let LETTERS = image("gfx/letters.png", 8, 8, 16);
 
 enum Mode { Title, Play, Paused, Loading, Scene, Over }
 

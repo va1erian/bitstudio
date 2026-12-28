@@ -39,7 +39,7 @@ fn think_egg(e: Entity) {
     }
     if !shows(e) { return; }
     let shiver = if e[Foe].state == 1 && time & 2 != 0 { 1 } else { 0 };
-    screen.draw(EGG, e[Foe].state, e[Foe].x as i16 - view.x - 12 + shiver, e[Foe].y as i16 - view.y - 23, 0);
+    screen.draw(EGG, shared(Crowd::Egg, e[Foe].state), e[Foe].x as i16 - view.x - 12 + shiver, e[Foe].y as i16 - view.y - 23, 0);
 }
 
 @place(near, HUSK, 0, -18, -46)

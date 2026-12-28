@@ -29,7 +29,7 @@ let PACES: [fix; Gun] = [Rifle | Fan: 6.5, Vulcan: 7.5, Rail: 11.0, Storm: 6.0, 
 let HARMS: [i16; Gun] = [Rifle | Vulcan | Fan | Storm | Hornet: 2, Rail: 7, Dragon | Inferno: 1, Swarm | Wasps: 3, Phoenix: 9];
 // Frames from one shot to the next, and how many it lives.
 let PAUSES: [u8; Gun] = [Rifle: 7, Vulcan: 5, Fan: 9, Rail: 16, Hornet: 9, Storm: 11, Dragon: 8, Swarm: 24, Inferno: 3, Phoenix: 26, Wasps: 18];
-let SPANS: [u8; Gun] = [Rail: 26, Dragon: 18, Inferno: 20, Storm: 34, Hornet | Swarm | Wasps | Phoenix: 90, _: 48];
+let SPANS: [u8; Gun] = [Rail: 26, Dragon: 18, Inferno: 20, Storm: 34, Hornet | Swarm | Wasps | Phoenix: LONGEST_SPAN, _: 48];
 
 enum Look { Tracer, Dart, Bolt, Flame, Comet }
 let LOOKS: [Look; Gun] = [
@@ -62,6 +62,7 @@ fn lose_core() {
 
 fn fit_gun() {
     arms.gun = MADE_OF[arms.first as u16 * 5 + arms.second as u16];
+    mixed = LONGEST_SPAN;
 }
 
 // Where the gun ends, from the waist on, for each way to aim: ahead, slanted up, up, and down.

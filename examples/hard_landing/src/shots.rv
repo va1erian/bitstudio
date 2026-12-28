@@ -7,6 +7,10 @@ let SHOT_LOOKS: [u8; Look] = [Tracer: 0, Dart: 5, Bolt: 10, _: 0];
 // How many can be in the air. Whoever holds the button longer has to wait for one to go.
 let MOST_SHOTS: u8 = if target.pc { 20 } else if target.snes { 12 } else { 14 };
 let mut shots_out: u8 = 0;
+// For how long shots of an earlier gun may be in the air. Those of one gun have at most five
+// pictures, for which there is room; only two guns together have to share theirs.
+let mut mixed: u8 = 0;
+let LONGEST_SPAN: u8 = 90;
 
 fn launch(gun: Gun, x: fix, y: fix, angle: u8) {
     if shots_out >= MOST_SHOTS { return; }
@@ -29,6 +33,7 @@ fn steer_shot(e: Entity) {
 }
 
 fn move_shots() {
+    if mixed > 0 { mixed -= 1; }
     // Half of them look for whoever they hit in each frame: nobody is so thin that it matters.
     let mut odd = screen.ticks as u8 & 1;
     for (e: Entity, shot: mut Shot) {
@@ -63,7 +68,7 @@ fn show_shot(gun: Gun, frame: u8, flip: u8, life: u8, x: i16, y: i16) {
             screen.draw(PUFF, shared(Crowd::Puff, 1 + (life >> 1 & 1)), x, y, life >> 1 & 3);
             if life & 3 == 0 { bit(Bit::Puff, (x + 8 + view.x) as fix, (y + 8 + view.y) as fix, 0.0, 0.0); }
         }
-        _ => screen.draw(SHOTS, SHOT_LOOKS[look] + frame, x, y, flip),
+        _ => screen.draw(SHOTS, if mixed == 0 { SHOT_LOOKS[look] + frame } else { shared(Crowd::Shot, SHOT_LOOKS[look] + frame) }, x, y, flip),
     }
 }
 
