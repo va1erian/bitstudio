@@ -1,6 +1,6 @@
 //! The hardware operations.
 
-use rivet_mir::HalOp;
+use rivet_mir::{HalOp, Kind};
 use rivet_raster::Part;
 
 use super::{Display, LOG_LIMIT, State};
@@ -85,9 +85,13 @@ impl State {
                 None
             }
             H::Stage => {
-                let count = image.assets.stages.len().max(1);
-                let stage = index_below(a, count, "stage")?;
-                self.video()?.load_stage(&image.assets, stage);
+                let assets = &image.assets;
+                let count = assets.stages.len().max(assets.space.stages.len());
+                let stage = index_below(a, count.max(1), "stage")?;
+                match image.target.kind() {
+                    Kind::Flat => self.video()?.load_stage(assets, stage),
+                    Kind::Space => self.scene()?.load_stage(stage),
+                }
                 None
             }
             H::Pad => Some(i32::from(self.pads[index_below(a, 2, "player")?].0)),

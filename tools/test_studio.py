@@ -255,6 +255,27 @@ def exports(browser: Browser, url: str) -> None:
         studio.fine()
 
 
+def hands_out_discs(browser: Browser, url: str) -> None:
+    """A disc is two files, and one is worth nothing without the other."""
+    box = "point a -1 1 0\npoint b 1 1 0\npoint c 0 -1 0\nface a b c #ff0000\n"
+    source = 'let BOX = mesh("box.mesh"); let CAVES = stage(BOX); on start { screen.stage(CAVES); }'
+    with visitor(browser) as context:
+        studio = Studio(context, url)
+        put(studio, "caves", {"rivet.toml": 'title = "Caves"\nkind = "3d"\n',
+                              "src/main.rv": source, "box.mesh": box})
+        studio.page.wait_for_timeout(200)
+        studio.page.close()
+        studio = Studio(context, url, "caves")
+        studio.target(1)
+        with studio.page.expect_download() as disc:
+            studio.menu(RUN, "w")
+        assert disc.value.suggested_filename == "caves.zip", disc.value.suggested_filename
+        with zipfile.ZipFile(disc.value.path()) as packed:
+            assert sorted(packed.namelist()) == ["caves.bin", "caves.cue"], packed.namelist()
+            assert b"caves.bin" in packed.read("caves.cue")
+        studio.fine()
+
+
 def moves(browser: Browser, url: str) -> None:
     """A project goes out as an archive and comes back in, and a bad one is refused."""
     with visitor(browser) as context:
@@ -415,8 +436,9 @@ def second_tab(browser: Browser, url: str) -> None:
 
 def main() -> int:
     options = {"executable_path": sys.argv[1]} if len(sys.argv) > 1 else {}
-    tests = [edits, plays, takes_hands, debugs, listens, exports, moves, scales, rescales,
-             keeps, refreshes, closes, second_tab, *studio_trouble.TESTS]
+    tests = [edits, plays, takes_hands, debugs, listens, exports, hands_out_discs,
+             moves, scales, rescales, keeps, refreshes, closes, second_tab,
+             *studio_trouble.TESTS]
     with served() as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch(args=FLAGS, **options)
         for test in tests:

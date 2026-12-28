@@ -154,6 +154,7 @@ hal_picture:
     sw      t2, 0(t0)
     lw      t2, 0(t1)
     lw      t4, 4(t1)
+    beqz    t2, .none               ; it is not in this stage
     sw      t2, 4(t0)
     sll     a2, a2, 8               ; the part begins farther on on its page
     addu    t4, t4, a2

@@ -118,7 +118,8 @@ fn one(
     let project = Project::open(&request.root).map_err(|p| vec![p])?;
     let game = project.build(target)?;
     let path = project.output(target);
-    game.save(&path)
+    let path = game
+        .save(&path)
         .map_err(|e| failed(format!("cannot write {}: {e}", path.display())))?;
     outcome.lines.push(format!(
         "{}: {} ({} bytes)",

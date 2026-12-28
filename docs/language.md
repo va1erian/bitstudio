@@ -617,8 +617,8 @@ time than there is runs slower.
 
 Values, functions, entities, events, scripts, `pad`, `random`, `log` and [saved games](#saved-games) are the same in
 both, and [sounds](#sound) are as well, with [more of them at once](#sounds-in-space).
-What makes pictures is not: a 3D project has no playfields, sprites, stages or canvas,
-and says so where one is used. Its screen is 320x240 on both machines.
+What makes pictures is not: a 3D project has no playfields, sprites or canvas,
+and says so where one is used. Its screen is 320x240 on both machines. It has [stages of its own kind](#stages-in-space).
 
 | | |
 |---|---|
@@ -927,6 +927,31 @@ space.switch(here, "gate", false);
   room lacks it, nothing happens. A program has at most 255 names.
 - Switching moves nothing. While a door falls, leave the mesh off and move an entity; and look who stands
   there before you switch it on, as walls push only those who come from their front.
+
+### Stages in space
+
+A PlayStation has 2 MiB of memory for the program and all it shows, and 1 MiB for pictures, of which textures have 700 KiB.
+What is never needed together can take turns:
+
+```rust
+let CAVES = stage(CAVES_LEVEL, RAT, WALLS);     // names of levels, figures, meshes and textures
+let TOWER = stage(TOWER_LEVEL, KNIGHT, BRICKS);
+
+on enter_tower { screen.stage(TOWER); space.open(TOWER_LEVEL); }
+```
+
+- A level brings all meshes that are put in it, a figure its parts, and a mesh its textures. **What no stage names is always there**,
+  such as the hero. What several name is in each of them.
+- The first stage as written, in `main.rv` and then in the other files by name, is there from the start. A program has at most 128, and they are values, as in
+  `let PLACES: [stage; 2] = [CAVES, TOWER];`.
+- **What is not there is not drawn**, and nothing says so. Its floors, walls and things are still there, as only meshes and textures come and go.
+- `screen.stage` waits until all has come: at once on the PC, and on the PlayStation a second for each 300 KiB, once the drive has found the place. The last
+  picture stays meanwhile and the song goes on. What was drawn before in the same round is not shown, and no time passes for the game.
+  A stage that is there already does not come again.
+
+**A PlayStation game with stages is a disc**: two files, `.bin` with the data and `.cue`, which emulators open. Without
+stages it is a single `.exe`. Every bought disc also begins with data of Sony's that may not be copied. Ours leave it empty, so they run in
+emulators, on modified consoles and from replacements of the drive. **A console as it was sold does not start them.**
 
 ### Things in space
 
