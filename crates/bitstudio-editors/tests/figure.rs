@@ -315,6 +315,50 @@ fn a_file_that_was_cut_short_loses_nothing() {
     });
 }
 
+/// The figure is not set back at each export because it was once at a place that is gone.
+#[test]
+fn what_plays_goes_on_through_exports() {
+    let keeper = keeper("figure-exports");
+    let file = keeper.0.join(PATH);
+    drive(&keeper.0, move |d| {
+        let text = fs::read_to_string(&file).unwrap();
+        let part = |name: &str| text.find(name).unwrap();
+        let write = |text: &str| {
+            fs::write(&file, text).unwrap();
+            d.send(FigureMsg::Check);
+            assert_eq!(d.problem(), None);
+        };
+        let play = || {
+            d.send(FigureMsg::Frame);
+            std::thread::sleep(Duration::from_millis(60));
+            d.send(FigureMsg::Frame);
+        };
+        d.send(FigureMsg::Movement(1));
+        d.send(FigureMsg::Step(3));
+        d.send(FigureMsg::Play);
+        // Without the movement, the first one plays, and goes on after the next export.
+        let first = format!(
+            "{}move stand\npose 1\npose 255\n",
+            &text[..part("move stand")]
+        );
+        write(&first);
+        play();
+        assert_eq!(d.pose(), ("stand".to_owned(), 1));
+        write(&format!("{first}\n"));
+        assert_eq!(d.pose(), ("stand".to_owned(), 1));
+        // It is back, and where it was.
+        write(&text);
+        assert_eq!(d.pose(), ("walk".to_owned(), 3));
+        // Now it has one pose only, in which it goes round.
+        let walk = part("move walk");
+        let second = walk + text[walk..].match_indices("\npose").nth(1).unwrap().0;
+        write(&text[..second]);
+        play();
+        write(&text);
+        assert_eq!(d.pose(), ("walk".to_owned(), 0));
+    });
+}
+
 #[test]
 fn a_figure_that_cannot_be_read_says_why_until_it_can() {
     let keeper = keeper("figure-broken");

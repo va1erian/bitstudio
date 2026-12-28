@@ -235,7 +235,7 @@ impl FigureWindow {
         }
         let state = &mut *self.state.borrow_mut();
         let before = state.pose();
-        state.play(|player, one| player.pass(seconds, one));
+        state.pass(seconds);
         if state.pose() != before || !state.player.is_playing() {
             self.show_pose(state);
         }

@@ -90,24 +90,29 @@ impl State {
     /// short only now, as when a file was read before it was written to its end.
     fn take(&mut self, model: Model) {
         let shown = self.movement().map(|one| (one.name.clone(), self.player));
-        let chosen = self.chosen.take().or(shown);
+        let chosen = self.chosen.take().or_else(|| shown.clone());
         let is_first = self.model.is_none();
-        let speed = self.player.speed;
-        self.player = chosen.as_ref().map_or(self.player, |(_, player)| *player);
-        self.player.speed = speed;
-        let same = |(name, _): &(String, Player)| {
+        let number = |(name, _): &(String, Player)| {
             let mut moves = model.moves().iter();
             moves.position(|one| one.name == *name)
         };
-        let number = chosen.as_ref().and_then(same);
-        if number.is_none() {
+        if let Some((number, (_, player))) = chosen.as_ref().and_then(|c| Some((number(c)?, c))) {
+            let speed = self.player.speed;
+            (self.movement, self.player) = (number, *player);
+            self.player.speed = speed;
+        } else if let Some(number) = shown.as_ref().and_then(number) {
+            // What is shown instead goes on.
+            self.movement = number;
+        } else {
+            self.movement = 0;
             self.player.start();
         }
-        self.movement = number.unwrap_or_default();
-        self.player.keep_in(&model.moves()[self.movement]);
-        let is_there =
-            |(_, player): &(String, Player)| number.is_some() && player.at() == self.player.at();
-        self.chosen = chosen.filter(|chosen| !is_there(chosen));
+        let one = &model.moves()[self.movement];
+        self.player.keep_in(one);
+        self.chosen = chosen.filter(|(name, player)| {
+            let is_there = *name == one.name && player.at() == self.player.at();
+            !is_there
+        });
         self.model = Some(model);
         if is_first {
             self.show();
@@ -134,8 +139,17 @@ impl State {
         self.play(does);
     }
 
+    /// Lets time go by. In a movement that plays there is no place to go back to.
+    pub(super) fn pass(&mut self, seconds: f64) {
+        let shown = self.movement().map(|one| &one.name);
+        if self.chosen.as_ref().map(|(name, _)| name) == shown {
+            self.chosen = None;
+        }
+        self.play(|player, one| player.pass(seconds, one));
+    }
+
     /// Lets `does` change where in the movement the figure is.
-    pub(super) fn play(&mut self, does: impl FnOnce(&mut Player, &Move)) {
+    fn play(&mut self, does: impl FnOnce(&mut Player, &Move)) {
         let model = self.model.as_ref();
         if let Some(one) = model.and_then(|model| model.moves().get(self.movement)) {
             does(&mut self.player, one);
