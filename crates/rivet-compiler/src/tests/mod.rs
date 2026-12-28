@@ -20,6 +20,7 @@ mod sampled;
 mod scripts;
 mod sound_files;
 mod space;
+mod space_sounds;
 mod things;
 mod values;
 mod vectors;

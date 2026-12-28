@@ -138,6 +138,14 @@ mod tests {
     }
 
     #[test]
+    fn an_interrupt_ends_behind_its_jump() {
+        // What the processor was may only be back when `k0` is not needed any more.
+        let source = "lw k0, 0(sp)\n addiu sp, sp, 8\n rfe\n jr k0";
+        let expected = ["lw k0, 0(sp)", "addiu sp, sp, 8", "jr k0", "rfe"];
+        assert_eq!(filled(source), expected);
+    }
+
+    #[test]
     fn a_jump_does_not_come_closer_to_the_load_it_needs() {
         let source = "x: lw t0, 0(sp)\n addiu t1, t1, 1\n bne t0, zero, x";
         let expected = ["lw t0, 0(sp)", "addiu t1, t1, 1", "bne t0, zero, x", "nop"];

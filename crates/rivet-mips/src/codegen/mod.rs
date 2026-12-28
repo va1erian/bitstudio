@@ -61,6 +61,7 @@ pub const fn routine(op: HalOp) -> &'static str {
         HalOp::Volume => "hal_volume",
         HalOp::ReadSave => "hal_read_save",
         HalOp::WriteSave => "hal_write_save",
+        HalOp::Card => "hal_card",
         HalOp::Transform => "hal_transform",
         HalOp::Mesh => "hal_mesh",
         HalOp::Lens => "hal_lens",
@@ -70,11 +71,13 @@ pub const fn routine(op: HalOp) -> &'static str {
         HalOp::Picture => "hal_picture",
         HalOp::Lamp => "hal_lamp",
         HalOp::Glow => "hal_glow",
+        HalOp::Sides => "hal_sides",
     }
 }
 
 /// Compiles a program. The label of function `n` is `fn<n>`, that of global `n` is
-/// `g<n>`, and `game_entry` is where it begins.
+/// `g<n>`, `game_entry` is where it begins and `game_at_blank` what the runtime calls at
+/// each vertical blank.
 ///
 /// These items have to come before those of a runtime, which has to have the
 /// [`routine`] of each operation in use and [`MATH`](crate::MATH).
@@ -88,6 +91,11 @@ pub fn generate(program: &Program) -> Result<Vec<Item>, Error> {
         Item::Section(Section::Text),
         Item::Label("game_entry".into()),
         Item::Inst(Inst::Jump(function_label(program.entry))),
+        Item::Label("game_at_blank".into()),
+        Item::Inst(match program.at_blank {
+            Some(id) => Inst::Jump(function_label(id)),
+            None => Inst::JumpReg(Reg::RA),
+        }),
     ];
     let mut labels = 0;
     for (id, func) in program.funcs.iter().enumerate() {

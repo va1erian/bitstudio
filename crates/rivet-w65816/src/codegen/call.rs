@@ -51,7 +51,7 @@ impl Gen<'_> {
             HalOp::WriteSave => "rt_write_save",
             // Nothing to print on: the argument is pure, so skip it too. `validate`
             // refuses programs with the others.
-            HalOp::Log | HalOp::Voice => return,
+            HalOp::Log | HalOp::Voice | HalOp::Card => return,
             HalOp::Letter
             | HalOp::Transform
             | HalOp::Mesh
@@ -61,7 +61,8 @@ impl Gen<'_> {
             | HalOp::Fog
             | HalOp::Picture
             | HalOp::Lamp
-            | HalOp::Glow => return,
+            | HalOp::Glow
+            | HalOp::Sides => return,
             // Only runs of no lines are in range, and the runtime lacks it.
             HalOp::Lines if self.program.assets.lines.is_empty() => return,
             HalOp::Lines => "rt_lines",

@@ -203,4 +203,6 @@ system show if playing {
 - Ask before a journey is written over, or let the player choose the slot at the end.
 - Save without being asked, at the end of each level. Do it at a quiet moment: a
   console needs about 3 frames for 150 bytes, and 17 for a full slot.
+- On a PlayStation `save.end()` is `false` without a memory card, and with a full one. Say so, and let the
+  player try again.
 - Keep a table of best scores in a slot of its own.

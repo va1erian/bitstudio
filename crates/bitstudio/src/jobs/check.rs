@@ -64,7 +64,8 @@ pub fn run(request: &CheckRequest) -> CheckResult {
 fn book(request: &CheckRequest) -> Result<Book, Problem> {
     let project = Project::open(&request.root)?;
     let sources = project.sources(&request.unsaved)?;
-    Ok(Book::read(&sources, &project.files(&request.unsaved)))
+    let kind = project.manifest.targets.kind();
+    Ok(Book::read(kind, &sources, &project.files(&request.unsaved)))
 }
 
 /// The names declared by the sources, as they are in the editors.

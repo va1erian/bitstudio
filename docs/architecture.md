@@ -360,8 +360,14 @@ no word of it in their header.
   2 MiB would have to switch them in through `$A130F1`; the build refuses it instead.
 - **Super Nintendo:** `$30:6000`-`$30:7FFF`, with the header's `$FFD6` = 2 (ROM, RAM and
   battery) and `$FFD8` = 3 (8 KiB).
+- **PlayStation:** a file on the memory card (`runtime/card.s`, and `card.rs` for its name, title
+  and icon). Both operations work on a copy in memory, whose sectors are read when they are first
+  needed. A third one, `Card`, looks which card is there, and writes what has changed. Only the
+  PlayStation has it (`Target::saves_on_card`), and only the prelude knows when to call it. The copies
+  of the slots have whole sectors (`Kind::save_copy`), so that a sector that is cut off is never one
+  of the good copy. For a new file the entry in the directory is written last.
 
-**Voices.** Six voices play the `instruments` of `Assets`, voices of the Mega Drive's
+**Voices.** Six voices, or sixteen in a 3D project, play the `instruments` of `Assets`, voices of the Mega Drive's
 FM chip as described in `crates/rivet-mir/src/instruments.rs`.
 Only those that the program's notes use are there, in the order of their
 numbers. The first `Voice` with a volume strikes a note, later ones change its
@@ -369,7 +375,8 @@ pitch and volume, and volume 0 lets it go. How the sound develops in between is
 up to the instrument and costs the program nothing; songs, effects, decay, slide
 and vibrato are the prelude's business, which calls `Voice` only when something
 changes. Pitch is a MIDI note number times 16. The volume scale is about 2 dB
-per step. For noise the pitch selects a brightness.
+per step. For noise the pitch selects a brightness. In a 3D project `Sides` says how loud a
+voice is on the left and on the right, up to 256.
 
 - Mega Drive: a voice is an FM channel; noise is the PSG's, clocked by its third
   tone, which is silent itself.
@@ -383,6 +390,11 @@ per step. For noise the pitch selects a brightness.
   nearest puts that back. All have the same length and rate, the best of ten steps (`LENGTHS`) at which
   they fit into the 64 KiB of the sound processor beside the songs. It is chosen by
   counting, before anything is recorded, and the footprint's `remarks` say which it is.
+- PlayStation: recordings of the same kind, in the format of its chip (`rivet-ps1/src/sound`),
+  and noise is one of them. They come with the program and are sent to the chip before
+  anything else: until then they lie where the program's variables are afterwards
+  (`Section::Start` of `rivet-mips`), so that they only make the file longer. `runtime/sound.s`
+  answers `Voice` from tables of what each recording is good for.
 
 **Samples.** A `Timbre::Sample` is a recording as its WAV file has it. Every backend
 converts it with `rivet-sample`: `heard_rate` chooses a rate from the notes it is struck
@@ -444,6 +456,11 @@ it, after it has sent a part of the canvas; else `EndFrame` does after its uploa
 which every line of the blank counts. It is told how many blanks there were, so one
 that comes while the program begins a sound is made up for at the next.
 `rivet-m68k/tests/interrupt.rs` interrupts a program after every instruction.
+The PlayStation does the same at every blank (`runtime/blank.s`), late or not.
+
+**Sounds in space.** `space/sounds.rv` keeps the place of each effect, or whom it follows,
+and works out its `Sides` from where the camera is, once a frame. The layers of a song are in
+the table of notes where an effect has its priority, and are turned down as the music is.
 
 ## Memory maps
 
@@ -474,7 +491,8 @@ A console has no log. A test that has to know more than the picture shows asks f
 functions that the backends hand out with a ROM, it reads the state of a game that is not
 changed for it; the tests of Emberfall play the whole of it that way.
 
-What a game saved stays in the machine through a `reset`. A host puts it in with
+What a game saved stays in the machine through a `reset`. For a PlayStation that is its whole card,
+128 KiB, which is new and formatted if there is none yet. A host puts it in with
 `insert_save` and asks for it with `take_save` after each frame. The Super Nintendo core
 hands it over only every 30th frame; a `reset` lets it run on until it has, so
 hosts reset the machine before they take it for the last time. `SaveFile` keeps it for

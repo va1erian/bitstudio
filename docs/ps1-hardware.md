@@ -55,15 +55,18 @@ boot ROM at all.
 
 - Interrupts and errors jump to `$80000080`, or into the boot ROM as long as the BEV bit is set (spx
   `cpuspecifications.md`, "Exception Vectors"). With our boot ROM both are empty. The runtime
-  clears BEV and either puts its own handler there, or keeps interrupts off and asks `$1F801070` for
-  the vertical blank, as the test does.
+  clears BEV and puts its own handler there, for the vertical blank alone.
 - Controllers and memory cards are read through the serial port, not with the BIOS's functions.
 - The one call is `putchar`, for `log`: a jump to `$A0` with `$3C` in `t1` (spx `kernelbios.md`, "BIOS Function
   Summary"). It may change `at` to `t7`, `t8`, `t9`, `ra` and the first 16 bytes from the stack pointer on (the
   same, "BIOS Functions"). The boot ROM of `rivet-emu` puts a `jr ra` there, and `starpsx` prints what comes by.
+- The other is `FlushCache`, function `$44` there: the handler is written as data, and the processor may still have
+  what was at that address before (the same).
 
-**Without interrupts,** everything is asked for: the vertical blank and the pads in `$1F801070`, and the frames that
-a slow game missed with timer 1, which counts lines when its mode is `$0100` (spx `timers.md`).
+**One interrupt,** the vertical blank, plays the sounds and counts the blanks, so that music keeps its time in a slow
+game (`runtime/blank.s`). A command of the GTE that is interrupted would be done twice (spx
+`cpuspecifications.md`, "Interrupts vs GTE Commands"), so `hal_mesh`, which has all of them, is not interrupted. The end of
+an interrupt, `rfe`, stands behind the jump back. The pads are asked for in `$1F801070`.
 
 ## Processor
 
@@ -122,7 +125,26 @@ texel in, and cuts off the rest (`psoxide` `gpu.rs`, "The PS1 attribute DDA", ch
 from a console). `rivet-raster` has to do the same. Leaving out the half shifts the texels of 6% of the
 picture (*measured*, below).
 
-## Controllers, cards, sound and discs
+## Sound
+
+All from spx `soundprocessingunitspu.md`; `starpsx` is what it was heard on.
+
+| Fact | Section |
+|---|---|
+| 24 voices and 512 KiB, of which the chip writes into the first `$1000` itself | "SPU Memory layout" |
+| A block is 16 bytes for 28 samples: a scale and a filter, marks for the loop, and four bits a sample, the lower half of a byte first | "SPU ADPCM Samples" |
+| A pitch of `$1000` is 44,100 samples a second, and `$4000` the most | "SPU ADPCM Pitch" |
+| Between samples it takes four of them with weights from a table, which makes high tones quieter | "4-Point Gaussian Interpolation" |
+| An envelope falls by a part of what is left, `-8` to `-5` shifted by up to 11; the slower ones wait between the steps | "SPU Volume and ADSR Generator" |
+| Volumes are up to `$3FFF`; the highest bit would make them sweep | the same |
+| Of what is written to the registers that strike and let go within a sample, only the last may count. The runtime writes them once, at the end of the interrupt | "SPU Voice Flags" |
+| Recordings are sent with channel 4 of the DMA, 64 bytes at a time, once `$1F801DAE` repeats what was written to `$1F801DAA` | "SPU Memory Access" |
+
+**How loud it is** was compared with the PC (*measured*): notes of FM within 2% of each other, noise within 2 decibels
+from C2 to F8, where the PC has less of the highest tones. Noise is a recording that repeats after two thirds of a
+second and takes 16 KiB. The chip has a noise of its own, but with one pitch for all voices.
+
+## Controllers, cards and discs
 
 For the milestones that need them.
 
@@ -133,8 +155,10 @@ For the milestones that need them.
 | Of the port, `$1F801044` tells what has come (bit 1) and whether the pad pulls its wire (bit 7). `$1F80104A` starts it with `$1003` for the first pad and `$3003` for the second; bit 4 forgets the interrupt of the port, which is bit 7 of `$1F801070` | `serialinterfacessio.md` |
 | A pad pulls the wire after each byte but the last. Nothing for 100 microseconds means that there is none | `controllersandmemorycards.md`, "Controller and Memory Card Signals" |
 | A memory card has 1024 sectors of 128 bytes, in 16 blocks. The first is the directory, in which each entry ends with a checksum | the same, "Memory Card Data Format" |
-| 24 voices and 512 KiB. Samples begin at `$1000`; a block is 16 bytes for 28 samples; a pitch of `$1000` is 44,100 Hz | spx `soundprocessingunitspu.md` |
-| A sound that ends needs a silent block that repeats after it | the same, "Looped and One-shot Samples" |
+| It is asked at the same port as the pad, with `$81` first, then `$52` to read or `$57` to write a sector. It answers in the end with `$47` if all is well | the same, "Memory Card Read/Write Commands" |
+| After the 7th byte of reading, Sony's own cards take 31,000 cycles longer. Writing needs no waiting | the same, "Timings" |
+| Its second answer has bit 3 from when it was put in until something is written. Games write to sector `$3F` to clear it | the same, "FLAG Byte" |
+| A file begins with "SC", a title in Shift-JIS of up to 32 letters, the 16 colours of the icon, and its pictures of 16x16 | the same, "Title Frame" |
 | The drive answers a disc without Sony's mark with an error, unless the console is modified or the drive unlocked | spx `cdromdrive.md`, "ReadN" and "GetID" |
 
 ## The emulators

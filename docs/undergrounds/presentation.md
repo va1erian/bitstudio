@@ -96,13 +96,13 @@ Emberfall's instruments and tunes, lower and with more room around them.
 
 | | |
 |---|---|
-| Each region | one song in two layers. After the Turn only the lower one goes on, and a clock. [Rivet cannot do that yet](engine.md#what-is-missing) |
-| **The Warden** | steps, iron on stone. Louder the nearer it is, and from its side. It is the most important sound in the game, and [not possible yet](engine.md#what-is-missing) |
+| Each region | one song in two layers. After the Turn only the lower one goes on, and a clock. Tracks with a `layer` [do that](../language.md#sounds-in-space) |
+| **The Warden** | steps, iron on stone. Louder the nearer it is, and from its side. It is the most important sound in the game, and `space.play_from` [does that](../language.md#sounds-in-space) |
 | Knocking | three times, then a pause. In contracts 1 to 6, from a wall that one cannot open |
 | A given lamp | the only sound with Emberfall's main tune in it: its first three notes |
 | The end | no music until the last lamp |
 
-About eight songs and 40 sounds. They have to fit into [512 KiB](../ps1-hardware.md); what one takes is known when [milestone 6](engine.md#in-which-order) is there.
+About eight songs and 40 sounds. They have to fit into [512 KiB](../ps1-hardware.md); they get shorter if they do not, and [take as much of the program's memory](production.md#memory).
 
 ## What polish means here
 

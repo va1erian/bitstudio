@@ -3,6 +3,10 @@
 //! (fullsnes, "SNES APU DSP BRR Samples"; jgenesis snes-core/src/apu/dsp.rs,
 //! `apply_brr_shift` and `apply_brr_filter`).
 
+use std::ops::RangeInclusive;
+
+use rivet_record::{Decoder, blocks};
+
 /// The samples of a block.
 pub(super) const BLOCK: usize = 16;
 /// Its bytes.
@@ -15,60 +19,23 @@ const FULL: f32 = 6000.0;
 /// interpolation (fullsnes, "SNES APU DSP BRR Pitch").
 const MOST: f32 = 15_000.0;
 
-/// What the decoder makes of a four-bit value.
-fn decode(nibble: i32, shift: u8, filter: u8, [older, old]: [i32; 2]) -> i32 {
-    let predicted = match filter {
-        0 => 0,
-        1 => old + (-old >> 4),
-        2 => (old << 1) + (-(3 * old) >> 5) - older + (older >> 4),
-        _ => (old << 1) + (-(13 * old) >> 6) - older + ((3 * older) >> 4),
-    };
-    ((nibble << shift) >> 1) + predicted
-}
+/// The sound processor's own filters.
+struct Brr;
 
-/// A block with one scale and filter: its bytes, its last two samples and how
-/// far it is from `wanted`.
-struct Attempt {
-    bytes: [u8; BYTES],
-    history: [i32; 2],
-    error: i64,
-}
+impl Decoder for Brr {
+    const SCALES: RangeInclusive<u8> = 1..=12;
+    const FILTERS: u8 = 4;
+    /// Beyond 15 bits the decoder wraps around.
+    const MOST: i32 = 0x3FFF;
 
-/// Tries a scale and a filter, and gives up once it is no nearer than `limit`: most are
-/// hopeless from the first samples on.
-fn attempt(
-    wanted: &[i32],
-    (shift, filter): (u8, u8),
-    mut history: [i32; 2],
-    limit: i64,
-) -> Option<Attempt> {
-    let mut bytes = [0; BYTES];
-    bytes[0] = shift << 4 | filter << 2;
-    let mut error = 0;
-    for (i, &sample) in wanted.iter().enumerate() {
-        let distance = |nibble: &i32| {
-            let made = decode(*nibble, shift, filter, history);
-            // Beyond 15 bits the decoder wraps around.
-            let penalty = if made.abs() > 0x3FFF { 1 << 20 } else { 0 };
-            (made - sample).abs() + penalty
-        };
-        // The nearest, or one beside it, as the steps are rounded.
-        let middle = ((sample - decode(0, shift, filter, history)) << 1) >> shift;
-        let near = (middle - 1).clamp(-8, 7)..=(middle + 2).clamp(-8, 7);
-        let nibble = near.min_by_key(distance).unwrap_or(0);
-        error += i64::from(distance(&nibble)).pow(2);
-        if error >= limit {
-            return None;
+    fn predict(filter: u8, [older, old]: [i32; 2]) -> i32 {
+        match filter {
+            0 => 0,
+            1 => old + (-old >> 4),
+            2 => (old << 1) + (-(3 * old) >> 5) - older + (older >> 4),
+            _ => (old << 1) + (-(13 * old) >> 6) - older + ((3 * older) >> 4),
         }
-        history = [history[1], decode(nibble, shift, filter, history)];
-        let bits = (nibble & 15) as u8;
-        bytes[1 + i / 2] |= if i % 2 == 0 { bits << 4 } else { bits };
     }
-    Some(Attempt {
-        bytes,
-        history,
-        error,
-    })
 }
 
 /// Whole blocks of samples that repeat from `repeat`, which is where a block
@@ -78,44 +45,31 @@ pub(super) fn encode(samples: &[f32], repeat: usize) -> Vec<u8> {
         .iter()
         .map(|s| (s * FULL).clamp(-MOST, MOST).round() as i32)
         .collect();
-    let mut out = Vec::new();
-    let mut history = [0; 2];
-    for (index, block) in wanted.chunks(BLOCK).enumerate() {
-        // Where it begins and where it repeats, a block must not depend on what
-        // was played before it.
-        let fresh = index == 0 || index * BLOCK == repeat;
-        let filters = if fresh { 0..1 } else { 0..4 };
-        let attempts = filters.flat_map(|filter| (1..=12).map(move |shift| (shift, filter)));
-        let best = attempts.fold(None, |best: Option<Attempt>, form| {
-            let limit = best.as_ref().map_or(i64::MAX, |best| best.error);
-            attempt(block, form, history, limit).or(best)
-        });
-        if let Some(mut best) = best {
-            let ends = (index + 1) * BLOCK >= wanted.len();
-            best.bytes[0] |= 0x02 | u8::from(ends);
-            history = best.history;
-            out.extend(best.bytes);
-        }
-    }
-    out
+    let blocks = blocks::<Brr>(&wanted, BLOCK, repeat);
+    let last = blocks.len().saturating_sub(1);
+    let packed = blocks.iter().enumerate().flat_map(|(index, block)| {
+        let head = block.scale << 4 | block.filter << 2 | 0x02 | u8::from(index == last);
+        let pairs = block.nibbles.as_chunks::<2>().0.iter();
+        std::iter::once(head).chain(pairs.map(|[first, second]| first << 4 | second))
+    });
+    packed.collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rivet_record::Block;
 
     fn decoded(bytes: &[u8]) -> Vec<i32> {
-        let mut out = vec![0, 0];
-        for block in bytes.chunks(BYTES) {
-            for i in 0..BLOCK {
-                let byte = block[1 + i / 2];
-                let bits = if i % 2 == 0 { byte >> 4 } else { byte & 15 };
-                let nibble = i32::from((bits << 4) as i8 >> 4);
-                let history = [out[out.len() - 2], out[out.len() - 1]];
-                out.push(decode(nibble, block[0] >> 4, block[0] >> 2 & 3, history));
-            }
-        }
-        out.split_off(2)
+        let blocks: Vec<Block> = bytes
+            .chunks(BYTES)
+            .map(|block| Block {
+                scale: block[0] >> 4,
+                filter: block[0] >> 2 & 3,
+                nibbles: block[1..].iter().flat_map(|b| [b >> 4, b & 15]).collect(),
+            })
+            .collect();
+        rivet_record::decoded::<Brr>(&blocks)
     }
 
     #[test]
@@ -134,18 +88,6 @@ mod tests {
         assert_eq!([filters[0], filters[4]], [0, 0], "{filters:?}");
         for (made, wanted) in decoded(&bytes).iter().zip(&wave) {
             assert!((*made as f32 - wanted * FULL).abs() < FULL / 12.0);
-        }
-    }
-
-    #[test]
-    fn an_attempt_gives_up_only_at_its_limit() {
-        let wanted: Vec<i32> = (0..16).map(|i| i * i * 40 - 3000).collect();
-        for form in (0..4).flat_map(|filter| (1..=12).map(move |shift| (shift, filter))) {
-            let attempt = |limit| attempt(&wanted, form, [200, -700], limit);
-            let whole = attempt(i64::MAX).expect("no limit");
-            let again = attempt(whole.error + 1).expect("nearer than the limit");
-            assert_eq!((again.bytes, again.error), (whole.bytes, whole.error));
-            assert!(attempt(whole.error).is_none(), "{form:?}");
         }
     }
 

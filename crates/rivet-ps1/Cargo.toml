@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 rivet-mips = { workspace = true }
 rivet-mir = { workspace = true }
+rivet-record = { workspace = true }
 
 [lints]
 workspace = true

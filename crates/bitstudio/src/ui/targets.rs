@@ -65,10 +65,7 @@ impl Studio {
         let row = targets.list().iter().position(|target| *target == chosen);
         self.chooser.combo.get().select(row.unwrap_or_default());
         self.widgets.status.get().set_text(3, chosen.title());
-        // Sounds are only in 2D projects yet.
-        if chosen.kind() == Kind::Flat {
-            self.hear(chosen);
-        }
+        self.hear(chosen);
     }
 
     fn make_chooser(&mut self, targets: &[Target]) {

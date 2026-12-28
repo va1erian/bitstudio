@@ -6,8 +6,6 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::thread::JoinHandle;
 
-use rivet_project::Target;
-
 use super::fade::level;
 use super::{Command, Machines};
 use crate::model::Script;
@@ -20,9 +18,9 @@ const STRETCH: u64 = 30;
 /// The frames for which the loudness of a note is measured, without its start.
 const MEASURED: std::ops::Range<u32> = 3..40;
 
-/// How loud a note is on each machine, in the order of [`Target::FLAT`]: the
-/// root mean square of its samples. `None` for a machine that cannot play it.
-pub type Levels = [Option<f32>; Target::FLAT.len()];
+/// How loud a note is on each machine of a kind of project, in the order in which tools list
+/// them: the root mean square of its samples. `None` for a machine that cannot play it.
+pub type Levels = Vec<Option<f32>>;
 
 /// A program to get ready.
 pub(super) struct Job {
@@ -131,25 +129,24 @@ impl Work {
     /// done meanwhile.
     fn measured(&mut self, script: &Script, key: u8) -> Option<Levels> {
         let mut machines = Machines::ready(script);
-        let mut sounds = [const { Vec::new() }; Target::FLAT.len()];
+        let targets = machines.targets();
+        let mut sounds = vec![Vec::new(); targets.len()];
         for frame in 0..MEASURED.end {
             if self.stale() {
                 return None;
             }
             machines.step(Some(key));
-            for (target, sound) in Target::FLAT.into_iter().zip(&mut sounds) {
+            for (&target, sound) in targets.iter().zip(&mut sounds) {
                 if MEASURED.contains(&frame) {
                     sound.extend_from_slice(machines.sound(target));
                 }
             }
         }
         let silent = machines.problems();
-        let mut levels = sounds.map(|sound| Some(level(&sound)));
-        for (target, found) in Target::FLAT.into_iter().zip(&mut levels) {
-            if silent.iter().any(|(other, _)| *other == target) {
-                *found = None;
-            }
-        }
-        Some(levels)
+        let heard = targets.iter().zip(&sounds).map(|(target, sound)| {
+            let plays = silent.iter().all(|(other, _)| other != target);
+            plays.then(|| level(sound))
+        });
+        Some(heard.collect())
     }
 }

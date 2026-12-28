@@ -3,13 +3,13 @@
 [Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · [Missions](missions.md) · [Presentation](presentation.md) · **Engine** · [Production](production.md) · [Reviews](reviews.md)
 
 This page is for whoever builds [Rivet3D](../rivet3d-plan.md). It compared the game with the engine after milestone 3b, and
-has been brought up to date after milestone 8: levels, rooms, pictures, lamps and figures are there. The plan [has answered](#what-was-answered). Code on this page was a proposal, to show what is meant; [the reference](../language.md#3d-projects) has what is there.
+has been brought up to date after milestones 8 and 6: levels, rooms, pictures, lamps, figures and sounds are there. The plan [has answered](#what-was-answered). Code on this page was a proposal, to show what is meant; [the reference](../language.md#3d-projects) has what is there.
 
 ## In short
 
 - **The game can be begun today.** Rooms can be [meshes that are drawn in their place](#what-works-already), so fighting and generating need nothing new.
 - **The three things that no game code could replace are there:** light that lies smoothly on models and follows a lantern, models in parts that move, and
-  flat pictures over the scene. Of what the game cannot do without, only [sounds with a side](#what-is-missing) and a way to make poses are left.
+  flat pictures over the scene. Of what the game cannot do without, only [a way to make poses](#what-is-missing) is left.
 - **One is a warning:** the list of faces is full before the time is. With the previews' figures a room took up to 99.8% of it. With seven figures of 293 faces it takes [77%](#how-many-fit-into-a-room).
 - **Asked of the plan, and agreed:** [movement before the mesh editor](#in-which-order), and rooms that can change, pictures and lamps right after levels.
 
@@ -72,11 +72,11 @@ So steps 1 to 3 of [the order of work](production.md#the-order-of-work) wait for
 | 5 | **Rooms put anywhere**: a level at a place, mirrored, two at once, and closed again; its things given to the game | **done**: `space.add` | 4c | **A** |
 | 6 | **Floors and walls to touch** for such rooms | **done** | 4c | **A** |
 | 7 | **How full the list is**, and a warning when something was not drawn | **done**: the level editor and the game view say it | 4b | **A** |
-| 8 | **More buttons**: the one on the right that is left, two shoulder buttons, select | `pad` has a, b, c and start; on a PlayStation those are cross, circle and square (`rivet-ps1/runtime/pads.s`) | with 6 | **B** |
-| 19 | **A sound with a side and a loudness**, that can change while it plays: the Warden's steps | `play(NAME)` takes neither | 6 | **A** |
-| 20 | **A song of which one layer can be silenced**, for the Turn | `play_music` plays all of it | 6 | **B** |
+| 8 | **More buttons**: the one on the right that is left, two shoulder buttons, select | `pad` has a, b, c and start; on a PlayStation those are cross, circle and square (`rivet-ps1/runtime/pads.s`) | next | **B** |
+| 19 | **A sound with a side and a loudness**, that can change while it plays: the Warden's steps | **done**: `space.play_from` | 6 | **A** |
+| 20 | **A song of which one layer can be silenced**, for the Turn | **done**: a `layer` for each track, and `set_layer_volume` | 6 | **B** |
 | 9 | **Models of another size**, by axis: squashed, grown | **done**: `size` | 8 | **B** |
-| 21 | **A way to make poses**: from Blender to a `.figure` file, and a preview | poses are typed, in degrees. The game needs [about 180 movements](presentation.md#movement) | with 6 | **A** |
+| 21 | **A way to make poses**: from Blender to a `.figure` file, and a preview | poses are typed, in degrees. The game needs [about 180 movements](presentation.md#movement) | next | **A** |
 | 22 | **A part of a figure that a game swaps, hides or tints**: the tool in the hand, thicker arms | a figure of its own for each case | none | **B** |
 | 10 | **Added and see-through faces**: water, glow, shadows | shadows are now every second pixel. The raster has `Glowing` already, for textures | small | **B** |
 | 11 | **Where a place is on the screen**, for bars and words over somebody | has to be computed in the game | small | **B** |
@@ -228,7 +228,7 @@ a check for open edges and crossing faces at the import (13 above) would have sa
 
 ## In which order
 
-Rivet3D follows this order. Up to 8 all is done:
+Rivet3D follows this order. All up to 6 is done but for the small ones:
 
 | | Contents | For this game |
 |---|---|---|
@@ -254,8 +254,8 @@ Rivet3D follows this order. Up to 8 all is done:
 | The list of faces | can be half as long again, for 64 KiB | not asked for yet. Figures cleaned by hand come first |
 | Movements | **done**, without an editor | Blender cannot write them yet: wish 21 |
 | 10, 11, 12, 14, 15, 16, 22 | no place in the plan yet | none stops the game |
-| 8 | with 6 | wanted by step 2, for the lantern and the tool; until then `pad.start` can stand in for L |
-| 19, 20 | in 6 | the Warden's steps need 19. Without it one does not hear where it is |
+| 8 | next | wanted by step 2, for the lantern and the tool; until then `pad.start` can stand in for L |
+| 19, 20 | **done** in 6 | the Warden's steps and the Turn can be built |
 
 **Two things came up when the new levels were read against the game,** and both are taken into 4c, in commit `214051f`:
 

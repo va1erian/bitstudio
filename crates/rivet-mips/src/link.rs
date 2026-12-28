@@ -6,8 +6,8 @@ use std::fmt::Write as _;
 use crate::inst::Part;
 use crate::{Error, Immediate, Inst, Reg, Value, delays};
 
-/// Where something is kept. A program is [`Section::Text`], then [`Section::Data`]
-/// and, not in its file, [`Section::Bss`].
+/// Where something is kept. A program is [`Section::Text`], then [`Section::Data`] and
+/// [`Section::Start`], which shares its place with [`Section::Bss`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Section {
     /// Code and what never changes.
@@ -15,9 +15,12 @@ pub enum Section {
     /// Variables that do not begin with 0. What is near the end of it is close to
     /// [`Reg::GP`].
     Data,
-    /// Variables that begin with 0. What is near its beginning is close to
+    /// Variables that begin with 0, once the program has made them so. What is near its beginning is close to
     /// [`Reg::GP`], which points there.
     Bss,
+    /// What nobody needs once the program has started. It lies where the variables come
+    /// afterwards.
+    Start,
 }
 
 /// A piece of a program.
@@ -42,11 +45,11 @@ pub enum Item {
 /// A linked program.
 #[derive(Clone, Debug)]
 pub struct Linked {
-    /// Text and data.
+    /// Text, data and what is only for the start.
     pub bytes: Vec<u8>,
-    /// Where the variables begin that are 0 at the start. They follow the bytes.
+    /// Where the variables begin that are to be 0, and what is only for the start.
     pub bss: u32,
-    /// The first address behind them.
+    /// The first address behind both.
     pub end: u32,
     /// Every label, and `__gp`, `__bss` and `__end`.
     pub symbols: HashMap<String, u32>,
@@ -60,7 +63,7 @@ pub struct Linked {
 ///
 /// If a label is not there, there twice, or too far away.
 pub fn link(items: Vec<Item>, base: u32) -> Result<Linked, Error> {
-    let [text, data, bss] = by_section(items);
+    let [text, data, bss, first] = by_section(items);
     let text = delays::fill(text);
     let mut symbols = HashMap::new();
     let mut at = base;
@@ -68,29 +71,31 @@ pub fn link(items: Vec<Item>, base: u32) -> Result<Linked, Error> {
     at = place(&data, at, &mut symbols)?;
     let start = at;
     let end = place(&bss, at, &mut symbols)?;
+    let first_end = place(&first, at, &mut symbols)?;
     for (name, value) in [("__gp", start), ("__bss", start), ("__end", end)] {
         symbols.insert(name.into(), value);
     }
     let mut writer = Writer {
         base,
         symbols: &symbols,
-        bytes: Vec::with_capacity((start - base) as usize),
+        bytes: Vec::with_capacity((first_end - base) as usize),
         listing: String::new(),
     };
     writer.section(&text)?;
     writer.section(&data)?;
+    writer.section(&first)?;
     let (bytes, listing) = (writer.bytes, writer.listing);
     Ok(Linked {
         bytes,
         bss: start,
-        end,
+        end: end.max(first_end),
         symbols,
         listing,
     })
 }
 
-fn by_section(items: Vec<Item>) -> [Vec<Item>; 3] {
-    let mut sections = [const { Vec::new() }; 3];
+fn by_section(items: Vec<Item>) -> [Vec<Item>; 4] {
+    let mut sections = [const { Vec::new() }; 4];
     let mut to = Section::Text;
     for item in items {
         match item {
@@ -260,6 +265,12 @@ mod tests {
             lhu s8, -2(gp)
             nor t0, t1, zero
             mtc0 t0, 12
+            nop
+            nop
+            mfc0 k0, 14
+            mthi t0
+            mtlo t1
+            rfe
             mtc2 t1, 6
             ctc2 t2, 31
             nop
@@ -286,6 +297,12 @@ mod tests {
             0x979E_FFFE,
             0x0120_4027,
             0x4088_6000,
+            0,
+            0,
+            0x401A_7000,
+            0x0100_0011,
+            0x0120_0013,
+            0x4200_0010,
             0x4889_3000,
             0x48CA_F800,
             0,

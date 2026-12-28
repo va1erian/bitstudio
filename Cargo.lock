@@ -2668,8 +2668,10 @@ dependencies = [
  "genesis-config",
  "genesis-core",
  "jgenesis-common",
+ "rivet-compiler",
  "rivet-machine",
  "rivet-mir",
+ "rivet-ps1",
  "snes-config",
  "snes-core",
  "starpsx-core",
@@ -2774,6 +2776,7 @@ version = "0.1.0"
 dependencies = [
  "rivet-mips",
  "rivet-mir",
+ "rivet-record",
 ]
 
 [[package]]

@@ -121,8 +121,8 @@ impl Studio {
         let project = self.project.as_ref().ok_or("No project is open")?;
         let mut texts = self.open_texts();
         let sources = project.sources(&texts).map_err(|p| p.message)?;
-        Book::read(&sources, &project.files(&texts)).can_name(new)?;
         let target = self.target();
+        Book::read(target.kind(), &sources, &project.files(&texts)).can_name(new)?;
         let before = project
             .check(target, &texts)
             .map_err(|_| "The program has a mistake. Correct it first: only then can it be seen that the new name changes nothing else")?;
@@ -140,7 +140,7 @@ impl Studio {
                 .check(target, &texts)
                 .is_ok_and(|after| after == before)
             {
-                let book = Book::read(&sources, &project.files(&texts));
+                let book = Book::read(target.kind(), &sources, &project.files(&texts));
                 return Ok(Renamed {
                     book,
                     changed,

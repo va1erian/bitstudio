@@ -555,7 +555,6 @@ targets = ["pc", "snes"]
 ## 3D projects
 
 3D projects run on a PC and a PlayStation. [Your first 3D game](guide/first-3d-game.md) builds one step by step.
-Sounds and saved games for them are planned.
 
 A project is for 2D or for 3D, which `kind` in `rivet.toml` says. It is `"2d"` if left out.
 
@@ -571,9 +570,10 @@ pictures a second. With a `rate` of 30, a PlayStation shows what every second ro
 out what the others draw. Drawing then has twice the time; the systems themselves do not. A game that needs more
 time than there is runs slower.
 
-Values, functions, entities, events, scripts, `pad`, `random` and `log` are the same in both.
-What makes pictures and sounds is not: a 3D project has no playfields, sprites, stages, canvas,
-sounds or saved games, and says so where one is used. Its screen is 320x240 on both machines.
+Values, functions, entities, events, scripts, `pad`, `random`, `log` and [saved games](#saved-games) are the same in
+both, and [sounds](#sound) are as well, with [more of them at once](#sounds-in-space).
+What makes pictures is not: a 3D project has no playfields, sprites, stages or canvas,
+and says so where one is used. Its screen is 320x240 on both machines.
 
 | | |
 |---|---|
@@ -1094,8 +1094,8 @@ drew what it is not meant for: a list that must not take it waits a turn first.
 ## Saved games
 
 `save` keeps numbers for the next time the game is played: in the battery memory of a
-cartridge, in a file on a PC, in the browser's storage on a web page. There are three
-slots, and `save.slots` is that number.
+cartridge, on the memory card of a PlayStation, in a file on a PC, in the browser's storage
+on a web page. There are three slots, and `save.slots` is that number.
 
 ```rust
 let VERSION: u8 = 1;
@@ -1130,9 +1130,10 @@ fn recall(slot: u8) -> bool {
 | `save.end()` | finishes writing, reads it all back, and tells whether the game is saved |
 
 Slots and versions are `u8`. The version is yours: raise it when what you save changes, and
-older games count as none. A slot takes up to 1352 bytes: a `bool` and a `u8` need
-one, an `i16` two, an `i32` four. With more, or a slot that does not exist, `save.end()` is
-`false`. What was saved before stays until `save.end()` succeeds, also when the power fails.
+older games count as none. A slot takes up to 1352 bytes, or 1272 in a 3D project: a `bool`
+and a `u8` need one, an `i16` two, an `i32` four. With more, or a slot that does not exist,
+`save.end()` is `false`. What was saved before stays until `save.end()` succeeds, also when
+the power fails.
 
 When there is nothing to read, or nothing left, the calls give back the value they
 got. A checksum finds damage, but not a file that someone made on purpose, so limit
@@ -1141,8 +1142,20 @@ numbers that you use as an index.
 A console stands still while it saves: about 3 frames for 150 bytes, 17 for a full slot.
 `save.found` and `save.open` read the slot to check it, which takes a part of that.
 
+**A memory card** in the first port of a PlayStation holds the saves of a game in one of its 15
+blocks, whatever the slots have in them. The console's own menu shows the block with the title of the
+game, up to 32 letters, and with the first of them as its picture. The title is also how the
+game finds the block again, so with another one it begins anew. A card can be missing, full,
+never formatted, or not the one from before. Every `save.found`, `save.open` and `save.begin`
+looks which card is there now; without one that has room, `save.end()` is `false` and there are no saved
+games. So a game should tell its player when `save.end()` fails, and let them try again. Nothing on
+a card that belongs to others is changed, and nothing at all before the first `save.end()` with a card
+that has no saves of the game. It takes a frame to save 200 bytes, 7 at most for a full slot, and up to
+3 more the first time.
+
 A game that saves can have at most 2 MiB on a Mega Drive. Other games have no save memory.
-On a PC the file ends in `.sav`. `rivet test` starts without saved games each time.
+On a PC the file ends in `.sav`. What you play of a PlayStation in BitStudio keeps its whole card in one,
+which other emulators can read. `rivet test` starts without saved games each time.
 [Saving a game](cookbook/saving.md) is a whole program.
 
 ## Sound
@@ -1164,7 +1177,7 @@ music THEME {
 ```
 
 Code names them: `play(HIT)` plays an effect, `play_music(THEME)` loops a song of up
-to four tracks and `stop_music()` ends it. The names are shared with the whole program,
+to four tracks, or eight in a 3D project, and `stop_music()` ends it. The names are shared with the whole program,
 so none can be used twice, and the values of a sound's settings may be constant
 expressions that name constants of the code, such as `volume: LOUD + 1`. Instruments
 have names of their own.
@@ -1198,7 +1211,7 @@ which makes no difference to how a program sounds. Each track loops on its own. 
 The last three are the instrument's own unless the track says otherwise.
 
 A `sound` also has a `priority`, 0 to 3, which is 1 if left out. Two effects can sound at
-once, on a voice each (on a Mega Drive in a program with recordings, those with FM notes
+once, or eight in a 3D project, on a voice each (on a Mega Drive in a program with recordings, those with FM notes
 share one voice, and those with only recordings have the other). A new effect takes a
 voice that is free. If none is, it replaces the one with the lowest priority that is not
 above its own; of two alike, the one that the last effect did not take. If all are above
@@ -1214,6 +1227,38 @@ These instruments come with the language:
 
 Notes go up to G#8; higher ones sound as that one. A Mega Drive has one noise
 generator, which follows the loudest voice that asks for `hat`, `crash` or `noise`. On the Super Nintendo all noise has the pitch that was set last.
+
+### Sounds in space
+
+In a 3D project an effect can be somewhere. The camera hears it: louder the closer it is, and on
+the side where it is.
+
+| | |
+|---|---|
+| `space.play(HIT, at, reach)` | plays an effect at a place |
+| `space.play_from(HUM, who, reach)` | plays one that goes where somebody with a `Pos` does; without them, it stays where they were last |
+| `set_layer_volume(layer, volume)` | how loud the tracks with this `layer` are, 0 to 15, beside the volume of the music |
+
+At the distance `reach`, a `fix` in units, an effect is silent, and halfway there it is a quarter as
+loud (12 dB less). It is placed anew in each frame, so it wanders as the camera turns. One that is beyond
+its reach goes on in silence and holds its voice, like any other. `play` is as loud everywhere.
+
+**Layers** are songs that change without a break. A `track` of a song in a 3D project can have a `layer`,
+0 to 3, which is 0 if left out:
+
+```snd
+music CAVE {
+    speed: 8,
+    track { instrument: choir, volume: 9, notes: "A3 - - - | F3 - - -" }
+    track { layer: 1, instrument: tom, volume: 12, notes: "A2 . A2 A2 | . A2 . A2" }
+}
+```
+
+`set_layer_volume(1, 0)` silences the drums, which go on unheard, and with 15 they are back at the right
+beat. All layers are at 15 at first, and keep their volume from song to song. To fade one, change it by a
+step every few frames.
+
+### The editor and the machines
 
 In BitStudio, the **Sound** face of a `.snd` file (F6) shows all of this as a piano roll
 and dials, plays it on each machine, and writes the same text: see
@@ -1271,6 +1316,10 @@ none. There can be 64 of them, and the more there are, the shorter they get: a n
 then steady sooner. They are sent when the console is turned on, which takes about a
 second if they fill it, so a program with many instruments starts later there.
 
+A PlayStation has 512 KiB for the recordings of a program, and those of FM instruments and of
+its noise, 16 KiB, are among them. They are part of the program as well, and are made like those of the Super
+Nintendo: with more instruments than fit, all get shorter.
+
 The language's own are written the same way, in
 [instruments.snd](../crates/rivet-compiler/src/prelude/instruments.snd).
 
@@ -1299,6 +1348,7 @@ The compiler converts a recording for each machine:
 - **PC**: it is played as it is.
 - **Super Nintendo**: it is one of the 64 recordings, at up to 22 kHz. If all do not fit into
   the 64 KiB, their rate is lowered, so short ones sound better.
+- **PlayStation**: the same, at up to 44 kHz and in 512 KiB.
 - **Mega Drive**: it is played with 8 bits at about 10.5 kHz, and is as large in the ROM as
   that takes, or twice that if it is struck at several notes. One that goes on while it is held has at most 32 KB. Two sound at a
   time, one of which is a drum: an instrument that all notes of the program strike at the

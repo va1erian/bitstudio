@@ -55,7 +55,7 @@ script, and what they quoted was looked up, before anything was changed.
 | `space.fog` counts from the camera, so it cannot end where the lantern does, and is dear | R | [light on corners](engine.md#fog) |
 | Two rooms with everybody in them do not fit into the list while the camera slides. The end, with its crowd, was not counted | R | [a budget](engine.md#how-many-fit-into-a-room): no foes while it slides, boards at the end |
 | Quarter turns were asked for, and no room can use them | R | taken back. Rivet3D has them by now |
-| The Warden's steps need sounds with a side and a loudness, and the Turn a song in layers. Neither was asked for | R | wishes [19 and 20](engine.md#what-is-missing), now in milestone 6 |
+| The Warden's steps need sounds with a side and a loudness, and the Turn a song in layers. Neither was asked for | R | wishes [19 and 20](engine.md#what-is-missing), done in milestone 6 |
 | `light`, fog and the mesh editor had a place in the table and none in the game | R | the stair at the start; [and a list of what is not tested](engine.md#what-the-game-does-not-test) |
 | Three regions were to be built two steps before the stages that they need. Contracts 6, 9 and 11 were in no step | R, P | [step 7](production.md#the-order-of-work) waits for milestone 7, and has them |
 | Memory had no sum, meshes were counted as one for each room, movements were 180 and not 130 | R | [counted](production.md#room-on-a-playstation) |
@@ -82,10 +82,11 @@ In December 2026 a language model compared the design with Rivet3D at commit `57
 |---|---|
 | The budgets for the list of faces hold: 77% where 81% were calculated | [measured](engine.md#how-many-fit-into-a-room) |
 | Parts that reach into each other are drawn wrong: 5.1%, and 1.3% if they do not | [a rule for joints](engine.md#faces-in-the-right-order) |
-| 180 movements, and nothing to make them with | wish [21](engine.md#what-is-missing), with milestone 6 |
+| 180 movements, and nothing to make them with | wish [21](engine.md#what-is-missing), which comes next |
 | Whoever waits for the end of a movement that a foe lacks waits for ever | [a wish, and a test](engine.md#what-figures-still-lack) |
 | Four lamps at once were never counted | [a budget](production.md#lamps-in-a-room) |
-| Four buttons and two wishes for sound had no milestone | they have one |
+| Four buttons and two wishes for sound had no milestone | the sounds are done, the buttons come next |
+| Recordings are part of the program too, up to 512 KiB of its memory | [counted](production.md#memory). It is tight now |
 | The engine is far ahead of the game | [step 1 comes next](production.md#the-order-of-work) |
 
 ## Found while looking at the pictures

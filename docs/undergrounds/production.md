@@ -24,7 +24,7 @@
 |---|---|---|---|
 | Video memory for textures | [704 KiB](../ps1-hardware.md) | one region 90 KiB, boards 40, the desk 80 with 256 colours | much is spare |
 | Meshes | 1,024 (`rivet-mir/src/space.rs`), with each frame of a board | 30 patterns of two meshes and one for after the Turn 90, figures of one region 10 of 7 parts 70, things 40, frames 30: **230** | fits, also for four regions together, with about 920 |
-| Memory | 1,983 KiB of [2 MiB](../ps1-hardware.md) are for the game | [970 KiB for one region](#memory), and about 220 for figures | one region fits, two are **tight**, four do not |
+| Memory | 1,983 KiB of [2 MiB](../ps1-hardware.md) are for the game | [970 KiB for one region](#memory), about 220 for figures, and up to 512 for recordings | one region fits, two are **tight**, four do not |
 | The list of faces | 16,384 words | 60 to 81% with figures cleaned by hand | [the narrowest place](engine.md#how-many-fit-into-a-room) |
 
 ### Memory
@@ -38,7 +38,8 @@
 | **Together** | **970** |
 | Poses of 9 figures in seven parts, 90 movements of 8 poses, none of them alike | 120, *measured* |
 | Meshes of 10 figures with 300 faces | 100, *calculated* |
-| Things, code, words | **not known**. There are about 800 left for them |
+| Recordings, which [are part of the program too](../rivet3d-plan.md#what-emberfall-undergrounds-asks-for) | up to 512 |
+| Things, code, words | **not known**. There are about 280 left for them if the recordings are full, so they get a budget of their own |
 
 A face with a texture and four colours is a record of 48 bytes, *calculated* from `rivet-ps1/src/mesh.rs`. A pattern has 250 to 400 faces with its walls and pits, so about 20 KiB, and 30 of
 them 600 KiB. Four regions at once would be more than all there is. **So either a region is a stage from the disc** (milestone 7), or a room is kept as a grid of
@@ -80,10 +81,10 @@ Each takes days, not weeks, and an answer that is no changes the plan.
 | **5. Light** | the lantern, lamps, dark after the Turn | nothing: milestone 4d is done | the Turn is seen without its bell |
 | **6. Bodies** | the figures cleaned, in parts, with their movements | [a way to make poses](engine.md#what-is-missing); milestone 8 is done | the models' test is green; eyes and scarf are still while a figure turns around; a fight reads without signs |
 | **7. Three more regions** | contracts 3 to 11 in the order of the story, so that each region is played before the next is drawn. The Drowned Stair can begin without waiting | milestone 7 for the third region | every contract brings what [the table](missions.md#what-is-new-and-when) says |
-| **8. Sound, saves** | songs, the steps of the Warden, memory card, receipts | milestone 6, with [a side and a loudness](engine.md#what-is-missing) for sounds | one hears where it is, with closed eyes |
+| **8. Sound, saves** | songs, the steps of the Warden, memory card, receipts | nothing: milestone 6 is done | one hears where it is, with closed eyes |
 | **9. The end** | contract 12, free contracts, the mission of the day | | the story in one go, by somebody who has not seen it |
 
-**Step 1 comes next, and does not wait for sounds.** The engine is far ahead of the game: nobody has thrown anything into a pit yet, and all else hangs on whether that is fun.
+**Step 1 comes next.** The engine is far ahead of the game: nobody has thrown anything into a pit yet, and all else hangs on whether that is fun.
 
 **The first three steps are the game.** They need none of the art, and are to be thrown away if step 1 fails.
 

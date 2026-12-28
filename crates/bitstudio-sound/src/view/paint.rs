@@ -15,17 +15,25 @@ use crate::model::{Lane, Mark, Roll, TOP};
 const TEXT: Dip = Dip(11.0);
 
 /// The colours of the tracks, for light and for dark backgrounds.
-const LIGHT: [Color; 4] = [
+const LIGHT: [Color; 8] = [
     Color::hex(0x1f6fd0),
     Color::hex(0xc2570c),
     Color::hex(0x1b8a5a),
     Color::hex(0x9b3fb5),
+    Color::hex(0xc22f4a),
+    Color::hex(0x0f8597),
+    Color::hex(0x8a6d00),
+    Color::hex(0x5b5fc7),
 ];
-const DARK: [Color; 4] = [
+const DARK: [Color; 8] = [
     Color::hex(0x6cb0ff),
     Color::hex(0xffa657),
     Color::hex(0x56d39b),
     Color::hex(0xd99bf0),
+    Color::hex(0xff8095),
+    Color::hex(0x5fd0e0),
+    Color::hex(0xe3c44f),
+    Color::hex(0xa3a8ff),
 ];
 
 pub(super) fn color(theme: &Theme, track: usize) -> Color {
