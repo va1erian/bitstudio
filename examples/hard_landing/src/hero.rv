@@ -360,6 +360,10 @@ fn tall_hero() -> i16 {
     if hero.slide > 0 || hero.prone && hero.air == 0 { 9 } else if hero.wet { 20 } else { 29 }
 }
 
+// The height that everybody aims at. Whoever lies down dodges what was shot before, and not what
+// is aimed at them there.
+fn middle_of_hero() -> i16 { hero.y as i16 - (tall_hero() >> 1) }
+
 // ---- Their pictures ----
 
 // The pictures of WHOLE.

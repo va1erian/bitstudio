@@ -4,7 +4,7 @@
 fn think_turret(e: Entity) {
     let x = e[Foe].x;
     let y = e[Foe].y;
-    let angle = angle_to(hero.x as i16 - x as i16, hero.y as i16 - 16 - (y as i16 - 11));
+    let angle = angle_to(hero.x as i16 - x as i16, middle_of_hero() - (y as i16 - 11));
     let time = e[Foe].time;
     if time < 60 { e[Foe].state = angle; }
     let aim = e[Foe].state;
@@ -54,7 +54,7 @@ fn think_drone(e: Entity) {
         }
     } else if time > 18 {
         if time == 19 {
-            let angle = angle_to(hero.x as i16 - e[Foe].x as i16, hero.y as i16 - 13 - e[Foe].y as i16);
+            let angle = angle_to(hero.x as i16 - e[Foe].x as i16, middle_of_hero() - e[Foe].y as i16);
             e[Foe].dx = cos(angle) * 3.4;
             e[Foe].dy = sin(angle) * 3.4;
         }

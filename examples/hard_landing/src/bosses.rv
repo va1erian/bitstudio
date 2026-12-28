@@ -207,7 +207,7 @@ fn spray(x: fix, y: fix, angle: u8, count: u8, apart: u8, pace: fix) {
 }
 
 fn angle_to_hero(x: fix, y: fix) -> u8 {
-    angle_to(hero.x as i16 - x as i16, hero.y as i16 - 16 - y as i16)
+    angle_to(hero.x as i16 - x as i16, middle_of_hero() - y as i16)
 }
 
 // ---- Its end ----

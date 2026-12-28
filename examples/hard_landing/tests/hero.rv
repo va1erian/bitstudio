@@ -195,3 +195,26 @@ test "a shot from one step higher hits a soldier" {
     for i in 0..30 { hero.y = higher; hero.air = 0; guard[Foe].time = 0; wait(1); }
     expect(guard[Foe].hp < 90);
 }
+
+// Whether a shot that is aimed at the hero hits them, who may lie before it is fired, and after.
+fn is_hit(lies_before: bool, lies_after: bool) -> bool {
+    stands_on_the_beach();
+    if lies_before { hold(down); wait(2); }
+    fire_at_hero(hero.x + 60.0, hero.y - 60.0, 2.6);
+    if lies_after { hold(down); }
+    let life = hero.life;
+    for i in 0..60 {
+        for (e: Entity, Foe) { e.despawn(); }
+        hero.mercy = 0;
+        wait(1);
+        if hero.life != life { break; }
+    }
+    release(down);
+    hero.life != life
+}
+
+test "to lie down dodges what was aimed at somebody who stood, and not what comes after" {
+    expect(is_hit(false, false));
+    expect(!is_hit(false, true));
+    expect(is_hit(true, true));
+}
