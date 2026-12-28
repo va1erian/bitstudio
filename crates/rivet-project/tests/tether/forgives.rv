@@ -1,5 +1,5 @@
 // Added to the game by the test: logs 1 for each small mistake that is forgiven, and 2 for
-// each larger one that is not. The places are those of maps/level.map.
+// each larger one that is not. The places are those of maps/dusk/3c.map.
 let mut tried: bool = false;
 
 system try_mistakes if game.mode == Mode::Play && !tried {

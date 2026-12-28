@@ -246,6 +246,27 @@ are gone:
 **How fast it can be done:** the search needs 10 to 18 seconds for a level that took this person 40. A run through a level that
 one knows by heart has far more in it than pars say, which is good for the race and for replays. Pars come from people.
 
+### World 1
+
+**The movement is frozen.** `crates/rivet-project/tests/tether_frozen.rs` has each number of `robot.rv` and `cable.rv`, and fails
+when one of them is changed.
+
+**All nine sections can be done from both sides.** The search went through each from left to right and back again, in seconds:
+
+| | 1a | 1b | 1c | 2a | 2b | 2c | 3a | 3b | 3c | All |
+|---|---|---|---|---|---|---|---|---|---|---|
+| onwards | 9.4 | 11.8 | 10.9 | 9.1 | 8.9 | 8.8 | 10.3 | 11.6 | 10.5 | 91.4 |
+| back | 9.6 | 9.0 | 10.3 | 7.2 | 9.8 | 9.5 | 10.6 | 9.8 | 9.8 | 85.7 |
+
+The search is not a person. The only section that both have done is the last, `3c`: the person took about 37 without
+the fall, 3.5 times as long. If that holds for the others, the three levels take 5.4 minutes. The plan has 5, and 1.5 for the ending
+and the way between levels, so world 1 is where it should be **as far as can be told without a person**. The pars say 1:40 for each level, which is the
+plan's number and not a measured one. The first recorded runs replace them.
+
+**The frame time** is above the quarter that was to be spare. No frame is late, but the worst is at 88% on a Super Nintendo and 86% on a Mega Drive.
+What is new in every frame is the moon, which has lines of its own to stand still while the city goes by, and is 4% of a Super
+Nintendo's frame.
+
 ## The order of work
 
 Each step ends with a game that can be played from its start to a real end.
@@ -255,8 +276,8 @@ Each step ends with a game that can be played from its start to a real end.
 | **0. The recorder** | a person plays on the PC, and the buttons are kept as a list | today's level has a list made by a person, and a time. `rivet run --record` [is there](../README.md#writing-a-run-down), and [the first time](#the-first-time-by-a-person) too |
 | **1. Time and room** | the frame time; cells of 16 pixels; corners found at the start | today's level plays on the new grid, with 25% to spare on all machines. [It does](#where-the-time-went) |
 | **2. Rooms without pictures** | tall sections, in the first room that is one; each new idea in one grey room, and the last swing | the table above is answered, and what is no fun is gone. [All nineteen rooms](#the-rooms) are there. Sixteen [stay](#what-a-person-said), and three were changed and wait to be tried again |
-| **3. The feel** | the list of [polish](gameplay.md#what-polish-means) for robot, cable, camera and falls. Then the numbers of `robot.rv` **and** `cable.rv` are **frozen** | people replay today's level without being asked to. [The list](../README.md#how-it-feels) is done, and no number of the movement was changed for it. They are frozen when people have played it |
-| **4. World 1** | three levels, the false ending, map, saving, par | it is measured against its 6.5 minutes, both ways through |
+| **3. The feel** | the list of [polish](gameplay.md#what-polish-means) for robot, cable, camera and falls. Then the numbers of `robot.rv` **and** `cable.rv` are **frozen** | people replay today's level without being asked to. [The list](../README.md#how-it-feels) is done, and no number of the movement was changed for it. They [are frozen](#world-1) |
+| **4. World 1** | three levels, the false ending, map, saving, par | it is measured against its 6.5 minutes, both ways through. [It is there](#world-1), and waits for a person with a clock |
 | **5. World 2** | as good as the game is going to be, boss, song and scene included | its cost is known, and the plan is corrected |
 | **6. Worlds 3 and 4** | winding, tying, the race | pars up to here add up to 34 minutes, give or take 3 |
 | **7. World 5** | the tower, Splice | |
@@ -295,7 +316,7 @@ No file reaches 500 lines.
 | `map.rv`, `keep.rv`, `run.rv` | the map, saving, the clock |
 | `last.rv`, `weight.rv` | the last swing and its lesson, and the fall |
 
-`layout.rv` and the level in `layout.py` go.
+`layout.rv` stays: it is made with the pictures.
 
 ## Tests
 

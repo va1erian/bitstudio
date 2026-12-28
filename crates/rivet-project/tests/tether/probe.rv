@@ -1,0 +1,50 @@
+// Added to the game by the tests: opens any section from the title. Right goes on to the next
+// one, left changes the end where the robot begins, and down opens it. At the other end of it
+// the next picture comes, and after a fall none.
+let mut asked: u8 = 0;
+let mut turned: bool = false;
+// How far the robot has to get on its way back.
+let mut goal: i16 = -1;
+
+system choose_section if game.mode == Mode::Title && !script.running {
+    if pad.pressed.right { asked += 1; }
+    if pad.pressed.left { turned = !turned; }
+    if pad.pressed.down { run(open_asked); }
+}
+
+fn open_asked() {
+    dim();
+    while FIRST[trip.level + 1] <= asked { trip.level += 1; }
+    trip.section = asked;
+    view.sheet = LAND;
+    if turned {
+        read_level(SECTIONS[asked]);
+        open_level();
+        goal = home.x + 8;
+        turn_back();
+    } else {
+        open_section();
+    }
+    play_music(MARCH);
+}
+
+// The robot stands at the way out, and has to go to the entrance.
+fn turn_back() {
+    home.x = level.wide - 80;
+    home.y = 16;
+    while !blocked(home.x, home.y) { home.y += 16; }
+    home.left = true;
+    go_on();
+    enter(Mode::Play);
+    wait(6);
+    screen.fade(15);
+}
+
+// Whether the robot fell. From then on nothing is seen any more, as a console cannot log.
+let mut fell: bool = false;
+
+system tell_end {
+    if game.mode == Mode::Play && robot.x as i16 <= goal && robot.air == 0 { leave_section(); }
+    if game.mode == Mode::Fallen { fell = true; }
+    if fell { screen.fade(0); }
+}

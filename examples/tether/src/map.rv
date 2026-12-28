@@ -1,0 +1,141 @@
+// The coast, on which one goes from level to level. Its windows light up with the cells that
+// were found.
+
+// The picture, in tiles. Below it are the tiles of LIT_WINDOWS again, with a light on.
+let COAST_WIDE: i16 = 40;
+let COAST_HIGH: i16 = 28;
+// Where the robot stands for each level, in pixels of the picture, and for the world that
+// comes next.
+let STOPS_X: [i16; 4] = [150, 184, 218, 96];
+let STOPS_Y: [i16; 4] = [140, 136, 128, 152];
+// A Super Nintendo shows the middle of it.
+let MAP_X: i16 = (320 - screen.width) / 2;
+// How far the robot goes in a frame.
+let WALKS: i16 = 2;
+
+// The four Lines, from the coast up to the moon: where they begin, how far they lean aside
+// on their way out of the picture, and how far they sag once their winches have tripped.
+let LINES: [i16; 4] = [70, 118, 206, 262];
+let LINES_Y: [i16; 4] = [148, 132, 104, 120];
+let LEANS: [i16; 4] = [80, 40, -20, -64];
+let SAGS: [i16; 4] = [26, 18, 0, -22];
+let LINE_BEADS: u16 = 12;
+
+// Where the robot is on its way to the level that is chosen.
+struct Chart {
+    x: i16 = 0,
+    y: i16 = 0,
+    left: bool = false,
+}
+let mut chart = Chart {};
+
+// After a level: on to the next one.
+fn open_map() {
+    let was = trip.level;
+    if was < kept.done { trip.level += 1; }
+    show_map_of(was);
+}
+
+// The robot comes from a level, and goes to that of `trip`. The screen is dark when this begins.
+fn show_map_of(from: u8) {
+    enter(Mode::Map);
+    things.clear();
+    screen.stage(IN_MAP);
+    clear_front();
+    back.scroll(MAP_X, 0);
+    for y in 0..COAST_HIGH {
+        for x in 0..COAST_WIDE { back.put(x, y, COAST.at(y * COAST_WIDE + x)); }
+    }
+    light_coast();
+    chart.x = STOPS_X[from];
+    chart.y = STOPS_Y[from];
+    tell_level();
+    play_music(NIGHT);
+    show_picture();
+}
+
+// One window for so many cells that all of them are lit when nothing is left.
+fn light_coast() {
+    let mut cells: i32 = 0;
+    let mut all: i32 = 0;
+    for i in 0..LEVELS {
+        cells += gathered[i] as i32;
+        all += count_cells(i);
+    }
+    let lit = (cells * LIT_WINDOWS.len() as i32 / all) as u16;
+    for i in 0..lit {
+        let place = LIT_WINDOWS[i];
+        back.put(place % COAST_WIDE, place / COAST_WIDE, COAST.at(COAST_WIDE * COAST_HIGH + i as i16));
+    }
+}
+
+// What is known of the level that is chosen, in the water below the coast.
+fn tell_level() {
+    let x = screen.width / 16 - 14;
+    front.fill(x, 22, 30, 5, blank);
+    let which = trip.level;
+    if which == LEVELS {
+        front.text(x, 22, "2-1 DRY DOCK");
+        front.text(x, 24, "THE TIDE IS OUT, AND SO IS");
+        front.text(x, 26, "THIS LEVEL. TO BE CONTINUED.");
+        return;
+    }
+    front.text(x, 22, LEVEL_NAMES[which]);
+    front.text(x, 24, "PAR");
+    write_time(x + 5, 24, PARS[which]);
+    if best[which] < NEVER {
+        front.text(x, 26, "BEST");
+        write_time(x + 5, 26, best[which]);
+        if best[which] <= PARS[which] { front.text(x + 13, 26, "*"); }
+    }
+    front.text(x + 17, 24, "CELLS");
+    front.number(x + 17, 26, gathered[which] as i32, 2);
+    front.text(x + 19, 26, "/");
+    front.number(x + 20, 26, count_cells(which), 2);
+}
+
+system choose_level if game.mode == Mode::Map && !script.running {
+    if pad.pressed.right && trip.level < kept.done {
+        trip.level += 1;
+        tell_level();
+        say(TICK);
+    }
+    if pad.pressed.left && trip.level > 0 {
+        trip.level -= 1;
+        tell_level();
+        say(TICK);
+    }
+    if pad.pressed.a && trip.level < LEVELS { run(begin_level); }
+    if pad.pressed.start { run(leave_map); }
+}
+
+fn leave_map() {
+    dim();
+    screen.stage(IN_CITY);
+    show_city();
+    title();
+}
+
+system show_map if game.mode == Mode::Map {
+    let goal = STOPS_X[trip.level];
+    let walks = chart.x != goal;
+    if walks {
+        chart.left = goal < chart.x;
+        chart.x += (goal - chart.x).clamp(-WALKS, WALKS);
+    }
+    chart.y += (STOPS_Y[trip.level] - chart.y).clamp(-1, 1);
+    let frame = if walks { 2 + (chart.x >> 2 & 7) as u8 } else { ((screen.ticks >> 5) & 1) as u8 };
+    screen.draw(ROBOT, frame, chart.x - MAP_X - 16, chart.y - 30, if chart.left { 1 } else { 0 });
+    for i in 0..LINES.len() { show_line(i as u8); }
+}
+
+// Tight, or slack since the end of world 1.
+fn show_line(which: u8) {
+    let lean = LEANS[which];
+    let sag = if kept.done == LEVELS { SAGS[which] } else { 0 };
+    let count = LINE_BEADS;
+    let x = LINES[which] - MAP_X;
+    let y = LINES_Y[which];
+    let across = part(lean, SHARE[count]) + part(sag << 7, RISE[count]);
+    show_chain(count, x, y, across, part(-y - 8, SHARE[count]), part(sag << 7, FALL[count]), 0);
+}

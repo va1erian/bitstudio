@@ -2,6 +2,8 @@
 
 #[path = "tether/seen.rs"]
 mod seen;
+#[path = "tether/words.rs"]
+mod words;
 
 use std::ops::Range;
 use std::path::Path;
@@ -9,7 +11,8 @@ use std::path::Path;
 use rivet_machine::script::Script;
 use rivet_machine::{Button, Machine, Pad};
 use rivet_project::{Project, Target};
-use seen::{letters, wait_for};
+use seen::wait_for;
+use words::letters;
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/tether");
 /// Buttons for each room, in the order of `ROOMS` in `src/rooms.rv`. The first frame is the
@@ -129,7 +132,8 @@ fn does_rooms(target: Target, rooms: Range<usize>) {
 fn hook_column(machine: &dyn Machine) -> i32 {
     let width = machine.size().0 as usize;
     let below = &machine.picture()[width * 64 * 4..];
-    let orange = |pixel: &[u8; 4]| pixel[0] > 200 && (90..180).contains(&pixel[1]) && pixel[2] < 90;
+    let orange =
+        |pixel: &[u8; 4]| pixel[0] > 200 && (90..180).contains(&pixel[1]) && pixel[2] < 100;
     let columns = below.as_chunks::<4>().0.iter().enumerate();
     let found = columns
         .filter(|(_, pixel)| orange(pixel))

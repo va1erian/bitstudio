@@ -1,7 +1,23 @@
 // Made by tools/tether_art: what the cells of the level do.
 
 // Cells from these numbers on hurt, end the level, stop the robot, and hold the hook.
-let HURT_FROM: i16 = 15;
-let GOAL_FROM: i16 = 17;
-let SLICK_FROM: i16 = 26;
-let SOLID_FROM: i16 = 34;
+let HURT_FROM: i16 = 80;
+let GOAL_FROM: i16 = 84;
+let SLICK_FROM: i16 = 96;
+let SOLID_FROM: i16 = 112;
+
+// Tiles of the city in pairs: a window, and the same with the light on or off.
+let WINDOWS: [i16; 48] = [
+    1165, 1293, 1774, 1902, 1596, 1724, 1701, 1829, 1350, 1478, 1645, 1773, 1003, 1131, 1089, 1217,
+    1027, 1155, 1214, 1342, 1461, 1717, 1487, 1679, 1776, 2032, 1749, 2005, 1417, 1481, 1488, 1616,
+    1098, 1226, 1166, 1230, 1413, 1477, 1026, 1154, 1563, 1691, 1711, 1839, 1215, 1471, 1537, 1665,
+];
+
+// The tiles of the coast with a window, in the order in which they are lit.
+let LIT_WINDOWS: [i16; 68] = [
+    539, 744, 742, 745, 705, 656, 544, 736, 786, 785, 577, 707, 576, 695, 655, 748,
+    663, 787, 740, 664, 666, 699, 780, 703, 698, 776, 706, 617, 789, 739, 782, 738,
+    747, 788, 621, 543, 622, 662, 659, 665, 624, 700, 749, 784, 616, 778, 743, 783,
+    735, 741, 668, 696, 585, 586, 746, 583, 701, 667, 702, 781, 584, 626, 623, 779,
+    704, 775, 579, 658,
+];

@@ -14,6 +14,8 @@ sound CREAK { instrument: growl, volume: 9, speed: 4, decay: 1, slide: 10, notes
 sound CLANK { instrument: bell, volume: 11, speed: 4, decay: 5, slide: -8, notes: "D#6" }
 sound TWANGS { instrument: guitar, volume: 13, speed: 3, decay: 3, slide: 20, notes: "E3 E4" }
 sound TICK { instrument: guitar, volume: 9, speed: 3, decay: 4, notes: "E6" }
+sound FLAP { instrument: noise, volume: 7, speed: 3, decay: 2, slide: -20, notes: "C5 A4" }
+sound LETTER { instrument: guitar, volume: 5, speed: 2, decay: 2, notes: "E4" }
 sound SAVED_CELL { instrument: harp, volume: 12, speed: 3, notes: "E5 G#5 B5 E6" }
 sound LIT { instrument: HORN, volume: 11, speed: 5, notes: "E4 B4 E5 -" }
 sound BREAK { instrument: growl, volume: 12, speed: 6, decay: 3, slide: -30, notes: "C5 G4" }

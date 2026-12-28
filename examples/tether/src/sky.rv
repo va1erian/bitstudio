@@ -1,0 +1,63 @@
+// What is behind the roofs: the city, the moon above it, and what goes on in both.
+
+// The moon stands still while the city goes by, so its lines have a scroll of their own: from
+// this row of tiles of the picture on, it is two high. MOON_X is where it is in the picture.
+let MOON_ROW: i16 = 5;
+let MOON_X: i16 = 480;
+// Where on the screen it stands.
+let MOON_AT: i16 = screen.width - 56;
+
+// A lamp blinks on the moon: short and long, always the same. How long it is on and off in
+// turns, in units, which is Morse code. Nobody in the game mentions it.
+let UNIT: u8 = 12;
+let BLINKS: [u8; 24] = [
+    1, 1, 3, 1, 1, 1, 1, 3, 1, 3, 3, 7,
+    3, 1, 3, 1, 1, 3, 3, 1, 3, 1, 3, 12,
+];
+
+// A window goes on or off after so many frames.
+let EVENING: u16 = 90;
+
+struct Blinker { at: u8 = 0, left: u8 = 0 }
+let mut blinker = Blinker {};
+
+// How far the moon is aside of its place.
+let mut jerk: i16 = 0;
+
+fn paint_city() {
+    for y in 0..32 {
+        for x in 0..64 { back.put(x, y, CITY.at(y * 64 + x)); }
+    }
+}
+
+// The line of the picture at the top of the screen.
+fn city_row() -> i16 { 16 + (view.y >> 1) }
+
+fn shows_city() -> bool { game.room == 0 && game.mode != Mode::Rooms && game.mode != Mode::Map }
+
+system show_sky if shows_city() {
+    let top = MOON_ROW * 8 - city_row();
+    back.scroll_lines(top, 16, MOON_X - MOON_AT - jerk);
+    if blinks() && (!shows_level() || ground_at(view.x + MOON_AT + 8, view.y + top + 8) < 0) {
+        screen.draw(BLINK, 0, MOON_AT + jerk + 5, top + 3, 0);
+    }
+    if screen.ticks % EVENING == 0 { light_window(); }
+}
+
+// Whether the lamp is on in this frame.
+fn blinks() -> bool {
+    if blinker.left == 0 {
+        blinker.at = if blinker.at + 1 == BLINKS.len() { 0 } else { blinker.at + 1 };
+        blinker.left = BLINKS[blinker.at] * UNIT;
+    }
+    blinker.left -= 1;
+    blinker.at & 1 == 0
+}
+
+// Somebody comes home, or goes to bed: a tile of the picture takes the place of one with the
+// same wall and the window as it was, or the other way round.
+fn light_window() {
+    let which = random(WINDOWS.len() / 2) << 1;
+    let place = WINDOWS[which];
+    back.put(place & 63, place >> 6, CITY.at(WINDOWS[which + random(2)]));
+}

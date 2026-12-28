@@ -1,0 +1,121 @@
+// What is kept for the next time: how far one got, and for each level the best time and the
+// most cells. It is written after every level, in the dark.
+
+// To be raised when what is kept changes.
+let VERSION: u8 = 1;
+// As many levels as the whole game is to have, so that a saved game lasts until it does.
+let MOST_LEVELS: u16 = 20;
+// No time is worse, and that is what a level has which nobody has finished.
+let NEVER: i32 = 35999;
+let MOST_CELLS: u8 = 99;
+
+struct Kept {
+    slot: u8 = 0,
+    // How many levels are done, in their order.
+    done: u8 = 0,
+}
+let mut kept = Kept {};
+let mut best: [i32; 20] = [35999; 20];
+let mut gathered: [u8; 20] = [0; 20];
+
+// Writes the game or reads it, whichever was begun. What is read may be anything.
+fn record() {
+    kept.done = save.byte(kept.done).min(LEVELS);
+    for i in 0..MOST_LEVELS {
+        best[i] = save.long(best[i]).clamp(0, NEVER);
+        gathered[i] = save.byte(gathered[i]).min(MOST_CELLS);
+    }
+}
+
+fn forget_all() {
+    kept.done = 0;
+    for i in 0..MOST_LEVELS {
+        best[i] = NEVER;
+        gathered[i] = 0;
+    }
+}
+
+// Reads the game in a slot, or begins a new one there.
+fn recall(slot: u8) {
+    forget_all();
+    kept.slot = slot;
+    if !save.open(slot, VERSION) { return; }
+    record();
+    // The levels may have fewer cells now than when the game was saved.
+    for i in 0..LEVELS { gathered[i] = gathered[i].min(count_cells(i) as u8); }
+}
+
+// Keeps what became of this level. It is done in the dark, as a console stands still for that.
+fn keep_level() {
+    let which = trip.level;
+    log(game.clock);
+    trip.new = game.clock < best[which];
+    if trip.new { best[which] = game.clock; }
+    gathered[which] = gathered[which].max(game.cells.min(MOST_CELLS as u16) as u8);
+    kept.done = kept.done.max(which + 1);
+    save.begin(kept.slot, VERSION);
+    record();
+    save.end();
+}
+
+// ---- The choice of a slot ----
+
+fn open_slots() {
+    say(SAVED_CELL);
+    dim();
+    enter(Mode::Slots);
+    clear_front();
+    let left = screen.width / 16 - 10;
+    front.text(left, 8, "WHO SAVES THE WORLD?");
+    for slot in 0..save.slots {
+        recall(slot);
+        write_slot(left + 2, slot_row(slot));
+    }
+    kept.slot = 0;
+    point_at_slot();
+    show_picture();
+}
+
+fn slot_row(slot: u8) -> i16 { 12 + slot as i16 * 3 }
+
+fn write_slot(x: i16, y: i16) {
+    if kept.done == 0 {
+        front.text(x, y, "NOBODY YET");
+        return;
+    }
+    front.text(x, y, LEVEL_NAMES[kept.done - 1]);
+    let mut cells: i32 = 0;
+    for i in 0..LEVELS { cells += gathered[i] as i32; }
+    front.number(x, y + 1, cells, 3);
+    front.text(x + 4, y + 1, "CELLS");
+}
+
+fn point_at_slot() {
+    let left = screen.width / 16 - 10;
+    front.fill(left, slot_row(0), 1, slot_row(save.slots) - slot_row(0), blank);
+    front.text(left, slot_row(kept.slot), ">");
+}
+
+system choose_slot if game.mode == Mode::Slots && !script.running {
+    if pad.pressed.down { kept.slot = if kept.slot + 1 == save.slots { 0 } else { kept.slot + 1 }; }
+    if pad.pressed.up { kept.slot = if kept.slot == 0 { save.slots - 1 } else { kept.slot - 1 }; }
+    if pad.pressed.down || pad.pressed.up {
+        point_at_slot();
+        say(TICK);
+    }
+    if pad.pressed.start || pad.pressed.a { run(take_slot); }
+}
+
+// Whoever is new begins on the first roof, and does not see a map first.
+fn take_slot() {
+    recall(kept.slot);
+    trip.level = 0;
+    if kept.done == 0 {
+        begin_level();
+    } else {
+        // From the last level that is done, to the one after it.
+        trip.level = kept.done - 1;
+        dim();
+        open_map();
+    }
+}
