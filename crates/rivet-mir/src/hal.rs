@@ -157,11 +157,16 @@ pub enum HalOp {
     /// things begin to take the colour of the backdrop, and where they are gone. `to` is
     /// at least one more than `from`. There is none at first.
     Fog,
-    /// `(texture U16, left U8, top U8, width U16, height U16, x I16, y I16, tint U16)`: adds
-    /// a part of a texture of [`Space::textures`](crate::space::Space::textures) to the
-    /// frame, pixel by pixel with its corner at `x`, `y` and its colours times the tint. It
-    /// is over all meshes, and over the letters and pictures added before it.
+    /// `(texture U16, left U8, top U8, width U16, height U16, x I16, y I16, tint U16, mix
+    /// U8)`: adds a part of a texture of [`Space::textures`](crate::space::Space::textures) to
+    /// the frame, pixel by pixel with its corner at `x`, `y` and its colours times the tint. It
+    /// is over all meshes, and over the letters and pictures added before it. `mix` is a
+    /// [number of a `Mix`](crate::space::Mix::number).
     Picture,
+    /// `(moving U16, column U16, row U16)`: puts a frame on the texture of one of
+    /// [`Space::moving`](crate::space::Space::moving), seen from the next frame on. The first
+    /// is in column 0 and row 0. Said again in each frame, as a full list has no room for it.
+    Paint,
     /// `(x I16, y I16, z I16, reach U16, color U16)`: a lamp for the next `Mesh` alone, of
     /// at most [`MOST_LAMPS`](crate::space::MOST_LAMPS), as the mesh sees it: its place
     /// among the points of the mesh, less than 256 units away along each axis, and how far
@@ -204,7 +209,7 @@ const TRANSFORM: [Ty; HalOp::MOST_PARAMS] = {
 const MAP_LINE: [Ty; 7] = [Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::U16, Ty::U16, Ty::U16];
 
 /// The arguments of [`HalOp::Picture`].
-const PICTURE: [Ty; 8] = [
+const PICTURE: [Ty; 9] = [
     Ty::U16,
     Ty::U8,
     Ty::U8,
@@ -213,6 +218,7 @@ const PICTURE: [Ty; 8] = [
     Ty::I16,
     Ty::I16,
     Ty::U16,
+    Ty::U8,
 ];
 
 impl HalOp {
@@ -260,6 +266,7 @@ impl HalOp {
             HalOp::Backdrop => &[Ty::U16],
             HalOp::Fog => &[Ty::U16, Ty::U16],
             HalOp::Picture => &PICTURE,
+            HalOp::Paint => &[Ty::U16, Ty::U16, Ty::U16],
             HalOp::Lamp => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16, Ty::U16],
             HalOp::Glow => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16],
             HalOp::Sides => &[Ty::U8, Ty::U16, Ty::U16],
@@ -284,6 +291,7 @@ impl HalOp {
             | HalOp::Backdrop
             | HalOp::Fog
             | HalOp::Picture
+            | HalOp::Paint
             | HalOp::Lamp
             | HalOp::Glow
             | HalOp::Sides => !flat,

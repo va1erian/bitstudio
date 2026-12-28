@@ -2,6 +2,7 @@
 //! a call of the type's name as the whole value of a top-level `let`.
 
 use rivet_mir::Kind;
+use rivet_mir::space::Mix;
 use rivet_syntax::ast::{Expr, ExprKind, Item, Name, Variable};
 
 use crate::context::{Checked, Context};
@@ -28,6 +29,15 @@ pub struct Frames {
     /// How many different frames are on the screen at once, if only those are to be in
     /// video memory.
     pub shown: Option<u32>,
+}
+
+/// What `texture(..)` says.
+pub struct Boards {
+    pub path: Name,
+    /// The width and height of a frame, if not all of the picture is one.
+    pub size: Option<(u32, u32)>,
+    /// How all of them are mixed with what is behind them, if they are.
+    pub mix: Option<Mix>,
 }
 
 /// The asset that `item` declares, if it declares one.
@@ -70,21 +80,30 @@ impl<'a> Declared<'a> {
         })
     }
 
-    /// The path of `texture(path)` or `texture(path, width, height)`, and the size of a
-    /// frame if it is written.
-    pub fn texture(&self, cx: &mut Context<'a>) -> Checked<(Name, Option<(u32, u32)>)> {
-        match self.args {
-            [path] => Ok((self::path(cx, path)?, None)),
-            [_, _, _] => self
-                .image(cx)
-                .map(|frames| (frames.path, Some(frames.size))),
+    /// The values of `texture(path)` or `texture(path, width, height)`, behind which may be
+    /// how it is mixed with what is behind it.
+    pub fn texture(&self, cx: &mut Context<'a>) -> Checked<Boards> {
+        let (args, mix) = match self.args {
+            [args @ .., last] if matches!(args.len(), 1 | 3) => (args, Some(mix(cx, last)?)),
+            args => (args, None),
+        };
+        let (path, size) = match args {
+            [path] => (path, None),
+            [path, width, height] => (path, Some((number(cx, width), number(cx, height)))),
             _ => {
-                let message =
-                    "`texture` takes a path, or a path and the width and height of a frame";
+                let message = "`texture` takes a path, or a path and the width and height of a \
+                               frame, and behind them perhaps `half` or `add`";
                 let help = "as in `texture(\"gfx/fire.png\", 16, 32)`";
-                cx.error_help(self.constructor.span, message, help)
+                return cx.error_help(self.constructor.span, message, help);
             }
-        }
+        };
+        let path = self::path(cx, path)?;
+        let size = size.map(|(width, height)| Ok((width?, height?)));
+        Ok(Boards {
+            path,
+            size: size.transpose()?,
+            mix,
+        })
     }
 
     /// The path of `tiles(path)`, `map(path)`, `mesh(path)`, `figure(path)` or
@@ -147,6 +166,16 @@ fn path(cx: &mut Context<'_>, value: &Expr) -> Checked<Name> {
         }),
         _ => cx.error(value.span, "the file's path is written as a string"),
     }
+}
+
+/// The last value of a `texture` that is mixed.
+fn mix(cx: &mut Context<'_>, value: &Expr) -> Checked<Mix> {
+    let named = match &value.kind {
+        ExprKind::Name(name) => Mix::named(name),
+        _ => None,
+    };
+    let message = "a texture is mixed with what is behind it by `half` or `add`";
+    named.map_or_else(|| cx.error(value.span, message), Ok)
 }
 
 /// One of the numbers of an `image`, which are known without evaluating anything.

@@ -114,7 +114,9 @@ All from spx `geometrytransformationenginegte.md`.
 | Bit 26 of `$1F801814` says that a command may come | the same, "GPU Status Register" |
 | A face counts what changes across it from its leftmost corner. Of two that are as far left the later counts, but of the first and the third the first | `psoxide` `gpu/raster.rs`, `tri_raster_setup` |
 | Of four corners, the chip draws the second, fourth and third first, in this order, and then the first three | `psoxide` `gpu.rs`, `draw_textured_shaded_quad` |
-| A face can be added to what is behind it: bit 1 of its command, and bits 5 and 6 of the page being 1. With a texture, only texels with their highest bit are | spx, the same, "Semi Transparency" |
+| A face can be mixed with what is behind it: bit 1 of its command. Bits 5 and 6 of the page say how: 0 is half of both, 1 adds them. With a texture, only texels with their highest bit are mixed; others are not changed by it | spx, the same, "Semi Transparency" |
+| Without a texture, a face brings no page. The command `$E1` before it says how it is mixed | the same, "Texpage Attribute" and "GP0(E1h)" |
+| Command `$80` copies a rectangle inside the video memory, in halfwords, so 4 pixels of 16 colours or 2 of 256 at a time. `$01` lets the chip forget what it keeps of textures, which it has to after that | the same, "VRAM to VRAM blitting" and "Clear Cache" |
 | A texel of colour `$0000` is not drawn; black that is seen is `$8000` | the same, "Texture Color Black Limitations" |
 | A list of packets ends at the address `$FFFFFF` | spx `dmachannels.md`, "Linked List DMA" |
 | Channel 6 makes an empty table, each entry leading to the one below it | the same, "DMA6 - OTC" |
@@ -199,7 +201,9 @@ faces that are only coloured. **The PC, with `rivet-raster`, and PSoXide show th
 40 pictures of a turning crate and gem that were compared (*measured*).
 
 **Two more, found with rooms and fog.** `starpsx-core` adds a face to what is behind it in 8 bits and dithers the
-sum, where the chip dithers first and adds 5 bits: one shade more in a fifth of a foggy picture. And the larger
+sum, where the chip dithers first and adds 5 bits: one shade more in a fifth of a foggy picture. It mixes halves in the
+same way, so that two layers may be two shades off. With a copy of it that dithers first, the PC and the PlayStation
+agree in all tests of mixed faces to one shade, but for the texels that go astray (*measured*). And the larger
 a texture is seen, the farther its texels go astray, up to 4 pixels of a texel that is 40 wide. In the six
 rooms that were compared, PSoXide and the PC show the same in every pixel, except that PSoXide does not dither a
 texture that is tinted with exactly `$808080` in every corner. psx-spx knows no such exception. Of three pictures

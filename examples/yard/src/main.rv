@@ -6,7 +6,7 @@
 let YARD = level("levels/yard.level");
 let GEM = mesh("models/gem.obj");
 let TREE = texture("gfx/tree.png");
-let WISP = texture("gfx/wisp.png", 16, 16);
+let WISP = texture("gfx/wisp.png", 16, 16, add);
 
 // How far one sees at first and at best, and where the dusk has won.
 let AT_FIRST: fix = 15.0;

@@ -7,13 +7,30 @@
 // rounds for it. What the others draw is left out.
 let mut __unseen: bool = false;
 
+// For how long textures have moved, in frames.
+let mut __moved: i32 = 0;
+
+// Shows the frames of the textures that move. That is said in each frame, first of all, so
+// that there is always room for it, and a stage that comes needs no word of its own.
+fn __move_textures(blanks: u16) {
+    if __MOVING_COUNT == 0 { return; }
+    __moved += blanks as i32;
+    for n in 0..__MOVING_COUNT {
+        let columns = __MOVING[n * 3];
+        let frame = ((__moved / __MOVING[n * 3 + 2] as i32) % __MOVING[n * 3 + 1] as i32) as u16;
+        hal::paint(n, frame % columns, frame / columns);
+    }
+}
+
 fn __frame() {
     __place_sounds();
     if __SHOWS_HALF && __unseen {
         __unseen = false;
         __ticks += 1;
     } else {
-        __ticks += hal::end_frame();
+        let blanks = hal::end_frame();
+        __ticks += blanks;
+        __move_textures(blanks);
         if __SHOWS_HALF {
             // The round that is not shown counts one of them.
             __unseen = true;

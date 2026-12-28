@@ -51,9 +51,15 @@ impl Picture {
 
     /// Gives a pixel a colour, if it is there.
     pub fn set(&mut self, x: i32, y: i32, color: u16) {
+        self.change(x, y, |_| color);
+    }
+
+    /// Makes another colour of that of a pixel, if it is there.
+    fn change(&mut self, x: i32, y: i32, color: impl FnOnce(u16) -> u16) {
         let inside = |at: i32, size: usize| usize::try_from(at).ok().filter(|at| *at < size);
         if let (Some(x), Some(y)) = (inside(x, self.width), inside(y, self.height)) {
-            self.pixels[y * self.width + x] = color;
+            let pixel = &mut self.pixels[y * self.width + x];
+            *pixel = color(*pixel);
         }
     }
 }

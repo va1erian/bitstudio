@@ -18,6 +18,10 @@
 //! on a texture followed by `:` and the pixel it lies on, counted from the upper left
 //! corner. It may have a colour of its own: `a:#ff0000`, `a:0,0:#ff0000`. A colour at the
 //! end is that of all other corners, white if there is none; a texture is tinted by it.
+//! `mix=half` and `mix=add` there mix the face with what is behind it.
+//!
+//! `texture water gfx/water.png 32 32 8` has frames of 32 by 32 pixels, from left to right and
+//! then down, and shows each for 8/60 of a second. Corners lie on one frame then.
 //!
 //! `smooth 60` lets light fall smoothly over edges where faces are turned by no more than so
 //! many degrees against each other.
@@ -27,7 +31,7 @@
 
 use std::collections::HashMap;
 
-use rivet_mir::space::{MAX_FACES, MAX_POINTS, MAX_SIDE};
+use rivet_mir::space::{MAX_FACES, MAX_POINTS, MAX_SIDE, Mix};
 
 use crate::Error;
 use crate::text::{Read, WHITE, color, length, name, split_comment};
@@ -54,8 +58,19 @@ pub struct Texture {
     pub name: String,
     /// The file of its picture, from the project's folder.
     pub path: String,
+    /// Its frames, if it moves.
+    pub frames: Option<Frames>,
     /// The line it is on.
     pub line: usize,
+}
+
+/// The frames of a texture that moves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Frames {
+    /// The width and height of each.
+    pub size: [u16; 2],
+    /// For how many 60ths of a second one is seen.
+    pub pace: u8,
 }
 
 /// A point.
@@ -74,6 +89,8 @@ pub struct Face {
     pub corners: Vec<Corner>,
     /// Which of the mesh's textures is on it.
     pub texture: Option<usize>,
+    /// How it is mixed with what is behind it, if it is.
+    pub mix: Option<Mix>,
     /// The line it is on.
     pub line: usize,
 }
@@ -112,6 +129,15 @@ impl Mesh {
     }
 }
 
+/// What stands behind the corners of a face, if it is written.
+#[derive(Default)]
+struct Surface {
+    texture: Option<usize>,
+    mix: Option<Mix>,
+    /// That of all corners without one of their own.
+    color: Option<[u8; 3]>,
+}
+
 #[derive(Default)]
 struct Reader {
     mesh: Mesh,
@@ -147,8 +173,14 @@ impl Reader {
     }
 
     fn texture(&mut self, line: usize, words: &[&str]) -> Read<()> {
-        let [name, path] = words else {
-            return Err("a texture is written `texture wood gfx/wood.png`".into());
+        let (name, path, frames) = match words {
+            [name, path] => (name, path, None),
+            [name, path, frames @ ..] if frames.len() == 3 => (name, path, Some(frames)),
+            _ => {
+                let one = "`texture wood gfx/wood.png`";
+                let two = "`texture water gfx/water.png 32 32 8`";
+                return Err(format!("a texture is written {one}, or {two} with frames"));
+            }
         };
         let name = self::name(name)?;
         if self.mesh.textures.iter().any(|t| t.name == name) {
@@ -157,6 +189,7 @@ impl Reader {
         self.mesh.textures.push(Texture {
             name,
             path: (*path).to_owned(),
+            frames: frames.map(self::frames).transpose()?,
             line,
         });
         Ok(())
@@ -187,7 +220,12 @@ impl Reader {
             .iter()
             .position(|w| w.starts_with('#') || w.contains('='));
         let (corners, rest) = words.split_at(end.unwrap_or(words.len()));
-        let (texture, common) = self.surface(rest)?;
+        let Surface {
+            texture,
+            mix,
+            color,
+        } = self.surface(rest)?;
+        let common = color.unwrap_or(WHITE);
         if !matches!(corners.len(), 3 | 4) {
             let count = corners.len();
             return Err(format!("a face has 3 or 4 corners; this has {count}"));
@@ -204,34 +242,46 @@ impl Reader {
         self.mesh.faces.push(Face {
             corners,
             texture,
+            mix,
             line,
         });
         Ok(())
     }
 
-    /// What stands behind the corners of a face: its texture, and its colour.
-    fn surface(&self, words: &[&str]) -> Read<(Option<usize>, [u8; 3])> {
-        let (mut texture, mut common) = (None, None);
+    /// What stands behind the corners of a face.
+    fn surface(&self, words: &[&str]) -> Read<Surface> {
+        let mut surface = Surface::default();
         for word in words {
             if let Some(name) = word.strip_prefix("texture=") {
                 let found = self.mesh.textures.iter().position(|t| t.name == name);
                 let missing = || format!("there is no texture `{name}` above");
-                if texture.replace(found.ok_or_else(missing)?).is_some() {
+                if surface
+                    .texture
+                    .replace(found.ok_or_else(missing)?)
+                    .is_some()
+                {
                     return Err("a face has one texture".into());
                 }
+            } else if let Some(name) = word.strip_prefix("mix=") {
+                let missing = || format!("`{name}` is no way to mix; there are `half` and `add`");
+                let mix = Mix::named(name).ok_or_else(missing)?;
+                if surface.mix.replace(mix).is_some() {
+                    return Err("a face is mixed in one way".into());
+                }
             } else if word.starts_with('#') {
-                if common.replace(color(word)?).is_some() {
+                if surface.color.replace(color(word)?).is_some() {
                     return Err(
                         "a face has one colour; write `a:#ff0000` for that of a corner".into(),
                     );
                 }
             } else {
                 return Err(format!(
-                    "`{word}` is unknown; behind its corners a face has `texture=` and a colour"
+                    "`{word}` is unknown; behind its corners a face has `texture=`, `mix=` and a \
+                     colour"
                 ));
             }
         }
-        Ok((texture, common.unwrap_or(WHITE)))
+        Ok(surface)
     }
 
     fn corner(&self, word: &str, textured: bool, common: [u8; 3]) -> Read<Corner> {
@@ -265,6 +315,26 @@ impl Reader {
         }
         Ok(corner)
     }
+}
+
+/// The width and height of a frame, and for how long each is seen.
+fn frames(words: &[&str]) -> Read<Frames> {
+    let number = |word: &str| word.parse::<u16>().ok().filter(|n| *n > 0);
+    let numbers: Option<Vec<u16>> = words.iter().map(|word| number(word)).collect();
+    let read = numbers.as_deref().and_then(|numbers| match *numbers {
+        [width, height, pace] => Some(Frames {
+            size: [width, height],
+            pace: u8::try_from(pace).ok()?,
+        }),
+        _ => None,
+    });
+    read.ok_or_else(|| {
+        format!(
+            "`{}` is no width, height and time of frames, as `32 32 8` is; a frame is seen for \
+             1 to 255 60ths of a second",
+            words.join(" ")
+        )
+    })
 }
 
 /// A pixel of a texture.

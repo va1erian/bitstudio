@@ -1,3 +1,27 @@
+// ---- Where the camera sees something ----
+
+// `space.on_screen`: the pixel where a place is seen, and in `z` how deep it is. That is 0
+// if it is behind the camera or farther away than anything is drawn.
+fn __space_on_screen(at: vec) -> vec {
+    __open_eyes();
+    let place = __seen_place(at);
+    if place.z <= 0.0 || place.z >= 256.0 { return vec(0.0, 0.0, 0.0); }
+    // What the camera sees is counted downwards, like the lines of the picture.
+    vec(
+        160.0 + __beside(place.x, place.z, __half_wide) * 160.0,
+        120.0 + __beside(place.y, place.z, __half_high) * 120.0,
+        place.z,
+    )
+}
+
+// How far a place is beside the middle of the picture, in halves of the picture. More than
+// four are four: nothing of that is seen, and a number has an end.
+fn __beside(way: fix, depth: fix, half: fix) -> fix {
+    let edge = depth * half;
+    if way.abs() >= edge * 4.0 { return if way < 0.0 { -4.0 } else { 4.0 }; }
+    way / edge
+}
+
 // ---- Things near the camera ----
 
 // The most things that are open. Those of each room have their places behind each other.

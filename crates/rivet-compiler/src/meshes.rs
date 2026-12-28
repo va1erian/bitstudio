@@ -7,7 +7,7 @@ use rivet_space::figure::Figure;
 
 use crate::Files;
 use crate::context::{Context, Symbol};
-use crate::declared::Declared;
+use crate::declared::{Boards, Declared};
 use crate::types::Type;
 
 /// What is loaded so far.
@@ -48,9 +48,9 @@ impl Meshes {
     ) -> Vec<usize> {
         let _ = asset.typed(cx, Type::Texture);
         let number = self.shapes.meshes.len();
-        if let Ok((path, size)) = asset.texture(cx) {
+        if let Ok(Boards { path, size, mix }) = asset.texture(cx) {
             let read = |path: &str| files.read(path);
-            let count = self.shapes.add_boards(&read, &path.text, size);
+            let count = self.shapes.add_boards(&read, &path.text, size, mix);
             if let Ok(count) = count.or_else(|message| cx.error(path.span, message)) {
                 self.frames.push(count as u16);
                 self.frames.resize(self.shapes.meshes.len(), 0);

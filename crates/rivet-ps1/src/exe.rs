@@ -4,7 +4,9 @@ use std::collections::HashMap;
 
 use rivet_mips::{Item, Linked, MATH, Section};
 use rivet_mir::footprint::{Area, Footprint, Memory, Variables};
-use rivet_mir::space::{BENDS, CLOSE, DEPTHS, FRAME_WORDS, MOST_BEHIND, MOST_WORDS, PICTURE_WORDS};
+use rivet_mir::space::{
+    BENDS, CLOSE, DEPTHS, FRAME_WORDS, MOST_BEHIND, MOST_WORDS, PAINT_WORDS, PICTURE_WORDS,
+};
 use rivet_mir::{Program, Target};
 use rivet_record::Quality;
 
@@ -119,6 +121,7 @@ fn runtime(program: &Program, stages: &Stages<'_>) -> String {
         ("FRAME_WORDS", FRAME_WORDS as u32),
         ("MOST_WORDS", MOST_WORDS as u32),
         ("PICTURE_WORDS", PICTURE_WORDS as u32),
+        ("PAINT_WORDS", PAINT_WORDS as u32),
         ("DRAWING", vram::DRAWING),
         ("BLANKS", space.blanks.into()),
         ("SEEN_BYTES", mesh::slow_bytes(&space.meshes)),
