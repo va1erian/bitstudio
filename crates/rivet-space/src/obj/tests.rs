@@ -1,3 +1,5 @@
+use rivet_mir::space::Mix;
+
 use super::*;
 
 /// The front of a box, as Blender writes it.
@@ -202,6 +204,22 @@ fn there_is_a_limit_to_everything() {
     let many = "v 0 0 0\nv 1 0 0\nv 0 1 0\n".to_owned() + &"f 1 2 3\n".repeat(2049);
     let expected = "a mesh has at most 2048 faces";
     assert_eq!(message(&many), (2052, expected.into()));
+}
+
+#[test]
+fn what_is_not_solid_is_half_seen_through() {
+    let source = "newmtl a\nd 1\nnewmtl b\nd 0.3\nnewmtl c\nTr 0\nnewmtl d\nTr 0.5
+        newmtl e\nd -halo 0.9\nnewmtl f";
+    let materials = Material::parse_all(source).expect("it is right");
+    let mixes: Vec<_> = materials.iter().map(|m| m.mix.is_some()).collect();
+    assert_eq!(mixes, [false, true, false, true, true, false]);
+    let source = "mtllib a\nusemtl b\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\nusemtl a\nf 1 2 3";
+    let obj = Obj::parse(source).expect("it is right");
+    let mesh = obj.mesh(&materials, |_| unreachable!()).expect("it fits");
+    let mixes: Vec<_> = mesh.faces.iter().map(|face| face.mix).collect();
+    assert_eq!(mixes, [Some(Mix::Half), None]);
+    let problem = Material::parse_all("newmtl a\nd much").expect_err("no number");
+    assert_eq!(problem.message, "`much` is no number from 0 to 1");
 }
 
 #[test]

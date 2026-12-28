@@ -5,7 +5,8 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use rivet_mir::Kind;
 use rivet_mir::assets::{Assets, LETTERS};
-use rivet_mir::space::{Face, Mesh, Space, UNIT};
+use rivet_mir::space::{Face, Mesh, Mix, Space, UNIT};
+use rivet_space::Shapes;
 use rivet_syntax::ast::File;
 
 use crate::assets::{self, Graphics, MANIFEST};
@@ -58,6 +59,7 @@ pub fn load<'a>(
     }
     let stages = self::stages(cx, &stages, &found);
     constants(cx, &meshes);
+    moving(cx, &meshes.shapes);
     figures.finish(cx);
     levels.finish(cx, meshes.shapes.meshes.len());
     if options.canvas.is_some() {
@@ -77,6 +79,7 @@ pub fn load<'a>(
                 textures: meshes.shapes.textures,
                 meshes: meshes.shapes.meshes,
                 stages,
+                moving: meshes.shapes.moving,
                 blanks: options.blanks(),
             },
             ..Assets::default()
@@ -153,9 +156,31 @@ fn constants(cx: &mut Context<'_>, meshes: &Meshes) {
     declare("__PICTURES", Type::U16, pictures);
 }
 
-/// The texture that is on a board, the corner of the part that it shows, and its width and
-/// height. Nobody asks for that of another mesh.
-fn picture(board: &Mesh) -> [i32; 5] {
+/// Tells the prelude of each texture that moves how many columns of frames it has, how many
+/// frames, and for how long one is seen.
+fn moving(cx: &mut Context<'_>, shapes: &Shapes) {
+    let numbers = shapes.moving.iter().flat_map(|moving| {
+        // Each of them was checked when it was loaded.
+        let [columns, rows] = moving.grid(&shapes.textures).unwrap_or([1, 1]);
+        [columns, columns * rows, moving.pace.into()].map(i32::from)
+    });
+    let mut data: Vec<i32> = numbers.collect();
+    let count = shapes.moving.len() as i32;
+    // At least one number, as there is no table without any.
+    data.resize(data.len().max(1), 0);
+    let len = data.len() as u16;
+    let table = cx.table("__MOVING".into(), Type::U16.mir(), data);
+    for (name, symbol) in [
+        ("__MOVING", Symbol::table(Type::U16, table, len)),
+        ("__MOVING_COUNT", Symbol::number(Type::U16, count)),
+    ] {
+        cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
+    }
+}
+
+/// The texture that is on a board, the corner of the part that it shows, its width and
+/// height, and how it is mixed. Nobody asks for that of another mesh.
+fn picture(board: &Mesh) -> [i32; 6] {
     let face = board.faces.first();
     let shown = |face: &Face| {
         let [first, _, last, ..] = face.corners.as_slice() else {
@@ -167,7 +192,8 @@ fn picture(board: &Mesh) -> [i32; 5] {
         // Other meshes can have it mirrored, which would be less than nothing.
         let [width, height] = [side(0), side(1)];
         let is_seen = width > 0 && height > 0;
-        is_seen.then_some([face.texture?.into(), left, top, width, height])
+        let mix = Mix::number(face.mix).into();
+        is_seen.then_some([face.texture?.into(), left, top, width, height, mix])
     };
     face.and_then(shown).unwrap_or_default()
 }

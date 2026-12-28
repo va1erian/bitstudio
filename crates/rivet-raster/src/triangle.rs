@@ -1,6 +1,6 @@
 //! Filling triangles as the PlayStation's drawing chip does.
 
-use rivet_mir::space::Texture;
+use rivet_mir::space::{Mix, Texture};
 
 use crate::Picture;
 
@@ -20,9 +20,8 @@ pub(crate) enum Style {
     Flat,
     /// In the mixed colours of its corners.
     Shaded,
-    /// The same, where its texture has no hole, added to what is behind it (psx-spx
-    /// `graphicsprocessingunitgpu.md`, "Semi Transparency Modes", `B+F`).
-    Glowing,
+    /// The same, but white where its texture has no hole.
+    White,
 }
 
 /// What is wider or higher is not drawn at all (psx-spx `graphicsprocessingunitgpu.md`,
@@ -65,6 +64,7 @@ pub(crate) fn draw(
     picture: &mut Picture,
     corners: [Corner; 3],
     style: Style,
+    mix: Option<Mix>,
     texture: Option<&Texture>,
 ) {
     let [a, b, c] = corners;
@@ -78,20 +78,22 @@ pub(crate) fn draw(
     fill(picture, corners, |x, y, behind| {
         let color = colors.map(|slope| slope.at(x, y).clamp(0, 255));
         let Some(texture) = texture else {
-            return Some(match style {
+            let own = match style {
                 Style::Flat => pack(color),
-                Style::Shaded | Style::Glowing => dithered(color, x, y),
-            });
+                Style::Shaded | Style::White => dithered(color, x, y),
+            };
+            return Some(mixed(mix, behind, own));
         };
         let texel = texel(texture, places.map(|slope| slope.at(x, y)))?;
         let tinted = |texel: u16| {
             let parts = parts(texel);
             dithered([0, 1, 2].map(|n| (parts[n] * color[n]) >> 4), x, y)
         };
-        Some(match style {
+        let own = match style {
             Style::Flat | Style::Shaded => tinted(texel),
-            Style::Glowing => added(behind, tinted(WHITE)),
-        })
+            Style::White => tinted(WHITE),
+        };
+        Some(mixed(mix, behind, own))
     });
 }
 
@@ -179,9 +181,15 @@ pub(crate) fn parts(color: u16) -> [i32; 3] {
     [0, 5, 10].map(|shift| i32::from(color >> shift & 31))
 }
 
-fn added(a: u16, b: u16) -> u16 {
-    let (a, b) = (parts(a), parts(b));
-    let [red, green, blue] = [0, 1, 2].map(|n| (a[n] + b[n]).min(31));
+/// A colour in front of another (psx-spx `graphicsprocessingunitgpu.md`, "Semi Transparency
+/// Modes", `B/2+F/2` and `B+F`).
+pub(crate) fn mixed(mix: Option<Mix>, behind: u16, front: u16) -> u16 {
+    let (a, b) = (parts(behind), parts(front));
+    let [red, green, blue] = match mix {
+        None => return front,
+        Some(Mix::Half) => [0, 1, 2].map(|n| (a[n] + b[n]) >> 1),
+        Some(Mix::Add) => [0, 1, 2].map(|n| (a[n] + b[n]).min(31)),
+    };
     (red | green << 5 | blue << 10) as u16
 }
 
@@ -209,7 +217,7 @@ mod tests {
 
     fn count(points: [(i32, i32); 3]) -> usize {
         let mut picture = Picture::new(64, 64);
-        draw(&mut picture, plain(points), Style::Flat, None);
+        draw(&mut picture, plain(points), Style::Flat, None, None);
         picture.pixels().iter().filter(|pixel| **pixel != 0).count()
     }
 
@@ -221,7 +229,7 @@ mod tests {
         for part in [[0, 1, 2], [1, 2, 3]] {
             picture.clear(0);
             let corners = plain(part.map(|n| corners[n]));
-            draw(&mut picture, corners, Style::Flat, None);
+            draw(&mut picture, corners, Style::Flat, None, None);
             for (count, pixel) in seen.iter_mut().zip(picture.pixels()) {
                 *count += i32::from(*pixel != 0);
             }
@@ -239,7 +247,7 @@ mod tests {
     fn the_right_and_lower_edges_are_left_out() {
         let mut picture = Picture::new(16, 16);
         for corners in [[(2, 2), (10, 2), (2, 10)], [(10, 2), (2, 10), (10, 10)]] {
-            draw(&mut picture, plain(corners), Style::Flat, None);
+            draw(&mut picture, plain(corners), Style::Flat, None, None);
         }
         let lit = |x: usize, y: usize| picture.pixels()[y * 16 + x] != 0;
         for (x, y, wanted) in [(2, 2, true), (9, 9, true), (10, 5, false), (5, 10, false)] {
@@ -316,14 +324,18 @@ mod tests {
         let mut picture = Picture::new(4, 4);
         picture.pixels.fill(9);
         let corners = plain([(0, 0), (4, 0), (0, 4)]);
-        for style in [Style::Shaded, Style::Glowing] {
-            draw(&mut picture, corners, style, Some(&texture));
+        for (style, mix) in [
+            (Style::Shaded, None),
+            (Style::Shaded, Some(Mix::Half)),
+            (Style::White, Some(Mix::Add)),
+        ] {
+            draw(&mut picture, corners, style, mix, Some(&texture));
             assert!(picture.pixels().iter().all(|pixel| *pixel == 9));
         }
     }
 
     #[test]
-    fn what_glows_is_added_whatever_the_texture_looks_like() {
+    fn light_is_added_whatever_the_texture_looks_like() {
         let texture = Texture {
             width: 1,
             height: 1,
@@ -334,11 +346,29 @@ mod tests {
         picture.clear(0x0010);
         let corners = [(0, 0), (8, 0), (0, 8)];
         let corners = corners.map(|(x, y)| corner(x, y, [128, 64, 0], [0; 2]));
-        draw(&mut picture, corners, Style::Glowing, Some(&texture));
+        draw(
+            &mut picture,
+            corners,
+            Style::White,
+            Some(Mix::Add),
+            Some(&texture),
+        );
         // As red as it can be, and half as green. Dithering takes one off some.
         let found = picture.pixels().iter();
         assert!(found.clone().all(|pixel| matches!(pixel, 0x01FF | 0x01DF)));
         assert!(found.clone().any(|pixel| *pixel == 0x01FF));
+    }
+
+    #[test]
+    fn colours_are_mixed_with_what_is_behind_them() {
+        let (behind, front) = (0x7C1F, 0x03E1);
+        assert_eq!(mixed(None, behind, front), front);
+        // Of 31 and 1 half is 16, and of 31 and 0 it is 15. None is more than 31.
+        assert_eq!(
+            mixed(Some(Mix::Half), behind, front),
+            15 << 10 | 15 << 5 | 16
+        );
+        assert_eq!(mixed(Some(Mix::Add), behind, front), 0x7FFF);
     }
 
     #[test]
@@ -349,7 +379,7 @@ mod tests {
             corner(32, 0, [248, 0, 0], [0; 2]),
             corner(0, 32, [0, 0, 248], [0; 2]),
         ];
-        draw(&mut picture, corners, Style::Shaded, None);
+        draw(&mut picture, corners, Style::Shaded, None, None);
         let pixel = |x: usize, y: usize| picture.pixels()[y * 32 + x];
         let (red, blue) = (pixel(28, 1) & 31, pixel(1, 28) >> 10);
         assert!(red > 24 && blue > 24, "{red} {blue}");

@@ -12,13 +12,16 @@ use rivet_mir::space::{Mesh, Space};
 use crate::mesh;
 use crate::sector::{DATA, position};
 use crate::vram::{Picture, VideoMemory};
-use crate::{BuildError, disc};
+use crate::{BuildError, disc, moving};
 
 /// The label of the mesh without faces.
 const NOTHING: &str = "mesh_none";
 
 /// The bytes of an address.
 const ADDRESS: u32 = 4;
+
+/// The bytes of what is known about a texture in [`VideoMemory::rectangles`].
+const RECTANGLE: u32 = 8;
 
 /// What a runtime without stages has in place of `runtime/cd.s`.
 pub const NONE: &str = "start_stages:\nhal_stage:\n    jr ra\n";
@@ -96,6 +99,7 @@ impl<'a> Stages<'a> {
             items.extend(mesh::table(&self.always, NOTHING));
             items.extend(self.meshes(&self.always, &self.video));
             items.extend(self.video.rectangles());
+            items.extend(moving::table(self.space, &self.video));
             return items;
         }
         items.push(Item::Label(NOTHING.into()));
@@ -111,12 +115,15 @@ impl<'a> Stages<'a> {
             at += pictures + shapes;
         }
         let tables = ADDRESS * self.space.meshes.len() as u32;
+        let pictures = RECTANGLE * self.space.textures.len() as u32;
         items.extend([
             Item::Section(Section::Bss),
             Item::Label("meshes".into()),
             Item::Space(tables),
             Item::Label("pictures".into()),
-            Item::Space(self.bytes() - tables),
+            Item::Space(pictures),
+            Item::Label("moving".into()),
+            Item::Space(self.bytes() - tables - pictures),
             Item::Section(Section::Text),
         ]);
         items
@@ -156,6 +163,7 @@ impl<'a> Stages<'a> {
         let own: Vec<bool> = both.map(|(there, always)| *there && !always).collect();
         let mut items = mesh::table(&stage.there, NOTHING);
         items.extend(stage.video.rectangles());
+        items.extend(moving::table(self.space, &stage.video));
         items.extend(self.meshes(&own, &stage.video));
         items
     }

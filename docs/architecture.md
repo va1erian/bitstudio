@@ -534,6 +534,13 @@ the window and the IDE in `build/<target>/<name>.sav`, and for an exported game 
 the program, or in the user's data folder if that cannot be written. A web page keeps it in `localStorage`
 under the game's title. `rivet test` keeps nothing.
 
+The window draws its settings (`window/menu.rs`, <kbd>F1</kbd>) and the line that mentions them
+over a copy of the machine's picture, and runs no frame while they are open: no machine and no
+recording sees them. `SettingsFile` keeps them as `<name>.settings` in the places of the saved game.
+Keys start as `keys::BINDINGS` and can be any in `window/key_names.rs`; controllers are fixed.
+The arrows, Enter and Escape always work in the settings, and Enter answers a message, whatever
+they are bound to.
+
 A file that is missing is no saved game. One that is there and cannot be read is
 reported, on a screen that holds the game back in the window and in the IDE's
 console. No save that was not loaded, unreadable or passed over, is written over

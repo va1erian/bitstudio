@@ -1,12 +1,13 @@
 //! What the keyboard says to the pads, one step at a time, and to the window.
 
-use crate::Pad;
-use crate::keys::Key;
+use super::bindings::Bindings;
+use crate::{Button, Pad};
 use winit::keyboard::KeyCode;
 
 /// What a key asks of the player itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Command {
+    OpenMenu,
     Quit,
     Reset,
     ToggleCrt,
@@ -29,10 +30,10 @@ pub(super) struct Stroke {
 /// Turns held and tapped keys into pads.
 #[derive(Default)]
 pub(super) struct Keyboard {
-    held: Vec<Key>,
+    held: Vec<KeyCode>,
     /// Pressed since the last step, so that a press and release within one
     /// frame is not lost.
-    tapped: Vec<Key>,
+    tapped: Vec<KeyCode>,
 }
 
 impl Keyboard {
@@ -40,18 +41,15 @@ impl Keyboard {
     /// press counts as one: neither repeats nor keys that were already down
     /// when the window got the focus.
     pub(super) fn stroke(&mut self, stroke: Stroke) -> Option<Command> {
-        let key = pad_key(stroke.code);
         if !stroke.pressed {
-            self.held.retain(|held| Some(*held) != key);
+            self.held.retain(|held| *held != stroke.code);
             return None;
         }
         if stroke.repeat || stroke.synthetic {
             return None;
         }
-        if let Some(key) = key {
-            self.held.push(key);
-            self.tapped.push(key);
-        }
+        self.held.push(stroke.code);
+        self.tapped.push(stroke.code);
         command(stroke.code)
     }
 
@@ -61,9 +59,14 @@ impl Keyboard {
         self.tapped.clear();
     }
 
-    /// The pads for one step.
-    pub(super) fn pads(&mut self) -> [Pad; 2] {
-        let pads = crate::keys::pads(|key| self.held.contains(&key) || self.tapped.contains(&key));
+    /// The pads for one step, by `bindings`. A `message` asks for Enter, which then
+    /// is Start whatever the player made of it.
+    pub(super) fn pads(&mut self, bindings: &Bindings, message: bool) -> [Pad; 2] {
+        let is_down = |key| self.held.contains(&key) || self.tapped.contains(&key);
+        let mut pads = bindings.pads(is_down);
+        if message && is_down(KeyCode::Enter) {
+            pads[0].set(Button::Start, true);
+        }
         self.tapped.clear();
         pads
     }
@@ -71,6 +74,7 @@ impl Keyboard {
 
 fn command(code: KeyCode) -> Option<Command> {
     match code {
+        KeyCode::F1 => Some(Command::OpenMenu),
         KeyCode::Escape => Some(Command::Quit),
         KeyCode::F5 => Some(Command::Reset),
         KeyCode::F2 => Some(Command::ToggleCrt),
@@ -80,40 +84,13 @@ fn command(code: KeyCode) -> Option<Command> {
     }
 }
 
-/// The pad key at the place of `code`.
-fn pad_key(code: KeyCode) -> Option<Key> {
-    Some(match code {
-        KeyCode::ArrowUp => Key::Up,
-        KeyCode::ArrowDown => Key::Down,
-        KeyCode::ArrowLeft => Key::Left,
-        KeyCode::ArrowRight => Key::Right,
-        KeyCode::KeyZ => Key::Z,
-        KeyCode::KeyX => Key::X,
-        KeyCode::KeyC => Key::C,
-        KeyCode::Enter => Key::Enter,
-        KeyCode::KeyV => Key::V,
-        KeyCode::KeyQ => Key::Q,
-        KeyCode::KeyE => Key::E,
-        KeyCode::Backspace => Key::Backspace,
-        KeyCode::KeyW => Key::W,
-        KeyCode::KeyS => Key::S,
-        KeyCode::KeyA => Key::A,
-        KeyCode::KeyD => Key::D,
-        KeyCode::Digit1 => Key::Digit1,
-        KeyCode::Digit2 => Key::Digit2,
-        KeyCode::Digit3 => Key::Digit3,
-        KeyCode::Digit4 => Key::Digit4,
-        KeyCode::Digit5 => Key::Digit5,
-        KeyCode::Digit6 => Key::Digit6,
-        KeyCode::Digit7 => Key::Digit7,
-        _ => return None,
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Button;
+
+    fn pads(keyboard: &mut Keyboard) -> [Pad; 2] {
+        keyboard.pads(&Bindings::default(), false)
+    }
 
     fn down(code: KeyCode) -> Stroke {
         Stroke {
@@ -136,18 +113,18 @@ mod tests {
         let mut keyboard = Keyboard::default();
         keyboard.stroke(down(KeyCode::KeyZ));
         keyboard.stroke(up(KeyCode::KeyZ));
-        assert!(keyboard.pads()[0].held(Button::A));
-        assert_eq!(keyboard.pads(), [Pad::default(); 2]);
+        assert!(pads(&mut keyboard)[0].held(Button::A));
+        assert_eq!(pads(&mut keyboard), [Pad::default(); 2]);
     }
 
     #[test]
     fn keys_do_not_stick_when_the_focus_leaves() {
         let mut keyboard = Keyboard::default();
         keyboard.stroke(down(KeyCode::ArrowLeft));
-        assert!(keyboard.pads()[0].held(Button::Left));
-        assert!(keyboard.pads()[0].held(Button::Left));
+        assert!(pads(&mut keyboard)[0].held(Button::Left));
+        assert!(pads(&mut keyboard)[0].held(Button::Left));
         keyboard.unfocus();
-        assert_eq!(keyboard.pads(), [Pad::default(); 2]);
+        assert_eq!(pads(&mut keyboard), [Pad::default(); 2]);
         // Still down on return: it counts again only once pressed anew.
         keyboard.stroke(Stroke {
             synthetic: true,
@@ -157,9 +134,9 @@ mod tests {
             repeat: true,
             ..down(KeyCode::ArrowLeft)
         });
-        assert_eq!(keyboard.pads(), [Pad::default(); 2]);
+        assert_eq!(pads(&mut keyboard), [Pad::default(); 2]);
         keyboard.stroke(down(KeyCode::ArrowLeft));
-        assert!(keyboard.pads()[0].held(Button::Left));
+        assert!(pads(&mut keyboard)[0].held(Button::Left));
     }
 
     #[test]
@@ -179,5 +156,15 @@ mod tests {
         };
         assert_eq!(keyboard.stroke(synthetic), None);
         assert_eq!(keyboard.stroke(down(KeyCode::Escape)), Some(Command::Quit));
+    }
+
+    #[test]
+    fn enter_answers_a_message_whatever_it_is_bound_to() {
+        let mut bindings = Bindings::default();
+        bindings.bind(0, Button::Start, KeyCode::Space);
+        let mut keyboard = Keyboard::default();
+        keyboard.stroke(down(KeyCode::Enter));
+        assert!(!keyboard.pads(&bindings, false)[0].held(Button::Start));
+        assert!(keyboard.pads(&bindings, true)[0].held(Button::Start));
     }
 }

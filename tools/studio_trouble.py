@@ -282,7 +282,6 @@ def new_example(browser: Browser, url: str) -> None:
         context.route("**/contents.json*", without)
         studio = Studio(context, url)
         put(studio, "bricks", {"rivet.toml": 'title = "Mine"\n', "src/main.rv": "// mine"})
-        studio.page.wait_for_timeout(200)
         studio.page.close()
         context.unroute("**/contents.json*")
         assert Studio(context, url, "bricks").state()["project"] == "Mine"
@@ -340,6 +339,35 @@ def slow_computer(browser: Browser, url: str) -> None:
         studio.fine()
 
 
+# Notes from now on how wide the parts of the window itself are that are repainted.
+REPAINTS = """() => {
+  const known = CanvasRenderingContext2D.prototype, put = known.putImageData;
+  window.repaints = [];
+  known.putImageData = function (...given) {
+    if (this.canvas.classList.contains("xui-ui")) {
+      window.repaints.push(given[5] / this.canvas.width);
+    }
+    return put.apply(this, given);
+  };
+}"""
+
+
+def large_screen(browser: Browser, url: str) -> None:
+    """A running game repaints its status, not the bars across the window: on a large
+    screen that takes longer than a frame lasts."""
+    with visitor(browser, viewport={"width": 2560, "height": 1300},
+                 device_scale_factor=1.5) as context:
+        studio = Studio(context, url, "bricks")
+        studio.run()
+        studio.page.evaluate(REPAINTS)
+        studio.page.wait_for_timeout(2000)
+        widths = studio.page.evaluate("window.repaints")
+        assert widths, "the status did not change"
+        # The status is as wide as the game's panel, a quarter of the window.
+        assert max(widths) < 0.4, f"parts of the window's width: {widths[:6]}"
+        studio.fine()
+
+
 TESTS = [redeployed, workers_fail, storage_fails, saves_at_once, asks_while_storing,
          stores_whole_examples, stores_what_fits, site_fails, new_example, makes, mashes,
-         slow_computer]
+         slow_computer, large_screen]

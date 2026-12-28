@@ -92,7 +92,6 @@ def plays(browser: Browser, url: str) -> None:
         studio.keys("Shift+F5")
         studio.until("the game has stopped", lambda s: s["frames"] is None)
         put(studio, "runs", {"rivet.toml": 'title = "Runs"\n', "src/main.rv": COUNTING})
-        studio.page.wait_for_timeout(300)
         studio.fine()
         studio.page.close()
         for run in range(3):
@@ -139,7 +138,6 @@ def takes_hands(browser: Browser, url: str) -> None:
         context.add_init_script(CONTROLLER)
         studio = Studio(context, url)
         put(studio, "hands", {"rivet.toml": 'title = "Hands"\n', "src/main.rv": HANDS})
-        studio.page.wait_for_timeout(200)
         studio.page.close()
         studio = Studio(context, url, "hands")
         studio.run()
@@ -162,7 +160,6 @@ def debugs(browser: Browser, url: str) -> None:
         studio = Studio(context, url)
         source = "let mut count: u16 = 0;\nsystem tally {\n    count += 1;\n    count += 2;\n}\n"
         put(studio, "steps", {"rivet.toml": 'title = "Steps"\n', "src/main.rv": source})
-        studio.page.wait_for_timeout(200)
         studio.page.close()
         studio = Studio(context, url, "steps")
         studio.page.mouse.click(*EDITOR)
@@ -263,7 +260,6 @@ def hands_out_discs(browser: Browser, url: str) -> None:
         studio = Studio(context, url)
         put(studio, "caves", {"rivet.toml": 'title = "Caves"\nkind = "3d"\n',
                               "src/main.rv": source, "box.mesh": box})
-        studio.page.wait_for_timeout(200)
         studio.page.close()
         studio = Studio(context, url, "caves")
         studio.target(1)
@@ -379,7 +375,6 @@ def refreshes(browser: Browser, url: str) -> None:
         studio = Studio(context, url)
         put(studio, "bricks", {"src/main.rv": "// mine"})
         put(studio, "yard", {"build/pc/made.txt": "made"})
-        studio.page.wait_for_timeout(200)
         studio.page.close()
 
         def renewed(route: Route) -> None:

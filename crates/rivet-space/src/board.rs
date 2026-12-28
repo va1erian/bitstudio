@@ -1,6 +1,6 @@
 //! Flat pictures that stand in a scene and always face the camera.
 
-use rivet_mir::space::{self, UNIT};
+use rivet_mir::space::{self, Mix, UNIT};
 
 use crate::text::WHITE;
 use crate::{Corner, Face, Mesh, Point, Skin};
@@ -20,12 +20,13 @@ pub struct Frame {
     pub size: [u16; 2],
 }
 
-/// The mesh of a frame that stands on its middle, looking to where `z` comes from.
+/// The mesh of a frame that stands on its middle, looking to where `z` comes from, and is
+/// mixed with what is behind it if `mix` says so.
 ///
 /// # Errors
 ///
 /// A frame that is not on the texture, or too wide for its height.
-pub fn board(skin: Skin, frame: Frame) -> Result<space::Mesh, String> {
+pub fn board(skin: Skin, frame: Frame, mix: Option<Mix>) -> Result<space::Mesh, String> {
     let Frame {
         corner: [left, top],
         size: [width, height],
@@ -57,6 +58,7 @@ pub fn board(skin: Skin, frame: Frame) -> Result<space::Mesh, String> {
         faces: vec![Face {
             corners: corners.into_iter().enumerate().map(corner).collect(),
             texture: Some(0),
+            mix,
             line: 0,
         }],
         smooth: None,
@@ -79,20 +81,22 @@ mod tests {
             corner: [16, 0],
             size: [16, 32],
         };
-        let mesh = board(SKIN, frame).expect("it fits");
+        let mesh = board(SKIN, frame, Some(Mix::Add)).expect("it fits");
         let points = [[-256, 1024, 0], [256, 1024, 0], [256, 0, 0], [-256, 0, 0]];
         assert_eq!(mesh.points, points);
         let [face] = mesh.faces.as_slice() else {
             panic!("one face")
         };
         assert_eq!((face.normal, face.texture), ([0, 0, -4096], Some(3)));
+        assert_eq!(face.mix, Some(Mix::Add));
         let places: Vec<_> = face.corners.iter().map(|corner| corner.place).collect();
         assert_eq!(places, [[16, 0], [31, 0], [31, 31], [16, 31]]);
     }
 
     #[test]
     fn what_cannot_be_a_board_is_told() {
-        let sized = |corner, size| board(SKIN, Frame { corner, size }).expect_err("it is wrong");
+        let sized =
+            |corner, size| board(SKIN, Frame { corner, size }, None).expect_err("it is wrong");
         assert_eq!(sized([0, 0], [64, 0]), "64x0 is too wide for a board");
         assert_eq!(sized([0, 0], [64, 1]), "64x1 is too wide for a board");
         let outside = "80,0 is not on the texture, which is 64x32";

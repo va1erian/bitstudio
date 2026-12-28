@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use rivet_mips::{Item, Part, Value};
 use rivet_mir::space::{Face, Mesh};
 
-use crate::faces::{Kind, SEEN};
+use crate::faces::{Kind, SEEN, mode};
 use crate::vram::Place;
 
 /// The 1 KiB of fast memory in the processor (psx-spx `memorymap.md`), where the points
@@ -26,6 +26,7 @@ impl Kind {
             is_quad: face.corners.len() == 4,
             is_textured: face.texture.is_some(),
             is_plain: face.is_plain(),
+            mix: face.mix,
         }
     }
 }
@@ -148,7 +149,7 @@ fn record(face: &Face, places: &[Option<Place>]) -> Vec<u32> {
     }));
     let place = |number| places.get(usize::from(number)).copied().flatten();
     if let Some(place) = face.texture.and_then(place) {
-        let attributes = [place.palette, place.page, place.white, 0];
+        let attributes = [place.palette, place.page | mode(face.mix), place.white, 0];
         words.extend(corners().zip(attributes).map(|(corner, attribute)| {
             let [x, y] = [0, 1].map(|axis| place.corner[axis].wrapping_add(corner.place[axis]));
             pair(u16::from_le_bytes([x, y]), attribute)
@@ -189,6 +190,7 @@ mod tests {
             corners: points.iter().map(corner).collect(),
             normal: [-1, 0, 4096],
             texture,
+            mix: None,
         }
     }
 

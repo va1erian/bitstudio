@@ -154,8 +154,7 @@ impl Obj {
                 let skin = material.and_then(|material| material.texture.as_deref());
                 let skin = skin.map(|path| size(path).map(|size| (path, size)));
                 let skin = skin.transpose()?;
-                let color = material.map_or(WHITE, |material| material.color);
-                builder.face(self, face, skin, color)
+                builder.face(self, face, skin, material)
             });
             built.map_err(|message| Error {
                 line: face.line,
@@ -214,8 +213,10 @@ impl Builder {
         obj: &Obj,
         face: &ObjFace,
         skin: Option<(&str, [u16; 2])>,
-        color: [u8; 3],
+        material: Option<&Material>,
     ) -> Read<()> {
+        let color = material.map_or(WHITE, |material| material.color);
+        let mix = material.and_then(|material| material.mix);
         let texture = skin.map(|(path, _)| self.texture(path, face.line));
         let places = match skin {
             Some((_, size)) => obj.on_texture(face, size)?,
@@ -244,25 +245,26 @@ impl Builder {
                 .into_iter()
                 .chain(corners[at..end].iter().copied())
                 .collect();
-            self.part(part, texture, face.line)?;
+            self.part(Face {
+                corners: part,
+                texture,
+                mix,
+                line: face.line,
+            })?;
             at = end - 1;
         }
         Ok(())
     }
 
     /// Adds a face of three or four corners, if there is anything of it to be seen.
-    fn part(&mut self, corners: Vec<Corner>, texture: Option<usize>, line: usize) -> Read<()> {
-        if self.mesh.normal(&corners).is_none() {
+    fn part(&mut self, face: Face) -> Read<()> {
+        if self.mesh.normal(&face.corners).is_none() {
             return Ok(());
         }
         if self.mesh.faces.len() == MAX_FACES {
             return Err(format!("a mesh has at most {MAX_FACES} faces"));
         }
-        self.mesh.faces.push(Face {
-            corners,
-            texture,
-            line,
-        });
+        self.mesh.faces.push(face);
         Ok(())
     }
 
@@ -287,6 +289,7 @@ impl Builder {
             textures.push(Texture {
                 name: format!("t{}", textures.len()),
                 path: path.to_owned(),
+                frames: None,
                 line,
             });
             textures.len() - 1
