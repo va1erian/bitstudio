@@ -82,8 +82,9 @@ def plays(browser: Browser, url: str) -> None:
         for machine in (0, *CONSOLES.values()):
             studio.target(machine)
             studio.run()
-            speed = studio.until("the speed is known", lambda s: s["frames"] > 80)["game_status"]
-            assert int(speed.split()[0]) >= 50, speed
+            # Not at once: a slow computer is still getting the program ready then.
+            studio.until("it runs at full speed", lambda s: "fps" in s["game_status"]
+                         and int(s["game_status"].split()[0]) >= 55, 10)
         studio.keys("Shift+F5")
         studio.until("the game has stopped", lambda s: s["frames"] is None)
         put(studio, "runs", {"rivet.toml": 'title = "Runs"\n', "src/main.rv": COUNTING})
