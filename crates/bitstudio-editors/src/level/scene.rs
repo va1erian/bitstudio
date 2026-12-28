@@ -1,10 +1,9 @@
-//! What a level looks like, drawn as the machines draw it, and how full their list is then.
+//! What a level looks like, drawn as the machines draw it.
 
-use rivet_assets::Life;
 use rivet_mir::Target;
-use rivet_mir::space::{FRAME_WORDS, Mesh, UNIT};
+use rivet_mir::space::{Mesh, UNIT};
 use rivet_raster::{Picture, Scene};
-use rivet_space::level::{Level, PARTS, What};
+use rivet_space::level::{Level, PARTS};
 use rivet_space::{Turn, level::MAX_SIGHT};
 
 use super::ray::Ray;
@@ -35,6 +34,9 @@ pub struct Body<'a> {
     pub(super) is_ground: bool,
     /// Whether the game does not show it.
     pub is_hidden: bool,
+    /// Whether it is drawn as in the light of lamps, only to count what that takes: they
+    /// have no light here.
+    pub(super) is_lit: bool,
 }
 
 impl<'a> Body<'a> {
@@ -50,6 +52,7 @@ impl<'a> Body<'a> {
             is_mark: false,
             is_ground: false,
             is_hidden: false,
+            is_lit: false,
         }
     }
 
@@ -103,15 +106,6 @@ impl<'a> Body<'a> {
     }
 }
 
-/// How full the list of faces is, with the camera of a game where that of the editor is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Budget {
-    /// The parts of a hundred that are taken.
-    pub percent: usize,
-    /// Whether some faces were left out.
-    pub left_out: bool,
-}
-
 /// A level and all that it is drawn with.
 #[derive(Clone, Copy)]
 pub struct Shot<'a> {
@@ -131,33 +125,7 @@ impl Shot<'_> {
         picture
     }
 
-    /// Counts what a game would draw. `bodies` are those of the level, in its order.
-    pub fn budget(&self, eye: Eye, bodies: &[Body<'_>]) -> Budget {
-        let (width, height) = Target::Ps1.screen();
-        let (mut scene, _) = View::new(eye, width.into(), height.into()).begin();
-        let placed = self.level.placed.iter().zip(bodies);
-        let there = placed.filter(|(line, body)| {
-            let is_near = |spec| self.lives_near(spec, spot(line.what.at), &eye);
-            match &line.what.what {
-                What::Piece(_) => true,
-                What::Thing(spec) => !body.is_mark && is_near(self.looks.catalog.life(spec)),
-            }
-        });
-        self.fill(&mut scene, &eye, there.map(|(_, body)| body), true);
-        Budget {
-            percent: (scene.words() * 100).div_ceil(FRAME_WORDS),
-            left_out: scene.overflowed(),
-        }
-    }
-
-    /// Whether a thing is there, as `__is_near` in `prelude/space/look.rv` decides it.
-    fn lives_near(&self, life: Life, at: Spot, eye: &Eye) -> bool {
-        let near = f64::from(self.level.near()) / f64::from(PARTS);
-        let is_near = |axis: usize| (at[axis] - eye.at[axis]).abs() < near;
-        life == Life::Always || is_near(0) && is_near(2)
-    }
-
-    fn fill<'b>(
+    pub(super) fn fill<'b>(
         &self,
         scene: &mut Scene,
         eye: &Eye,
@@ -183,6 +151,9 @@ impl Shot<'_> {
             scene.light(from, color(light), color(shade));
             let at = eye.seen(body.at);
             scene.transform(rows(eye, body), at.map(|part| (part * 65536.0) as i32));
+            if body.is_lit {
+                scene.lamp([0; 3], 0, color(DARK));
+            }
             let behind = body.behind * 4 / PARTS;
             scene.mesh(body.mesh, color(body.tint), behind as u16, false);
         }

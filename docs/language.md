@@ -681,7 +681,8 @@ system lantern {
 - Lamps shine through walls. Make lights that are always there with colours at the corners of a mesh,
   which take no time.
 - Meshes of a level in the light of lamps get a colour for each corner, and [take more](ps1-hardware.md#what-a-face-costs) of
-  the list and of the time. Three lamps take a PlayStation no longer than one.
+  the list and of the time. Three lamps take a PlayStation no longer than one. The level editor says in its status bar how much
+  that is at most, from where its camera is.
 
 ### Textures and boards
 

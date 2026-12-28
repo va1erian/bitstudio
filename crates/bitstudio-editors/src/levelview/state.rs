@@ -61,10 +61,7 @@ impl State {
             frame: true,
             hover: None,
             grip: None,
-            budget: Budget {
-                percent: 0,
-                left_out: false,
-            },
+            budget: Budget::default(),
             revision: 1,
             fields: 1,
             message: None,
