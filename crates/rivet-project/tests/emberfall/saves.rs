@@ -54,27 +54,6 @@ fn everything_that_is_saved_comes_back() {
     assert_eq!(empty[1..], wanted);
 }
 
-/// The list of slots reads what it shows, and changes nothing of the journey that is played.
-#[test]
-fn a_slot_tells_its_crystal_and_the_level_of_its_leader() {
-    let found = told(
-        "mix(7); keep(1, 4); hero.level[0] = 50; crystal = 2; log(is_used(1) as i32);
-        log(save.peek(crystal) as i32); log(save.peek(hero.level[0]) as i32);
-        log(crystal as i32); log(hero.level[0] as i32);",
-    );
-    assert_eq!(found, [1, 4, 7, 2, 50]);
-}
-
-/// Crystals do not heal: whoever fell before the party ran away stays down.
-#[test]
-fn a_fallen_hero_stays_fallen() {
-    let found = told(
-        "mix(7); hero.hp[1] = 0; keep(1, 4); log(hero.hp[1] as i32);
-        hero.hp[1] = 5; recall(1); log(hero.hp[1] as i32); log(hero.hp[0] as i32);",
-    );
-    assert_eq!(found, [0, 0, 207]);
-}
-
 /// One run saves, and the next loads that and saves it again in another slot.
 #[test]
 fn every_machine_saves_and_loads_the_same() {

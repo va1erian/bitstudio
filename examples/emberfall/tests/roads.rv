@@ -1,0 +1,170 @@
+// Who and what waits on the roads: the Collectors, the crystals, the map of the world, the boat.
+
+// ---- The Collectors ----
+
+fn on_the_frozen_pier() {
+    party_with_a_quest();
+    set(Flag::SeenFrostmark);
+    enter_area(Area::FrozenPier, 26, 12, Dir::Left);
+}
+
+test "a Collector lets pass who hands over an ember" {
+    set(Flag::MetKeeper);
+    on_the_frozen_pier();
+    expect(!free(22, 12));
+    go(Dir::Left, 2);
+    expect(receipts == 1 && embers.next == 0);
+    expect(fight_now.round == 0 && free(22, 12));
+    go(Dir::Left, 9);
+    expect(is_leader_at(Area::FrozenPier, 15, 12));
+}
+
+test "nobody collects before Oona has told of it" {
+    on_the_frozen_pier();
+    expect(free(22, 12));
+}
+
+test "an ember costs the next fight one" {
+    strong_party();
+    hand_over_an_ember();
+    open_pool();
+    expect(embers.pool == 0);
+    for i in 0..3 { hand_over_an_ember(); }
+    open_pool();
+    expect(embers.pool == -3 && receipts == 4);
+}
+
+// She is on another road later.
+fn ilka_goes_home() {
+    party_with_a_quest();
+    set(Flag::MetKeeper);
+    set(Flag::HeardOfCities);
+    enter_area(Area::Lake, 14, 9, Dir::Right);
+    expect(!free(15, 9));
+    press(a);
+}
+
+test "Ilka goes with an ember" {
+    ilka_goes_home();
+    go_on_until_free();
+    expect(is(Flag::IlkaOnce) && receipts == 1 && free(15, 9));
+}
+
+test "Ilka goes without one" {
+    ilka_goes_home();
+    wait(1);
+    while !can_walk() { press(b); }
+    expect(is(Flag::IlkaOnce) && receipts == 0 && free(15, 9));
+}
+
+// ---- The crystals ----
+
+// Beside the crystal at the gate road, one line below the one that saves.
+fn ask_the_crystal(met: i32) {
+    party_with_a_quest();
+    chapter = 3;
+    crystals_met = met;
+    enter_area(Area::GateRoad, 20, 12, Dir::Right);
+    press(a);
+    wait(6);
+    press(down);
+    wait(6);
+    go_on_until_free();
+}
+
+test "crystals know each other from chapter 3 on" {
+    ask_the_crystal(1 << CRYSTAL_OF_CASTLE);
+    expect(is_leader_at(Area::Castle, 3, 25));
+}
+
+// Those beyond the sea are not offered, so the crystal only saves.
+test "no crystal reaches over the sea" {
+    ask_the_crystal(1 << CRYSTAL_OF_SALTMERE | 1 << CRYSTAL_OF_LAKE);
+    expect(is_leader_at(Area::GateRoad, 20, 12));
+}
+
+let CRYSTAL_OF_SALTMERE: i32 = 1;
+let CRYSTAL_OF_CASTLE: i32 = 4;
+let CRYSTAL_OF_LAKE: i32 = 6;
+
+// ---- The map of the world ----
+
+// With C on the page of the notebook, and back to where one was.
+test "the notebook shows the map" {
+    party_with_a_quest();
+    enter_area(Area::GateRoad, 20, 12, Dir::Right);
+    press(start);
+    wait(20);
+    for i in 0..3 {
+        press(down);
+        wait(20);
+    }
+    press(a);
+    wait(20);
+    expect(script.running && view != View::Atlas);
+    press(c);
+    wait(60);
+    expect(view == View::Atlas);
+    press(b);
+    wait(60);
+    expect(script.running && view != View::Atlas);
+    for i in 0..3 {
+        press(b);
+        wait(20);
+    }
+    expect(can_walk() && is_leader_at(Area::GateRoad, 20, 12));
+}
+
+// A Super Nintendo shows only the middle of the painting.
+test "every area has a place on every screen" {
+    for area in Area {
+        if area == Area::House { continue; }
+        expect(ATLAS_X[area] >= 40 && ATLAS_X[area] <= 280);
+        expect(ATLAS_Y[area] >= 8 && ATLAS_Y[area] <= 216);
+        expect(AREA_NAMES[area].len() > 0);
+    }
+}
+
+// ---- The boat ----
+
+// She has just brought them home, and lies beside them when all fires are out.
+fn nobody_sails() {
+    party_with_a_quest();
+    chapter = 8;
+    set(Flag::HasBoat);
+    set(Flag::SeenFrostmark);
+    set(Flag::FiresOut);
+    warp(Area::Landing, 16, 19, Dir::Right);
+    go_on_until_free();
+    press(right);
+    press(a);
+    wait(1);
+    expect(script.running);
+    while script.running {
+        expect(view == View::Explore);
+        press(a);
+    }
+    expect(can_walk() && is_leader_at(here, 16, 19));
+    expect(here == Area::Landing || here == Area::LandingLow);
+}
+
+test "nobody sails in the Long Night" { nobody_sails(); }
+
+test "nobody sails with the last flame" {
+    set(Flag::PageTorn);
+    lantern = LANTERN_FULL;
+    nobody_sails();
+}
+
+// Whichever of the two was the first.
+fn sails_after(first: Flag, second: Flag) {
+    let low = Harbour::LowHarbour as i16;
+    expect(!sails_to(low));
+    set(first);
+    expect(!sails_to(low));
+    set(second);
+    expect(sails_to(low));
+}
+
+test "the boat sails to Low Harbour after Oster and Brightholm" { sails_after(Flag::OsterDone, Flag::LetterRead); }
+test "the boat sails to Low Harbour after Brightholm and Oster" { sails_after(Flag::LetterRead, Flag::OsterDone); }

@@ -349,21 +349,9 @@ impl Bot {
         panic!("{to:?} is not on the map: {:?}", self.state);
     }
 
-    /// Whether the screen shows nothing.
-    pub fn is_dark(&mut self) -> bool {
-        // The pictures of all other frames are not drawn.
-        self.machine.step([Pad(0); 2]).expect("it runs");
-        super::is_dark(self.machine.as_ref())
-    }
-
     /// How long it has played.
     pub fn frames(&self) -> u32 {
         self.frames
-    }
-
-    /// The number of what the screen shows, in `enum View`.
-    pub fn view(&self) -> i32 {
-        self.state.view
     }
 
     /// The cell where the leader is.

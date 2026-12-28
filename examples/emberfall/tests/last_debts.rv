@@ -1,0 +1,93 @@
+// The three debts that take the whole journey can be paid: the bell of Hearthrow, the flag on
+// the north face, and a throw that nobody has finished for a hundred years.
+
+// Chapter 9 after all cities have a light, or before the tower if `home` is false.
+fn at_the_end(home: bool, stat: i16) {
+    party_with_a_quest();
+    story_until(Flag::VailComes);
+    flags[Flag::StarHome] = home;
+    all_stats_are(stat);
+    party.gold = 500;
+    chapter = 9;
+}
+
+fn arrive_at(area: Area, x: i16, y: i16) {
+    warp(area, x, y, Dir::Up);
+    go_on_until_free();
+}
+
+// Before the end one learns what became of it.
+test "Tace knows where the bell is" {
+    party_with_a_quest();
+    story_until(Flag::TaceSpoke);
+    for n in Flag::FiresOut as i16..Flag::LowSeen as i16 { flags[Flag.at(n, Flag::Never)] = false; }
+    chapter = 7;
+    arrive_at(Area::Hearthrow, 30, 19);
+    look_at(Dir::Down);
+    expect(!is(Flag::BellExplained));
+    arrive_at(Area::Hearthrow, 25, 37);
+    look_at(Dir::Up);
+    arrive_at(Area::Hearthrow, 30, 19);
+    look_at(Dir::Down);
+    expect(is(Flag::BellExplained));
+}
+
+// From the frame to the coins, to the forge, and back.
+fn the_bell_comes_back(home: bool) {
+    at_the_end(home, 11);
+    owe(Debt::Bell);
+    arrive_at(Area::LowHarbour, 30, 12);
+    look_at(Dir::Up);
+    expect(is(Flag::CoinsTaken));
+    house = IDAS;
+    arrive_at(Area::House, 6, 7);
+    look_at(Dir::Up);
+    expect(is(Flag::BellCast));
+    set(Flag::LetterRegretted);
+    arrive_at(Area::Hearthrow, 25, 37);
+    look_at(Dir::Up);
+    expect(is(Flag::BellHung));
+    look_at(Dir::Up);
+    // Before everybody is awake nobody rings it.
+    expect(is(Flag::BellRung) == home);
+}
+
+let IDAS: i16 = 28;
+
+test "Hearthrow gets its bell back before the tower" { the_bell_comes_back(false); }
+test "Hearthrow gets its bell back after it" { the_bell_comes_back(true); }
+
+// Whoever cannot climb falls upwards.
+fn the_flag_gets_to_the_top(stat: i16) {
+    at_the_end(false, stat);
+    owe(Debt::Flag);
+    settle(Debt::Flag);
+    arrive_at(Area::Mountains, 41, 21);
+    look_at(Dir::Up);
+    expect(is(Flag::FlagOnTop) && is_leader_at(Area::Mountains, 41, 21));
+}
+
+test "a climber gets the flag to the top" { the_flag_gets_to_the_top(18); }
+test "whoever cannot climb gets it there too" { the_flag_gets_to_the_top(3); }
+
+fn raven_finishes_his_throw(gold: i32) {
+    at_the_end(true, 11);
+    party.gold = gold;
+    arrive_at(Area::Hearthrow, 28, 27);
+    look_at(Dir::Up);
+    expect(is(Flag::RavenPlayed));
+}
+
+test "Raven finishes his throw for the pot" { raven_finishes_his_throw(500); }
+test "Raven finishes his throw for nothing" { raven_finishes_his_throw(0); }
+
+// The last stool in the dice den.
+let DEN: i16 = 4;
+
+test "the stool stays at home" {
+    at_the_end(true, 11);
+    house = DEN;
+    arrive_at(Area::House, 9, 7);
+    look_at(Dir::Up);
+    expect(is_leader_at(Area::House, 9, 7));
+}

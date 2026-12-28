@@ -65,3 +65,43 @@ test "the lesson leaves the party as it was" {
     expect(hero.hp[0] == 9 && hero.mp[1] == 3 && hero.xp[0] == 0);
     expect(bag[Item::Herb] == 2 && party.gold == 30 && embers.next == -2);
 }
+
+// ---- Ways that need no fight ----
+
+// Nobody says what the password is not, and with it the sentries step aside.
+test "whoever listens to nobody needs no fight" {
+    party_of_two(3);
+    mash(a);
+    listen_to_nobody();
+    release(a);
+    enter_area(Area::Mountains, 18, 14, Dir::Up);
+    look_at(Dir::Up);
+    expect(is(Flag::SentryBeaten) && fight_now.round == 0);
+    expect(free(18, 13) && free(18, 12));
+}
+
+// The gate of the cave opens without its key.
+test "a strong hero lifts the gate" {
+    party_of_two(3);
+    for who in 0..2 { hero.stats[who * STATS + Stat::Might as i16] = 18; }
+    enter_area(Area::Cave, 24, 19, Dir::Up);
+    expect(!free(24, 18));
+    look_at(Dir::Up);
+    expect(is(Flag::GateTried) && is(Flag::GateOpen) && !is(Flag::ChestKey));
+    expect(free(24, 18) && free(24, 17));
+}
+
+// A party of two that never met Finn gets a third, who is as experienced as they are.
+test "the king sends for a third" {
+    party_of_two(3);
+    hero.level[0] = 5;
+    hero.level[1] = 5;
+    set(Flag::MetCaptain);
+    set(Flag::TrustWon);
+    set(Flag::QuestGiven);
+    set(Flag::FlameBack);
+    set(Flag::NewsHeard);
+    enter_area(Area::Castle, 14, 7, Dir::Up);
+    look_at(Dir::Up);
+    expect(is(Flag::HasBoat) && party.size == 3 && hero.level[2] == 5);
+}

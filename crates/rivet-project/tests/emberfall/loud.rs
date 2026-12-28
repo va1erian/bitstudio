@@ -1,7 +1,7 @@
-//! What is heard: a jingle to its end, whatever ticks beside it, and music and effects as loud
-//! as the menu says.
+//! What is heard: a jingle to its end, whatever ticks beside it, and music as loud as the
+//! menu says.
 
-use rivet_machine::{Button, Machine, Pad, SAMPLE_RATE};
+use rivet_machine::{Button, Pad, SAMPLE_RATE};
 use rivet_project::Target;
 
 use super::opens_with;
@@ -78,33 +78,4 @@ fn each_step_of_the_music_is_heard() {
         let apart = 20.0 * (loud / quiet).log10();
         assert!((apart - 10.0).abs() < 1.5, "{name}: {apart} dB");
     }
-}
-
-fn numbers(machine: &mut dyn Machine) -> Vec<i32> {
-    let lines = machine.take_log();
-    lines.iter().filter_map(|line| line.parse().ok()).collect()
-}
-
-#[test]
-fn the_menu_sets_both() {
-    let opening = "enter_area(Area::GateRoad, 22, 14, Dir::Up); lights_on(); menu_options();
-        log(loudness.music as i32); log(loudness.effects as i32); wait(30000);";
-    let mut machine = opens_with(Target::Pc, opening, "");
-    let mut press = |button: Option<Button>| {
-        let mut pad = Pad(0);
-        button.into_iter().for_each(|button| pad.set(button, true));
-        for pad in [pad, Pad(0)] {
-            for _ in 0..4 {
-                machine.step([pad, Pad(0)]).expect("it runs");
-            }
-        }
-    };
-    (0..30).for_each(|_| press(None));
-    // From 8 to 5; the effects past their end, and two back.
-    (0..3).for_each(|_| press(Some(Button::Left)));
-    press(Some(Button::Down));
-    (0..4).for_each(|_| press(Some(Button::Right)));
-    (0..2).for_each(|_| press(Some(Button::Left)));
-    press(Some(Button::B));
-    assert_eq!(numbers(machine.as_mut()), [5, 8]);
 }

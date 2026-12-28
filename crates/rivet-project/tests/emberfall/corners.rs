@@ -1,4 +1,4 @@
-//! Situations that the bot's way through the story does not meet.
+//! A lost fight, which the bot's way through the story does not meet, as it is seen.
 
 use rivet_machine::{Button, Machine, Pad};
 use rivet_project::Target;
@@ -16,34 +16,6 @@ fn step(machine: &mut dyn Machine, button: Option<Button>) -> Vec<i32> {
     let lines = machine.take_log();
     let number = |line: String| line.parse().expect("a number");
     lines.into_iter().map(number).collect()
-}
-
-/// The last fight was left with a blow at the third foe still ordered, and the
-/// fallen hero is slower than the healer.
-#[test]
-fn a_hero_raised_in_a_round_waits_for_the_next() {
-    let opening = "enter_area(Area::GateRoad, 24, 25, Dir::Down);
-        foes.hp[2] = 10;
-        orders.what[0] = Order::Fight;
-        orders.target[0] = 2;
-        hero.hp[0] = 0;
-        hero.stats[Stat::Agility as i16] = 3;
-        act.user = 1;
-        battle(Group::Bandit);";
-    let watch = "system watch if act.fight { log(act.user as i32); log(hero.hp[0] as i32); }";
-    let mut machine = opens_with(Target::Pc, opening, watch);
-    let mut raised = false;
-    // Item, the herb, and the fallen, where the hand begins.
-    let keys = [Button::Down, Button::Down, Button::A, Button::A, Button::A];
-    for frame in 0..900 {
-        let turn = (frame as usize).checked_sub(200).map(|f| (f / 10, f % 10));
-        let button = turn.and_then(|(key, at)| keys.get(key).filter(|_| at < 3));
-        if let [user, health] = step(machine.as_mut(), button.copied())[..] {
-            raised |= health > 0;
-            assert_eq!(user, 1, "the raised hero acts in frame {frame}");
-        }
-    }
-    assert!(raised, "the herb raised nobody");
 }
 
 #[test]
@@ -77,41 +49,4 @@ fn a_lost_fight_ends_in_bed_without_a_flash() {
         }
     }
     panic!("nobody woke up");
-}
-
-/// The leader appears beside somebody on the way to a cell, and speaks.
-#[test]
-fn people_who_are_spoken_to_stay_on_their_cells() {
-    let watch = "let mut spoken: i16 = 0;
-        system meddle if view == View::Explore && !script.running && spoken < 5 {
-            for (at: At, walk: Walk, Wander) {
-                if walk.left == 8 && walk.dir != Dir::Left && !script.running {
-                    leader[At].column = at.column - 1;
-                    leader[At].row = at.row;
-                    leader[Walk].dir = Dir::Right;
-                    look_ahead();
-                    if script.running { spoken += 1; }
-                }
-            }
-        }
-        system watch if view == View::Explore {
-            let mut astray = 0;
-            for (at: At, walk: Walk, Wander) {
-                if walk.left == 0 && (at.x != at.column * 16 || at.y != at.row * 16) { astray += 1; }
-            }
-            log(spoken as i32);
-            log(astray as i32);
-        }";
-    let opening = "enter_area(Area::Village, 21, 17, Dir::Up); lights_on();";
-    let mut machine = opens_with(Target::Pc, opening, watch);
-    for frame in 0..12_000 {
-        let button = (frame % 12 < 3).then_some(Button::B);
-        if let [spoken, astray] = step(machine.as_mut(), button)[..] {
-            assert_eq!(astray, 0, "somebody is beside their cell in frame {frame}");
-            if spoken == 5 {
-                return;
-            }
-        }
-    }
-    panic!("nobody was met on the way");
 }

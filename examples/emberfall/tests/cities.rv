@@ -1,0 +1,255 @@
+// What happens in the cities beyond the sea, scene by scene.
+
+// ---- Saltmere: a boat between two bells ----
+
+fn rings_the_bells() {
+    ring_him_in();
+    roll_up();
+}
+
+// The party beside Jorun, who has just asked it to ring.
+fn at_the_bells() {
+    party_with_a_quest();
+    chapter = 3;
+    set(Flag::HasBoat);
+    set(Flag::SeenFrostmark);
+    set(Flag::MetKeeper);
+    enter_area(Area::Haven, 9, 13, Dir::Left);
+    lights_on();
+    run(rings_the_bells);
+    while view != View::Strait { wait(1); }
+    wait(80);
+}
+
+fn stays_at_sea() {
+    for i in 0..2400 {
+        wait(1);
+        expect(strait.x >= 90 && strait.x < 230 && strait.y >= 10 && strait.y < 185);
+    }
+    expect(view == View::Strait);
+}
+
+// Whoever rings nothing, or only one bell, loses nobody and gets nobody home.
+test "nobody drowns in the silence" { at_the_bells(); stays_at_sea(); }
+test "nobody drowns between the left bell and the rocks" { at_the_bells(); mash(left); stays_at_sea(); }
+test "nobody drowns between the right bell and the rocks" { at_the_bells(); mash(right); stays_at_sea(); }
+
+// Around the first rocks, between the next, and past the last.
+fn lane_at(y: i16) -> i16 { if y < 86 { 120 } else if y < 133 { 150 } else { 134 } }
+
+test "he comes in between both bells, in less than two minutes" {
+    at_the_bells();
+    let mut frames = 0;
+    while view == View::Strait {
+        if strait.x > lane_at(strait.y) { press(left); } else { press(right); }
+        frames += 2;
+        expect(frames < 120 * 60);
+    }
+    expect(frames > 20 * 60);
+    go_on_until_free();
+    expect(is_leader_at(Area::Haven, 9, 13));
+}
+
+// ---- Brightholm: the mirrors in the house of the lamp ----
+
+let mut tried: [i16; 6] = [0; 6];
+
+fn find_mirrors(floor: i16) -> i16 {
+    let mut count = 0;
+    for i in 0..FLOOR_CELLS {
+        let what = glass[floor * FLOOR_CELLS + i];
+        if what != Glass::Nothing && what != Glass::Eye {
+            tried[count] = floor * FLOOR_CELLS + i;
+            count += 1;
+        }
+    }
+    count
+}
+
+// Each bit of `way` says how one of the mirrors stands.
+fn turn_all(count: i16, way: i16) {
+    for i in 0..count {
+        let was = glass[tried[i]];
+        let half = was == Glass::HalfUp || was == Glass::HalfDown;
+        glass[tried[i]] = mirror_kind(half, way >> i & 1 == 0);
+    }
+}
+
+fn all_lit(floor: i16) -> bool {
+    for (eye: Eye) {
+        if eye.cell / FLOOR_CELLS == floor && !eye.of_case && fresh[eye.cell % FLOOR_CELLS] == 0 { return false; }
+    }
+    true
+}
+
+// Leaves the mirrors of a floor so that the light reaches every eye of its door, if they can.
+fn light_floor(floor: i16) -> bool {
+    let count = find_mirrors(floor);
+    for way in 0..1 << count {
+        turn_all(count, way);
+        follow_light(floor);
+        if all_lit(floor) { return true; }
+    }
+    false
+}
+
+fn in_the_house_of_the_lamp(x: i16, y: i16) {
+    strong_party();
+    set(Flag::LampBeaten);
+    set(Flag::OrsolaUp);
+    enter_area(Area::LampHouse, x, y, Dir::Up);
+    wait(2);
+}
+
+fn nobody_is_in_the_light() { for i in 0..3 { lamps.party[i] = -1; } }
+
+test "every floor of the house of the lamp can be lit" {
+    in_the_house_of_the_lamp(7, 66);
+    for floor in 0..SHADOW_FLOOR { expect(light_floor(floor)); }
+    // While the party is on the bridge.
+    for i in 0..3 { lamps.party[i] = cell_at(BRIDGE_X, 24 + i); }
+    expect(light_floor(SHADOW_FLOOR));
+}
+
+test "the light goes to both halves only without the coat" {
+    in_the_house_of_the_lamp(7, 66);
+    nobody_is_in_the_light();
+    expect(!light_floor(LAMP_FLOOR));
+    set(Flag::CoatOff);
+    in_the_house_of_the_lamp(7, 66);
+    nobody_is_in_the_light();
+    expect(light_floor(LAMP_FLOOR));
+}
+
+// Whoever talks to Orsola from the middle of the roof stands in the ray that she looks at.
+test "nobody stands in the light that Orsola judges" {
+    set(Flag::CoatOff);
+    in_the_house_of_the_lamp(9, 11);
+    nobody_is_in_the_light();
+    expect(light_floor(LAMP_FLOOR));
+    // The ray goes to one side of the mirror in the middle.
+    lamps.party[0] = cell_at(9, 11);
+    lamps.party[1] = cell_at(4, 11);
+    shine(LAMP_FLOOR);
+    expect(lamp_shines_on() != Lit::Both);
+    step_out_of_the_light();
+    expect(lamp_shines_on() == Lit::Both);
+}
+
+// ---- Oster ----
+
+test "Marn's rent and the mat are settled" {
+    strong_party();
+    party.gold = 30000;
+    mash(a);
+    owe(Debt::Rent);
+    cinder();
+    expect(has_paid(Debt::Rent) && party.gold == 30000 - 44);
+    owe(Debt::Mat);
+    hob();
+    expect(has_paid(Debt::Mat));
+}
+
+test "Magpie loses her die in the end" {
+    strong_party();
+    party.gold = 30000;
+    mash(a);
+    while !is(Flag::MagpieBeaten) { magpie(); }
+    expect(dice_found[Die::Iron] == 1);
+}
+
+fn marn_sits_down() {
+    trade_seats();
+    for i in 0..STATS { hero.stats[GUEST_SEAT * STATS + i] = MARN_SAYS[i]; }
+    ready(GUEST_SEAT);
+    marn_catches_up();
+}
+
+// She is as good as the others on average, and what is learnt meanwhile is Finn's.
+test "Marn keeps up, and Finn misses nothing" {
+    party_of_three(18);
+    hero.xp[GUEST_SEAT] = 70;
+    marn_sits_down();
+    for who in 0..SEATS { hero.xp[who] += 5000; }
+    expect(!can_rise(GUEST_SEAT));
+    for i in 0..4 {
+        rise(0, Stat::Might);
+        rise(1, Stat::Mind);
+    }
+    marn_keeps_up();
+    expect(hero.level[GUEST_SEAT] == hero.level[0]);
+    guest_leaves();
+    expect(hero.xp[GUEST_SEAT] == 5070);
+}
+
+test "a fight that is lost in the mine ends beside the cart, with Marn" {
+    party_with_a_quest();
+    chapter = 3;
+    set(Flag::MetGrell);
+    set(Flag::MarnRides);
+    set(Flag::MineSeen);
+    marn_sits_down();
+    here = Area::Mine;
+    run(wake_up);
+    go_on_until_free();
+    expect(is_leader_at(Area::Mine, 6, 9) && guest_here);
+}
+
+// ---- Hearthrow ----
+
+fn she_asks_them(yes: bool) {
+    party_of_three(18);
+    enter_area(Area::TowerTop, 9, 15, Dir::Up);
+    wait(2);
+    if yes { mash(a); } else { mash(b); }
+    she_asks();
+    expect(is(Flag::HeldOut) == yes);
+}
+
+// Whether Bran holds the blade out or not, she gets it, and the story goes on.
+test "a yes gives her the light" { she_asks_them(true); }
+test "a no gives her the light too" { she_asks_them(false); }
+
+// She reads whatever is open, and comes to an end.
+fn she_reads() -> i16 {
+    party_of_three(18);
+    enter_area(Area::TowerTop, 9, 15, Dir::Up);
+    wait(2);
+    mash(a);
+    let open = read_open_debts() as i16;
+    she_reads_the_notebook();
+    open
+}
+
+test "she reads a full notebook" {
+    for debt in Debt { owed[debt] = Owed::Open; }
+    receipts = 12;
+    expect(she_reads() > 10);
+}
+
+test "she reads an empty notebook" { expect(she_reads() == 0); }
+
+test "whoever has only looked at the bell and at Raven has paid everything" {
+    owe(Debt::Bell);
+    owe(Debt::Throw);
+    expect(she_reads() == 0);
+}
+
+fn frees_the_lift(might: i16) {
+    party_of_three(might);
+    enter_area(Area::Tower, 16, 46, Dir::Up);
+    wait(2);
+    mash(a);
+    free_the_lift();
+    expect(is(Flag::LiftUp));
+}
+
+test "whoever can turn the winch rides" {
+    frees_the_lift(18);
+    expect(hero.hp[0] == hero.most_hp[0]);
+}
+
+test "whoever cannot turn it climbs, and is above all the same" {
+    frees_the_lift(3);
+    expect(hero.hp[0] < hero.most_hp[0]);
+}
