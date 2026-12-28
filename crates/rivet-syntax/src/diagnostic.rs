@@ -32,6 +32,8 @@ pub struct FileLine {
     pub start: u32,
     /// One past its last byte, without the line end.
     pub end: u32,
+    /// How many characters it has, without the line end.
+    pub width: usize,
 }
 
 /// Where a problem is. Those in sources sort before those in other files.

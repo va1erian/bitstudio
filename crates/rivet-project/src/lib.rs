@@ -21,7 +21,7 @@ mod web;
 use rivet_compiler::{Files, Options, Source, is_sound_file};
 use rivet_mir::Program;
 use rivet_pc::debug::DebugImage;
-use rivet_syntax::Diagnostic;
+use rivet_syntax::{Diagnostic, LineIndex};
 use std::collections::BTreeMap;
 use std::io;
 use std::path::{Component, Path, PathBuf};
@@ -66,8 +66,14 @@ impl Project {
         let file = root.join(MANIFEST);
         let text = std::fs::read_to_string(&file)
             .map_err(|e| Problem::general(format!("cannot read {}: {e}", file.display())))?;
-        let manifest =
-            Manifest::parse(&text).map_err(|e| Problem::general(format!("{MANIFEST}: {e}")))?;
+        let manifest = Manifest::read(&text).map_err(|mistake| match mistake.place {
+            Some(bytes) => Problem {
+                place: Some(Place::new(MANIFEST, &text, &LineIndex::new(&text), bytes)),
+                message: mistake.message,
+                help: None,
+            },
+            None => Problem::general(format!("{MANIFEST}: {}", mistake.message)),
+        })?;
         Ok(Project {
             root: root.to_owned(),
             manifest,
@@ -150,9 +156,10 @@ impl Project {
             rate: self.manifest.rate,
         };
         compile(sources, &self.files(unsaved), &options).map_err(|problems| {
+            let lines: Vec<_> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
             let problems = problems.into_iter();
             problems
-                .map(|p| Problem::from_diagnostic(p, sources))
+                .map(|p| Problem::from_diagnostic(p, sources, &lines))
                 .collect()
         })
     }

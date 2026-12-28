@@ -52,6 +52,8 @@ mod tests {
             end: start + word.len(),
             line,
             column,
+            end_line: line,
+            end_column: column + word.chars().count(),
         }
     }
 

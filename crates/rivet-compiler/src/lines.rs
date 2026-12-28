@@ -7,8 +7,8 @@ use crate::context::Context;
 /// Where the lines of a file are.
 pub struct Lines {
     path: String,
-    /// The first byte of each and the one past its last.
-    ranges: Vec<(u32, u32)>,
+    /// The first byte of each, the one past its last, and how many characters it has.
+    ranges: Vec<(u32, u32, usize)>,
 }
 
 impl Lines {
@@ -17,8 +17,8 @@ impl Lines {
         let range = |line: &str| {
             let from = start;
             start += line.len() as u32;
-            let long = line.trim_end_matches(['\r', '\n']).len() as u32;
-            (from, from + long)
+            let line = line.trim_end_matches(['\r', '\n']);
+            (from, from + line.len() as u32, line.chars().count())
         };
         Lines {
             path: path.into(),
@@ -29,12 +29,13 @@ impl Lines {
     /// The line with this number, counted from 1.
     pub fn at(&self, line: usize) -> FileLine {
         let range = self.ranges.get(line.wrapping_sub(1));
-        let (start, end) = range.copied().unwrap_or_default();
+        let (start, end, width) = range.copied().unwrap_or_default();
         FileLine {
             path: self.path.clone(),
             line,
             start,
             end,
+            width,
         }
     }
 }
