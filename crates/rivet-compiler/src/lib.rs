@@ -31,6 +31,7 @@ mod meshes;
 mod nearest;
 mod options;
 mod parts;
+mod per_machine;
 mod program;
 mod prune;
 mod raster;

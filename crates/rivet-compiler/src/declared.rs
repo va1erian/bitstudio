@@ -2,9 +2,10 @@
 //! a call of the type's name as the whole value of a top-level `let`.
 
 use rivet_mir::Kind;
-use rivet_syntax::ast::{Block, Expr, ExprKind, Item, Name, Variable};
+use rivet_syntax::ast::{Expr, ExprKind, Item, Name, Variable};
 
-use crate::context::{Checked, Context};
+use crate::context::{Checked, Context, Reported};
+use crate::per_machine;
 use crate::types::Type;
 
 /// The calls that declare an asset, and may stand nowhere else.
@@ -136,49 +137,12 @@ impl<'a> Declared<'a> {
     }
 }
 
-/// What is written for the machine the program is for, of `if target.pc { .. } else { .. }`.
-/// Assets are read before anything can be evaluated, so that is all a condition can be.
+/// What `value` is for the machine of the program, or a report that it does not say that.
 fn chosen<'e>(cx: &mut Context<'_>, value: &'e Expr) -> Checked<&'e Expr> {
-    let ExprKind::If(condition, then, other) = &value.kind else {
-        return Ok(value);
-    };
-    let Some(met) = machine(condition).and_then(|name| cx.target.is_named(name)) else {
-        let message = "an asset can only depend on the machine";
-        let help = "as in `if target.pc { \"gfx/fine.png\" } else { \"gfx/plain.png\" }`";
-        return cx.error_help(condition.span, message, help);
-    };
-    let branch = if met {
-        plain(then)
-    } else {
-        other.as_deref().and_then(only)
-    };
-    match branch {
-        Some(branch) => chosen(cx, branch),
-        None => cx.error(value.span, "both branches need a value, and nothing else"),
-    }
-}
-
-/// The `name` of `target.name`.
-fn machine(condition: &Expr) -> Option<&str> {
-    match &condition.kind {
-        ExprKind::Field(object, name) if matches!(&object.kind, ExprKind::Name(text) if text == "target") => {
-            Some(&name.text)
-        }
-        _ => None,
-    }
-}
-
-/// The value of what follows an `else`: a block, or another `if`.
-fn only(other: &Expr) -> Option<&Expr> {
-    match &other.kind {
-        ExprKind::Block(block) => plain(block),
-        _ => Some(other),
-    }
-}
-
-/// The value of a block that has nothing else in it.
-fn plain(block: &Block) -> Option<&Expr> {
-    block.tail.as_deref().filter(|_| block.stmts.is_empty())
+    per_machine::chosen(value, cx.target).map_err(|problem| {
+        cx.problems.push(problem);
+        Reported
+    })
 }
 
 fn path(cx: &mut Context<'_>, value: &Expr) -> Checked<Name> {

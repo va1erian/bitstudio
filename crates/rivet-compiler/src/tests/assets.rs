@@ -106,6 +106,16 @@ fn a_machine_can_have_a_picture_of_its_own() {
             "only depend on the machine",
         ),
         ("if target.snes { \"a.png\" }", "both branches need a value"),
+        ("if target.pc { \"a.png\" }", "both branches need a value"),
+        // What is written for the other machines is checked as well.
+        (
+            "if target.pc { \"a.png\" } else { }",
+            "both branches need a value",
+        ),
+        (
+            "if target.pc { \"a.png\" } else if target.amiga { \"a.png\" } else { \"a.png\" }",
+            "only depend on the machine",
+        ),
         (
             "if target.pc { } else { \"a.png\" }",
             "both branches need a value",

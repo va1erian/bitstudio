@@ -71,7 +71,7 @@ pub fn lower(
     let (table, tests) = (extras.table, extras.tests);
     let first_test = trees.first_test;
     let (trees, sound_trees) = (&trees.code, &trees.sounds);
-    let levels = things::read(trees, files);
+    let levels = things::read(trees, files, options.target);
     let mut cx = context(options, problems);
     cx.testing = tests.is_some().then(|| testing::Testing::new(first_test));
     testing::items(&mut cx, trees);

@@ -69,6 +69,8 @@ fn open_place(at: At) {
     place.floor = if at == At::Mother { 192 } else { NO_GROUND };
     game.clear = false;
     held_back = false;
+    // Whoever has gone on knows the way, and the name of a stage needs the room for letters.
+    onwards = 0;
     screen.stage(STAGES[at]);
     place_hero(40, STARTS_Y[at]);
     open_view(0, 0);
