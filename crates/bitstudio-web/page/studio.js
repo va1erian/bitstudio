@@ -111,14 +111,12 @@ async function main() {
   fonts.forEach((font) => studio.font(font));
   files.forEach(([path, contents]) => studio.put(path, contents ?? undefined));
   studio.stored();
-  const put = await examples();
+  await storage.install(await examples(), studio.unstored());
   const recent = Object.keys(contents.examples).map((name) => `/projects/${name}`)
     .filter(studio.has);
   studio.first(recent);
   tell("");
   studio.start(starter(module), storage.keep, speak, crashed, wanted());
-  // That has stored their files.
-  put.forEach(([name, hash]) => storage.installed(name, hash));
   storage.watch();
   players().catch((problem) => console.warn("games cannot be exported:", problem));
 }

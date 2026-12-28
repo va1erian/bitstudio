@@ -3,7 +3,7 @@
 
 use crate::message::Message;
 use crate::wire;
-use js_sys::{Function, Uint8Array};
+use js_sys::{Array, Function, Uint8Array};
 use rivet_files::tree::{self, Change};
 use std::cell::RefCell;
 use wasm_bindgen::prelude::*;
@@ -14,8 +14,8 @@ pub struct Host {
     /// Starts a worker that loads the program and calls [`serve`](crate::serve) for the
     /// role it is given, and returns it.
     pub spawn: Function,
-    /// Stores what a path is now: its bytes, `null` for a folder, `undefined` for
-    /// nothing.
+    /// Stores changes in their order. Each is an array of a path and what it is now:
+    /// its bytes, `null` for a folder, `undefined` for nothing.
     pub keep: Function,
     /// Plays what comes through a port.
     pub speak: Function,
@@ -85,21 +85,31 @@ fn share(changes: &[Change], from: Option<u64>) {
         let Some(page) = page else {
             return;
         };
-        for change in changes {
-            let (path, now) = match change {
-                Change::File(path, bytes) => (path, Uint8Array::from(&bytes[..]).into()),
-                Change::Folder(path) => (path, JsValue::NULL),
-                Change::Gone(path) => (path, JsValue::UNDEFINED),
-            };
-            let kept = page.host.keep.call2(&JsValue::NULL, &path.into(), &now);
-            note(kept);
-        }
+        note(page.host.keep.call1(&JsValue::NULL, &tell(changes)));
         for (id, worker) in &page.running {
             if Some(*id) != from {
                 send_files(worker, changes);
             }
         }
     });
+}
+
+/// Changes as [`Host::keep`] takes them.
+fn tell(changes: &[Change]) -> Array {
+    let one = |change: &Change| {
+        let (path, now) = match change {
+            Change::File(path, bytes) => (path, Uint8Array::from(&bytes[..]).into()),
+            Change::Folder(path) => (path, JsValue::NULL),
+            Change::Gone(path) => (path, JsValue::UNDEFINED),
+        };
+        Array::of2(&path.into(), &now)
+    };
+    changes.iter().map(one).collect()
+}
+
+/// Takes what has changed in the files before the page is open, as [`Host::keep`] would.
+pub fn unstored() -> Array {
+    tell(&tree::take_changes())
 }
 
 fn send_files(worker: &web_sys::Worker, changes: &[Change]) {
