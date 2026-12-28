@@ -23,6 +23,7 @@ an IDE around them.
 | `rivet-assets` | PNG and map import; tiles, palettes and sprites in native formats |
 | `rivet-fm` | The Mega Drive's FM chip in software, for the machines without one |
 | `rivet-sample` | SoundFonts and WAV files; recordings at another rate, with loops that fit a chip |
+| `rivet-record` | Instruments as recordings for a chip that plays nothing else: which notes, at which rate, with which envelope |
 | `rivet-pc` | Bytecode compiler, VM, software picture and sound |
 | `rivet-m68k` | 68000 assembler, code generator and Mega Drive runtime |
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
@@ -374,7 +375,7 @@ per step. For noise the pitch selects a brightness.
 - PC: `rivet-fm` computes the same chip in software. `rivet-m68k/tests/voices.rs`
   compares it with the emulated one, algorithm by algorithm.
 - Super Nintendo: no `Voice`, but the scores below. Its instruments are recordings of
-  `rivet-fm`, made by `rivet-w65816/src/samples` when the program is built. An
+  `rivet-fm`, made by `rivet-record` when the program is built. An
   instrument has one for each two octaves in which its notes are struck, which
   `Assets::ranges` tells. A recording is the beginning of the note and a part that
   repeats, without the note's loudness; the sound processor's envelope that comes

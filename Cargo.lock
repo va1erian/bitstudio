@@ -2784,6 +2784,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rivet-record"
+version = "0.1.0"
+dependencies = [
+ "rivet-fm",
+ "rivet-mir",
+ "rivet-sample",
+]
+
+[[package]]
 name = "rivet-sample"
 version = "0.1.0"
 dependencies = [
@@ -2818,11 +2827,10 @@ dependencies = [
  "rivet-assets",
  "rivet-compiler",
  "rivet-emu",
- "rivet-fm",
  "rivet-machine",
  "rivet-mir",
  "rivet-pc",
- "rivet-sample",
+ "rivet-record",
  "rivet-syntax",
  "spc700-emu",
  "wdc65816-emu",
