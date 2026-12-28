@@ -184,5 +184,32 @@ def slow_computer(browser: Browser, url: str) -> None:
         studio.fine()
 
 
+# Notes from now on which parts of the window itself are repainted, by their top edge.
+REPAINTS = """() => {
+  const known = CanvasRenderingContext2D.prototype, put = known.putImageData;
+  window.repaints = [];
+  known.putImageData = function (...given) {
+    if (this.canvas.classList.contains("xui-ui")) window.repaints.push(given[4]);
+    return put.apply(this, given);
+  };
+}"""
+
+
+def large_screen(browser: Browser, url: str) -> None:
+    """A running game repaints its status, not the tab bars across the window: on a large
+    screen that takes longer than a frame lasts."""
+    with visitor(browser, viewport={"width": 2560, "height": 1300},
+                 device_scale_factor=1.5) as context:
+        studio = Studio(context, url, "bricks")
+        studio.run()
+        studio.page.evaluate(REPAINTS)
+        studio.page.wait_for_timeout(2000)
+        tops = studio.page.evaluate("window.repaints")
+        assert tops, "the status did not change"
+        above = [top for top in tops if top < 300]
+        assert not above, f"{len(above)} of {len(tops)} repaints are at the top: {above[:4]}"
+        studio.fine()
+
+
 TESTS = [redeployed, workers_fail, storage_fails, site_fails, new_example, makes, mashes,
-         slow_computer]
+         slow_computer, large_screen]
