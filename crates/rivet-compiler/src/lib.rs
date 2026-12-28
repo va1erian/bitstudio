@@ -165,6 +165,7 @@ prelude!(
     "space/vectors.rv",
     "space/meshes.rv",
     "space/figures.rv",
+    "space/parts.rv",
     "space/rooms.rv",
     "space/levels.rv",
     "space/lamps.rv",

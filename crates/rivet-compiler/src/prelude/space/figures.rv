@@ -36,6 +36,8 @@ fn __begin_movements() {
         for (figure: mut Figure) {
             figure.tick = __tick_of(figure.plays, figure.__played, figure.tick);
             figure.__played = figure.plays as u16;
+            // What was changed was of the figure that it had.
+            if figure.__changed_of != figure.figure { figure.__changed = 0; }
         }
     }
 }
@@ -68,16 +70,18 @@ fn __stances_of(what: figure, plays: movement, tick: u16) -> u16 {
 
 fn __draw_figures() {
     if __HAS_FIGURES {
-        for (pos: Pos, turn: Turn, figure: Figure) {
+        for (who: Entity, pos: Pos, turn: Turn, figure: Figure) {
             __draw_figure(
                 figure.figure, pos.at, turn.yaw, turn.pitch, turn.roll, figure.size, figure.tint,
-                __stances_of(figure.figure, figure.plays, figure.tick),
+                __stances_of(figure.figure, figure.plays, figure.tick), who, figure.__changed,
+                figure.__farther,
             );
         }
-        for (pos: Pos, figure: Figure, !Turn) {
+        for (who: Entity, pos: Pos, figure: Figure, !Turn) {
             __draw_figure(
                 figure.figure, pos.at, 0, 0, 0, figure.size, figure.tint,
-                __stances_of(figure.figure, figure.plays, figure.tick),
+                __stances_of(figure.figure, figure.plays, figure.tick), who, figure.__changed,
+                figure.__farther,
             );
         }
     }
@@ -85,13 +89,14 @@ fn __draw_figures() {
 
 fn __draw_figure(
     what: figure, at: vec, yaw: u16, pitch: u16, roll: u16, size: vec, tint: color, stances: u16,
+    who: Entity, changed: u16, farther: fix,
 ) {
     __open_eyes();
     let place = __seen_place(at);
     let number = what as u16;
     let is_sized = size != vec(1.0, 1.0, 1.0);
     let held = if is_sized { __held_size(size) } else { size };
-    if __is_out(place, __FIGURE_REACH[number] * __most(held)) { return; }
+    if __is_out(place, (__FIGURE_REACH[number] + farther) * __most(held)) { return; }
     __turn_by(yaw, pitch, roll);
     let glows = __lamps != 0 && __find_glow(at);
     if is_sized { __take_size(held, glows); }
@@ -99,11 +104,18 @@ fn __draw_figure(
     let first = __FIGURE_PARTS[number * 2];
     for part in first..__FIGURE_PARTS[number * 2 + 1] {
         let turn = __STANCE_TURN[stances + part - first];
-        if turn != __NONE && (__PART_MESH[part] as u16) != __NONE {
+        let mut shown = __PART_MESH[part] as u16;
+        let mut light = tint;
+        if changed >> (part - first) & 1 != 0 {
+            let at = (who as u16) * __MOST_PARTS + part - first;
+            shown = __worn_mesh[at];
+            light = __both_tints(tint, __worn_tint[at]);
+        }
+        if turn != __NONE && shown != __NONE {
             let from = __STANCE_PLACE[stances + part - first] * 3;
             let way = vec(__PLACES[from], __PLACES[from + 1], __PLACES[from + 2]);
             if glows { __send_glow(); }
-            __draw_part(__PART_MESH[part], turn * 9, place + __along_figure(way), tint);
+            __draw_part(shown as mesh, turn * 9, place + __along_figure(way), light);
         }
     }
     if is_sized { __shine(); }
@@ -182,13 +194,10 @@ fn __space_part(who: Entity, name: u8) -> vec {
     let at = who[Pos].at;
     if !__HAS_FIGURES || !who.has(Figure) { return at; }
     let what = who[Figure].figure;
-    let first = __FIGURE_PARTS[(what as u16) * 2];
-    let end = __FIGURE_PARTS[(what as u16) * 2 + 1];
-    let mut part = first;
-    while part < end && __PART_NAME[part] != name { part += 1; }
-    if part == end { return at; }
+    let part = __part_named(what, name);
+    if part == __NONE { return at; }
     let tick = __tick_of(who[Figure].plays, who[Figure].__played, who[Figure].tick);
-    let stance = __stances_of(what, who[Figure].plays, tick) + part - first;
+    let stance = __stances_of(what, who[Figure].plays, tick) + part;
     if __STANCE_TURN[stance] == __NONE { return at; }
     let from = __STANCE_PLACE[stance] * 3;
     let size = __held_size(who[Figure].size);

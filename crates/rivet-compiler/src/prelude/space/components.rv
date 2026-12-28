@@ -24,6 +24,9 @@ struct Figure {
     tint: color = color(255, 255, 255), size: vec = vec(1.0, 1.0, 1.0),
     // Which one was drawn last.
     __played: u16 = __NONE,
+    // A bit for each part of a figure that `parts.rv` has something else for, whose figure
+    // that is, and how far any of it reaches.
+    __changed: u16, __changed_of: figure, __farther: fix,
 }
 
 // A picture of an entity that stands on its `Pos` and always faces the camera. It is `size`
