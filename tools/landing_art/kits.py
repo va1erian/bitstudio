@@ -72,7 +72,7 @@ NEST = {
 
 # The large enemies. What stands is put down with its feet on the lowest row.
 IRON = {
-    "gunship": ((184, 88), (0, 88)), "rotora": ((176, 16), (0, 16)), "rotorb": ((176, 16), (0, 16)),
+    **dict.fromkeys(("gunship", "rotora", "rotorb", "gunshiplean", "rotorleana", "rotorleanb"), ((184, 104), (0, 104))),
     "crab": ((208, 128), (0, 126)), "crabheart": ((48, 40), (0, 40)),
     "strider": ((152, 88), (0, 88)), "stridea": ((152, 112), (0, 108)), "strideb": ((152, 112), (0, 108)),
     "warden": ((128, 88), (0, 88)), "wardenstand": ((128, 56), (0, 52)), "wardencrouch": ((128, 56), (0, 52)),
