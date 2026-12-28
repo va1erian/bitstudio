@@ -177,6 +177,10 @@ def slow_computer(browser: Browser, url: str) -> None:
         rate, busy, words = speed(studio)
         print(f"  {words}", flush=True)
         assert rate >= 57 or busy >= 0.9, words
+        for _ in range(3):
+            studio.keys("Shift+F5")
+            studio.page.wait_for_timeout(200)
+            studio.run()
         studio.fine()
 
 

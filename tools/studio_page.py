@@ -44,13 +44,13 @@ WATCH = """{
   };
   // The other way to have a turn, which is a message to itself. What has a content is
   // for the sound, and no turn.
+  const { set: listen } = Object.getOwnPropertyDescriptor(MessagePort.prototype, "onmessage");
   self.MessageChannel = class extends MessageChannel {
     constructor() {
       super();
       Object.defineProperty(this.port1, "onmessage", { set(turn) {
-        const note = watched(turn);
-        this.addEventListener("message", (event) => (event.data === null ? note : turn)(event));
-        this.start();
+        const note = turn && watched(turn);
+        listen.call(this, turn && ((event) => (event.data === null ? note : turn)(event)));
       } });
     }
   };
