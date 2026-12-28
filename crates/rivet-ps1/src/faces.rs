@@ -175,13 +175,16 @@ impl Kind {
         if self.is_quad {
             lines.extend(["addu    t6, t6, v1", "srl     t6, t6, 8"]);
         } else {
-            // 21 of 4096 are a third of 64, rounded down.
+            // A third of a 64th is 341 of 65536, which are 1 and 20 and 320. With 21 of 4096,
+            // as the GTE would have it, triangles are 1.6% nearer than they should be.
             lines.extend([
                 "sll     at, t6, 2",
                 "addu    at, at, t6",
-                "sll     t6, t6, 4",
+                "sll     at, at, 2",
                 "addu    t6, t6, at",
-                "srl     t6, t6, 12",
+                "sll     at, at, 4",
+                "addu    t6, t6, at",
+                "srl     t6, t6, 16",
             ]);
         }
         lines.extend([

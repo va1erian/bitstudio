@@ -29,6 +29,8 @@ mod programs;
 mod rooms;
 #[path = "conformance/smooth.rs"]
 mod smooth;
+#[path = "conformance/sorting.rs"]
+mod sorting;
 #[path = "conformance/space.rs"]
 mod space;
 #[path = "conformance/staged.rs"]

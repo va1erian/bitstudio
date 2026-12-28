@@ -2,6 +2,7 @@
 
 mod args;
 mod check;
+mod models;
 mod sample;
 mod testing;
 
@@ -30,6 +31,7 @@ fn execute(args: &Args) -> Outcome<ExitCode> {
     let done = match args.command.as_str() {
         "new" => new(args),
         "check" => return check::check(args),
+        "models" => return models::models(&project(args)?, args),
         "build" => build(&project(args)?, args),
         "size" => sizes(&project(args)?, args),
         "run" => run(&project(args)?, args),

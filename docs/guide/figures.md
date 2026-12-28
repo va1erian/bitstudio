@@ -33,6 +33,8 @@ Other modifiers are applied, so half a figure with a **Mirror** is enough. What 
 
 - **Let a part end where the next one begins.** If one reaches into the other, faces flicker there, as there is no depth buffer. And close both ends, as a joint opens when
   it turns.
+- [`rivet models`](checking.md#models) finds edges that are open and faces that go through each other, and tells how much of the figure is drawn in the
+  wrong order.
 - Some 300 faces are enough for somebody. How they get their colours is [in the reference](../language.md#meshes): from the Base Color of a Principled BSDF, from a
   picture that goes straight into it, or painted, if a Color Attribute goes into it. Nodes in between, such as those that mix or scale, are not written, and you are told so. Pictures have to be files in the folder of the project, and not packed into Blender's.
 

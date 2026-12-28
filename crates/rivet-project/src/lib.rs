@@ -12,6 +12,7 @@
 
 mod game;
 mod manifest;
+mod models;
 mod problem;
 mod targets;
 mod template;
@@ -30,6 +31,7 @@ use std::path::{Component, Path, PathBuf};
 
 pub use game::{Game, export_player, player_name};
 pub use manifest::Manifest;
+pub use models::{Model, ModelKind};
 pub use problem::{Place, Problem, Severity};
 pub use rivet_mir::footprint::{Footprint, Memory, size};
 pub use rivet_mir::{Kind, Target};
