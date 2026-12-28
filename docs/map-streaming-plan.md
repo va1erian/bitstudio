@@ -1,7 +1,7 @@
 # Plan: tiles that come while a map scrolls
 
 Status: a design, for [#131](https://github.com/va1erian/bitstudio/issues/131). Nothing of it is
-built. The numbers marked *measured* come from throwaway scripts over the maps and sheets of
+built, and **it waits until a game needs the room**. The numbers marked *measured* come from throwaway scripts over the maps and sheets of
 Emberfall and Clay Rally; they count tiles as the packer does, to within one for each sheet. Those
 marked *estimated* are worked out from what the runtimes send today, and are to be measured first.
 
@@ -222,11 +222,9 @@ Each is a pull request, and after each one the rest may be left.
 - **The PC** stops for a tile drawn too far away, and for one in the wrong place.
 - **ROMs without such sheets stay the same**, byte for byte.
 
-## To decide
+## To decide, when it is built
 
-1. **Is it worth it now?** Only Clay Rally on the Super Nintendo is nearly full. I would do steps 1
-   and 2, which are small, and go on when a game wants the room.
-2. **Is a picture that goes off for a moment after a jump all right?** The alternative is that the last one
+1. **Is a picture that goes off for a moment after a jump all right?** The alternative is that the last one
    stays for the 9 to 17 frames that it takes otherwise, with wrong tiles in it. *estimated*
-3. **`tiles("gfx/village.png", VILLAGE_MAP, 928)`, or something wordier?** It is short, and like the
+2. **`tiles("gfx/village.png", VILLAGE_MAP, 928)`, or something wordier?** It is short, and like the
    number of rooms in `image`; but a bare number does not say what it means.
