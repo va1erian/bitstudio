@@ -2,6 +2,8 @@
 ; The save memory of the cartridge: 8 KiB at $30:6000 (fullsnes, "SNES Memory Map":
 ; SRAM of HiROM cartridges, banks 3xh; jgenesis snes-core/src/memory/cartridge.rs,
 ; `hirom_map_address`).
+SAVE_RAM = $306000      ; the cartridge's memory (save.s), and its last byte's number
+SAVE_LAST = $1FFF
 
 ; (at) -> A
 rt_read_save:

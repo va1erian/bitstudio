@@ -11,11 +11,6 @@
 ;
 ; At LINE_RAM in bank $7F are two tables of 224 words for each of the three
 ; kinds of value: one is shown while the other is written.
-LINES_WRITTEN = $231C   ; HDMA channels to present, as bits of the high byte
-HDMA_ON = $231E         ; what upload_rows stores at $420B: channel 0 for DMA,
-                        ; and in the high byte, for $420C, the HDMA channels
-LINE_TABLE = $2320      ; per kind of value: twice the number of the table that
-                        ; is not shown
 
 ; Channels 1 to LINE_CHANNELS for good; only where their lists are changes.
 lines_init:
