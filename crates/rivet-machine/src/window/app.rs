@@ -187,9 +187,9 @@ impl App {
 
     /// One step of the game, then asks for it to be shown.
     fn frame(&mut self) {
-        let [one, two] = self
-            .keyboard
-            .pads(&self.settings.keys, self.game.shows_message());
+        // Over a message, too, the settings are to show what a key is bound to.
+        let answers = self.menu.is_none() && self.game.shows_message();
+        let [one, two] = self.keyboard.pads(&self.settings.keys, answers);
         // Read even without the focus, so that nothing piles up for later.
         let mut held = self.gamepads.pads();
         if !self

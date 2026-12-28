@@ -89,6 +89,7 @@ impl Menu {
             Mode::Choose => self.choose(stroke, settings),
             // The Enter that began it may still be held.
             _ if stroke.repeat => Outcome::Taken,
+            _ if stroke.code == KeyCode::F1 => Outcome::Closed,
             _ if stroke.code == KeyCode::Escape => {
                 self.mode = Mode::Choose;
                 Outcome::Taken
@@ -226,6 +227,16 @@ mod tests {
                 Outcome::Closed
             );
             assert_eq!(settings, Settings::default());
+        }
+    }
+
+    #[test]
+    fn f1_closes_whatever_is_going_on() {
+        for row in [Row::Crt, Row::Keys(Button::Up), Row::Test] {
+            let (mut menu, mut settings) = at(row);
+            press(&mut menu, &mut settings, KeyCode::Enter);
+            let closed = press(&mut menu, &mut settings, KeyCode::F1);
+            assert_eq!(closed, Outcome::Closed, "{row:?}");
         }
     }
 
