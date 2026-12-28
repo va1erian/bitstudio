@@ -185,7 +185,7 @@ def survives_errors(page: Page) -> None:
 
 def takes_fingers(page: Page) -> None:
     wire = page.context.new_cdp_session(page)
-    start, button = middle(page, "#pad .wide"), middle(page, "[data-key=KeyZ]")
+    start, button = middle(page, "[data-key=Enter]"), middle(page, "[data-key=KeyZ]")
     touch(wire, "touchStart", start)
     page.wait_for_timeout(150)
     touch(wire, "touchEnd")
@@ -203,6 +203,39 @@ def takes_fingers(page: Page) -> None:
     page.mouse.move(5, 5)
     page.mouse.up()
     check(held(page) == 0, "a mouse that leaves a button lets go of it")
+
+
+# The buttons that only 3D games have, by their keys, and a game that tells which of them,
+# or A, was pressed.
+MORE = {"KeyV": "y", "KeyQ": "l", "KeyE": "r", "Backspace": "select"}
+PRESSES = "".join(f"if pad.pressed.{button} {{ log({at}); }} "
+                  for at, button in enumerate(["a", *MORE.values()]))
+
+
+def has_twelve_buttons(browser: Browser) -> None:
+    with opened(browser, touch=True) as page:
+        shown = [key for key in MORE if page.locator(f"#pad [data-key={key}]").is_visible()]
+        check(not shown, "a 2D game shows none of the buttons of 3D games")
+    with tempfile.TemporaryDirectory() as folder:
+        project = pathlib.Path(folder)
+        (project / "src").mkdir()
+        (project / "rivet.toml").write_text('title = "Pad"\nkind = "3d"\n', "utf-8")
+        (project / "src/main.rv").write_text(f"system tell {{ {PRESSES}}}", "utf-8")
+        subprocess.run([build_site.RIVET, "build", project, "--web"], check=True)
+        game, = project.glob("build/**/*.html")
+        for width, height in ((800, 360), (412, 800)):
+            with opened(browser, game.as_uri(), touch=True) as page:
+                page.set_viewport_size({"width": width, "height": height})
+                page.touchscreen.tap(*middle(page, "[data-key=Enter]"))
+                page.wait_for_function("running")
+                for at, key in enumerate(["KeyZ", *MORE]):
+                    with page.expect_console_message(lambda line: line.text == str(at),
+                                                     timeout=10_000):
+                        page.touchscreen.tap(*middle(page, f"#pad [data-key={key}]"))
+                check(True, f"a 3D game has all buttons at {width}x{height}")
+                if width > height:
+                    centre = "document.elementFromPoint(innerWidth / 2, innerHeight / 2).id"
+                    check(page.evaluate(centre) == "screen", "and none over its middle")
 
 
 # Counts in a saved game how often it was started.
@@ -281,6 +314,7 @@ def main() -> int:
         browser = playwright.chromium.launch(executable_path=chromium, args=FINGERS)
         with opened(browser, touch=True) as page:
             takes_fingers(page)
+        has_twelve_buttons(browser)
         browser.close()
     return 0
 

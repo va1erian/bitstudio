@@ -75,7 +75,7 @@ Each takes days, not weeks, and an answer that is no changes the plan.
 | | What | Waits for | Done when |
 |---|---|---|---|
 | **1. Grey room** | one room, the mercenary and a bandit as boxes. Strike, guard, grab, throw, pit, wall | nothing | three people want another round, unasked |
-| **2. The three** | foes that announce, stoked blows, the lantern, sidestep. The numbers | nothing. [More buttons](engine.md#what-is-missing) make it easier | somebody loses, and can say why |
+| **2. The three** | foes that announce, stoked blows, the lantern, sidestep. The numbers | nothing. All [its buttons](gameplay.md#hands) have names | somebody loses, and can say why |
 | **3. Grey mission** | the generator in Rivet, eight rooms of each role in letters, the Turn, a Warden, the map | nothing | a test walks 10,000 missions; a person needs 15 to 25 minutes for one |
 | **4. The Cellars** | trials 6 and 8 first; then 18 patterns in the level editor, tiles, contracts 1 and 2, the desk | nothing: milestones 4b and 4c are done | it looks like the picture, at 30 a second in PSoXide |
 | **5. Light** | the lantern, lamps, dark after the Turn | nothing: milestone 4d is done | the Turn is seen without its bell |

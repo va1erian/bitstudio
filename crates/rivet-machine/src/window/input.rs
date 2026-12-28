@@ -91,6 +91,10 @@ fn pad_key(code: KeyCode) -> Option<Key> {
         KeyCode::KeyX => Key::X,
         KeyCode::KeyC => Key::C,
         KeyCode::Enter => Key::Enter,
+        KeyCode::KeyV => Key::V,
+        KeyCode::KeyQ => Key::Q,
+        KeyCode::KeyE => Key::E,
+        KeyCode::Backspace => Key::Backspace,
         KeyCode::KeyW => Key::W,
         KeyCode::KeyS => Key::S,
         KeyCode::KeyA => Key::A,
@@ -98,6 +102,10 @@ fn pad_key(code: KeyCode) -> Option<Key> {
         KeyCode::Digit1 => Key::Digit1,
         KeyCode::Digit2 => Key::Digit2,
         KeyCode::Digit3 => Key::Digit3,
+        KeyCode::Digit4 => Key::Digit4,
+        KeyCode::Digit5 => Key::Digit5,
+        KeyCode::Digit6 => Key::Digit6,
+        KeyCode::Digit7 => Key::Digit7,
         _ => return None,
     })
 }

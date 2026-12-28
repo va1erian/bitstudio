@@ -386,10 +386,12 @@ test \"t\" { run(quick); wait(9); }";
 
 #[test]
 fn games_in_space_are_tested_the_same_way() {
-    let game = "let mut at: vec = vec(1.0, 2.0, 3.0);
-system rise { at.y += 0.5; if pad.pressed.a { at = vec(0.0, 0.0, 0.0); } }";
+    let game = "let mut at: vec = vec(1.0, 2.0, 3.0); let mut maps: i16 = 0;
+system rise { at.y += 0.5; if pad.pressed.a { at = vec(0.0, 0.0, 0.0); } }
+system look { if pad.l && pad.pressed.select { maps += 1; } }";
     let tests = "test \"it rises\" { wait(2); expect(at == vec(1.0, 3.0, 3.0)); }
-test \"it does not\" {\n wait(1); expect(at == vec(1.0, 2.0, 3.0)); }";
+test \"it does not\" {\n wait(1); expect(at == vec(1.0, 2.0, 3.0)); }
+test \"all buttons\" { hold(l); press(select); release(l); press(select, pad2.y); expect(maps == 1); }";
     let folder = Folder::with(&[
         (MANIFEST, "title = \"T\"\nkind = \"3d\"\n"),
         ("src/main.rv", game),
@@ -404,6 +406,7 @@ test \"it does not\" {\n wait(1); expect(at == vec(1.0, 2.0, 3.0)); }";
         failure.sides,
         ["at = vec(1.0, 2.5, 3.0)", "vec(1.0, 2.0, 3.0)"]
     );
+    assert_eq!(reports[2].failure, None);
 }
 
 #[test]

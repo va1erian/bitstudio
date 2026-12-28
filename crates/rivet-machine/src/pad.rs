@@ -20,11 +20,19 @@ pub enum Button {
     C = 64,
     /// Start or pause.
     Start = 128,
+    /// The fourth action. This and the ones below are for 3D projects.
+    Y = 256,
+    /// The left shoulder button.
+    L = 512,
+    /// The right shoulder button.
+    R = 1024,
+    /// Select.
+    Select = 2048,
 }
 
 impl Button {
     /// Every button.
-    pub const ALL: [Button; 8] = [
+    pub const ALL: [Button; 12] = [
         Button::Up,
         Button::Down,
         Button::Left,
@@ -33,6 +41,10 @@ impl Button {
         Button::B,
         Button::C,
         Button::Start,
+        Button::Y,
+        Button::L,
+        Button::R,
+        Button::Select,
     ];
 
     /// The name used in input scripts.
@@ -46,6 +58,10 @@ impl Button {
             Button::B => "b",
             Button::C => "c",
             Button::Start => "start",
+            Button::Y => "y",
+            Button::L => "l",
+            Button::R => "r",
+            Button::Select => "select",
         }
     }
 
@@ -73,6 +89,16 @@ impl Pad {
             self.0 &= !(button as u16);
         }
     }
+
+    /// What a machine of 2D projects gets, whose pad has three actions: the fourth is the
+    /// third one too, so that a hand on a controller finds it, and the others are nothing.
+    #[must_use]
+    pub fn with_three_actions(mut self) -> Pad {
+        if self.held(Button::Y) {
+            self.set(Button::C, true);
+        }
+        Pad(self.0 & 0xFF)
+    }
 }
 
 impl std::ops::BitOr for Pad {
@@ -81,5 +107,23 @@ impl std::ops::BitOr for Pad {
     /// The pad of two hands on it: what either holds.
     fn bitor(self, other: Pad) -> Pad {
         Pad(self.0 | other.0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pad_with_three_actions_has_the_fourth_on_the_third() {
+        for button in Button::ALL {
+            let wanted = match button {
+                Button::Y => Button::C as u16,
+                Button::L | Button::R | Button::Select => 0,
+                other => other as u16,
+            };
+            let pad = Pad(button as u16 | Button::Up as u16);
+            assert_eq!(pad.with_three_actions(), Pad(wanted | Button::Up as u16));
+        }
     }
 }

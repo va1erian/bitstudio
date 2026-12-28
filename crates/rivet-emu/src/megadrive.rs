@@ -60,6 +60,7 @@ impl<const BORDER: bool> Core for Genesis<BORDER> {
 }
 
 fn controller(pad: Pad) -> GenesisController {
+    let pad = pad.with_three_actions();
     GenesisController::ThreeButton(GenesisJoypadState {
         up: pad.held(Button::Up),
         down: pad.held(Button::Down),

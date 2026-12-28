@@ -212,11 +212,15 @@ fn every_button_is_read() {
         "let mut held: i32 = 0; system s {{ held = 0; {checks} if held != 0 {{ log(100 + held); }} }}"
     );
     // Each alone for three frames, and then all at once.
+    let count = Button::ALL.len();
     let pad = |frame: u32| {
         let mut pad = Pad(0);
         let turn = (frame / 5) as usize;
         for (n, button) in Button::ALL.into_iter().enumerate() {
-            pad.set(button, frame % 5 < 3 && (turn == n + 4 || turn == 15));
+            pad.set(
+                button,
+                frame % 5 < 3 && (turn == n + 4 || turn == count + 4),
+            );
         }
         pad
     };
@@ -225,7 +229,7 @@ fn every_button_is_read() {
         logged(machine.as_mut(), 90, pad)
     });
     assert_eq!(pc[..4], [0, 101, 101, 101]);
-    assert_eq!(pc.len(), 8 * 4 + 8 + 3);
+    assert_eq!(pc.len(), count * 4 + count + 3);
     assert_eq!(console, pc);
 }
 

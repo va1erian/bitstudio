@@ -40,8 +40,10 @@ pub enum HalOp {
     /// the picture off while they are copied. Takes some frames.
     Stage,
     /// `(player U8) -> U16`: buttons held, sampled once a frame and handed over by
-    /// `EndFrame`: up 1, down 2, left 4, right 8, A 16, B 32, C 64, Start 128. On
-    /// the consoles a button also counts as held for one turn if it was down only
+    /// `EndFrame`: up 1, down 2, left 4, right 8, A 16, B 32, C 64, Start 128.
+    ///
+    /// In 3D projects also Y 256, L 512, R 1024 and Select 2048. In 2D ones, on the
+    /// consoles, a button also counts as held for one turn if it was down only
     /// between two `EndFrame`s, and the high byte has those that the turn before
     /// already had and that were let go and pressed again; else it is 0.
     Pad,

@@ -51,6 +51,10 @@ fn mistakes_have_a_place() {
             "tests/main.rv:1:17: expected a button: `up`",
         ),
         (
+            "test \"a\" { press(select); }",
+            "tests/main.rv:1:18: expected a button: `up`, `down`, `left`, `right`, `a`, `b`, `c` or `start`, or one of the second pad",
+        ),
+        (
             "test \"a\" { release(1); }",
             "tests/main.rv:1:20: expected a button: `up`",
         ),

@@ -23,6 +23,14 @@ pub enum Key {
     C,
     /// Enter.
     Enter,
+    /// The letter V.
+    V,
+    /// The letter Q.
+    Q,
+    /// The letter E.
+    E,
+    /// Backspace.
+    Backspace,
     /// The letter W.
     W,
     /// The letter S.
@@ -37,11 +45,20 @@ pub enum Key {
     Digit2,
     /// The digit 3.
     Digit3,
+    /// The digit 4.
+    Digit4,
+    /// The digit 5.
+    Digit5,
+    /// The digit 6.
+    Digit6,
+    /// The digit 7.
+    Digit7,
 }
 
-/// `(key, player index, button)`: player one on the arrows, Z/X/C and Enter,
-/// player two on WASD and 1/2/3.
-pub const BINDINGS: [(Key, usize, Button); 15] = [
+/// `(key, player index, button)`: player one on the arrows, Z/X/C/V, Q and E for the
+/// shoulders, Enter and Backspace; player two on WASD, 1 to 4, 5 and 6 for the
+/// shoulders, and 7 for select.
+pub const BINDINGS: [(Key, usize, Button); 23] = [
     (Key::Up, 0, Button::Up),
     (Key::Down, 0, Button::Down),
     (Key::Left, 0, Button::Left),
@@ -50,6 +67,10 @@ pub const BINDINGS: [(Key, usize, Button); 15] = [
     (Key::X, 0, Button::B),
     (Key::C, 0, Button::C),
     (Key::Enter, 0, Button::Start),
+    (Key::V, 0, Button::Y),
+    (Key::Q, 0, Button::L),
+    (Key::E, 0, Button::R),
+    (Key::Backspace, 0, Button::Select),
     (Key::W, 1, Button::Up),
     (Key::S, 1, Button::Down),
     (Key::A, 1, Button::Left),
@@ -57,6 +78,10 @@ pub const BINDINGS: [(Key, usize, Button); 15] = [
     (Key::Digit1, 1, Button::A),
     (Key::Digit2, 1, Button::B),
     (Key::Digit3, 1, Button::C),
+    (Key::Digit4, 1, Button::Y),
+    (Key::Digit5, 1, Button::L),
+    (Key::Digit6, 1, Button::R),
+    (Key::Digit7, 1, Button::Select),
 ];
 
 /// The pads while the keys `is_down` accepts are held.

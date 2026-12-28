@@ -33,7 +33,7 @@ const BOOT: [u32; 10] = [
 
 /// The bit of each button in what a pad says, where 0 is held. `runtime/pads.s` of
 /// `rivet-ps1` reads them.
-const BUTTONS: [(Button, u16); 8] = [
+const BUTTONS: [(Button, u16); 12] = [
     (Button::Up, 1 << 4),
     (Button::Down, 1 << 6),
     (Button::Left, 1 << 7),
@@ -42,6 +42,10 @@ const BUTTONS: [(Button, u16); 8] = [
     (Button::B, 1 << 13),
     (Button::C, 1 << 15),
     (Button::Start, 1 << 3),
+    (Button::Y, 1 << 12),
+    (Button::L, 1 << 10),
+    (Button::R, 1 << 11),
+    (Button::Select, 1),
 ];
 
 /// A running PlayStation with its program.

@@ -154,6 +154,7 @@ function listen() {
     console.log(`controller: ${gamepad.id}, mapping "${gamepad.mapping}"`));
   awaitController(() => running, begin);
   for (const button of document.querySelectorAll("#pad button")) hold(button);
+  for (const more of document.querySelectorAll(".more")) more.hidden = !player.has_more_buttons();
   cross(element("cross"));
 }
 

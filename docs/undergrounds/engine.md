@@ -72,7 +72,7 @@ So steps 1 to 3 of [the order of work](production.md#the-order-of-work) wait for
 | 5 | **Rooms put anywhere**: a level at a place, mirrored, two at once, and closed again; its things given to the game | **done**: `space.add` | 4c | **A** |
 | 6 | **Floors and walls to touch** for such rooms | **done** | 4c | **A** |
 | 7 | **How full the list is**, and a warning when something was not drawn | **done**: the level editor and the game view say it | 4b | **A** |
-| 8 | **More buttons**: the one on the right that is left, two shoulder buttons, select | `pad` has a, b, c and start; on a PlayStation those are cross, circle and square (`rivet-ps1/runtime/pads.s`) | next | **B** |
+| 8 | **More buttons**: the one on the right that is left, two shoulder buttons, select | `pad.y`, `pad.l`, `pad.r` and `pad.select`; on a PlayStation triangle, L1, R1 and select (`rivet-ps1/runtime/pads.s`) | **done** | **B** |
 | 19 | **A sound with a side and a loudness**, that can change while it plays: the Warden's steps | **done**: `space.play_from` | 6 | **A** |
 | 20 | **A song of which one layer can be silenced**, for the Turn | **done**: a `layer` for each track, and `set_layer_volume` | 6 | **B** |
 | 9 | **Models of another size**, by axis: squashed, grown | **done**: `size` | 8 | **B** |
@@ -90,9 +90,9 @@ So steps 1 to 3 of [the order of work](production.md#the-order-of-work) wait for
 
 Found when milestone 8 was reviewed, at commit `57775ca`:
 
-- **Joints must not reach into each other.** The reference says to let parts end inside one another. For this game that is wrong: [the numbers](#faces-in-the-right-order).
-- **A figure that lacks a movement plays its first,** and `space.over` never becomes true then (*tried*, on both machines). Twelve foes that share code will meet that and stand still for ever.
-  Wanted: a warning, or that it is over at once. Until then a test asks each foe for each movement that shared code names.
+- **Joints must not reach into each other.** What does so shows through: [the numbers](#faces-in-the-right-order).
+- **A figure that lacks a movement plays its first.** `space.over` never became true then, and foes that share code would have waited for ever. **Mended:** one that is `once` for others is over as soon as it begins.
+  Nothing says that it is lacking, so a test asks each foe for each movement that shared code names.
 - **The table of turns is full at 7,281** different ones in a program (65,535 numbers, 9 for each). *Tried* with 22 figures and 1,760 poses in seven parts, of which none were alike: the compiler refused.
   One region fits. All of the game in one program may not, also on the PC, so it needs stages there too, or a larger table.
 - **A fifth lamp is left out without a word.** The game [counts its lamps](production.md#lamps-in-a-room).
@@ -223,7 +223,7 @@ Three quarters of the mistakes were legs and coat. So parts end where the next b
 **What follows for the game:** a cell is 4 units, all models are closed skins, and both are [checked by a test](production.md#tests). Part of the 5.5% are corners that moved by up to two thirds of a
 pixel when faces were saved, so it is not all flicker. The aim for models cleaned by hand is under 3%.
 
-**What follows for the engine:** nothing has to change in how it sorts. But the reference has to say how [joints](#what-figures-still-lack) are made, the guide should say that size matters for sorting, and
+**What follows for the engine:** nothing has to change in how it sorts. The reference says how [joints](#what-figures-still-lack) are made. But the guide should say that size matters for sorting, and
 a check for open edges and crossing faces at the import (13 above) would have saved this whole search.
 
 ## In which order
@@ -237,7 +237,7 @@ Rivet3D follows this order. All up to 6 is done but for the small ones:
 | **4c. Rooms and pictures** | rooms at a place, turned, mirrored, two at once (5, 6); meshes that are switched on and off (18); walls for large foes (17); `screen.draw` (4); larger tables | step 4 |
 | **4d. Lamps** | a trial, and then `space.lamp` if the trial says so (2) | step 5 |
 | **8. Movement** | parts, movements from a file of poses, a normal for each corner (1), size (9) | step 6 |
-| **Small ones** | the buttons that are left (8), a way to make poses (21) | steps 2 and 6 |
+| **Small ones** | the buttons that were left (8), **done**; a way to make poses (21) | steps 2 and 6 |
 | **6. Sound and saves** | with a side and a loudness (19), and songs in layers (20) | step 8 |
 | **7. Discs** | | more than two regions, step 7 |
 | **5. Mesh editor** | with the check for closed skins (13) | nothing waits for it: Blender does until then |
