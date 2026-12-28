@@ -13,7 +13,7 @@ fn is_time_for_the_fleet() -> bool { chapter == 9 && count_keepers() == OTHER_CI
 
 fn show_all_going_north() {
     unroll();
-    for i in 0..CITIES { chart.hearth[i] = if i == Town::Hearthrow as i16 { Hearth::Out } else { Hearth::Lit }; }
+    for city in Town { chart.hearth[city] = if city == Town::Hearthrow { Hearth::Out } else { Hearth::Lit }; }
     fleet.step = 0;
     fleet.on = true;
     lights_on();
@@ -31,15 +31,15 @@ fn show_all_going_north() {
 
 system draw_fleet if view == View::Atlas && fleet.on {
     let time = screen.ticks;
-    for i in 0..CITIES {
-        if i == Town::Hearthrow as i16 { continue; }
-        for dot in 0..fleet.step / 5 { pin(PINS, DOT_PIN, fleet_x(i, dot * 5) - 4, fleet_y(i, dot * 5) - 4); }
-        pin(PINS, (time >> 3 & 1) as u8, fleet_x(i, fleet.step) - 4, fleet_y(i, fleet.step) - 4);
+    for city in Town {
+        if city == Town::Hearthrow { continue; }
+        for dot in 0..fleet.step / 5 { pin(PINS, DOT_PIN, fleet_x(city, dot * 5) - 4, fleet_y(city, dot * 5) - 4); }
+        pin(PINS, (time >> 3 & 1) as u8, fleet_x(city, fleet.step) - 4, fleet_y(city, fleet.step) - 4);
     }
 }
 
-fn fleet_x(city: i16, step: i16) -> i16 { CITY_X[city] + (CITY_X[Town::Hearthrow] - CITY_X[city]) * step / FLEET_STEPS }
-fn fleet_y(city: i16, step: i16) -> i16 { CITY_Y[city] + (CITY_Y[Town::Hearthrow] - CITY_Y[city]) * step / FLEET_STEPS }
+fn fleet_x(city: Town, step: i16) -> i16 { CITY_X[city] + (CITY_X[Town::Hearthrow] - CITY_X[city]) * step / FLEET_STEPS }
+fn fleet_y(city: Town, step: i16) -> i16 { CITY_Y[city] + (CITY_Y[Town::Hearthrow] - CITY_Y[city]) * step / FLEET_STEPS }
 
 // ---- At the long table ----
 
@@ -176,23 +176,23 @@ fn come_to_floor(floor: i16) {
     if floor == 1 && keeper == Keeper::Halvard { over_the_ice(); }
 }
 
-let mut may_stay: [i16; 7] = [0; 7];
+let mut may_stay: [Keeper; Keeper.len()] = [Keeper::Oona; Keeper.len()];
 
 // All of them, in two columns. Somebody has to stay, so B does not end it.
 fn ask_who_stays() -> Keeper {
     let mut count = 0;
     window(LEFT, 0, 32, high(5));
     label(LEFT + 2, 1, "Who stays here?");
-    for i in 0..KEEPERS {
-        if !can_stay(ALL_KEEPERS[i]) { continue; }
-        label(LEFT + 3 + count / 4 * 15, 3 + count % 4 * LINE, KEEPER_NAMES[i]);
-        may_stay[count] = i;
+    for keeper in Keeper {
+        if !can_stay(keeper) { continue; }
+        label(LEFT + 3 + count / 4 * 15, 3 + count % 4 * LINE, KEEPER_NAMES[keeper]);
+        may_stay[count] = keeper;
         count += 1;
     }
     let mut at = -1;
     while at < 0 { at = pick_in_columns(LEFT + 2, 3, count, 0, 4, 15); }
     close(LEFT, 0, 32, high(5));
-    ALL_KEEPERS[may_stay[at]]
+    may_stay[at]
 }
 
 fn opens_short_way(keeper: Keeper) {
@@ -254,7 +254,7 @@ fn over_the_ice() {
 @place(near, KEEPERS_WAIT, 0, -4, -16)
 fn holder(x: i16, y: i16, floor: i16) -> Entity {
     if stays[floor] == 0 || is(Flag::StarHome) { return none; }
-    keeper_at(ALL_KEEPERS[stays[floor] - 1], x >> 4, y >> 4, keeper_waits)
+    keeper_at(Keeper.at(stays[floor] - 1, Keeper::Oona), x >> 4, y >> 4, keeper_waits)
 }
 
 fn keeper_waits() { say("They hold up their light, and nod. Go on."); }

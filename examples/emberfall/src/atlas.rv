@@ -19,33 +19,56 @@ let DOT_PIN: u8 = 3;
 
 // ---- Places ----
 
-// Where each area is on the painting, in the order of `Area`: a new one costs a line of each.
+// Where each area is on the painting.
 // Whoever is in a house is at its door, so `House` has no place of its own.
-let ATLAS_X: [i16; 31] = [72, 0, 137, 98, 76, 212, 92, 106, 124, 128, 94, 94, 194, 212, 236, 236, 246, 246, 230, 246, 150, 250, 258, 264, 226, 226, 226, 164, 190, 190, 190];
-let ATLAS_Y: [i16; 31] = [126, 0, 120, 104, 122, 64, 128, 126, 126, 156, 158, 158, 92, 88, 86, 86, 116, 116, 120, 116, 118, 142, 138, 130, 174, 174, 174, 36, 30, 30, 30];
+let ATLAS_X: [i16; Area] = [
+    Village: 72, House: 0, Cave: 137, Mountains: 98, Castle: 76, Haven: 212, GateRoad: 92, TollBridge: 106,
+    EastRoad: 124, OldShrine: 128, Landing: 94, LandingLow: 94, FrozenPier: 194, Lake: 212, Watchtower: 236,
+    Cellar: 236, Brightholm: 246, Parlour: 246, GlassRoad: 230, LampHouse: 246, Deck: 150, SlagRoad: 250, Oster: 258,
+    Mine: 264, LowHarbour: 226, Cabin: 226, Saloon: 226, Hearthrow: 164, Tower: 190, TowerGallery: 190, TowerTop: 190,
+];
+let ATLAS_Y: [i16; Area] = [
+    Village: 126, House: 0, Cave: 120, Mountains: 104, Castle: 122, Haven: 64, GateRoad: 128, TollBridge: 126,
+    EastRoad: 126, OldShrine: 156, Landing: 158, LandingLow: 158, FrozenPier: 92, Lake: 88, Watchtower: 86,
+    Cellar: 86, Brightholm: 116, Parlour: 116, GlassRoad: 120, LampHouse: 116, Deck: 118, SlagRoad: 142, Oster: 138,
+    Mine: 130, LowHarbour: 174, Cabin: 174, Saloon: 174, Hearthrow: 36, Tower: 30, TowerGallery: 30, TowerTop: 30,
+];
 
-let AREA_NAMES: [text; 31] = [
-    "Emberfall", "", "The wyrm's cave", "The mountains", "The castle", "Saltmere",
-    "The Gate Road", "The Toll Bridge", "The East Road", "The Old Shrine", "The King's Landing", "The King's Landing",
-    "The Frozen Pier", "The Lake", "The Watchtower", "The Watchtower",
-    "Brightholm", "Brightholm", "The Glass Road", "Brightholm", "At sea",
-    "The Slag Road", "Oster", "The mine of Oster",
-    "Low Harbour", "Low Harbour", "The ball",
-    "Hearthrow", "The tower", "The tower", "The tower",
+let AREA_NAMES: [text; Area] = [
+    Village: "Emberfall", House: "", Cave: "The wyrm's cave", Mountains: "The mountains", Castle: "The castle",
+    Haven: "Saltmere",
+    GateRoad: "The Gate Road", TollBridge: "The Toll Bridge", EastRoad: "The East Road", OldShrine: "The Old Shrine",
+    Landing: "The King's Landing", LandingLow: "The King's Landing",
+    FrozenPier: "The Frozen Pier", Lake: "The Lake", Watchtower: "The Watchtower", Cellar: "The Watchtower",
+    Brightholm: "Brightholm", Parlour: "Brightholm", GlassRoad: "The Glass Road", LampHouse: "Brightholm",
+    Deck: "At sea",
+    SlagRoad: "The Slag Road", Oster: "Oster", Mine: "The mine of Oster",
+    LowHarbour: "Low Harbour", Cabin: "Low Harbour", Saloon: "The ball",
+    Hearthrow: "Hearthrow", Tower: "The tower", TowerGallery: "The tower", TowerTop: "The tower",
 ];
 
 // The seven cities.
 enum Town { Emberfall, Saltmere, Brightholm, Oster, LowHarbour, Hearthrow, Wick }
 
-let CITIES: i16 = 7;
-let CITY_X: [i16; 7] = [72, 212, 246, 258, 226, 164, 128];
-let CITY_Y: [i16; 7] = [114, 52, 102, 132, 160, 24, 146];
+let CITY_X: [i16; Town] = [
+    Emberfall: 72, Saltmere: 212, Brightholm: 246, Oster: 258, LowHarbour: 226, Hearthrow: 164, Wick: 128,
+];
+let CITY_Y: [i16; Town] = [
+    Emberfall: 114, Saltmere: 52, Brightholm: 102, Oster: 132, LowHarbour: 160, Hearthrow: 24, Wick: 146,
+];
 // The name of each on the clean painting, in tiles, and the flag since which it is written.
-let NAME_X: [i16; 7] = [7, 19, 22, 28, 19, 19, 12];
-let NAME_Y: [i16; 7] = [17, 7, 13, 17, 21, 5, 21];
-let NAME_WIDE: [i16; 7] = [5, 5, 6, 3, 7, 6, 6];
-let NAME_SINCE: [Flag; 7] = [
-    Flag::Always, Flag::SeenSaltmere, Flag::BrightSeen, Flag::OsterSeen, Flag::LowSeen, Flag::MapSeen, Flag::SeenOldShrine,
+let NAME_X: [i16; Town] = [
+    Emberfall: 7, Saltmere: 19, Brightholm: 22, Oster: 28, LowHarbour: 19, Hearthrow: 19, Wick: 12,
+];
+let NAME_Y: [i16; Town] = [
+    Emberfall: 17, Saltmere: 7, Brightholm: 13, Oster: 17, LowHarbour: 21, Hearthrow: 5, Wick: 21,
+];
+let NAME_WIDE: [i16; Town] = [
+    Emberfall: 5, Saltmere: 5, Brightholm: 6, Oster: 3, LowHarbour: 7, Hearthrow: 6, Wick: 6,
+];
+let NAME_SINCE: [Flag; Town] = [
+    Emberfall: Flag::Always, Saltmere: Flag::SeenSaltmere, Brightholm: Flag::BrightSeen, Oster: Flag::OsterSeen,
+    LowHarbour: Flag::LowSeen, Hearthrow: Flag::MapSeen, Wick: Flag::SeenOldShrine,
 ];
 
 enum Hearth { Unknown, Lit, Out }
@@ -64,13 +87,10 @@ fn hearth_of(city: Town) -> Hearth {
     }
 }
 
-let ALL_TOWNS: [Town; 7] = [
-    Town::Emberfall, Town::Saltmere, Town::Brightholm, Town::Oster, Town::LowHarbour, Town::Hearthrow, Town::Wick,
-];
-
 // Who brings each a light in the end. That of Emberfall is there before.
-let TOWN_KEEPERS: [Keeper; 7] = [
-    Keeper::Aldric, Keeper::Oona, Keeper::Orsola, Keeper::Grell, Keeper::Harbourmaster, Keeper::Vail, Keeper::Halvard,
+let TOWN_KEEPERS: [Keeper; Town] = [
+    Emberfall: Keeper::Aldric, Saltmere: Keeper::Oona, Brightholm: Keeper::Orsola, Oster: Keeper::Grell,
+    LowHarbour: Keeper::Harbourmaster, Hearthrow: Keeper::Vail, Wick: Keeper::Halvard,
 ];
 
 // The area on the map in which the party is.
@@ -89,7 +109,7 @@ struct Chart {
     dots: i16,
     dot_x: [i16; 40] = [0; 40],
     dot_y: [i16; 40] = [0; 40],
-    hearth: [Hearth; 7] = [Hearth::Unknown; 7],
+    hearth: [Hearth; Town] = [Hearth::Unknown; Town],
     ring: i16 = -1,
     hand: i16 = -1,
 }
@@ -98,6 +118,9 @@ let mut chart = Chart {};
 // The column of the screen at which the painting begins; a Mega Drive shows all of it.
 let ATLAS_LEFT: i16 = LEFT - 4;
 
+// The area that `ring`, `hand` or `aimed` means when it is not -1.
+fn area_at(number: i16) -> Area { Area.at(number, Area::Village) }
+
 fn pin(look: image, frame: u8, x: i16, y: i16) {
     screen.draw(look, frame, ATLAS_LEFT * 8 + x, y, 0);
 }
@@ -105,20 +128,20 @@ fn pin(look: image, frame: u8, x: i16, y: i16) {
 // What is drawn first is in front.
 system draw_chart if view == View::Atlas {
     let time = screen.ticks;
-    if chart.hand >= 0 { pin(EFFECTS, HAND, ATLAS_X[chart.hand] + 4 + (time >> 4 & 1) as i16, ATLAS_Y[chart.hand] - 8); }
+    if chart.hand >= 0 { pin(EFFECTS, HAND, ATLAS_X[area_at(chart.hand)] + 4 + (time >> 4 & 1) as i16, ATLAS_Y[area_at(chart.hand)] - 8); }
     for i in 0..chart.sparks {
         // It flares up now and then.
         let glow = match time >> 3 & 3 { 0 => SPARKLES, 2 => SPARKLES + 1, _ => SPARK };
         pin(EFFECTS, glow, chart.spark_x[i] - 8, chart.spark_y[i] - 8);
     }
-    for i in 0..CITIES {
-        match chart.hearth[i] {
+    for city in Town {
+        match chart.hearth[city] {
             Hearth::Unknown => {}
-            Hearth::Lit => pin(PINS, (time >> 3 & 1) as u8, CITY_X[i] - 4, CITY_Y[i] - 4),
-            Hearth::Out => pin(PINS, COLD_PIN, CITY_X[i] - 4, CITY_Y[i] - 4),
+            Hearth::Lit => pin(PINS, (time >> 3 & 1) as u8, CITY_X[city] - 4, CITY_Y[city] - 4),
+            Hearth::Out => pin(PINS, COLD_PIN, CITY_X[city] - 4, CITY_Y[city] - 4),
         }
     }
-    if chart.ring >= 0 { pin(RING, (time >> 4 & 1) as u8, ATLAS_X[chart.ring] - 12, ATLAS_Y[chart.ring] - 12); }
+    if chart.ring >= 0 { pin(RING, (time >> 4 & 1) as u8, ATLAS_X[area_at(chart.ring)] - 12, ATLAS_Y[area_at(chart.ring)] - 12); }
     for i in 0..chart.dots { pin(PINS, DOT_PIN, chart.dot_x[i] - 4, chart.dot_y[i] - 4); }
 }
 
@@ -141,10 +164,10 @@ fn unroll() {
         copy_painting(ATLAS_MAP, 0, 0, 40, 28);
         if is(Flag::HearthSeen) { clear_stain(STAIN_TOP); }
     }
-    for i in 0..CITIES {
-        chart.hearth[i] = hearth_of(ALL_TOWNS[i]);
+    for city in Town {
+        chart.hearth[city] = hearth_of(city);
         if no_fires() { continue; }
-        if NAME_SINCE[i] == Flag::Always || is(NAME_SINCE[i]) { write_name(i); }
+        if NAME_SINCE[city] == Flag::Always || is(NAME_SINCE[city]) { write_name(city); }
     }
     chart.sparks = 0;
     chart.dots = 0;
@@ -166,7 +189,7 @@ fn paint_what_is_lit() {
 
 fn paint_around(area: Area) { copy_painting(ATLAS_MAP, ATLAS_X[area] / 8 - 2, ATLAS_Y[area] / 8 - 2, 5, 4); }
 
-fn write_name(city: i16) {
+fn write_name(city: Town) {
     copy_painting(ATLAS_CLEAN_MAP, NAME_X[city], NAME_Y[city], NAME_WIDE[city], 2);
 }
 
@@ -224,13 +247,13 @@ fn banner(words: text) {
 // ---- Choosing ----
 
 // The areas that can be chosen, and what each is called.
-struct Goals { size: i16, area: [i16; 16] = [0; 16], name: [text; 16] = [""; 16] }
+struct Goals { size: i16, area: [Area; 16] = [Area::Village; 16], name: [text; 16] = [""; 16] }
 let mut goals = Goals {};
 
 fn clear_goals() { goals.size = 0; }
 
 fn add_goal(area: Area, name: text) {
-    goals.area[goals.size] = area as i16;
+    goals.area[goals.size] = area;
     goals.name[goals.size] = name;
     goals.size += 1;
 }
@@ -267,7 +290,7 @@ fn pick_on_atlas() -> i16 {
 fn nearest_goal() -> i16 {
     if aimed < 0 { return 0; }
     let mut best = 0;
-    let mut least = far_from_aim(area_outside() as i16);
+    let mut least = far_from_aim(area_outside());
     for i in 0..goals.size {
         let far = far_from_aim(goals.area[i]);
         if far < least { best = i; least = far; }
@@ -275,12 +298,13 @@ fn nearest_goal() -> i16 {
     best
 }
 
-fn far_from_aim(area: i16) -> i16 {
-    (ATLAS_X[area] - ATLAS_X[aimed]).abs() + (ATLAS_Y[area] - ATLAS_Y[aimed]).abs()
+fn far_from_aim(area: Area) -> i16 {
+    let aim = area_at(aimed);
+    (ATLAS_X[area] - ATLAS_X[aim]).abs() + (ATLAS_Y[area] - ATLAS_Y[aim]).abs()
 }
 
 fn point_at(goal: i16) {
-    chart.hand = goals.area[goal];
+    chart.hand = goals.area[goal] as i16;
     banner(goals.name[goal]);
 }
 
@@ -408,19 +432,24 @@ fn show_way_home() {
     end_chart();
 }
 
+fn show_going_out(city: Town) {
+    chart.hearth[city] = Hearth::Out;
+    play(MISS);
+    wait(50);
+}
+
 // Chapter 3, at its end: the other cities, one after the other. One of them is still lit.
 fn show_cold_cities() {
     unroll();
     spark_at(area_outside());
     chart.hearth[Town::Emberfall] = Hearth::Lit;
-    for city in 2..5 { chart.hearth[city] = Hearth::Lit; }
+    chart.hearth[Town::Brightholm] = Hearth::Lit;
+    chart.hearth[Town::Oster] = Hearth::Lit;
+    chart.hearth[Town::LowHarbour] = Hearth::Lit;
     lights_on();
     wait(60);
-    for city in 2..4 {
-        chart.hearth[city] = Hearth::Out;
-        play(MISS);
-        wait(50);
-    }
+    show_going_out(Town::Brightholm);
+    show_going_out(Town::Oster);
     wait(60);
     end_chart();
 }

@@ -35,7 +35,7 @@ fn in_chapter(opening: &str) -> Bot {
     chapter(&format!(
         "for i in 0..3 {{ hero.xp[i] = 20000; hero.weapon[i] = Item::OldIce; hero.armor[i] = Item::WhiteCoat; }}
         for flag in 0..flags.len() {{ flags[flag] = flag < Flag::HearthSeen as i16; }}
-        flags[Flag::Never] = false; flags[Flag::TalkedOfPage] = false; flags[Flag::ReceiptsTorn] = false;
+        flags[Flag::Never as i16] = false; flags[Flag::TalkedOfPage as i16] = false; flags[Flag::ReceiptsTorn as i16] = false;
         for flag in Flag::FiresOut as i16..Flag::LowSeen as i16 {{ flags[flag] = false; }}
         chapter = 6; {opening}"
     ))
@@ -237,7 +237,7 @@ fn she_reads_every_notebook() {
             log(read_open_debts() as i32); she_reads_the_notebook(); log(-1);"
         )
     };
-    let all = script("for i in 0..DEBTS { owed[i] = Owed::Open; } receipts = 12;");
+    let all = script("for debt in Debt { owed[debt] = Owed::Open; } receipts = 12;");
     let told = numbers(&all, 2, Button::A);
     assert!(told[0] > 10, "{told:?}");
     assert_eq!(numbers(&script(""), 2, Button::A), [0, -1]);

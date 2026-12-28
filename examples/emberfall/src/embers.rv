@@ -8,7 +8,7 @@ let POOL_LEAST: i16 = -3;
 fn most_embers() -> i16 { if no_fires() { 0 } else { sockets() } }
 
 // How many there is a place for: at the end, one for each flame.
-fn sockets() -> i16 { if is_lender(0) { KEEPERS } else { POOL_MOST } }
+fn sockets() -> i16 { if is_lender(0) { Keeper.len() } else { POOL_MOST } }
 
 struct Embers {
     pool: i16 = 1,

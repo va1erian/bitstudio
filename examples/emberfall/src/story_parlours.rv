@@ -102,7 +102,7 @@ fn orsola_in_the_archive() {
 // The painting that the party has, before somebody spilled something on it.
 fn show_old_map() {
     unroll();
-    for city in 1..5 { write_name(city); }
+    for city in 1..5 { write_name(Town.at(city, Town::Emberfall)); }
     copy_painting(ATLAS_CLEAN_MAP, 14, 1, 14, 6);
     lights_on();
     // The A that closed the last message does not close this.

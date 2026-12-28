@@ -6,8 +6,10 @@
 
 // ---- Who does what ----
 
-let PART_NAMES: [text; 3] = ["Who dances with the guests?", "Who distracts the ushers?", "Who opens the safe?"];
-let PART_STATS: [Stat; 3] = [Stat::Agility, Stat::Luck, Stat::Mind];
+let PART_NAMES: [text; Part] = [
+    Dance: "Who dances with the guests?", Distract: "Who distracts the ushers?", Safe: "Who opens the safe?",
+];
+let PART_STATS: [Stat; Part] = [Dance: Stat::Agility, Distract: Stat::Luck, Safe: Stat::Mind];
 // What each hero says to each part: Bran, Lyra, Finn.
 let PART_WORDS: [text; 9] = [
     "I have danced once. The horse was very patient.",
@@ -24,22 +26,22 @@ let PART_WORDS: [text; 9] = [
 fn cast_parts() {
     let mut happy = false;
     while !happy {
-        let dances = pick_for(Part::Dance as i16, -1);
-        give_part(Part::Dance as i16, dances);
-        let distracts = pick_for(Part::Distract as i16, dances);
-        give_part(Part::Distract as i16, distracts);
-        give_part(Part::Safe as i16, SEATS - dances - distracts);
+        let dances = pick_for(Part::Dance, -1);
+        give_part(Part::Dance, dances);
+        let distracts = pick_for(Part::Distract, dances);
+        give_part(Part::Distract, distracts);
+        give_part(Part::Safe, SEATS - dances - distracts);
         happy = ask("Is that how it shall be?");
     }
 }
 
-fn give_part(part: i16, who: i16) {
+fn give_part(part: Part, who: i16) {
     ball.cast[part] = who;
-    talk(name_of(who), PART_WORDS[part * 3 + who]);
+    talk(name_of(who), PART_WORDS[part as i16 * 3 + who]);
 }
 
 // Lets the player choose one of the heroes, but not the one who dances already.
-fn pick_for(part: i16, busy: i16) -> i16 {
+fn pick_for(part: Part, busy: i16) -> i16 {
     let mut count = 0;
     let mut best = 0;
     let mut most = -1;
@@ -351,7 +353,7 @@ fn office_is_closed() {
     talk("Usher", "The office is closed. I do not see you, but I am standing in a door, and you will have noticed that it is full.");
     say("You look sad, as agreed. Somebody comes up the stairs.");
     let part = ball.cast[Part::Distract];
-    let friend_here = place_friend(13, 7, Part::Distract as i16);
+    let friend_here = place_friend(13, 7, Part::Distract);
     walk(friend_here, Dir::Up, 1);
     walk(friend_here, Dir::Left, 3);
     let works = trial_of(part, PART_STATS[Part::Distract], 0, "Get him away from that door");

@@ -109,6 +109,19 @@ are read by the same code (`rivet-compiler/src/things/`) and made by the same pa
 they log with the interpreter. What the PlayStation backend knows about the console, and from
 where, is in [ps1-hardware.md](ps1-hardware.md).
 
+## Tables for enums
+
+`[i16; Foe]` with `[Slime: 13, _: 1]` exists in `rivet-compiler` only. A type knows its length
+as a `Size` (`tables.rs`): a number, or an enum and how many names it has. That is what lets the
+compiler refuse a table without a value for a name, and an index that is not a `Foe`.
+`eval_table` puts the values in the order of the enum, and from there on it is an array like any
+other: MIR has no trace of the names, so the backends know nothing of them and the program is
+the same to the byte. A test compares the two (`tables_cost_what_arrays_do`).
+
+`for foe in Foe`, `Foe.len()` and `Foe.at(n, other)` are lowered in `lower/names.rs`: to a loop
+over numbers, a constant, and a comparison with the number of names. An index is never checked on a
+console, so `at` is the only way from a number to a name, and has to be told what to give if there is none.
+
 ## Showing a game
 
 `crates/rivet-screen/src/screen.wgsl` draws the picture, plain or like an old

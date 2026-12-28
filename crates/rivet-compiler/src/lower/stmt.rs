@@ -86,6 +86,7 @@ impl<'a> Lowerer<'_, 'a> {
                 inclusive,
                 body,
             } => self.scoped(|l| l.for_loop(name, from, to, *inclusive, body)),
+            StmtKind::Each { name, of, body } => self.scoped(|l| l.each(name, of, body)),
             _ => unreachable!("handled by `stmt`"),
         }
     }
@@ -191,18 +192,6 @@ impl<'a> Lowerer<'_, 'a> {
             return range.map(|_| ());
         };
         let mir = ty.mir();
-        let id = self.local(mir);
-        self.out.push(Stmt::SetLocal(id, first));
-        self.bind(
-            &name.text,
-            Local::Variable {
-                id: Parts::One(id),
-                ty,
-                mutable: false,
-            },
-        );
-        let counter = || Mir::Local(id);
-        let one = Mir::Const(1, mir);
         let (op, last) = match fold::constant(&last) {
             // `<=` costs more than `<` and never ends at the type's maximum.
             Some(end) if inclusive => {
@@ -216,6 +205,33 @@ impl<'a> Lowerer<'_, 'a> {
             }
             _ => (if inclusive { CmpOp::Le } else { CmpOp::Lt }, last),
         };
+        self.count(name, ty, first, (op, last), body);
+        Ok(())
+    }
+
+    /// Runs `body` with `name` counting from `first`, while it is below `last` or, with
+    /// `<=`, up to it.
+    pub(super) fn count(
+        &mut self,
+        name: &'a Name,
+        ty: Type,
+        first: Mir,
+        (op, last): (CmpOp, Mir),
+        body: &'a Block,
+    ) {
+        let mir = ty.mir();
+        let id = self.local(mir);
+        self.out.push(Stmt::SetLocal(id, first));
+        self.bind(
+            &name.text,
+            Local::Variable {
+                id: Parts::One(id),
+                ty,
+                mutable: false,
+            },
+        );
+        let counter = || Mir::Local(id);
+        let one = Mir::Const(1, mir);
         let next = Stmt::SetLocal(id, fold::binary(BinOp::Add, mir, counter(), one));
         let within = |op| fold::compare(op, mir, counter(), last.clone());
         let (cond, step) = if op == CmpOp::Lt {
@@ -231,7 +247,6 @@ impl<'a> Lowerer<'_, 'a> {
         let cond = Some(cond);
         let body = self.loop_body(body);
         self.out.push(Stmt::Loop { cond, body, step });
-        Ok(())
     }
 
     /// The type and the ends of a range; the ends are evaluated once.

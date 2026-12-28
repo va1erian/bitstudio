@@ -1,23 +1,23 @@
 // The opening of a game that only tells the tests what stands in its tables. A frame can only
 // log so many lines.
 fn opening() {
-    for i in 0..ITEMS {
-        log(ITEM_KIND[i] as i32);
-        log(ITEM_POWER[i] as i32);
-        log(ITEM_PRICE[i] as i32);
-        log(item_works(item_of(i), true) as i32);
+    for item in Item {
+        log(ITEM_KIND[item] as i32);
+        log(ITEM_POWER[item] as i32);
+        log(ITEM_PRICE[item] as i32);
+        log(item_works(item, true) as i32);
         wait(1);
     }
     for i in 0..WARES.len() { log(WARES[i] as i32); }
-    for i in 0..WARES_FIRST.len() { log(WARES_FIRST[i] as i32); }
-    for i in 0..SPELLS { log(SPELL_COST[i] as i32); }
-    for kind in 0..FOE_DEFENCE.len() {
+    for which in Shop { log(WARES_FIRST[which] as i32); }
+    for spell in Spell { log(SPELL_COST[spell] as i32); }
+    for kind in Foe {
         log(FOE_DEFENCE[kind] as i32);
-        log(is_boss(ALL_FOES[kind]) as i32);
+        log(is_boss(kind) as i32);
         wait(1);
     }
-    for area in 0..AREAS {
-        here = ALL_AREAS[area];
+    for area in Area {
+        here = area;
         let wide = AREA_MAPS[here].width / 2;
         let high = AREA_MAPS[here].height / 2;
         log(wide as i32);

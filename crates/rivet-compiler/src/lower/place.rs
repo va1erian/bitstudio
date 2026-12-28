@@ -10,6 +10,7 @@ use crate::builtins;
 use crate::context::{Checked, Reported, Symbol};
 use crate::fold;
 use crate::parts::Parts;
+use crate::tables::Size;
 use crate::types::Type;
 
 enum Slot {
@@ -272,7 +273,7 @@ impl<'a> Lowerer<'_, 'a> {
         &self,
         global: &Expr,
         field: &Name,
-    ) -> Option<(Type, Parts<GlobalId>, u16)> {
+    ) -> Option<(Type, Parts<GlobalId>, Size)> {
         let ExprKind::Name(name) = &global.kind else {
             return None;
         };

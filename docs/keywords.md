@@ -57,7 +57,9 @@ enum Mode { Title, Play, Over }
 let mut mode = Mode::Title;
 ```
 
-A [`match`](#match) on one must cover every name or have a `_`.
+A [`match`](#match) on one must cover every name or have a `_`. An array can have
+[a value for each name](language.md#a-value-for-each-name-of-an-enum), and `Mode.len()` is how many
+there are.
 
 ## false
 
@@ -82,14 +84,16 @@ Functions may not call themselves. See [Functions](language.md#functions) and
 
 ## for
 
-Counts through a range, or visits entities.
+Counts through a range, or visits the names of an enum or entities.
 
 ```rust
 struct Falling;
+enum Suit { Hearts, Spades }
 
 fn rows() {
     for y in 0..4 { front.number(1, y, y as i32, 1); }     // 0 to 3
     for y in 1..=4 { front.number(4, y, y as i32, 1); }    // 1 to 4
+    for suit in Suit { log(suit as i32); }                 // every name, in order
 }
 
 fn drop_all() {
@@ -100,7 +104,7 @@ fn drop_all() {
 }
 ```
 
-The second kind is a query: it visits what has every component named and none of those with
+The last kind is a query: it visits what has every component named and none of those with
 `!`. See [Entities](language.md#entities).
 
 ## if

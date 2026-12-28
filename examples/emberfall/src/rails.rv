@@ -60,11 +60,15 @@ fn end_of_part(x: i16, y: i16) -> Entity { spawn(Peril { kind: Danger::End, x: x
 enum Call {
     Rock, Beam, Bats, Gap, Up, Down, First, Two, Again, Wrong, Right, Jump, Last, Look, Hold, Ore,
 }
-let CALLS: [text; 16] = [
-    "Rock! JUMP!", "Heads DOWN!", "Bats! Heads DOWN!", "No rails! JUMP!", "UP! Take the UPPER ones!",
-    "DOWN! The LOWER ones!", if target.snes { "B jumps, A ducks. Easy." } else { "A jumps, B ducks. Easy." }, "Two of them! JUMP! JUMP!", "And DOWN!",
-    "DOWN! Down, down, down!", "No! UP! I meant UP! Sorry!", "JUMP!", "The end! Hold on to something!",
-    "UP or DOWN, before the board!", "Faster now! Hold on!", "Shiny! Take that along!",
+let CALLS: [text; Call] = [
+    Rock: "Rock! JUMP!", Beam: "Heads DOWN!", Bats: "Bats! Heads DOWN!", Gap: "No rails! JUMP!",
+    Up: "UP! Take the UPPER ones!",
+    Down: "DOWN! The LOWER ones!",
+    First: if target.snes { "B jumps, A ducks. Easy." } else { "A jumps, B ducks. Easy." },
+    Two: "Two of them! JUMP! JUMP!", Again: "And DOWN!",
+    Wrong: "DOWN! Down, down, down!", Right: "No! UP! I meant UP! Sorry!", Jump: "JUMP!",
+    Last: "The end! Hold on to something!",
+    Look: "UP or DOWN, before the board!", Hold: "Faster now! Hold on!", Ore: "Shiny! Take that along!",
 ];
 // The colour of a warning would be lost on some, so the words that count are in capitals.
 let SHOUT_HIGH: i16 = 4;
@@ -126,7 +130,7 @@ system meet_perils if ride.on {
 }
 
 // From the line of the rails to the upper edge of a picture.
-let PERIL_ABOVE: [i16; 7] = [28, 56, 54, 24, 28, 0, 0];
+let PERIL_ABOVE: [i16; Danger] = [Rock: 28, Beam: 56, Bat: 54, Ore: 24, Fork: 28, Shout: 0, End: 0];
 
 // Things lie on the upper rails or on the lower ones. On a ramp the cart is past both.
 fn same_rails(y: i16) -> bool { ride.ramp == 0 && (y < 118) == ride.upper }

@@ -104,10 +104,10 @@ let TRAIL: i16 = 4;
 system draw_star if view == View::Atlas && star.on {
     let time = (screen.ticks >> 3) as i16;
     if star.away > 0 {
-        for i in 0..CITIES {
-            let x = star.x + (CITY_X[i] - star.x) * star.away / STAR_WAY;
-            let y = star.y + (CITY_Y[i] - star.y) * star.away / STAR_WAY;
-            pin(EFFECTS, SPARKLES + (time + i as i16 & 1) as u8, x - 8, y - 8);
+        for city in Town {
+            let x = star.x + (CITY_X[city] - star.x) * star.away / STAR_WAY;
+            let y = star.y + (CITY_Y[city] - star.y) * star.away / STAR_WAY;
+            pin(EFFECTS, SPARKLES + (time + city as i16 & 1) as u8, x - 8, y - 8);
         }
     }
     if star.risen {
@@ -129,7 +129,7 @@ fn a_star_goes_home() {
     set(Flag::StarHome);
     // They are all at home again, one after the other.
     unroll();
-    for i in 0..CITIES { chart.hearth[i] = Hearth::Lit; }
+    for city in Town { chart.hearth[city] = Hearth::Lit; }
     star.x = CITY_X[Town::Hearthrow];
     star.y = CITY_Y[Town::Hearthrow];
     star.risen = false;

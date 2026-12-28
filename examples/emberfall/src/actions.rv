@@ -73,16 +73,16 @@ enum Flag {
     CitySeenDark, GalleryLit,
 }
 
-// Room for every `Flag`.
-let FLAGS: u16 = 200;
+// Room for every `Flag`, eight in each byte of a saved game.
+let FLAGS: u16 = (Flag.len() + 7) / 8 * 8;
 let mut flags: [bool; FLAGS] = [false; FLAGS];
 
 fn set(flag: Flag) {
-    flags[flag] = true;
+    flags[flag as u16] = true;
 }
 
 fn is(flag: Flag) -> bool {
-    flags[flag]
+    flags[flag as u16]
 }
 
 // Whether every fire in the world is out: from the end of chapter 7 until the brazier of

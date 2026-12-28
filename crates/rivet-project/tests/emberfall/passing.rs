@@ -60,17 +60,17 @@ pub const KEEPERS: [(Option<Port>, Place, &str); 6] = [
 const KIND: &str =
     "set(Flag::BoyDry); set(Flag::LightLower); set(Flag::EngineLow); set(Flag::WallTold);
     set(Flag::WaitedAtDoor); set(Flag::ReceiptsTorn);
-    for i in 0..DEBTS { owed[i] = Owed::Paid; }";
+    for debt in Debt { owed[debt] = Owed::Paid; }";
 /// Whoever took the other way each time, and owes everybody.
-const UNKIND: &str = "for i in 0..DEBTS { owed[i] = Owed::Open; } party.gold = 0;";
+const UNKIND: &str = "for debt in Debt { owed[debt] = Owed::Open; } party.gold = 0;";
 
 /// The morning after the Long Night. What was decided before is left to `before`.
 fn that_morning(before: &str) -> Bot {
     let mut bot = chapter(&format!(
         "for i in 0..3 {{ hero.xp[i] = 20000; hero.weapon[i] = Item::OldIce; hero.armor[i] = Item::WhiteCoat; }}
         for flag in 0..flags.len() {{ flags[flag] = flag < Flag::OonaComes as i16; }}
-        flags[Flag::Never] = false; flags[Flag::ReceiptsTorn] = false; flags[Flag::EngineLow] = false;
-        flags[Flag::LightLower] = false; flags[Flag::WallTold] = false; flags[Flag::WaitedAtDoor] = false;
+        flags[Flag::Never as i16] = false; flags[Flag::ReceiptsTorn as i16] = false; flags[Flag::EngineLow as i16] = false;
+        flags[Flag::LightLower as i16] = false; flags[Flag::WallTold as i16] = false; flags[Flag::WaitedAtDoor as i16] = false;
         receipts = 0; chapter = 9; {before}"
     ));
     bot.go_on();
@@ -119,7 +119,7 @@ fn climb(bot: &mut Bot) {
 /// From the boats to the last picture, and behind it.
 fn to_the_end(before: &str) {
     let mut bot = that_morning(&format!(
-        "{before} for i in 0..OTHER_CITIES {{ set(KEEPER_COMES[i]); }} go_ashore_in_the_north();"
+        "{before} for keeper in Keeper {{ if keeper != Keeper::Vail {{ set(KEEPER_COMES[keeper]); }} }} go_ashore_in_the_north();"
     ));
     passes(&bot, "LetterRegretted");
     bot.act_at(BEFORE_VAIL, Button::Right);
@@ -169,7 +169,7 @@ fn told(area: &str, script: &str, button: Button) -> i32 {
 /// Whoever keeps their light for now is not told off, and can come back.
 #[test]
 fn nobody_has_to_pass_a_light_on_at_once() {
-    let all_six = "for i in 0..OTHER_CITIES { set(KEEPER_COMES[i]); } set(Flag::LetterRegretted);";
+    let all_six = "for keeper in Keeper { if keeper != Keeper::Vail { set(KEEPER_COMES[keeper]); } } set(Flag::LetterRegretted);";
     for (area, before, passing, comes) in [
         ("Area::Haven, 17, 13", "", "oona()", "OonaComes"),
         (

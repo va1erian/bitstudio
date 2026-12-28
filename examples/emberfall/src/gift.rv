@@ -4,7 +4,7 @@
 struct Gift {
     // Whether the first order is `Give`.
     found: bool,
-    given: [bool; 7] = [false; 7],
+    given: [bool; Keeper] = [false; Keeper],
     // Who gave last, and helps up whoever falls. Before the first of them nobody falls.
     last: Keeper = Keeper::Oona,
     // Whether somebody has given in this round, and how many rounds nobody has.
@@ -31,10 +31,10 @@ fn prepare_gift() {
     gift.now = false;
     gift.idle = 0;
     gift.shelter = Shelter::Nothing;
-    for i in 0..KEEPERS { gift.given[i] = false; }
+    for keeper in Keeper { gift.given[keeper] = false; }
 }
 
-fn count_given() -> i16 { KEEPERS - foes.hp[0] }
+fn count_given() -> i16 { Keeper.len() - foes.hp[0] }
 
 // ---- The order ----
 
@@ -63,7 +63,7 @@ fn order_gift(i: i16) -> bool {
 // ---- The turn ----
 
 fn gives(i: i16) {
-    let keeper = ALL_KEEPERS[act.target];
+    let keeper = Keeper.at(act.target, Keeper::Oona);
     // The last one is on the stairs already, whoever is asked twice.
     if gift.given[keeper] { return; }
     gift.given[keeper] = true;
@@ -83,14 +83,14 @@ fn gives(i: i16) {
 }
 
 // What each of them says with a light in their hands.
-let KEEPER_WORDS: [text; 7] = [
-    "This one stands in our window.",
-    "It shines on both our streets.",
-    "It's for a kettle. That's all.",
-    "There is nothing to sign.",
-    "I regret nothing about this one.",
-    "I am at home now.",
-    "May I? It is not a receipt.",
+let KEEPER_WORDS: [text; Keeper] = [
+    Oona: "This one stands in our window.",
+    Orsola: "It shines on both our streets.",
+    Grell: "It's for a kettle. That's all.",
+    Harbourmaster: "There is nothing to sign.",
+    Aldric: "I regret nothing about this one.",
+    Halvard: "I am at home now.",
+    Vail: "May I? It is not a receipt.",
 ];
 
 // Those who came along with a keeper do more.
@@ -177,8 +177,8 @@ fn storm_abates() {
 }
 
 fn next_to_give() -> Keeper {
-    for i in 0..KEEPERS {
-        if !gift.given[i] { return ALL_KEEPERS[i]; }
+    for keeper in Keeper {
+        if !gift.given[keeper] { return keeper; }
     }
     Keeper::Oona
 }

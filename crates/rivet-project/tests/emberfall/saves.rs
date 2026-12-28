@@ -101,9 +101,9 @@ fn every_machine_saves_and_loads_the_same() {
 #[test]
 fn whatever_can_be_worn_can_be_saved() {
     let found = told(
-        "for i in 0..ITEMS {
-            if ITEM_KIND[i] == Kind::Weapon { log((weapon_of(i as u8) as i16 - i) as i32); }
-            if ITEM_KIND[i] == Kind::Armor { log((armor_of(i as u8) as i16 - i) as i32); }
+        "for item in Item {
+            if ITEM_KIND[item] == Kind::Weapon { log(weapon_of(item as u8) as i32 - item as i32); }
+            if ITEM_KIND[item] == Kind::Armor { log(armor_of(item as u8) as i32 - item as i32); }
         }",
     );
     assert_eq!(found, [0; 16]);

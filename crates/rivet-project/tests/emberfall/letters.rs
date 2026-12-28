@@ -18,7 +18,7 @@ fn page(target: Target, between: &str, each: &str) -> Vec<u8> {
         wait(1);
         for place in 0..24 {{
             if place == 12 {{ {between} }}
-            label(LEFT + 1 + place / 12 * 15, 1 + place % 12 * LINE, ITEM_NAMES[place % 20 + 1]);
+            label(LEFT + 1 + place / 12 * 15, 1 + place % 12 * LINE, ITEM_NAMES[Item.at(place % 20 + 1, Item::Nothing)]);
             {each}
         }}
         loop {{ wait(1); }}"

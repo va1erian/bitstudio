@@ -96,6 +96,9 @@ fn after_dot(index: &Index, before: &[Token<'_>], text: &str) -> Vec<Entry> {
     if !known.is_empty() {
         return known;
     }
+    if index.enums.contains(owner.text) {
+        return of_enum();
+    }
     if let Some(members) = index.members.get(owner.text) {
         return members.clone();
     }
@@ -123,6 +126,13 @@ fn bound_component(index: &Index, text: &str, name: &str) -> Option<Vec<Entry>> 
         }
     }
     None
+}
+
+/// What an enum itself has.
+fn of_enum() -> Vec<Entry> {
+    [("len", "()"), ("at", "(position, other)")]
+        .map(|(word, detail)| Entry::new(word, detail, CompletionKind::Method))
+        .to_vec()
 }
 
 /// What numbers and entities have.
@@ -238,6 +248,7 @@ mod tests {
         assert_eq!(words("e[Speed]."), ["x", "y"]);
         assert_eq!(words("STAR."), ["width", "height", "frames"]);
         assert_eq!(words("Mode::"), ["Play", "Over"]);
+        assert_eq!(words("Mode."), ["len", "at"]);
         assert_eq!(words("pad.pressed.").len(), 8);
         assert_eq!(words("@pl"), ["place"]);
         assert!(words("v.x.").contains(&"clamp".to_owned()));

@@ -44,8 +44,7 @@ fn tell_area(area: Area, inside: i16) {
 fn tell_world() {
     view = View::Nothing;
     log(-100);
-    for i in 0..AREAS as i16 {
-        let area = ALL_AREAS[i];
+    for area in Area {
         match area {
             Area::House => { for home in 0..BRIGHT_HOUSES { if home != 7 && home < 11 { tell_area(area, home); } } for home in OSTER_HOUSES..LOW_HOUSES { tell_area(area, home); } }
             Area::Parlour => { for home in BRIGHT_HOUSES..OSTER_HOUSES { tell_area(area, home); } }
