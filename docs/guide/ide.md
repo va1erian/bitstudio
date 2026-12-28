@@ -42,7 +42,8 @@ game float.
 | Ctrl+W | close the tab |
 | Ctrl+N, Ctrl+O | new project, open project |
 
-In a running game: arrows, Z X C for A, B and C, and Enter for Start. Click the game first
+In a running game: arrows, Z X C for A, B and C, and Enter for Start; in a 3D game also V for Y, Q and E
+for L and R, and Backspace for Select. Click the game first
 if it does not listen.
 
 ## While you type

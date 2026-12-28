@@ -2,7 +2,7 @@
 
 Status: milestones 0 to 4d, 8 and 6 are done: one can make games with levels, lamps, figures that walk, sounds and saves,
 for the PC and the PlayStation, as [the guide](guide/first-3d-game.md) and
-[the language reference](language.md#3d-projects) describe. Next are two small ones, [more buttons and a way to make poses](#what-emberfall-undergrounds-asks-for), and then discs. What was tried is marked *measured*; what
+[the language reference](language.md#3d-projects) describe. Next is a small one, [a way to make poses](#what-emberfall-undergrounds-asks-for), and then discs. What was tried is marked *measured*; what
 was only read in a source is cited; what is neither is marked *to check*. The facts about the
 console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1-hardware.md).
 
@@ -296,7 +296,7 @@ for twenty things. These are the answers for those that touch the order of work:
 | 19. Sounds that have a place | **6, done** | `space.play` and `space.play_from`: side and loudness follow the camera while a sound plays |
 | 20. Songs with layers | **6, done** | A track has a `layer`, and `set_layer_volume` turns it down and up. It never loses its place |
 | 3. Models in parts, with 1 and 9 | **8, done**, before 5 | `Figure`, `smooth 60` and `size`. See below |
-| 8. More buttons | **next** | Small. Y, L, R and select of the pad have no names; its second step wants them |
+| 8. More buttons | **done** | `pad.y`, `pad.l`, `pad.r` and `pad.select` in 3D projects, in tests and on the web page too |
 | 21. A way to make poses | **next** | It needs some 180 movements, and poses are typed today. An export from Blender to `.figure` first, then a preview |
 | How many meshes there are | **8, done** | 1024 instead of 256, for a program. The numbers in the tables were large enough already |
 

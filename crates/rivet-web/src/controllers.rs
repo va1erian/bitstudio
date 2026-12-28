@@ -13,11 +13,14 @@ const PUSHED: f32 = 0.5;
 
 /// Every button of the standard layout that drives a pad, by its number. The
 /// meanings are those of the desktop player.
-const BINDINGS: [(u32, Button); 9] = [
+const BINDINGS: [(u32, Button); 12] = [
     (0, Button::A),
     (1, Button::B),
     (2, Button::C),
-    (3, Button::C),
+    (3, Button::Y),
+    (4, Button::L),
+    (5, Button::R),
+    (8, Button::Select),
     (9, Button::Start),
     (12, Button::Up),
     (13, Button::Down),
@@ -80,12 +83,12 @@ mod tests {
     }
 
     #[test]
-    fn face_buttons_dpad_and_start_are_the_pad() {
+    fn each_button_of_a_controller_is_one_of_the_pad() {
         for (number, button) in BINDINGS {
             assert_eq!(pad(1 << number, 0.0, 0.0), only(&[button]));
         }
-        // Select.
-        assert_eq!(pad(1 << 8, 0.0, 0.0), Pad::default());
+        // The lower one on the left shoulder.
+        assert_eq!(pad(1 << 6, 0.0, 0.0), Pad::default());
     }
 
     #[test]

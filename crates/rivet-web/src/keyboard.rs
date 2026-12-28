@@ -47,6 +47,10 @@ fn named(code: &str) -> Option<Key> {
         "KeyX" => Key::X,
         "KeyC" => Key::C,
         "Enter" => Key::Enter,
+        "KeyV" => Key::V,
+        "KeyQ" => Key::Q,
+        "KeyE" => Key::E,
+        "Backspace" => Key::Backspace,
         "KeyW" => Key::W,
         "KeyS" => Key::S,
         "KeyA" => Key::A,
@@ -54,6 +58,10 @@ fn named(code: &str) -> Option<Key> {
         "Digit1" => Key::Digit1,
         "Digit2" => Key::Digit2,
         "Digit3" => Key::Digit3,
+        "Digit4" => Key::Digit4,
+        "Digit5" => Key::Digit5,
+        "Digit6" => Key::Digit6,
+        "Digit7" => Key::Digit7,
         _ => return None,
     })
 }

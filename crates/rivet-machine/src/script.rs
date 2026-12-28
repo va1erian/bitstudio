@@ -145,7 +145,7 @@ mod tests {
     #[test]
     fn every_pad_can_be_written_and_read() {
         assert_eq!(entry(7, 1, Pad::default()), "7 1 none");
-        for bits in 0..=255 {
+        for bits in 0..1 << Button::ALL.len() {
             let script = Script::parse(&entry(7, 2, Pad(bits))).unwrap();
             assert_eq!(script.pads(7), [Pad::default(), Pad(bits)]);
         }
