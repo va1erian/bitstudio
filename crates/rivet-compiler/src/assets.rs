@@ -11,7 +11,7 @@ use rivet_syntax::{Site, Span};
 use crate::context::{Checked, Context, Symbol};
 use crate::declared::{self, Declared, Frames};
 use crate::letter_use::LetterUse;
-use crate::rows::{self, Row};
+use crate::rows::{Listed, Row};
 use crate::screens::Screens;
 use crate::types::Type;
 use crate::{Canvas, Files, Font, MANIFEST_FILE, Options, maps, space};
@@ -118,12 +118,12 @@ pub fn load<'a>(
             }
         }
     };
-    let listed = rows::are_wanted(trees);
+    let listed = Listed::of(trees);
     for asset in pictures.pending {
         match asset {
             Pending::Tiles(asset, id) => {
                 let set = packed.tile_sets.get(id.0);
-                let symbol = tiles_symbol(cx, set, &asset.variable.name, listed);
+                let symbol = tiles_symbol(cx, set, &asset.variable.name, &listed);
                 // Without a place, which was reported, its type is unknown.
                 if let (Some(_), Symbol::Value(ty, _)) = (set, symbol) {
                     let _ = asset.typed(cx, ty);
@@ -155,16 +155,21 @@ pub fn load<'a>(
 }
 
 /// What the name of a tile sheet means: its first cell, from which a program
-/// may count, or where its cells begin in the table of cells. `listed` is whether they
-/// all are there.
-fn tiles_symbol(cx: &mut Context<'_>, set: Option<&TileSet>, name: &Name, listed: bool) -> Symbol {
+/// may count, or where its cells begin in the table of cells. `listed` says which
+/// of them are all there.
+fn tiles_symbol(
+    cx: &mut Context<'_>,
+    set: Option<&TileSet>,
+    name: &Name,
+    listed: &Listed,
+) -> Symbol {
     // Without a place in video memory, which was reported, nobody knows whether
     // the name is a cell or the place of a sheet's cells.
     let Some(set) = set else {
         return Symbol::Unknown;
     };
     let first = i32::from(set.cells.first().copied().unwrap_or(0));
-    if set.consecutive && !listed {
+    if set.consecutive && !listed.has(&name.text) {
         return Symbol::number(Type::Tile, first);
     }
     let pool = &mut cx.tables[cx.pools.cells.index()].data;

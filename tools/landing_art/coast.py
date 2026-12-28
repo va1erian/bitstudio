@@ -226,7 +226,7 @@ def drums():
 
 # ---- Behind it ----
 
-ef _ridge(look, spots, y, rough):
+def _ridge(look, spots, y, rough):
     for i, (x, w, h) in enumerate(spots):
         for shift in (-512, 0, 512):
             rock(look, (w, 24, h), (x + shift, y, -4), i + 3, rough)
