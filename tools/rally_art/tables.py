@@ -29,11 +29,6 @@ def sine() -> list[int]:
     return [round(64 * math.sin(i * math.pi / 128)) for i in range(256)]
 
 
-def heading(point: tuple[int, int, int, int]) -> int:
-    """Where a car on the road looks at a stop: a clockwise turn from the east, of 256."""
-    return round(math.atan2(point[3], point[2]) * 128 / math.pi) % 256
-
-
 def write(sources: pathlib.Path, made: list[Road]) -> None:
     """Both files."""
     _write(sources / "roads.rv", _roads([each.track for each in made]))
@@ -75,7 +70,7 @@ def _roads(tracks: list[Track]) -> list[str]:
             array("STOP_Y", "i16", [point[1] for point in points]),
             array("AHEAD_X", "i16", [point[2] for point in points]),
             array("AHEAD_Y", "i16", [point[3] for point in points]),
-            array("HEADING", "u8", [heading(point) for point in points]), "",
+            array("HEADING", "u8", [roads.heading(point) for point in points]), "",
             "// What the co-driver says on the way to each stop: see `codriver.rv`.",
             array("SIGNS", "u8", signs), "",
             "// 64 times the sine of each 256th of a turn. Long multiplications with `sin` are",

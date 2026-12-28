@@ -152,9 +152,12 @@ fn towards(heading: u8, stop: u16, lane: i16, far_x: i16, far_y: i16) -> u16 {
     let y = on_ground(far_y) + (lane * AHEAD_X[stop] >> 4);
     let ahead_x = east(heading);
     let ahead_y = south(heading);
-    if ahead_x * x + ahead_y * y < 0 { return TURN as u16; }
+    let right = ahead_x * y - ahead_y * x;
+    // One behind the car takes a full turn of the wheel, and the short way around: to the wrong
+    // side it would be a whole circle, as in each sharp corner that is missed.
+    if ahead_x * x + ahead_y * y < 0 { return (if right < 0 { -TURN } else { TURN }) as u16; }
     // Less for a stop that is nearly ahead, or they would sway along the road.
-    let side = (ahead_x * y - ahead_y * x).clamp(-TURN / 4, TURN / 4);
+    let side = right.clamp(-TURN / 4, TURN / 4);
     (side * 4) as u16
 }
 

@@ -59,6 +59,7 @@ fn scenery_is_there_in_time(name: &str, lead: &str) {
         ("sparks.rv", "show_sparks"),
         ("moods.rv", "show_moods"),
         ("lying.rv", "lie_there"),
+        ("codriver.rv", "read_out"),
     ] {
         let system = format!("system {name} if mode == Mode::Race");
         replace(
@@ -109,7 +110,7 @@ fn the_scenery_is_there_for_the_fastest_camera() {
         // In 1/256 of a pixel; up and down are a quarter shorter on the screen.
         far_x += east(heading) as i32 * 14;
         far_y += south(heading) as i32 * 21 / 2;
-        look_at((far_x >> 8) as i16 + 278 & 1023, (far_y >> 8) as i16 + 822 & 1023);
+        look_at((far_x >> 8) as i16 + 406 & 1023, (far_y >> 8) as i16 + 822 & 1023);
     }";
     scenery_is_there_in_time("rally-camera", around);
 }

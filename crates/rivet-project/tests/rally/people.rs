@@ -103,6 +103,28 @@ fn seen(name: &str, spy: &str) -> [usize; 6] {
     seen
 }
 
+/// To the wrong side it is a whole circle, and nobody gets around a sharp corner in time.
+#[test]
+fn whoever_misses_a_stop_turns_to_the_side_where_it_is() {
+    let spy = "system spy if mode == Mode::Race && frames == 100 {
+        // They go east, and it is behind them: to the south, and to the north.
+        log(towards(0, track.first, 0, -30, 20) as i16 as i32);
+        log(towards(0, track.first, 0, -30, -20) as i16 as i32);
+    }";
+    let copy = with_spy("rally-missed", spy);
+    replace(&copy, "main.rv", "PATIENCE: u16 = 600", "PATIENCE: u16 = 1");
+    let mut machine = start(&copy, Target::Pc);
+    let mut told = Vec::new();
+    for _ in 0..500 {
+        step(&mut *machine, Pad(0));
+        told.extend(logged(&mut *machine));
+    }
+    let [right, left] = told[..] else {
+        panic!("{told:?}")
+    };
+    assert!(right > 0 && left == -right, "{told:?}");
+}
+
 #[test]
 fn bruno_is_wide_in_half_circles_and_clara_inside() {
     // How far to the outside each car is there, if it is more than the width of a car.

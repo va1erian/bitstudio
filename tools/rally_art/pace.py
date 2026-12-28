@@ -16,6 +16,7 @@ import lap
 import roads
 import tables
 import tracks
+from corners import corners
 
 # What the game multiplies speeds with: a pixel a frame has so many parts.
 PARTS = 64
@@ -23,8 +24,6 @@ PARTS = 64
 WIDEST = 20
 # So much of a full turn, of 256, in a row to one side is a half circle.
 HALF_CIRCLE = 100
-# Stops that are straight between two bends to the same side, which are one corner then.
-GAP = 2
 
 
 def table(track: lap.Track, at: tuple[int, int]) -> tuple[np.ndarray, np.ndarray]:
@@ -67,21 +66,10 @@ def _even(values: np.ndarray) -> np.ndarray:
 def bends(ground: roads.World) -> list[int]:
     """For each stop: 0 on a straight, 1 in a corner to the right and 2 in one that is a half
     circle or more, and fewer than none to the left."""
-    heading = np.array([tables.heading(point) for point in roads.route(ground)])
-    count = len(heading)
-    turn = (np.roll(heading, -1) - heading + 128) % 256 - 128
-    way = np.sign(turn)
-    for i in range(count):
-        # A stop where the road does not turn belongs to the corner on both of its sides.
-        if way[i] == 0:
-            near = {way[(i - 1 - k) % count] for k in range(GAP)} & {way[(i + 1 + k) % count] for k in range(GAP)}
-            way[i] = next((each for each in near if each), 0)
-    # The start is on a straight, so no corner goes on over the end.
-    edges = np.flatnonzero(np.diff(way, prepend=0, append=0))
-    made = np.zeros(count, int)
-    for first, end in zip(edges, edges[1:]):
-        half = abs(turn[first:end].sum()) >= HALF_CIRCLE
-        made[first:end] = way[first] * (2 if half else 1)
+    made = np.zeros(len(roads.route(ground)), int)
+    for corner in corners(ground):
+        half = abs(corner.turn) >= HALF_CIRCLE
+        made[corner.first:corner.first + corner.stops] = corner.side * (2 if half else 1)
     return made.tolist()
 
 

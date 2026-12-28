@@ -143,7 +143,7 @@ after four seconds. **One item at a time, and one button.**
 | Item | What it does | What one can do about it |
 |---|---|---|
 | **Lump** | a ball of clay that rolls ahead along the road, in the lane in which it was thrown, and flattens the first car it meets | change the lane, jump, glaze |
-| **Slip** | a puddle of liquid clay behind the car. Who drives in slides on without steering for a second | look ahead, jump. It dries after 12 seconds |
+| **Slip** | a puddle of oily clay behind the car. Who drives in slides on without steering for a second | look ahead, jump. It dries after 12 seconds |
 | **Spring** | a jump, at any moment | |
 | **Glaze** | a shine for five seconds. The next thing slides off | wait until it is gone |
 | **Fire** | a spurt, at any moment | get into the slipstream |

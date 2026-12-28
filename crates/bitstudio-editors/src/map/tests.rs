@@ -138,8 +138,8 @@ fn history_is_bounded_and_saving_clears_the_mark() {
 #[test]
 fn whatever_is_drawn_can_be_written_and_read_back() {
     let mut e = editor(5, 4);
-    e.stamp = Stamp::new(2, 1, vec![1023, 1024]).unwrap();
-    assert_eq!(e.stamp.tile(1, 0), E, "a map cannot hold 1024");
+    e.stamp = Stamp::new(2, 1, vec![Map::MAX_CELL, Map::MAX_CELL + 1]).unwrap();
+    assert_eq!(e.stamp.tile(1, 0), E, "a map cannot hold that");
     drag(&mut e, (0, 0), (4, 3));
     e.document.set_tiles(Some("gfx/a.png".to_string()));
     let map = e.document.map();

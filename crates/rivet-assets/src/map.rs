@@ -39,9 +39,6 @@ use crate::AssetError;
 /// The largest width and height of a map.
 const MAX_SIDE: u16 = 256;
 
-/// The largest tile number a map file may name.
-const MAX_CELL: u16 = 1023;
-
 /// The side of a tile, which a cell is unless the map says otherwise.
 const TILE: u16 = 8;
 
@@ -79,6 +76,10 @@ pub struct Map {
 impl Map {
     /// The value of a cell without a tile.
     pub const EMPTY: u16 = 0xFFFF;
+
+    /// The largest tile number a map file may name: that of the last tile in
+    /// the largest picture, which is 1024 by 1024 pixels.
+    pub const MAX_CELL: u16 = 128 * 128 - 1;
 
     /// The sides a cell can have.
     pub const BLOCKS: [u16; 4] = [TILE, 16, 32, 64];
@@ -370,8 +371,10 @@ fn parse_row(number: usize, line: &str, row: &mut [u16]) -> Result<(), AssetErro
         })?;
         *cell = parse_cell(word).ok_or_else(|| {
             let shown: String = word.chars().take(20).collect();
-            let message =
-                format!("`{shown}` is not a tile number (0 to {MAX_CELL}) or `.` for empty");
+            let message = format!(
+                "`{shown}` is not a tile number (0 to {}) or `.` for empty",
+                Map::MAX_CELL
+            );
             AssetError::at_line(number, message)
         })?;
     }
@@ -389,5 +392,5 @@ fn parse_cell(word: &str) -> Option<u16> {
     if !word.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    word.parse().ok().filter(|&n| n <= MAX_CELL)
+    word.parse().ok().filter(|&n| n <= Map::MAX_CELL)
 }

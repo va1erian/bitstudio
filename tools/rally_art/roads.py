@@ -1,8 +1,7 @@
 """Roads through a world without edges, which is made of 8 by 8 pieces of the ground.
 
-A world is rows of the kinds of its pieces. `we` and `ns` are straight, `se` leads from the
-south to the east, and so on; `x` is a crossing of both straight ones, and `se!` a sharp
-bend. The one that is `start` is a `we` with the start line. A route begins there to the
+A world is rows of the kinds of its pieces: see `pieces.py`. `x` is a crossing of both straight
+ones. The one that is `start` is a `we` with the start line. A route begins there to the
 east. Imported by Blender's Python and by the other one.
 """
 
@@ -11,71 +10,24 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from pieces import ACROSS, MARGIN, Point, away_from, beyond, lines
 from space import CELL, ROAD, SQUASH, TILE, WORLD
 
 World = tuple[tuple[str, ...], ...]
 
 # The start line, from the centre of its piece to the east, and half its width.
 LINE_AT, LINE_HALF = 40, 4
-# The bend of a sharp piece, in the middle of the road.
-SHARP = 32
 # The stops of the route in a piece.
 STOPS = 8
 # A car beside the road by no more than this is not on the grass yet.
 VERGE = 12
 
-# Where the road crosses the sides of a piece, in pixels of the ground.
-WIDE, HIGH = CELL / 2, CELL / 2 / SQUASH
-SIDES = {"w": (-WIDE, 0.0), "e": (WIDE, 0.0), "n": (0.0, -HIGH), "s": (0.0, HIGH)}
+# Where the next piece is beyond each side.
 STEPS = {"w": (-1, 0), "e": (1, 0), "n": (0, -1), "s": (0, 1)}
-ACROSS = {"w": "e", "e": "w", "n": "s", "s": "n"}
-
-Point = tuple[float, float]
 
 
 def world(text: tuple[str, ...]) -> World:
     return tuple(tuple(row.split()) for row in text)
-
-
-def lines(kind: str, steps: int = 48) -> list[list[Point]]:
-    """The middles of the roads through a piece."""
-    if kind in ("grass", "x"):
-        return [_line(each, steps) for each in ("we", "ns") if kind == "x"]
-    return [_line("we" if kind == "start" else kind, steps)]
-
-
-def _line(kind: str, steps: int) -> list[Point]:
-    """From one side to the other in points as far from each other, seen from the centre of
-    the piece; y goes south."""
-    (ax, ay), (bx, by) = SIDES[kind[0]], SIDES[kind[1]]
-    if ACROSS[kind[0]] == kind[1]:
-        return [(ax + (bx - ax) * i / steps, ay + (by - ay) * i / steps) for i in range(steps + 1)]
-    if not kind.endswith("!"):
-        # A quarter of an ellipse around the corner between both sides.
-        return [_around((ax + bx, ay + by), (bx, by), (ax, ay), i / steps) for i in range(steps + 1)]
-    first, last = _shorter((ax, ay), SHARP), _shorter((bx, by), SHARP)
-    middle = (first[0] + last[0], first[1] + last[1])
-    bend = [_around(middle, last, first, i / 32) for i in range(33)]
-    return _even([(ax, ay), *bend, (bx, by)], steps)
-
-
-def _around(corner: Point, last: Point, first: Point, part: float) -> Point:
-    t = math.pi / 2 * part
-    return (corner[0] - last[0] * math.cos(t) - first[0] * math.sin(t),
-            corner[1] - last[1] * math.cos(t) - first[1] * math.sin(t))
-
-
-def _shorter(way: Point, length: float) -> Point:
-    far = math.hypot(*way)
-    return way[0] * length / far, way[1] * length / far
-
-
-def _even(points: list[Point], steps: int) -> list[Point]:
-    """As many points along the same line, each as far from the next."""
-    x, y = np.array(points).T
-    along = np.concatenate(([0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))))
-    wanted = np.linspace(0, along[-1], steps + 1)
-    return list(zip(np.interp(wanted, along, x).tolist(), np.interp(wanted, along, y).tolist()))
 
 
 @dataclass(frozen=True)
@@ -87,13 +39,6 @@ class Passage:
     # The sides through which the road comes and goes.
     into: str
     out: str
-
-    @property
-    def turn(self) -> int:
-        """1 to the right, -1 to the left, 0 straight on."""
-        around = "nesw"
-        quarters = (around.index(self.out) - around.index(ACROSS[self.into])) % 4
-        return {0: 0, 1: 1, 3: -1}[quarters]
 
 
 def start(ground: World) -> tuple[int, int]:
@@ -108,7 +53,7 @@ def passages(ground: World) -> list[Passage]:
     found: list[Passage] = []
     while not found or at != start(ground):
         kind = ground[at[1]][at[0]]
-        ways = {"start": ("we",), "x": ("we", "ns"), "grass": ()}.get(kind, (kind[:2],))
+        ways = {"start": ("we",), "x": ("we", "ns"), "grass": ()}.get(kind, (kind[:2].lower(),))
         way = next((way for way in ways if into in way), None)
         if way is None:
             raise SystemExit(f"the road ends before piece {at}")
@@ -138,8 +83,9 @@ def route(ground: World) -> list[tuple[int, int, int, int]]:
     the way the road goes there over the ground, 16 long. The first is right behind
     the start line."""
     points = []
-    for passage in passages(ground):
-        line = _through(passage)
+    through = [(passage, _through(passage)) for passage in passages(ground)]
+    for (passage, line), (_, last) in zip(through, [through[-1], *through]):
+        _check_joint(passage, last, line)
         for i, (x, y) in enumerate(line[:-1]):
             before, after = line[max(i - 1, 0)], line[i + 1]
             along = (after[0] - before[0], after[1] - before[1])
@@ -151,27 +97,56 @@ def route(ground: World) -> list[tuple[int, int, int, int]]:
     return points[first:] + points[:first]
 
 
+def _check_joint(passage: Passage, last: list[Point], line: list[Point]) -> None:
+    """Stops where a road does not go on as it comes out of the piece before."""
+    ways = [(b[0] - a[0], b[1] - a[1]) for a, b in (last[-2:], line[:2])]
+    turned = math.remainder(math.atan2(*ways[0]) - math.atan2(*ways[1]), math.tau)
+    # Both are seen from the centre of their own piece.
+    side = 1 if passage.into in "ns" else 0
+    if abs(last[-1][1 - side] - line[0][1 - side]) > 1 or abs(turned) > math.radians(30):
+        raise SystemExit(f"the road does not fit where it comes to {passage.kind} in piece {passage.at}")
+
+
 def _through(passage: Passage) -> list[Point]:
     """The road through a piece in the direction of the drive, a point for each stop."""
-    entry = SIDES[passage.into]
-    return next(each for line in lines(passage.kind, STOPS) for each in (line, line[::-1])
-                if math.dist(each[0], entry) < 1)
+    kind = "".join(sorted((passage.into, passage.out), key="wnse".index)) if passage.kind == "x" else passage.kind
+    line = lines(kind, STOPS)[0]
+    return line if kind[0].lower() == passage.into or kind == "start" else line[::-1]
 
 
-def from_middle(ground: World) -> np.ndarray:
-    """How far each pixel of the world is from the middle of the road, over the ground.
-    In a piece without a road that is 999."""
+def heading(point: tuple[int, int, int, int]) -> int:
+    """Where a car on the road looks at a stop: a clockwise turn from the east, of 256."""
+    return round(math.atan2(point[3], point[2]) * 128 / math.pi) % 256
+
+
+def nearest(ground: World) -> tuple[np.ndarray, np.ndarray]:
+    """For each pixel of the world, how far it is from the middle of the road, over the ground,
+    and in which piece the nearest place of the road is, as 8 times its row and its column."""
+    away, owner = np.full(WORLD[::-1], 999.0), np.zeros(WORLD[::-1], int)
+    side = CELL + 2 * MARGIN
+    y, x = np.indices((side, side)) + 0.5 - side / 2
+    known = {kind: away_from(lines(kind), x, y / SQUASH) for kind in {kind for row in ground for kind in row}}
+    for row, kinds in enumerate(ground):
+        for column, kind in enumerate(kinds):
+            spots = np.ix_((np.arange(side) - MARGIN + row * CELL) % WORLD[1],
+                           (np.arange(side) - MARGIN + column * CELL) % WORLD[0])
+            nearer = known[kind] < away[spots]
+            away[spots] = np.where(nearer, known[kind], away[spots])
+            owner[spots] = np.where(nearer, row * 8 + column, owner[spots])
+    return away, owner
+
+
+def as_drawn(ground: World) -> np.ndarray:
+    """How far each pixel is from the road if one knows no more than its own piece, where all
+    roads go on straight."""
     y, x = np.indices((CELL, CELL)) + 0.5 - CELL / 2
-    kinds = {}
-    for kind in {kind for row in ground for kind in row}:
-        away = [np.hypot(x - px, y / SQUASH - py) for line in lines(kind) for px, py in line]
-        kinds[kind] = np.min(away, axis=0) if away else np.full(x.shape, 999.0)
-    return np.vstack([np.hstack([kinds[kind] for kind in row]) for row in ground])
+    known = {kind: away_from(beyond(kind), x, y / SQUASH) for kind in {kind for row in ground for kind in row}}
+    return np.vstack([np.hstack([known[kind] for kind in row]) for row in ground])
 
 
 def beside(ground: World) -> np.ndarray:
     """For each tile of the world, how far its middle is from that of the road."""
-    return from_middle(ground)[TILE // 2::TILE, TILE // 2::TILE]
+    return nearest(ground)[0][TILE // 2::TILE, TILE // 2::TILE]
 
 
 # What a car can drive on. The game numbers them in this order, in `ground.rv`.

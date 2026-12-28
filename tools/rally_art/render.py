@@ -9,10 +9,12 @@ import sys
 
 import bpy
 import numpy as np
+from mathutils import Vector
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "clay")]
 
+import pieces  # noqa: E402
 import roads  # noqa: E402
 import models  # noqa: E402
 import quarry  # noqa: E402
@@ -40,35 +42,23 @@ def shoot(scene, size, at, path, clear=True):
     studio.shoot(scene, size, at, path, SQUASH, SAMPLES, clear)
 
 
-def waves(x, y, seed, low, high):
-    """Noise from -1 to 1 that repeats with the texture of the ground."""
+def waves(x, y, seed, low, high, even):
+    """Noise from -1 to 1 that repeats with the texture of the ground. If it is `even`, it is the
+    same on either side of the centre of a piece, for the piece to fit when it is mirrored."""
     chance = np.random.default_rng(seed)
     total = np.zeros_like(x)
     for _ in range(26):
         kx, ky = chance.integers(-high, high + 1, 2)
         if low <= math.hypot(kx, ky) <= high:
             phase = chance.uniform(0, math.tau)
-            total += np.sin(math.tau * (kx * x / TEXTURE + ky * y * SQUASH / TEXTURE) + phase)
+            along, down = math.tau * kx * x / TEXTURE, math.tau * ky * y * SQUASH / TEXTURE
+            total += np.cos(along) * np.cos(down) if even else np.sin(along + down + phase)
     return total / np.abs(total).max()
 
 
 # What stands in the scenery: whose light it has, and how it is built.
 BUILT = {**{name: ("meadow", build) for name, build in models.THINGS.items()},
          **{name: ("quarry", build) for name, build in quarry.THINGS.items()}}
-
-# The road goes on straight after the edge of a piece, up to this far from its centre.
-AHEAD = np.linspace(1.02, 1.7, 30)
-
-
-def away_from(x, y, kind: str):
-    """How far each point of a piece is from the middle of the nearest road."""
-    away = np.full(x.shape, 99.0)
-    for line in roads.lines(kind):
-        line = np.array(line)
-        ends = [end * k for end in (line[0], line[-1]) for k in AHEAD]
-        for px, py in [*line, *ends]:
-            away = np.minimum(away, np.hypot(x - px, y - py))
-    return away
 
 
 def mounds(x, y, leap: str):
@@ -82,23 +72,24 @@ def mounds(x, y, leap: str):
 
 def ground(place: Place, kind: str, leap: str = ""):
     """A piece of the ground, with enough around it for the light."""
-    xs = np.linspace(-0.6, 0.6, 440) * CELL
+    xs = np.linspace(-0.85, 0.85, 620) * CELL
     x, y = np.meshgrid(xs, xs / SQUASH)
-    rough = waves(x, y, 5, 3, 9)
-    fine = waves(x, y, 6, 8, 16)
-    away = away_from(x, y, kind)
+    even = kind != "grass"
+    rough = waves(x, y, 5, 3, 9, even)
+    fine = waves(x, y, 6, 8, 16, even)
+    away = pieces.away_from(pieces.beyond(kind), x, y)
     edge = away - ROAD + 1.4 * rough
     grass = 1 / (1 + np.exp(-edge * 1.6))
     ruts = sum(np.exp(-((away - at) / 2.0) ** 2) for at in (5, 13.5, 21))
-    height = grass * (2.0 + 0.7 * rough + 0.9 * fine) + (1 - grass) * (0.35 * fine - 0.8 * ruts)
+    height = grass * (2.0 + 0.7 * rough + 0.9 * fine) + (1 - grass) * -0.8 * ruts
     height += 1.3 * np.exp(-((edge - 1) / 2) ** 2)
     turf = np.array(place.turf)[None, None] * (1 + 0.20 * rough + 0.16 * fine)[..., None]
     if place.gravel:
-        pebbles = waves(x, y, 9, 12, 20)
-        beside = (1 / (1 + np.exp((edge - GRAVEL) * 1.6)))[..., None]
+        pebbles = waves(x, y, 9, 12, 20, even)
+        beside = (1 / (1 + np.exp(np.minimum(edge - GRAVEL, 99) * 1.6)))[..., None]
         turf = turf * (1 - beside) + np.array(place.gravel) * (1 + 0.35 * pebbles)[..., None] * beside
         height += 0.8 * pebbles * grass * beside[..., 0]
-    earth = np.array(place.earth)[None, None] * (1 - 0.28 * ruts + 0.07 * fine)[..., None]
+    earth = np.array(place.earth)[None, None] * (1 - 0.28 * ruts)[..., None]
     if kind == "start":
         squares = (np.floor((x - roads.LINE_AT) / 4) + np.floor(y / 4)) % 2
         line = (np.abs(x - roads.LINE_AT) < roads.LINE_HALF)[..., None]
@@ -121,6 +112,18 @@ def light(place: Place):
     lamp = bpy.data.objects["sun"].data
     lamp.color, lamp.energy = place.sun, place.bright
     return scene
+
+
+def light_evenly(scene):
+    """Puts a quarter of the sun on each side: a piece of a road that is shown in a mirror would
+    be lit from the wrong one. The ground is as bright as before."""
+    sun = bpy.data.objects["sun"]
+    sun.data.energy /= 4
+    for across, down in ((-1, 1), (1, -1), (-1, -1)):
+        other = sun.copy()
+        towards = Vector((SUN[0] * across, SUN[1] * down, SUN[2]))
+        other.rotation_euler = towards.to_track_quat("Z", "Y").to_euler()
+        scene.collection.objects.link(other)
 
 
 def thing(build, size, at, out, name, turn=0.0, sun=SUN, place=PLACES["meadow"]):
@@ -151,8 +154,11 @@ def main():
         place, _, piece = name.partition("-")
         if piece:
             scene = light(PLACES[place])
+            if piece != "grass":
+                light_evenly(scene)
             ground(PLACES[place], *piece.split("-"))
-            shoot(scene, (CELL, CELL), (CELL // 2, CELL // 2), out / f"{name}.png", clear=False)
+            side = CELL + 2 * pieces.MARGIN
+            shoot(scene, (side, side), (side // 2, side // 2), out / f"{name}.png", clear=False)
         elif name in THINGS:
             size, at, _ = THINGS[name]
             place, build = BUILT[name]

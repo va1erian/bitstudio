@@ -178,9 +178,13 @@ fn going_around_the_world_is_no_lap() {
             most = most.max(told.rem_euclid(1000) - 100);
         }
     }
-    // A lap has 288 stops.
+    // A lap has 256 stops.
     assert!((1..200).contains(&most), "{most} stops");
 }
+
+/// Where the start line of First Furrow is: `LINE_AT` in `tools/rally_art/roads.py`, from the
+/// middle of the fourth piece.
+const START_LINE: i32 = 3 * 128 + 64 + 40;
 
 /// Drives over the start line, back over it, and over it again.
 #[test]
@@ -194,7 +198,7 @@ fn going_back_over_the_line_is_no_lap() {
         step(&mut *machine, script.pads(frame)[0]);
         for told in logged(&mut *machine) {
             let x = told.div_euclid(1000);
-            crossings += i32::from((before < 360) != (x < 360) && before > 0);
+            crossings += i32::from((before < START_LINE) != (x < START_LINE) && before > 0);
             (before, stops) = (x, told.rem_euclid(1000) - 100);
         }
     }

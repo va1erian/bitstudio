@@ -12,8 +12,8 @@ let FRANK: u16 = 5;
 // the fastest lap there is, so these are for somebody who still learns to drift. They were
 // tried in hundreds of races, until everybody won some, and nobody more than a third on
 // First Furrow and Long Drop.
-let ON_STRAIGHTS: [i16; 6] = [111, 120, 115, 118, 117, 108];
-let IN_CORNERS: [i16; 6] = [111, 125, 119, 120, 120, 112];
+let ON_STRAIGHTS: [i16; 6] = [116, 120, 115, 118, 117, 107];
+let IN_CORNERS: [i16; 6] = [117, 125, 119, 120, 120, 112];
 // What Frank gains with each lap.
 let WARMS_UP: i16 = 4;
 

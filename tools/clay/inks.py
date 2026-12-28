@@ -71,10 +71,15 @@ def choose_inks(points: np.ndarray, count: int = INKS, rounds: int = 14) -> np.n
     return np.array(taken)
 
 
-def dithered(lab: np.ndarray, strength: float) -> np.ndarray:
-    """`lab` as rows of pixels, lighter and darker in the pattern of `DITHER`."""
-    height, width = lab.shape[:2]
-    pattern = np.tile(DITHER, (height // 4, width // 4))
+def pattern_of(height: int, width: int) -> np.ndarray:
+    """`DITHER` over a picture of this size."""
+    return np.tile(DITHER, (height // 4, width // 4))
+
+
+def dithered(lab: np.ndarray, strength: float, pattern: np.ndarray | None = None) -> np.ndarray:
+    """`lab` as rows of pixels, lighter and darker in the pattern of `DITHER`, or in this one."""
+    if pattern is None:
+        pattern = pattern_of(*lab.shape[:2])
     moved = lab.copy()
     moved[..., 0] += pattern * strength
     return moved

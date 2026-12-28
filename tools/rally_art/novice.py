@@ -21,6 +21,9 @@ SEES, HANDS = 5, 5
 UNSURE, CARELESS = 3, 8
 # From how sharp a turn on they lift, unless they are slow.
 SHARP, SLOW = 22, 1.9
+# By how much the road has to turn within a piece for them to drift. A wide corner turns less,
+# and there one is faster without.
+GENTLE = 48
 GRASS = roads.SURFACES.index("grass")
 
 
@@ -65,7 +68,7 @@ class Novice:
     def _drift(self, stop: int, speed: float, wrong: float) -> int:
         corner, here = self.turns(stop, 0, 8), self.turns(stop, -1, 3)
         if not self.way:
-            if abs(corner) >= 40 and abs(here) >= 8 and speed > 1.7:
+            if abs(corner) >= GENTLE and abs(here) >= 8 and speed > 1.7:
                 self.way = int(math.copysign(1, corner))
             return self.way
         inwards = wrong * self.way

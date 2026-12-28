@@ -17,6 +17,20 @@ them, for 120 tiles together**:
 | Ford | on a straight, with a shore on either side | 60 |
 | Sharp bend | a quarter circle of 32 pixels in place of 64, with short straights at both ends. The one corner for which one brakes | 80 |
 
+**More kinds of corners.** *Built after step 3.* Somebody who had played said that the tracks use the same curve everywhere, and asked for roads
+that are not only upright or level. So these are new:
+
+| Shape | | Names in `pieces.py` |
+|---|---|---|
+| Slanted | at 45 degrees on the screen, from the middle of one side to that of the next | `se%` |
+| Bend by an eighth | into a slanted road and out of it. It lies on two pieces, half on each | `wEs`, then `Ws%` |
+| Wide bend | two of those in a row, with 109 pixels in place of 64. One is as fast around it without a drift, and a drift has to be held against | `wEs`, `WS`, `Nsw` |
+| Bend from slanted to slanted | with 90 pixels | `ns%e` |
+
+A road is lit from all four sides now, so that one picture of a shape does for all its mirrors. *Measured:* with nine or ten shapes beside the start and the
+crossing, First Furrow has 1224 different tiles and Long Drop 1205, and `alike.py` replaces what is more than 900 by ones that look nearly the same.
+Mirrors are different *cells* though, 1593 and 1750, for which a map had to be allowed to have more than 1024.
+
 *Built in step 1,* in grey: crossing, leap, mound, pad, water in place of a ford, and the sharp bend. They are on a track of their own, the **Proving
 Ground**, with mud and ice, and the title offers it beside First Furrow until the real ones are there.
 
@@ -37,7 +51,8 @@ that only this track has, and its best corner in the last quarter.
 Each was laid out on the grid by a throwaway script, which checked that it closes, that no piece is used twice but
 straight across, and that no crossing is next to the start. Then the [search](gameplay.md) drove it, with round bends, dry roads and no mounds.
 `S` is the start, and all of them begin eastwards. The times are from before step 1. With [the numbers as built](gameplay.md#the-drift) First Furrow
-takes 27.6 and 24.1 seconds.
+takes 27.6 and 24.1 seconds. After step 3 First Furrow and Long Drop were laid out anew, with [more kinds of corners](#what-a-track-is-made-of): 23.4 and 21.2
+seconds, and 32.1 and 30.6.
 
 | | Track | Place | Length | Bends | Crossings | Best lap, without drifts | With them | Laps | Race |
 |---|---|---|---|---|---|---|---|---|---|
@@ -72,6 +87,20 @@ The race is the best lap with drifts, times the laps. People will take longer, a
  ·┌─┘·└─┐       │······│       │··└───┐       ·┌─┼─┼┘│
  ·│·····│       └┐····┌┘       │······│       ·│·│·│·│
  ·└─────┘       ·└─S──┘·       └──S───┘       ·└─┘·└─┘
+```
+
+**As built,** with slanted roads and wide bends. `╱` is a slanted road, and a round top or side is a bend from slanted to slanted:
+
+```text
+ First Furrow        Long Drop
+ · · · · ╱ ⌒ ╲ ·     ╭─S───╮ · · · ·
+ · · · ╱ ╱ · ) ·     │ · · │ · ╱ ⌒ ╲
+ · · ╱ ╱ · ╱ ╱ ·     │ · · │ · │ · │
+ ┌───╱ · · │ · ·     ╰─────┼───┼───┘
+ └─╮ · · ╭─╯ · ·     · · · │ · │ · ·
+ ╭─╯ · · ╰─────┐     ┌─────┼───╯ · ·
+ └─────S───────┘     │ · · │ · · · ·
+ · · · · · · · ·     ╰─────┘ · · · ·
 ```
 
 | Track | New pieces | What only it has |

@@ -853,7 +853,7 @@ The font is a setting of the project and not a value. `file` under `[font]` in
 [Letters of their own width](#letters-of-their-own-width) are set aside there too.
 
 A `.map` file starts with `map WIDTH HEIGHT` (1 to 256), then has one line
-per row of tile numbers (0 to 1023), `.` for an empty cell. `#` starts a
+per row of tile numbers (0 to 16383), `.` for an empty cell. `#` starts a
 comment. The comment `# tiles gfx/bricks.png`, before the first row, names the
 tile set the map editor draws the map with; the compiler ignores it, and the
 program chooses the tiles it really loads. `# block 64` tells the editor that a cell

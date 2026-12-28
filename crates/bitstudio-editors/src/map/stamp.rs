@@ -2,9 +2,6 @@
 
 use rivet_assets::Map;
 
-/// The largest tile number a map file may hold.
-pub(crate) const MAX_TILE: u16 = 1023;
-
 /// A rectangle of tile numbers ([`Map::EMPTY`] allowed), repeated as a pattern
 /// by the tools.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -60,5 +57,9 @@ impl Stamp {
 }
 
 fn writable(tile: u16) -> u16 {
-    if tile <= MAX_TILE { tile } else { Map::EMPTY }
+    if tile <= Map::MAX_CELL {
+        tile
+    } else {
+        Map::EMPTY
+    }
 }

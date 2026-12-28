@@ -132,13 +132,13 @@ fn damaged_pngs_never_panic() {
 
 #[test]
 fn maps_parse_with_comments_and_round_trip() {
-    let text = "\u{feff}# a level\n\nmap 3 2\r\n1 . 1023 # first\n\n.  2\t3\n";
+    let text = "\u{feff}# a level\n\nmap 3 2\r\n1 . 16383 # first\n\n.  2\t3\n";
     let map = Map::parse(text).unwrap();
     assert_eq!((map.width, map.height), (3, 2));
-    assert_eq!(map.cells, [1, Map::EMPTY, 1023, Map::EMPTY, 2, 3]);
+    assert_eq!(map.cells, [1, Map::EMPTY, 16383, Map::EMPTY, 2, 3]);
     assert_eq!(
         map.to_text(),
-        "# a level\n\nmap 3 2\n   1    . 1023 # first\n\n   .    2    3\n"
+        "# a level\n\nmap 3 2\n    1     . 16383 # first\n\n    .     2     3\n"
     );
     assert_eq!(Map::parse(&map.to_text()), Ok(map));
     let largest = Map::new(256, 256);
@@ -169,7 +169,7 @@ fn map_errors_name_the_line() {
         ("map 99999999 1", "line 1: map sides"),
         ("map 2 1\n1", "line 2: this row has 1 cells"),
         ("map 2 1\n1 2 3", "line 2: this row has more"),
-        ("map 1 1\n1024", "line 2: `1024` is not a tile number"),
+        ("map 1 1\n16384", "line 2: `16384` is not a tile number"),
         ("map 1 1\n+1", "line 2: `+1` is not"),
         ("map 1 1\n-1", "line 2: `-1` is not"),
         ("map 1 1\néééééééééééééééééééééééé", "line 2: `é"),
