@@ -10,6 +10,19 @@ use crate::light::{Light, parts};
 use crate::triangle;
 use crate::view::{Seen, View};
 
+/// What of a frame was drawn in the light of lamps, which takes a console time.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Lit {
+    /// The meshes, also those of which no face is seen.
+    pub meshes: usize,
+    /// All their points.
+    pub points: usize,
+    /// Their faces that are seen and have one colour in the mesh.
+    pub plain: usize,
+    /// Those that have one for each corner there.
+    pub colored: usize,
+}
+
 /// The faces of a frame, sorted by their depth. The methods are the operations of the
 /// same names (`rivet_mir::HalOp`), and what they set stays for the next frames.
 pub struct Scene {
@@ -19,6 +32,7 @@ pub struct Scene {
     /// What shines on the next mesh alone: lamps, and a second light.
     lamps: Vec<Lamp>,
     glow: Option<([i16; 3], u16)>,
+    lit: Lit,
     /// Faces and how deep they are, in the order they came.
     faces: Vec<(usize, Placed)>,
     /// The words that are left of [`FRAME_WORDS`].
@@ -38,6 +52,7 @@ impl Scene {
             fog: Fog::NONE,
             lamps: Vec::new(),
             glow: None,
+            lit: Lit::default(),
             faces: Vec::new(),
             room: FRAME_WORDS,
             overflowed: false,
@@ -98,6 +113,11 @@ impl Scene {
         FRAME_WORDS - self.room
     }
 
+    /// What of the frame so far was drawn in the light of lamps.
+    pub fn lit(&self) -> Lit {
+        self.lit
+    }
+
     /// Whether some of the frame was left out as there was no room for it.
     pub fn overflowed(&self) -> bool {
         self.overflowed
@@ -117,10 +137,13 @@ impl Scene {
             shine.glow(from, color, &view.turn, tint);
         }
         let lamps = std::mem::take(&mut self.lamps);
-        let lamps = if lamps.is_empty() {
-            Vec::new()
-        } else {
+        let is_lit = !lamps.is_empty();
+        let lamps = if is_lit {
+            self.lit.meshes += 1;
+            self.lit.points += mesh.points.len();
             lamp::on_points(&lamps, mesh, parts(tint))
+        } else {
+            Vec::new()
         };
         let around = Around {
             view: &view,
@@ -130,11 +153,20 @@ impl Scene {
             points: &mesh.points,
             seen: &seen,
         };
-        for (depth, layers) in mesh.faces.iter().flat_map(|face| around.place(face)) {
-            if self.take(layers.iter().map(Placed::words).sum()) {
-                let depth = depth + usize::from(behind);
-                let layers = layers.into_iter().map(|face| (depth, face));
-                self.faces.extend(layers);
+        for face in &mesh.faces {
+            let before = self.faces.len();
+            for (depth, layers) in around.place(face) {
+                if self.take(layers.iter().map(Placed::words).sum()) {
+                    let depth = depth + usize::from(behind);
+                    let layers = layers.into_iter().map(|face| (depth, face));
+                    self.faces.extend(layers);
+                }
+            }
+            if is_lit && self.faces.len() > before {
+                match face.is_plain() {
+                    true => self.lit.plain += 1,
+                    false => self.lit.colored += 1,
+                }
             }
         }
         self.seen = seen;
@@ -165,6 +197,7 @@ impl Scene {
         self.faces.clear();
         self.room = FRAME_WORDS;
         self.overflowed = false;
+        self.lit = Lit::default();
     }
 }
 
@@ -327,6 +360,35 @@ mod tests {
         scene.clear();
         assert!(!scene.overflowed() && scene.words() == 0);
         assert!(scene.take(1));
+    }
+
+    #[test]
+    fn lamps_take_a_colour_for_each_corner() {
+        let mut scene = Scene::new(320, 240);
+        scene.transform(UPRIGHT, at(4));
+        let plain = square([255; 3]);
+        let mut colored = square([255; 3]);
+        colored.faces[0].corners[1].color = [0; 3];
+        for (mesh, words, [one, each]) in [(&plain, 6, [1, 0]), (&colored, 9, [0, 1])] {
+            scene.mesh(mesh, WHITE, 0, false);
+            assert_eq!((scene.words(), scene.lit()), (words, Lit::default()));
+            scene.lamp([0; 3], 640, WHITE);
+            scene.mesh(mesh, WHITE, 0, false);
+            let lit = Lit {
+                meshes: 1,
+                points: 4,
+                plain: one,
+                colored: each,
+            };
+            assert_eq!((scene.words(), scene.lit()), (words + 9, lit));
+            scene.clear();
+        }
+        // The points of what looks away have their light too.
+        scene.transform([[-4096, 0, 0], [0, -4096, 0], [0, 0, -4096]], at(4));
+        scene.lamp([0; 3], 640, WHITE);
+        scene.mesh(&plain, WHITE, 0, false);
+        let lit = scene.lit();
+        assert_eq!((lit.points, lit.plain, scene.words()), (4, 0, 0));
     }
 
     #[test]

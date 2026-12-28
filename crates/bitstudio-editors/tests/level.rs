@@ -307,6 +307,27 @@ fn a_file_that_changed_is_read_again() {
     });
 }
 
+#[test]
+fn lamps_are_counted_for_what_the_other_levels_put() {
+    // The code has this level too, but its file still puts what is taken away here.
+    let gem = "near 40\nmesh gem models/gem.obj\nput gem 0 0 0\nthing gem 2 0 0\n";
+    let has_lamps = |scratch: &Scratch, wanted: bool| {
+        drive_level(&scratch.0, PATH, Theme::light(), None, move |driver| {
+            driver.send(LevelMsg::ShowLine(3));
+            driver.key(Key::DELETE, false);
+            let budget = driver.view(|view| view.budget());
+            assert!(budget.percent > 0, "the gem is seen");
+            assert_eq!(budget.lamps.is_some(), wanted);
+        });
+    };
+    let scratch = yard("lamps", gem);
+    has_lamps(&scratch, false);
+    let code = "let OTHER = level(\"levels/other.level\");\n";
+    fs::write(scratch.0.join("src/other.rv"), code).unwrap();
+    fs::write(scratch.0.join("levels/other.level"), gem).unwrap();
+    has_lamps(&scratch, true);
+}
+
 /// Where a field is.
 fn field(driver: &Hands<'_, '_>, msg: LevelMsg) -> (i32, i32) {
     let point = driver.view(|view| view.field_point(driver.stage.ui(), msg, 0));

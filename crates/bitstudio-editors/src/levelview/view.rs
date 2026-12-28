@@ -391,14 +391,7 @@ fn write_status<M: 'static>(status: &StatusBar<M>, state: &State) {
     let level = state.level();
     let (pieces, things) = (level.pieces().count(), level.things().count());
     status.set_text(0, &format!("Meshes: {pieces}, things: {things}"));
-    let Budget { percent, left_out } = state.budget;
-    status.set_text(
-        1,
-        &match left_out {
-            true => "The list of faces is full: some are left out here".to_string(),
-            false => format!("List of faces: {percent}% full here"),
-        },
-    );
+    status.set_text(1, &state.budget.to_string());
     let [x, y, z] = state.eye.at.map(|part| format!("{part:.1}"));
     status.set_text(2, &format!("Camera at {x}, {y}, {z}"));
     let is_dirty = state.editor.document.is_dirty();

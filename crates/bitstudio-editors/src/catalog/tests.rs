@@ -92,6 +92,7 @@ fn hostile_code_ends() {
 fn things_in_space_look_like_meshes_and_boards() {
     let catalog = catalog(
         r#"let GEM = mesh("models/gem.obj"); let TREE = texture("gfx/tree.png");
+        let ONE = level("one.level");
         let WISP = texture("gfx/wisp.png", 16, 8 * 2);
         @place(GEM, turn + 4) fn gem(at: vec, turn: u16 = 100, high: fix) {}
         @place(always, TREE, 0, high * 0.5 + 1 as fix) fn tree(at: vec, high: fix = 4.0) {}
@@ -126,6 +127,7 @@ fn things_in_space_look_like_meshes_and_boards() {
         assert_eq!(look(nothing), None, "{nothing}");
     }
     assert_eq!(catalog.shapes().count(), 3);
+    assert_eq!(catalog.levels().collect::<Vec<_>>(), ["one.level"]);
     assert_eq!(catalog.pictures().count(), 0);
 }
 

@@ -8,7 +8,7 @@ use xui_core::arrange::{
     Align, Handle, Layout, LayoutExt, build as custom, button, checkbox, column, combo_box, label,
     row, separator, spacer, split, stack, status_bar, toggle_button, vertical_separator,
 };
-use xui_core::widget::{ComboBox, Lucide, Split, StatusBar, ToggleButton};
+use xui_core::widget::{ComboBox, Lucide, PartWidth, Split, StatusBar, ToggleButton};
 use xui_core::{Dip, Insets};
 
 use super::fields::{Fields, panel};
@@ -51,6 +51,14 @@ impl<M: 'static> Default for Handles<M> {
     }
 }
 
+/// How wide the parts of the status bar are. How full the list is takes the most words.
+const STATUS: [PartWidth; 4] = [
+    PartWidth::Auto,
+    PartWidth::Fill(3),
+    PartWidth::Auto,
+    PartWidth::Fill(2),
+];
+
 pub(super) type Lift<M> = Rc<dyn Fn(LevelMsg) -> M>;
 
 pub(super) fn build<M: 'static>(
@@ -81,7 +89,11 @@ pub(super) fn build<M: 'static>(
                 .bind(&handles.split)
                 .fill(1),
         )
-        .child(status_bar(&["", "", "", ""]).bind(&handles.status))
+        .child(
+            status_bar(&["", "", "", ""])
+                .widths(&STATUS)
+                .bind(&handles.status),
+        )
 }
 
 /// A message of the host for the view's `msg`.
