@@ -250,6 +250,23 @@ fn nothing_is_peeked_from_nowhere() {
     assert_eq!(log, [1, 9, 1, 7, 0, 9]);
 }
 
+/// Peeking at what an older game does not have ends nothing: it is not read from beyond that
+/// game, however often it is asked for, and the values before it are still found.
+#[test]
+fn a_value_that_a_game_lacks_is_never_read_from_behind_it() {
+    let later = "@saved(since 2) let mut z: [u8; 4] = [5; 4];";
+    let both = format!("{TWO} {later}");
+    // The same place held a longer game before, of which the end is still there.
+    let source = format!("{both} on start {{ z[1] = 99; z[3] = 99; save.keep(0); save.keep(0); }}");
+    let longer = told(&source, None).1.expect("it saved");
+    let source = format!("{TWO} on start {{ save.keep(0); }}");
+    let memory = told(&source, Some(&longer)).1.expect("it saved");
+    let body = "log(save.kept(0) as i32); a = 50;
+        log(save.peek(z[1]) as i32); log(save.peek(z[3]) as i32); log(save.peek(z[1]) as i32);
+        log(save.peek(a) as i32); save.begin(1, 3); save.byte(7); save.end(); log(save.peek(a) as i32);";
+    assert_eq!(found(&memory, &both, body), [1, 5, 5, 5, 1, 50]);
+}
+
 /// A slot takes 1348 bytes and the mark.
 #[test]
 fn a_full_slot_comes_back() {
