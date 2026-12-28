@@ -39,7 +39,7 @@ fn think_crab() {
             if boss.dx == 0.0 { boss.dx = -0.5; }
             if time % 80 == 40 { lob(boss.x + 60.0, boss.y + 20.0, Load::Shell); play(THROW); }
             if boss.wild && time % 80 == 60 { lob(boss.x + 150.0, boss.y + 20.0, Load::Shell); }
-            if time > if alone { 120 } else { 300 } { open_heart(); }
+            if time > if alone { 110 } else { 220 } { open_heart(); }
         }
         // Its heart gathers fire, then burns the ground from its feet on.
         _ => {

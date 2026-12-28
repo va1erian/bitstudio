@@ -72,7 +72,7 @@ def works() -> Land:
     land.ground(151, 20, 16, "grate")
     # The lift goes up and down here.
     land.plank(178, 11, 12, "girder")
-    land.plank(178, 20, 6, "girder")
+    land.plank(175, 20, 9, "girder")
     land.ground(194, 21, 44, "grate")
     land.put("console", 216, 21)
     land.put("crane", 206, 2)

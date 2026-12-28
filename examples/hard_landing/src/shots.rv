@@ -5,7 +5,7 @@ struct Shot { x: fix, y: fix, dx: fix, dy: fix, gun: Gun, life: u8, frame: u8, f
 // The first picture of a look in SHOTS, where each has five.
 let SHOT_LOOKS: [u8; Look] = [Tracer: 0, Dart: 5, Bolt: 10, _: 0];
 // How many can be in the air. Whoever holds the button longer has to wait for one to go.
-let MOST_SHOTS: u8 = if target.pc { 20 } else { 14 };
+let MOST_SHOTS: u8 = if target.pc { 20 } else if target.snes { 12 } else { 14 };
 let mut shots_out: u8 = 0;
 
 fn launch(gun: Gun, x: fix, y: fix, angle: u8) {

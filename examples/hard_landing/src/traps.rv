@@ -106,13 +106,13 @@ fn blow() {
     if screen.ticks & 7 == 0 { bit(Bit::Puff, (view.x + screen.width) as fix, (view.y + 200) as fix + about(8), -6.0, -0.4); }
 }
 
+let SWAYS: [i16; 16] = [0, 3, 5, 7, 7, 7, 5, 3, 0, -3, -5, -7, -7, -7, -5, -3];
+
 // What lives in the hive fills the left edge, and comes along with the picture.
 fn follow_hero() {
     for i in 0..5 {
-        let turn = screen.ticks as u8 * 2 + i as u8 * 60;
-        let x = (sin(turn) * 7.0) as i16 - 16;
-        let y = 12 + i * 34 + (cos(turn) * 6.0) as i16;
-        screen.draw(WURM, 0, x, y, 0);
+        let turn = (screen.ticks >> 3) + i as u16 * 5;
+        screen.draw(WURM, 0, SWAYS[turn & 15] - 16, 12 + i * 34 + (SWAYS[turn + 4 & 15] >> 1), 0);
     }
     if hero.x as i16 - view.x < 20 { hurt_hero(); }
 }

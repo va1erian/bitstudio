@@ -7,9 +7,10 @@ let BIT_LOOKS: [image; Bit] = [Puff: PUFF, Spark | None: SPARK, Scrap: SCRAP, Go
 let BIT_STEPS: [u8; Bit] = [Puff: 2, Spark: 3, Scrap: 2, Goo: 3, Flame: 2, None: 0];
 let BIT_LIVES: [u8; Bit] = [Puff: 24, Spark: 24, Scrap: 40, Goo: 24, Flame: 16, None: 0];
 let BIT_HALVES: [i16; Bit] = [Puff | Flame: 8, _: 4];
-let BIT_FALLS: [fix; Bit] = [Puff: -0.05, Spark: 0.12, Scrap: 0.22, Goo: 0.2, Flame: -0.04, None: 0.0];
+// What is added to the speed in every other frame, when they move.
+let BIT_FALLS: [fix; Bit] = [Puff: -0.2, Spark: 0.48, Scrap: 0.88, Goo: 0.8, Flame: -0.16, None: 0.0];
 
-let BITS: u16 = if target.pc { 48 } else { 28 };
+let BITS: u16 = if target.pc { 48 } else if target.snes { 22 } else { 28 };
 let mut bit_kind: [Bit; BITS] = [Bit::None; BITS];
 let mut bit_age: [u8; BITS] = [0; BITS];
 let mut bit_x: [fix; BITS] = [0.0; BITS];
@@ -45,8 +46,8 @@ fn bit(kind: Bit, x: fix, y: fix, dx: fix, dy: fix) {
     bit_age[i] = 0;
     bit_x[i] = x;
     bit_y[i] = y;
-    bit_dx[i] = dx;
-    bit_dy[i] = dy;
+    bit_dx[i] = dx + dx;
+    bit_dy[i] = dy + dy;
 }
 
 fn blast(x: i16, y: i16, after: u8) {
@@ -143,9 +144,13 @@ fn show_bits() {
         let kind = bit_kind[i];
         if kind != Bit::None {
             let age = bit_age[i];
-            bit_x[i] += bit_dx[i];
-            bit_y[i] += bit_dy[i];
-            bit_dy[i] += BIT_FALLS[kind];
+            // Each moves in every other frame, and twice as far: that halves the work, and nobody
+            // sees it in something so small.
+            if (i ^ screen.ticks) & 1 == 0 {
+                bit_x[i] += bit_dx[i];
+                bit_y[i] += bit_dy[i];
+                bit_dy[i] += BIT_FALLS[kind];
+            }
             let half = BIT_HALVES[kind];
             let mut picture = if kind == Bit::Scrap { age >> 2 & 3 } else { age >> BIT_STEPS[kind] };
             if kind == Bit::Puff { picture = shared(Crowd::Puff, picture); }

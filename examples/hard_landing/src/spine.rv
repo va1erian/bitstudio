@@ -70,12 +70,21 @@ fn show_spine(middle: fix) {
         let opens = boss.state == 1 || boss.time % 50 > 20 && boss.time % 50 < 40;
         screen.draw(SKULL, if opens { 1 } else { 0 }, boss.x as i16 - view.x - 24, boss.y as i16 - view.y - 22, turned(left));
     }
-    let far = boss.x - middle;
+    // Each bone is an eighth lower than the last, and further out by a step that grows by itself:
+    // sums instead of products, which take a Super Nintendo a quarter of a frame here.
+    let part = (boss.x - middle) * 0.015625;
+    let mut out = part;
+    let mut x = middle - view.x as fix;
+    let mut y = -14.0 - view.y as fix;
+    let down = (boss.y + 24.0) * 0.125;
+    let me_x = hero.x as i16 - view.x;
     for i in 0..BONES {
-        let part = i as fix * 0.125;
-        let x = middle + far * part * part;
-        let y = (boss.y + 24.0) * part - 14.0;
-        screen.draw(WURM, 5, x as i16 - view.x - 16, y as i16 - view.y - 16, i as u8 & 1);
-        if i & 1 == screen.ticks as i16 & 1 && meets_hero(x as i16, y as i16, 7) { hurt_hero(); }
+        let at_x = x as i16;
+        let at_y = y as i16;
+        screen.draw(WURM, 5, at_x - 16, at_y - 16, i as u8 & 1);
+        if (at_x - me_x).abs() < 14 && meets_hero(at_x + view.x, at_y + view.y, 7) { hurt_hero(); }
+        x += out;
+        out += part * 2;
+        y += down;
     }
 }

@@ -63,9 +63,10 @@ fn show_behind() {
             back.wave(120, 104, HEAT, screen.ticks);
         }
         At::Shaft => back.scroll(view.x >> 1, view.y >> 1),
-        At::Nest | At::Spine | At::Hive => {
+        At::Nest | At::Hive => {
             back.scroll(far, view.jolt);
-            back.wave(0, 224, BREATH, screen.ticks >> 1);
+            // Only the upper half: the ground hides most of the rest.
+            back.wave(0, 112, BREATH, screen.ticks >> 1);
         }
         _ => back.scroll(far, view.jolt),
     }

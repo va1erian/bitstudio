@@ -1,0 +1,40 @@
+// How the hero moves and what hurts them.
+
+fn stands_on_the_beach() {
+    fresh_hero();
+    game.demo = false;
+    game.safe = false;
+    enter_place(At::Beach);
+    // Until the parachute is gone.
+    for i in 0..600 { if hero.air == 0 && !hero.drops { break; } wait(1); }
+    expect(hero.air == 0);
+    for (e: Entity, Foe) { e.despawn(); }
+}
+
+// The walls of the maps are up to six cells high.
+test "a leap reaches a ledge of six cells" {
+    stands_on_the_beach();
+    let from = hero.y;
+    let mut top = from;
+    hold(a);
+    for i in 0..60 {
+        wait(1);
+        top = top.min(hero.y);
+    }
+    expect(from - top >= 48.0);
+    expect(hero.y == from);
+}
+
+test "whoever is hit is safe for a moment" {
+    stands_on_the_beach();
+    hero.mercy = 0;
+    let life = hero.life;
+    hurt_hero();
+    hurt_hero();
+    expect(hero.life == life - 1);
+    wait(60);
+    // On their feet again, and still safe.
+    expect(hero.hurt == 0);
+    hurt_hero();
+    expect(hero.life == life - 1);
+}

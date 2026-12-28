@@ -2,10 +2,8 @@
 
 // The pictures of SIGNS.
 let PIP: u8 = 0;
-let NO_PIP: u8 = 1;
 let HEAD: u8 = 2;
 let BAR: u8 = 3;
-let NO_BAR: u8 = 4;
 let ARROW: u8 = 5;
 
 let mut onwards: u8 = 0;
@@ -15,7 +13,7 @@ let STAGE_NAMES: [text; 5] = ["1 THE COAST", "2 THE JUNGLE", "3 IRON ROAD", "4 T
 fn point_onwards() { onwards = 120; }
 
 fn show_hud() {
-    for i in 0..MOST_LIFE { screen.draw(SIGNS, if i < hero.life { PIP } else { NO_PIP }, 16 + i as i16 * 8, 12, 0); }
+    show_signs(PIP, hero.life as i16, MOST_LIFE as i16, 16);
     screen.draw(SIGNS, HEAD, 16, 22, 0);
     show_letter(48 + hero.lives - if hero.lives > 0 { 1 } else { 0 }, 25, 22);
     if arms.first != Core::None { screen.draw(CORES, arms.first as u8 - 1, 54, 12, 0); }
@@ -47,9 +45,21 @@ fn write_signs(words: text, x: i16, y: i16) {
     for i in 0..words.len() { show_letter(words.at(i) as u8, x + i as i16 * 8, y); }
 }
 
+// What the bar shows, and for how many hit points: a division is slow.
+let mut bar_of: i16 = 0;
+let mut bar: i16 = 0;
+
 fn show_boss_bar() {
-    let full = (boss.hp as i32 * 10 / boss.most as i32) as i16;
-    for i in 0..10 {
-        screen.draw(SIGNS, if i < full || i == 0 { BAR } else { NO_BAR }, screen.width - 96 + i * 8, 12, 0);
+    if boss.hp != bar_of {
+        bar_of = boss.hp;
+        bar = (boss.hp as i32 * 10 / boss.most as i32) as i16;
     }
+    show_signs(BAR, bar.max(1), 10, screen.width - 96);
+}
+
+// A row of signs, of which the first `full` are full. The empty ones come right after them in SIGNS.
+// Signs that are alike and in a row are quick to draw.
+fn show_signs(sign: u8, full: i16, all: i16, x: i16) {
+    for i in 0..full { screen.draw(SIGNS, sign, x + i * 8, 12, 0); }
+    for i in full..all { screen.draw(SIGNS, sign + 1, x + i * 8, 12, 0); }
 }

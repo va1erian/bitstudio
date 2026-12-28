@@ -3,7 +3,7 @@
 
 let RUN: fix = 1.75;
 let SPEED_UP: fix = 0.35;
-let LEAP: fix = -4.7;
+let LEAP: fix = -5.0;
 let WEIGHT: fix = 0.22;
 let FALL: fix = 5.0;
 let SLIDE: fix = 3.4;

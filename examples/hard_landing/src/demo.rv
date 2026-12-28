@@ -9,18 +9,23 @@ let mut stuck: u8 = 0;
 let mut stuck_at: i16 = 0;
 
 fn play_by_itself() {
+    // It looks around in every other frame, so that the frames of a demo take hardly longer than
+    // those of a player.
+    if screen.ticks & 1 != 0 { keys.jumped = false; return; }
     let was = keys.jump;
     no_keys();
     let x = hero.x as i16;
     let y = hero.y as i16;
     keys.fire = true;
     let mut way = go_on_way(x, y);
-    let aims = prey != none && prey.has(Foe);
-    if aims { aim_by_itself(x, y); }
-    if boss.on && boss.dying == 0 { way = keep_away(x); }
+    if boss.on && boss.dying == 0 {
+        way = fight_ruler(x, y);
+    } else if prey != none && prey.has(Foe) {
+        aim_by_itself(x, y);
+    }
     if hero.air == 0 {
         if way != 0 && leap_needed(x, y, way) || dodges(x, y) { keys.jumped = true; }
-    } else if hero.dy > -1.0 && lands_here(x, y, way) {
+    } else if hero.dy > -1.0 && (!boss.on || raft.on) && lands_here(x, y, way) {
         way = 0;
     }
     if keys.down && hero.air == 0 { way = 0; }
@@ -46,8 +51,8 @@ fn towards(off: i16) -> i16 {
 
 // Before a gap at the last moment, before a wall, and if nothing else has helped.
 fn leap_needed(x: i16, y: i16, way: i16) -> bool {
-    if stuck_at - x < 3 && x - stuck_at < 3 { stuck += 1; } else { stuck = 0; stuck_at = x; }
-    if stuck > 40 { stuck = 0; return true; }
+    if stuck_at - x < 5 && x - stuck_at < 5 { stuck += 1; } else { stuck = 0; stuck_at = x; }
+    if stuck > 20 { stuck = 0; return true; }
     if walled(x + way * 12, y - 10) || walled(x + way * 12, y - 18) { return true; }
     let near = x + way * 9;
     if step_to(near, y) != NO_GROUND || place.at == At::Shaft { return false; }
@@ -71,22 +76,52 @@ fn ground_near(x: i16, y: i16) -> i16 {
     NO_GROUND
 }
 
-// Not under whoever is large, and not against the wall.
-fn keep_away(x: i16) -> i16 {
-    if prey == none || !prey.has(Foe) { return 0; }
-    let away = x - ((prey[Foe].box_l + prey[Foe].box_r) >> 1);
-    let far = (prey[Foe].box_r - prey[Foe].box_l >> 1) + 46;
-    if away.abs() > far + 40 { return if away > 0 { -1 } else { 1 }; }
-    if away.abs() > far { return 0; }
-    let way: i16 = if away > 0 { 1 } else { -1 };
-    // With its back to the wall it goes below them.
+// What of a ruler can be hurt, or whoever else there is.
+fn soft_spot() -> Entity {
+    let mut best = none;
+    for (e: Entity, foe: Foe) {
+        if foe.box_r <= foe.box_l { continue; }
+        if foe.kind == Kind::Part && foe.note != HARD { return e; }
+        if foe.kind != Kind::Part { best = e; }
+    }
+    best
+}
+
+// Stands where a slanted shot goes through what is soft, or level with it where that is low, and
+// gives the way there.
+fn fight_ruler(x: i16, y: i16) -> i16 {
+    let spot = soft_spot();
+    if spot == none { return 0; }
+    let to_x = ((spot[Foe].box_l + spot[Foe].box_r) >> 1) - x;
+    let higher = y - 28 - ((spot[Foe].box_t + spot[Foe].box_b) >> 1);
+    let half = (spot[Foe].box_r - spot[Foe].box_l) >> 1;
     let sx = x - view.x;
-    if way > 0 && sx > screen.width - 24 || way < 0 && sx < 24 { -way } else { way }
+    let off = to_x.abs();
+    let toward: i16 = if to_x > 0 { 1 } else { -1 };
+    // From here a slanted shot hits a little below the middle.
+    let far = if higher > 26 { higher } else { half + 60 };
+    if higher > 26 && off < half && off < 20 {
+        keys.up = true;
+    } else if off > far + 14 {
+        return toward;
+    } else if off < far - 14 && (if to_x > 0 { sx > 24 } else { sx < screen.width - 24 }) {
+        return -toward;
+    } else if higher > 26 {
+        keys.up = off >= far - 14 || off < half;
+    }
+    hero.left = to_x < 0;
+    if higher < -20 && hero.air == 0 { keys.down = true; }
+    if keys.up && off >= half {
+        // On the spot, and slanted.
+        keys.hold = true;
+        return toward;
+    }
+    0
 }
 
 // Leaps over what comes along the ground.
 fn dodges(x: i16, y: i16) -> bool {
-    if screen.ticks & 3 != 0 { return false; }
+    if screen.ticks & 2 != 0 { return false; }
     for (bullet: Bullet) {
         let off = bullet.x as i16 - x;
         let high = y - bullet.y as i16;
@@ -102,8 +137,7 @@ fn aim_by_itself(x: i16, y: i16) {
     if to_y > 30 && hero.air > 0 { keys.down = true; }
     // Whoever is low is hit on one knee, and whoever stands higher in a leap.
     if held_back && keys.hold && to_y > 8 && to_y < 30 { keys.down = true; keys.hold = false; }
-    if held_back && to_y < -16 && hero.air == 0 && screen.ticks & 63 == 0 { keys.jumped = true; }
+    if held_back && to_y < -16 && hero.air == 0 && screen.ticks & 62 == 0 { keys.jumped = true; }
     if held_back { hero.left = to_x < 0; keys.hold = to_x.abs() < 110 && to_x.abs() > 40; }
-    if to_x < -10 && to_x > -150 && !boss.on && screen.ticks & 255 < 70 { hero.left = true; keys.hold = true; }
-    if boss.on { hero.left = to_x < 0; }
+    if to_x < -10 && to_x > -150 && screen.ticks & 255 < 70 { hero.left = true; keys.hold = true; }
 }

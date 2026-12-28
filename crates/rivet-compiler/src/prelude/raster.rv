@@ -143,20 +143,45 @@ fn __show_bands() {
 
 fn __show_playfield(layer: u8) {
     let channel = layer + 1;
-    let x = __line_x[layer];
     __lined[channel] = true;
     __stale[channel] = __bands[layer] != 0;
     let first = layer as u16 * 8;
-    // One band that covers all is common, and there is nothing behind it.
-    if __bands[layer] != 1 || __band_lines[first] != 224 {
-        hal::lines(channel, 0 as u16, 224 as u16, 0 as u16, x);
-    }
-    let mut at = first + __bands[layer];
+    let end = first + __bands[layer];
     __bands[layer] = 0;
+    // Most bands come from top to bottom. Then only what is between them has the playfield's own
+    // x; else all lines have it first, and the earlier band covers the later.
+    let mut free: u16 = 0;
+    let mut at = first;
+    while at != end && __band_top[at] >= free {
+        free = __band_top[at] + __band_lines[at];
+        at += 1;
+    }
+    if at == end {
+        __show_in_order(channel, first, end);
+        return;
+    }
+    hal::lines(channel, 0 as u16, 224 as u16, 0 as u16, __line_x[layer]);
+    at = end;
     while at != first {
         at -= 1;
-        let from = __band_from[at];
-        // Only waves are made of lines after the zeros.
-        hal::lines(channel, __band_top[at], __band_lines[at], from, if from == 0 { __band_x[at] } else { x });
+        __show_band(channel, at);
     }
+}
+
+fn __show_in_order(channel: u8, first: u16, end: u16) {
+    let x = __line_x[channel - 1];
+    let mut free: u16 = 0;
+    for at in first..end {
+        let top = __band_top[at];
+        if top != free { hal::lines(channel, free, top - free, 0 as u16, x); }
+        __show_band(channel, at);
+        free = top + __band_lines[at];
+    }
+    if free != 224 { hal::lines(channel, free, 224 - free, 0 as u16, x); }
+}
+
+fn __show_band(channel: u8, at: u16) {
+    let from = __band_from[at];
+    // Only waves are made of lines after the zeros.
+    hal::lines(channel, __band_top[at], __band_lines[at], from, if from == 0 { __band_x[at] } else { __line_x[channel - 1] });
 }

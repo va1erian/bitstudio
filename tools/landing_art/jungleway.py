@@ -97,7 +97,7 @@ def pool() -> Land:
     _swamp(land, 0, 56)
     land.ground(0, 20, 13, "moss", left=False)
     land.plank(16, 16, 6, "log")
-    land.ground(24, 21, 8, "moss")
+    land.ground(22, 21, 12, "moss")
     land.plank(34, 16, 6, "log")
     land.ground(43, 20, 13, "moss", right=False)
     _plants(land, ((4, 20, "fern"), (50, 20, "skull")))

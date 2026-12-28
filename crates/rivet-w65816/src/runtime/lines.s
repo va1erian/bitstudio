@@ -73,8 +73,12 @@ rt_lines:
     mvn ^line_values,$7F
     plb
     rtl
-; Lines of one value.
+; Lines of one value: with the data bank at the table, as a store is shorter then.
 @fill:
+    phb
+    pea #$7F7F
+    plb
+    plb
     tyx
     lda.b HAL2
     lsr
@@ -84,10 +88,11 @@ rt_lines:
     lda.b HAL2
     and #$0007
     tay
+    lda.b HAL4
+    cpy #$0000
     beq @fill_eights
 @fill_one:
-    lda.b HAL4
-    sta.l $7F0000,x
+    sta.w 0,x
     inx
     inx
     dey
@@ -96,22 +101,23 @@ rt_lines:
     ldy.b T0
     beq @filled
 @fill_eight:
-    lda.b HAL4
-    sta.l $7F0000,x
-    sta.l $7F0002,x
-    sta.l $7F0004,x
-    sta.l $7F0006,x
-    sta.l $7F0008,x
-    sta.l $7F000A,x
-    sta.l $7F000C,x
-    sta.l $7F000E,x
+    sta.w 0,x
+    sta.w 2,x
+    sta.w 4,x
+    sta.w 6,x
+    sta.w 8,x
+    sta.w 10,x
+    sta.w 12,x
+    sta.w 14,x
     txa
     clc
     adc #16
     tax
+    lda.b HAL4
     dey
     bne @fill_eight
 @filled:
+    plb
     rtl
 @raise:
     phb

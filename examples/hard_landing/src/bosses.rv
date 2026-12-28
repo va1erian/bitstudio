@@ -22,8 +22,8 @@ struct Boss {
 let mut boss = Boss {};
 
 let STRENGTH: [i16; At] = [
-    Gunship: 460, Crab: 700, Strider: 560, Wurm: 700, Twins: 560, Warden: 900, Brute: 760,
-    Mother: 900, Spine: 760, Alien: 1100, _: 1,
+    Gunship: 420, Crab: 360, Strider: 300, Wurm: 360, Twins: 480, Warden: 640, Brute: 640,
+    Mother: 400, Spine: 600, Alien: 760, _: 1,
 ];
 
 // What a part is, in its `note`: soft, hard, or something with a strength of its own.

@@ -7,6 +7,8 @@ fn wake_gunship() {
     boss.x = (view.x + 300) as fix;
     boss.y = 20.0;
     front.map(0, 2, GUNSHIP_BODY, GUNSHIP);
+    front.map(0, 0, ROTOR_A, GUNSHIP);
+    front.map(32, 0, ROTOR_B, GUNSHIP);
     hull_of = add_part(SOFT);
 }
 
@@ -60,13 +62,16 @@ fn think_gunship() {
     lean();
 }
 
-// Turns the rotor, and moves its lines apart.
+// Turns the rotor, and moves its lines apart. The two pictures of the rotor are side by side on the
+// playfield, so that turning it is only another place to look at.
+let ROTOR_LINES: i16 = 16;
+
 fn lean() {
-    let turn = screen.ticks & 3;
-    if turn == 0 { front.part(0, 0, 22, 2, ROTOR_A, GUNSHIP); }
-    if turn == 2 { front.part(0, 0, 22, 2, ROTOR_B, GUNSHIP); }
-    let by = boss.dx * 1.5;
     let x = view.x - boss.x as i16;
     let y = boss.y as i16 - view.y;
-    for i in 0..7 { front.scroll_lines(y + i * 15, 15, x + (by * (i - 3) as fix) as i16); }
+    front.scroll_lines(y, ROTOR_LINES, x + if screen.ticks & 2 == 0 { 0 } else { 256 });
+    let by = (boss.dx * 3.0) as i16;
+    if by == 0 { return; }
+    front.scroll_lines(y + ROTOR_LINES, 30, x - by);
+    front.scroll_lines(y + 76, 40, x + by);
 }

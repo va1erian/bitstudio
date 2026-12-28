@@ -23,6 +23,11 @@ WHOLE = 14.0
 MURKY = [i for i, color in enumerate(inks.GRID) if color.max() <= 52 and color.min() == 0 and color.max() > 0]
 # The kinds of cells: see `ground.rv`.
 AIR, SOLID, PLANK, DEADLY, UP, DOWN, BELT = -1, 1, 2, 3, 4, 6, 8
+# How deep the ground of a slope is as its picture has it, in pixels.
+CRUST = 24
+# Where it gets dark below the surface, in pixels, and how dark.
+SOIL = 28
+DEEP = 0.55
 
 
 def piece(name: str) -> tuple[np.ndarray, np.ndarray]:
@@ -140,7 +145,7 @@ class Land:
         for i in range(0, wide, columns):
             self.put(name, x + i, y, (phase + x) % columns, wide=min(columns, wide - i))
         if deep:
-            self.fill(x, y + rows - -(-casts.CASTS[f"{name}-"].at[1] // TILE), wide)
+            self.fill(x, y + rows - -(-casts.CASTS[f"{name}-"].at[1] // TILE), wide, y)
         if left:
             self._end(name, "left", x, y)
         if right:
@@ -164,15 +169,15 @@ class Land:
                     self.there[bottom + row, max(left, 0):left + width] = self.there[bottom + row - 16, max(left, 0):left + width]
             bottom += 16
 
-    def fill(self, x: int, y: int, wide: int):
-        """Towards the last row of a strip it gets dark, and is black below."""
-        last = np.s_[(y - 3) * TILE:y * TILE, x * TILE:(x + wide) * TILE]
-        if self.light[last].size:
-            self.light[last] *= np.linspace(1, 0, self.light[last].shape[0])[:, None, None]
-        spot = np.s_[y * TILE:, x * TILE:(x + wide) * TILE]
-        if self.light[spot].size:
-            self.light[spot] = 0
-            self.there[spot] = True
+    def fill(self, x: int, y: int, wide: int, surface: int):
+        """Repeats the last two rows of cells of a strip down to the lowest. `y` is the row below
+        it, and what lies deep is dark: the eye belongs to the surface."""
+        across = np.s_[x * TILE:(x + wide) * TILE]
+        deep = np.s_[surface * TILE + SOIL:y * TILE, across]
+        self.light[deep] = _deep(self.light[deep])
+        for row in range(y * TILE, self.height * TILE):
+            self.light[row, across] = self.light[row - 2 * TILE, across]
+            self.there[row, across] = self.there[row - 2 * TILE, across]
 
     def slope(self, x: int, y: int, name: str, wide: int, up: bool):
         """A slope of `wide` cells, from the height `y` on: every second cell it is one higher, or
@@ -183,12 +188,34 @@ class Land:
             row = y - 1 - step if up else y + step
             self.mark(x + i, row, 1, self.height - row, SOLID)
             self.solid[row, x + i] = (UP if up else DOWN) + i % 2
+        self._stand(name.removesuffix("up" if up else "down"), x, y if up else y + wide // 2, wide, up)
+
+    def _stand(self, strip: str, x: int, low: int, wide: int, up: bool):
+        """What is below a slope leans like it and goes on like the strips on both sides, the
+        lower of which has its surface on the row `low`: the picture of a slope ends as a cliff."""
+        shine, there = _known.get(strip) or piece(strip)
+        origin = casts.CASTS[f"{strip}-"].at[1]
+        rows, columns = there.shape
+        for i in range(wide * TILE):
+            surface = low * TILE - (i if up else wide * TILE - i) // 2
+            for to in range(surface + CRUST, self.height * TILE):
+                row = to - surface + origin
+                while row >= rows:
+                    row -= 2 * TILE
+                at = np.s_[row, (x * TILE + i) % columns]
+                self.light[to, x * TILE + i] = _deep(shine[at]) if to - surface >= SOIL else shine[at]
+                self.there[to, x * TILE + i] = there[at]
 
     def plank(self, x: int, y: int, wide: int, name: str):
         columns = casts.CASTS[f"{name}-"].size[0] // TILE
         for i in range(0, wide, columns):
             self.put(name, x + i, y, wide=min(columns, wide - i))
         self.mark(x, y, wide, 1, PLANK)
+
+
+def _deep(light: np.ndarray) -> np.ndarray:
+    """Dark, and rather grey: a dark colour would get the loudest of the few dark inks."""
+    return (light + light.mean(-1, keepdims=True)) / 2 * DEEP
 
 
 _known: dict[str, tuple[np.ndarray, np.ndarray]] = {}
