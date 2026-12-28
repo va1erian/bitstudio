@@ -77,20 +77,22 @@ impl Levels {
         }
     }
 
-    /// Loads the file of a declaration. Its name exists even when the file has a problem.
+    /// Loads the file of a declaration, and says which meshes it has. Its name exists even
+    /// when the file has a problem.
     pub fn declare<'a>(
         &mut self,
         cx: &mut Context<'a>,
         files: &dyn Files,
         asset: Declared<'a>,
         meshes: &mut Meshes,
-    ) {
+    ) -> Vec<usize> {
         let _ = asset.typed(cx, Type::Level);
         let symbol = Symbol::number(Type::Level, self.count as i32);
         cx.declare(&asset.variable.name, symbol);
-        if self.load(cx, files, &asset, meshes).is_err() {
+        self.load(cx, files, &asset, meshes).unwrap_or_else(|_| {
             cx.lacks_a_level = true;
-        }
+            Vec::new()
+        })
     }
 
     fn load<'a>(
@@ -99,7 +101,7 @@ impl Levels {
         files: &dyn Files,
         asset: &Declared<'a>,
         meshes: &mut Meshes,
-    ) -> Checked<()> {
+    ) -> Checked<Vec<usize>> {
         let path = asset.file(cx)?;
         if self.count == MAX_COUNT {
             let message = format!("a program has at most {MAX_COUNT} levels");
@@ -113,9 +115,9 @@ impl Levels {
             cx.error_at(lines.at(problem.line), problem.message);
             Reported
         })?;
-        self.add(cx, files, &level, meshes, &lines);
+        let numbers = self.add(cx, files, &level, meshes, &lines);
         self.tables.filled(path.span);
-        Ok(())
+        Ok(numbers)
     }
 
     fn add(
@@ -125,7 +127,7 @@ impl Levels {
         level: &Level,
         meshes: &mut Meshes,
         lines: &Lines,
-    ) {
+    ) -> Vec<usize> {
         let mut numbers = Vec::new();
         for line in &level.meshes {
             let number = meshes.load(files, &line.what.path);
@@ -181,6 +183,7 @@ impl Levels {
         let [across, along] = size;
         let parts = [first, end, squares, shift as i32, across, along];
         self.tables.extend("__LEVEL_PARTS", parts);
+        numbers.into_iter().flatten().collect()
     }
 
     /// Adds the floors and walls of a mesh, which keep their order, and whose name they have.

@@ -47,27 +47,35 @@ pub fn slow_bytes(meshes: &[Mesh]) -> u32 {
     if bytes > POINT_BYTES { bytes } else { 0 }
 }
 
-/// The meshes, between the labels `meshes`, where their addresses are, and `meshes_end`.
-/// `places` are those of the textures.
-pub fn items(meshes: &[Mesh], places: &[Place]) -> Vec<Item> {
-    let name = |number: usize| format!("mesh{number}");
-    let mut items = vec![Item::Label("meshes".into())];
-    items.extend((0..meshes.len()).map(|number| address(&name(number))));
-    for (number, mesh) in meshes.iter().enumerate() {
-        items.push(Item::Label(name(number)));
-        points(mesh, &format!("normals{number}"), &mut items);
-        // They keep their order: what comes first is drawn over what is as deep.
-        for faces in mesh.faces.chunk_by(|a, b| Kind::of(a) == Kind::of(b)) {
-            items.extend(faces.first().map(|face| address(&Kind::of(face).label())));
-            items.push(word(faces.len() as u32));
-            for face in faces {
-                items.extend(record(face, places).into_iter().map(word));
-            }
+/// The label of the mesh `number`.
+pub fn label(number: usize) -> String {
+    format!("mesh{number}")
+}
+
+/// The addresses of the meshes, with that of `nothing` for those that are not `there`.
+pub fn table(there: &[bool], nothing: &str) -> Vec<Item> {
+    let entries = there.iter().enumerate();
+    let entries = entries.map(|(number, there)| match there {
+        true => address(&label(number)),
+        false => address(nothing),
+    });
+    entries.collect()
+}
+
+/// What is behind the label of the mesh `number`. `places` are those of the textures.
+pub fn items(number: usize, mesh: &Mesh, places: &[Option<Place>]) -> Vec<Item> {
+    let mut items = Vec::new();
+    points(mesh, &format!("normals{number}"), &mut items);
+    // They keep their order: what comes first is drawn over what is as deep.
+    for faces in mesh.faces.chunk_by(|a, b| Kind::of(a) == Kind::of(b)) {
+        items.extend(faces.first().map(|face| address(&Kind::of(face).label())));
+        items.push(word(faces.len() as u32));
+        for face in faces {
+            items.extend(record(face, places).into_iter().map(word));
         }
-        items.push(word(0));
-        normals(mesh, format!("normals{number}"), &mut items);
     }
-    items.push(Item::Label("meshes_end".into()));
+    items.push(word(0));
+    normals(mesh, format!("normals{number}"), &mut items);
     items
 }
 
@@ -118,7 +126,7 @@ fn normals(mesh: &Mesh, label: String, items: &mut Vec<Item>) {
 }
 
 /// A face as `faces.rs` describes it.
-fn record(face: &Face, places: &[Place]) -> Vec<u32> {
+fn record(face: &Face, places: &[Option<Place>]) -> Vec<u32> {
     let kind = Kind::of(face);
     // The chip wants the corners of a quad in the order of a Z.
     let order: &[usize] = if kind.is_quad {
@@ -138,10 +146,8 @@ fn record(face: &Face, places: &[Place]) -> Vec<u32> {
         let [red, green, blue] = corner.color;
         u32::from_le_bytes([red, green, blue, kind.command() as u8])
     }));
-    if let Some(place) = face
-        .texture
-        .and_then(|number| places.get(usize::from(number)))
-    {
+    let place = |number| places.get(usize::from(number)).copied().flatten();
+    if let Some(place) = face.texture.and_then(place) {
         let attributes = [place.palette, place.page, place.white, 0];
         words.extend(corners().zip(attributes).map(|(corner, attribute)| {
             let [x, y] = [0, 1].map(|axis| place.corner[axis].wrapping_add(corner.place[axis]));
@@ -159,7 +165,8 @@ const fn pair(low: u16, high: u16) -> u32 {
     (high as u32) << 16 | low as u32
 }
 
-fn word(word: u32) -> Item {
+/// 32 bits as an item.
+pub fn word(word: u32) -> Item {
     Item::Word(Value::Number(word as i32))
 }
 
@@ -193,7 +200,7 @@ mod tests {
             white: 0x7FC0,
             corner: [16, 32],
         };
-        let words = record(&face(&[1, 2, 3, 4], Some(0)), &[place]);
+        let words = record(&face(&[1, 2, 3, 4], Some(0)), &[Some(place)]);
         let expected = [
             0x0010_0008,
             0x0018_0020,
@@ -219,15 +226,15 @@ mod tests {
             ],
             ..Mesh::default()
         };
-        let items = items(&[mesh], &[]);
+        let items = items(0, &mesh, &[]);
         let labels = items.iter().filter_map(|item| match item {
             Item::Word(Value::Symbol(name, ..)) => Some(name.as_str()),
             _ => None,
         });
-        assert_eq!(labels.collect::<Vec<_>>(), ["mesh0", "draw_20", "draw_28"]);
+        assert_eq!(labels.collect::<Vec<_>>(), ["draw_20", "draw_28"]);
         // Six points of two words for the four, two groups, and the end.
         let words = items.iter().filter(|item| matches!(item, Item::Word(_)));
-        assert_eq!(words.count(), 1 + 4 + 6 * 2 + 2 + 2 * 5 + 2 + 5 + 1);
+        assert_eq!(words.count(), 4 + 6 * 2 + 2 + 2 * 5 + 2 + 5 + 1);
     }
 
     #[test]

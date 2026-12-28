@@ -1,4 +1,4 @@
-//! The PlayStation backend: MIR to an executable file.
+//! The PlayStation backend: MIR to an executable file, or to a disc.
 //!
 //! [`build`] compiles a program with `rivet-mips` and links it with the runtime in
 //! `runtime/*.s`. No tools or libraries of others are involved. The facts about the
@@ -6,14 +6,18 @@
 #![forbid(unsafe_code)]
 
 mod card;
+mod disc;
 mod exe;
 mod faces;
 mod font;
 mod mesh;
 mod odd;
+mod sector;
 mod sound;
+mod stages;
 mod vram;
 
+pub use disc::cue;
 pub use exe::build;
 
 use rivet_mir::footprint::Footprint;
@@ -21,8 +25,11 @@ use rivet_mir::footprint::Footprint;
 /// A built program.
 #[derive(Clone, Debug)]
 pub struct Executable {
-    /// The file, a PS-EXE.
+    /// The file, a PS-EXE or the image of a disc with one.
     pub bytes: Vec<u8>,
+    /// Whether it is a disc, which programs with stages need. [`cue`] is what belongs
+    /// beside its image.
+    pub is_disc: bool,
     /// The instructions with their addresses.
     pub listing: String,
     /// What takes the console's memory.

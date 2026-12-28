@@ -23,6 +23,7 @@ mod scripts;
 mod sound_files;
 mod space;
 mod space_sounds;
+mod stages;
 mod tables;
 mod things;
 mod unused;
@@ -78,6 +79,10 @@ impl Files for Project {
             }
             "a.map" => Ok(b"map 3 2\n0 1 .\n2 . 3\n".to_vec()),
             "square.mesh" => Ok(SQUARE.into()),
+            "mirrored.mesh" => {
+                let [square, mirrored] = [":0,0 b:32,0 c:32,8 d:0,8", ":32,8 b:0,8 c:0,0 d:32,0"];
+                Ok(SQUARE.replace(square, mirrored).into())
+            }
             "models/box.obj" => Ok(BOX.into()),
             "models/box.mtl" => Ok(b"newmtl skin\nKd 1 1 1\nmap_Kd ../a.png\n".to_vec()),
             "lost.obj" => Ok(b"\nmtllib gone.mtl\n".to_vec()),

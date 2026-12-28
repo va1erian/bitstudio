@@ -36,7 +36,7 @@ Nearly every feature that Rivet3D has or plans has a place in the game, and a mi
 | Mesh editor | 5 | the finds for the shelf and the things to throw are made in it, as far as they come after it. Figures are not: they come before | |
 | Sound, songs | 6 | the Warden's steps, by their side and distance | |
 | Memory card | 6 | the story, the shelf, the lamps on the stair; the number of a mission that is not finished | |
-| Discs, stages | 7 | a region is a stage; the desk covers the loading | |
+| Discs, [stages](../language.md#stages-in-space) | 7, done | a region is a stage; the desk covers the loading, which is two seconds and more for 600 KiB | |
 | Models in parts, animation | 8 | everybody | arms that come off |
 | Nintendo 64 | 9 | the same game with a depth buffer: sorting no longer matters | |
 | Entities, events, scripts, `random` | plain Rivet | foes, throws, talks, missions | |
@@ -240,7 +240,7 @@ Rivet3D follows this order. All up to 6 is done but for the small ones:
 | **8. Movement** | parts, movements from a file of poses, a normal for each corner (1), size (9) | step 6 |
 | **Small ones** | the buttons that were left (8), **done**; a way to make poses (21), **done** | steps 2 and 6 |
 | **6. Sound and saves** | with a side and a loudness (19), and songs in layers (20) | step 8 |
-| **7. Discs** | | more than two regions, step 7 |
+| **7. Discs** | **done**, but for a real console | more than two regions, step 7 |
 | **5. Mesh editor** | with the check for closed skins (13) | nothing waits for it: Blender does until then |
 | **9. Nintendo 64** | | |
 

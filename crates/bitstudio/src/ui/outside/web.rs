@@ -93,8 +93,16 @@ pub(super) fn take_folder(root: &Path) -> Result<(), String> {
     download(&format!("{}.zip", name_of(root)), &packed)
 }
 
-/// Gives the user a file that was made in the project: downloads it.
+/// Gives the user a file that was made in the project: downloads it. The sheet of a disc is
+/// worth nothing without the image that it names, so the two come packed.
 pub(super) fn take_file(path: &Path) -> Result<(), String> {
+    if path.extension().is_some_and(|end| end == "cue") {
+        let folder = path.parent().ok_or("the disc is in no folder")?;
+        let parts = [path.to_owned(), path.with_extension("bin")];
+        let is_part = |file: &Path| parts.contains(&folder.join(file));
+        let packed = archive::pack(folder, &is_part)?;
+        return download(&name_of(&path.with_extension("zip")), &packed);
+    }
     let bytes = fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     download(&name_of(path), &bytes)
 }

@@ -30,6 +30,8 @@ enum Flat {
 
 pub(crate) struct Scene {
     space: Space,
+    /// The meshes and textures that are there in the stage.
+    there: There,
     /// Set by the operations about meshes.
     pub meshes: rivet_raster::Scene,
     /// What lies over them, from the lowest on.
@@ -40,11 +42,26 @@ pub(crate) struct Scene {
     left_out: bool,
 }
 
+/// What a stage has: for each mesh and for each texture whether it is there.
+struct There {
+    meshes: Vec<bool>,
+    textures: Vec<bool>,
+}
+
+impl There {
+    fn new(space: &Space, stage: usize) -> There {
+        let meshes = space.there_in(stage);
+        let textures = space.textures_there(&meshes);
+        There { meshes, textures }
+    }
+}
+
 impl Scene {
     /// An empty one for a program that has `space`.
     pub(crate) fn new(space: &Space) -> Scene {
         let mut scene = Scene {
             space: space.clone(),
+            there: There::new(space, 0),
             meshes: rivet_raster::Scene::new(WIDTH, HEIGHT),
             over: Vec::new(),
             drawn: Picture::new(WIDTH, HEIGHT),
@@ -55,6 +72,12 @@ impl Scene {
         scene
     }
 
+    /// Has the meshes and textures of a stage from now on, and an empty frame.
+    pub(crate) fn load_stage(&mut self, number: usize) {
+        self.there = There::new(&self.space, number);
+        self.clear();
+    }
+
     pub(crate) fn picture(&self) -> &[u8] {
         &self.rgba
     }
@@ -63,7 +86,8 @@ impl Scene {
         self.left_out
     }
 
-    /// Adds a mesh to the frame, or returns `false` if there is none with this number.
+    /// Adds a mesh to the frame if the stage has it, or returns `false` if there is none
+    /// with this number.
     pub(crate) fn add_mesh(
         &mut self,
         number: usize,
@@ -72,11 +96,14 @@ impl Scene {
         mirrored: bool,
     ) -> bool {
         let mesh = self.space.meshes.get(number);
-        mesh.map(|mesh| self.meshes.mesh(mesh, tint, behind, mirrored))
-            .is_some()
+        if let Some(mesh) = mesh.filter(|_| self.there.meshes[number]) {
+            self.meshes.mesh(mesh, tint, behind, mirrored);
+        }
+        mesh.is_some()
     }
 
-    /// Lays a part of a texture over the frame, or returns `false` if it is not there.
+    /// Lays a part of a texture over the frame if the stage has it, or returns `false` if
+    /// the program has no such part.
     pub(crate) fn add_picture(
         &mut self,
         number: usize,
@@ -86,7 +113,7 @@ impl Scene {
     ) -> bool {
         let texture = self.space.textures.get(number);
         let is_there = texture.is_some_and(|texture| part.is_on(texture));
-        if is_there {
+        if is_there && self.there.textures[number] {
             let size = part.size.map(|side| side as i32);
             self.lay(Flat::Picture(number, part, tint), at, size, PICTURE_WORDS);
         }

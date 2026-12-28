@@ -69,6 +69,7 @@ fn space() -> Space {
             faces: vec![face],
             ..Mesh::default()
         }],
+        stages: Vec::new(),
         blanks: 1,
     }
 }
@@ -117,7 +118,7 @@ fn only_what_is_on_a_texture_is_laid_over_the_screen() {
 
 #[test]
 fn meshes_round_trip() {
-    let image = build(&square()).expect("builds");
+    let image = build(&staged()).expect("builds");
     let bytes = image.to_bytes();
     assert_eq!(Image::from_bytes(&bytes).expect("loads"), image);
     for len in 0..bytes.len() {
@@ -127,7 +128,8 @@ fn meshes_round_trip() {
 
 #[test]
 fn what_is_not_there_is_rejected() {
-    let broken: [fn(&mut Space); 7] = [
+    let broken: [fn(&mut Space); 8] = [
+        |space| space.stages = vec![vec![1]],
         |space| space.meshes[0].faces[0].corners[1].point = 4,
         |space| space.meshes[0].faces[0].corners[1].place = [8, 0],
         |space| space.meshes[0].faces[0].corners.truncate(2),
@@ -141,6 +143,45 @@ fn what_is_not_there_is_rejected() {
         change(&mut program.assets.space);
         assert!(build(&program).is_err());
     }
+}
+
+/// The square and its picture in a corner, both only in the second stage, which is there
+/// after the third picture.
+fn staged() -> Program {
+    let mut program = square();
+    let frame = |op: Stmt| {
+        let Stmt::Loop { body, .. } = &square().funcs[0].body[0] else {
+            panic!("the program is a loop");
+        };
+        let Stmt::Loop { body: picture, .. } = &laid(0, 0, 8).funcs[0].body[0] else {
+            panic!("the program is a loop");
+        };
+        let mut all = vec![op];
+        all.extend_from_slice(&body[..2]);
+        all.extend_from_slice(picture);
+        all
+    };
+    let stage = |number| Stmt::Hal(None, HalOp::Stage, vec![c(number, U8)]);
+    let nothing = || Stmt::Hal(None, HalOp::Log, vec![int(0)]);
+    let mut body = [frame(nothing()), frame(nothing()), frame(stage(1))].concat();
+    body.push(forever(frame(nothing())));
+    program.funcs[0].body = body;
+    program.assets.space.stages = vec![vec![], vec![0]];
+    program
+}
+
+#[test]
+fn only_what_the_stage_has_is_shown() {
+    let mut machine = machine(&staged());
+    let mut shown = Vec::new();
+    for _ in 0..5 {
+        step(&mut machine);
+        let pixel = |x: usize, y: usize| machine.picture()[(y * 320 + x) * 4];
+        shown.push([pixel(0, 0) > 200, pixel(100, 60) > 200]);
+    }
+    let (nothing, both) = ([false; 2], [true; 2]);
+    assert_eq!(shown[..2], [nothing; 2]);
+    assert_eq!(shown[3..], [both; 2]);
 }
 
 /// The square in the dark but for what these operations make of it.
@@ -192,7 +233,7 @@ fn lamps_light_what_is_near_them() {
 #[test]
 fn damaged_meshes_never_panic() {
     let bright = lit(vec![lamp(), lamp(), lamp(), lamp(), glow(0x7FFF)]);
-    let seeds = [square(), laid(0, 0, 8), bright];
+    let seeds = [square(), laid(0, 0, 8), bright, staged()];
     let seeds = seeds.map(|program| build(&program).expect("builds").to_bytes());
     let accepted = run_mutants(&seeds, 5_000);
     assert!(accepted > 500, "only {accepted} mutants were run");

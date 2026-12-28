@@ -19,6 +19,8 @@ pub struct Game {
     pub listing: String,
     /// What takes the memories of a console; nothing on PC.
     pub footprint: Option<Footprint>,
+    /// Whether it is the image of a disc.
+    is_disc: bool,
 }
 
 impl Game {
@@ -29,6 +31,7 @@ impl Game {
     /// When the program does not fit the machine.
     pub fn build(program: &Program) -> Result<Game, Problem> {
         let failed = |e: &dyn std::fmt::Display| Problem::backend(program.target, e);
+        let mut is_disc = false;
         let (bytes, listing, footprint) = match program.target {
             Target::Pc | Target::Pc3d => {
                 let image = rivet_pc::build(program).map_err(|e| failed(&e))?;
@@ -44,6 +47,7 @@ impl Game {
             }
             Target::Ps1 => {
                 let exe = rivet_ps1::build(program).map_err(|e| failed(&e))?;
+                is_disc = exe.is_disc;
                 (exe.bytes, exe.listing, Some(exe.footprint))
             }
         };
@@ -52,6 +56,7 @@ impl Game {
             bytes,
             listing,
             footprint,
+            is_disc,
         })
     }
 
@@ -70,16 +75,25 @@ impl Game {
         Ok(Box::new(rivet_pc::PcMachine::new(image)))
     }
 
-    /// Writes the game to `path`, creating its folder.
+    /// Writes the game to `path`, creating its folder. A disc is two files with the same
+    /// name and other extensions. Returns the path of what emulators open.
     ///
     /// # Errors
     ///
     /// When it cannot be written.
-    pub fn save(&self, path: &Path) -> io::Result<()> {
+    pub fn save(&self, path: &Path) -> io::Result<PathBuf> {
         if let Some(folder) = path.parent() {
             rivet_files::fs::create_dir_all(folder)?;
         }
-        rivet_files::fs::write(path, &self.bytes)
+        if !self.is_disc {
+            rivet_files::fs::write(path, &self.bytes)?;
+            return Ok(path.to_owned());
+        }
+        let (image, sheet) = (path.with_extension("bin"), path.with_extension("cue"));
+        let name = image.file_name().unwrap_or_default().to_string_lossy();
+        rivet_files::fs::write(&sheet, rivet_ps1::cue(&name))?;
+        rivet_files::fs::write(&image, &self.bytes)?;
+        Ok(sheet)
     }
 }
 

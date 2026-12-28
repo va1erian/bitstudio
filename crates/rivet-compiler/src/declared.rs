@@ -1,6 +1,7 @@
 //! The declarations of assets, such as `let BALL = image("ball.png", 8, 8);`:
 //! a call of the type's name as the whole value of a top-level `let`.
 
+use rivet_mir::Kind;
 use rivet_syntax::ast::{Block, Expr, ExprKind, Item, Name, Variable};
 
 use crate::context::{Checked, Context};
@@ -107,7 +108,11 @@ impl<'a> Declared<'a> {
                     span: member.span,
                 }),
                 _ => {
-                    let message = "`stage` takes the names of `image` and `tiles` assets";
+                    let what = match cx.target.kind() {
+                        Kind::Flat => "`image` and `tiles` assets",
+                        Kind::Space => "levels, figures, meshes and textures",
+                    };
+                    let message = format!("`stage` takes the names of {what}");
                     let _ = cx.error::<()>(member.span, message);
                 }
             }

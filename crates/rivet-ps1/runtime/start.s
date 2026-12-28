@@ -25,7 +25,7 @@ start:
     sw      zero, I_MASK(t0)        ; nothing interrupts this
     li      sp, STACK
     la      gp, __gp
-    li      t1, $08080800           ; channels 2, 4 and 6
+    li      t1, $08088800           ; channels 2, 3, 4 and 6
     sw      t1, DMA_ON(t0)
     jal     load_pictures
     jal     load_recordings
@@ -42,6 +42,7 @@ start:
     jal     start_blanks
     jal     start_video
     jal     start_pads
+    jal     start_stages
     jal     game_entry
 .end:
     j       .end                    ; a game never returns

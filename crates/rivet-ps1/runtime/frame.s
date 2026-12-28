@@ -81,10 +81,10 @@ hal_end_frame:
     addiu   sp, sp, 8
     jr      ra
 
-; Waits until the frame has lasted for BLANKS vertical blanks, changes the buffers and
-; has the list drawn. Returns how many blanks there were. Sets t0 to IO.
-next_frame:
-    addiu   sp, sp, -8
+; Waits until the frame has lasted for BLANKS vertical blanks, and shows what is drawn.
+; Returns how many blanks there were. Sets t0 to IO.
+show_frame:
+    addiu   sp, sp, -4
     sw      ra, 0(sp)
     jal     wait_gpu
     ; One that has passed already is too late to change the buffers.
@@ -97,13 +97,23 @@ next_frame:
     sltiu   t4, v0, BLANKS
     bnez    t4, .wait
     sw      t2, shown
-    sw      v0, 4(sp)
-
     lw      t3, back
     sll     t1, t3, 10
     lui     t4, $0500               ; shows the buffer from this line on
     or      t1, t1, t4
     sw      t1, GP1(t0)
+    lw      ra, 0(sp)
+    addiu   sp, sp, 4
+    jr      ra
+
+; Shows what is drawn, and has the list drawn into the other buffer. Returns how many blanks
+; there were. Sets t0 to IO.
+next_frame:
+    addiu   sp, sp, -8
+    sw      ra, 0(sp)
+    jal     show_frame
+    sw      v0, 4(sp)
+    lw      t3, back
     li      t1, BUFFER
     subu    t3, t1, t3
     sw      t3, back

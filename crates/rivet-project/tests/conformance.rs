@@ -25,6 +25,8 @@ mod rooms;
 mod smooth;
 #[path = "conformance/space.rs"]
 mod space;
+#[path = "conformance/staged.rs"]
+mod staged;
 
 use common::machine;
 use rivet_machine::{Button, Machine, Pad};
