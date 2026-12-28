@@ -1,0 +1,65 @@
+# Pictures for Emberfall that Nano Banana 3 paints. The palettes are those of
+# tools/emberfall_art/palettes.py, and tools/test_pixels.py checks that they stay so.
+project = "examples/emberfall"
+style = "Pixel art for Emberfall, a role-playing game on 16-bit consoles (Super Nintendo, Mega Drive): cosy, warm and a little melancholic, with small round people in saturated clothes."
+
+[palettes]
+people = ["#120c18", "#fccea0", "#d49470", "#925838", "#543030", "#fcd058", "#faf8f0", "#a8b0cc", "#585c8c", "#d63c3c", "#7e1c3a", "#3e74d4", "#24327c", "#62b24e", "#1c5c3e"]
+land = ["#0c2634", "#104a38", "#2a6e36", "#50923a", "#7cb042", "#bad05c", "#482628", "#6e4830", "#966c48", "#c29462", "#e6ba86", "#fcf6e0", "#245496", "#387aba", "#70b0da"]
+town = ["#120c18", "#58182e", "#902c30", "#c45038", "#ec8652", "#545068", "#7a7686", "#a6a0a4", "#d4ccbe", "#482628", "#6e4830", "#966c48", "#c29462", "#e6ba86", "#2a6e36"]
+# Parts of the two above, so that grounds that meet are in one of them.
+grass = ["#2a6e36", "#50923a", "#7cb042", "#bad05c"]
+earth = ["#966c48", "#c29462", "#e6ba86"]
+water = ["#245496", "#387aba", "#70b0da"]
+cobble = ["#545068", "#7a7686", "#a6a0a4", "#d4ccbe"]
+
+[[picture]]
+name = "charcoal_burner"
+kind = "walk"
+palettes = ["people"]
+like = ["gfx/village_folk.png#1", "gfx/heroes.png#1"]
+what = "an old charcoal burner from the woods. A bushy white beard that covers his chest, a floppy dark red (wine) cap, a sooty brown leather apron over a dark blue shirt, big gloves, heavy boots. A smudge of soot on one cheek."
+
+[[picture]]
+name = "tinker"
+kind = "walk"
+palettes = ["people"]
+like = ["gfx/village_folk.png#0", "gfx/heroes.png#2"]
+what = "a cheerful young travelling tinker, a woman. Short red-brown hair with round brass goggles pushed up on it, a bright yellow scarf, a green coat down to the knees with a brown belt, brown boots, and a small brown backpack that is seen well from behind."
+
+[[picture]]
+name = "wayside_things"
+kind = "props"
+palettes = ["land", "town"]
+like = ["maps/gate_road.map#0,16,40,30"]
+frame = [32, 48]
+columns = 4
+rows = 2
+what = [
+    "a young round leafy tree with a short brown trunk",
+    "a slender dark green fir",
+    "a wayside shrine: a small stone pillar with a niche under a little red tiled roof, with a small orange flame in the niche",
+    "a wooden signpost with two boards that point left and right, without any writing",
+    "a grey mossy boulder",
+    "a cut tree stump with an axe in it",
+    "a stack of split firewood under a small red cloth",
+    "a round stone well with a wooden beam and a bucket",
+]
+
+[[picture]]
+name = "wayside_ground"
+kind = "ground"
+# One for each ground.
+palettes = ["grass", "earth", "water", "cobble"]
+like = ["maps/gate_road.map#0,16,40,30"]
+what = [
+    "short meadow grass, mid green, with sparse small tufts",
+    "a trodden path of dry light brown earth, with a few small pebbles and scratches",
+    "calm blue water with short level glints",
+    "worn grey cobblestones, each about 8 pixels large, with dark joints",
+]
+borders = [
+    { upper = 1, lower = 0, edge = ["#966c48"] },
+    { upper = 2, lower = 0, edge = ["#6e4830", "#966c48"] },
+    { upper = 3, lower = 1, edge = ["#545068"], rough = false },
+]

@@ -66,10 +66,15 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      # Recipes of pictures are TOML, which Python reads since 3.11.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
       - run: pip install numpy pillow
       - run: python tools/test_maps.py
       - run: python tools/test_laps.py
       - run: python tools/test_art.py
+      - run: python tools/test_pixels.py
   # The check that main requires, for all the tests above. It has to run whatever became
   # of them, because one that is skipped counts as passed.
   test:
