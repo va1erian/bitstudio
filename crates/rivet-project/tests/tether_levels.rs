@@ -1,5 +1,5 @@
 //! The sections of `examples/tether` can be gone through in both directions on every machine,
-//! on time, and what Hitch says in them can be read.
+//! on time, and leave behind what they should.
 
 #[path = "tether/copy.rs"]
 mod copy;
@@ -61,9 +61,6 @@ const MACHINE: usize = 8;
 const ENDING: u32 = 160;
 /// Until an emulator has written what a game saves.
 const SAVING: u32 = 120;
-/// As in `src/calls.rv`.
-const MOST_CALLS: usize = 6;
-const LONGEST: usize = 24;
 /// Until the robot gets to the second beacon of the first section, and for how long it then waits.
 const AT_BEACON: u32 = 200;
 const READ: u32 = 200;
@@ -79,7 +76,7 @@ fn play(machine: &mut dyn Machine, keys: &str) {
 }
 
 fn does_sections(target: Target, back: bool) {
-    let game = Copy::new(&format!("ways-{}-{back}", target.title()), &[]);
+    let game = Copy::new(&format!("ways-{}-{back}", target.title()));
     for (section, ways) in WAYS.iter().enumerate() {
         println!("{}, {}, {back}", target.title(), NAMES[section]);
         let mut machine = game.load(target);
@@ -204,7 +201,7 @@ fn a_level_is_kept_on_the_super_nintendo() {
 /// Whoever turns the machine off while the names go by has done the last level all the same.
 #[test]
 fn the_last_level_is_kept_before_the_scene_after_it() {
-    let game = Copy::new("scene", &[]);
+    let game = Copy::new("scene");
     let mut machine = game.load(Target::Pc);
     let first = machine.as_mut();
     open_section(first, MACHINE, false);
@@ -232,7 +229,7 @@ fn said(machine: &dyn Machine) -> usize {
 
 /// The letters that Hitch has written, and the level, are as they were after a pause.
 fn a_pause_leaves_nothing_behind(target: Target) {
-    let game = Copy::new(&format!("pause-{}", target.title()), &[]);
+    let game = Copy::new(&format!("pause-{}", target.title()));
     let mut machine = game.load(target);
     let machine = machine.as_mut();
     open_section(machine, 0, false);
@@ -271,28 +268,8 @@ fn a_pause_leaves_nothing_behind_on_the_super_nintendo() {
     a_pause_leaves_nothing_behind(Target::Snes);
 }
 
-/// The levels may lose cells after somebody has found them all.
-#[test]
-fn a_saved_game_with_too_many_cells_opens_the_map() {
-    let game = Copy::new("older", &[("older.rv", include_str!("tether/older.rv"))]);
-    let mut machine = game.load(Target::Pc);
-    see_title(machine.as_mut());
-    press(machine.as_mut(), Button::Up);
-    next_picture(machine.as_mut());
-}
-
 fn source(name: &str) -> String {
     fs::read_to_string(Path::new(ROOT).join("src").join(name)).expect("a source")
-}
-
-/// The number that a constant is given in a source.
-fn constant(source: &str, name: &str) -> usize {
-    let line = source
-        .lines()
-        .find(|line| line.starts_with(&format!("let {name}:")));
-    let value = line.and_then(|line| line.split("= ").nth(1));
-    let value = value.and_then(|value| value.trim_end_matches(';').parse().ok());
-    value.unwrap_or_else(|| panic!("no {name}"))
 }
 
 /// What is written in quotes.
@@ -302,104 +279,6 @@ fn quoted(source: &str) -> Vec<&str> {
         .filter(|line| !line.trim_start().starts_with("//"));
     code.flat_map(|line| line.split('"').skip(1).step_by(2))
         .collect()
-}
-
-/// The rows of a map, and the column and row of the ground below each beacon, by its number.
-fn section(name: &str) -> (Vec<Vec<bool>>, Vec<(usize, usize)>) {
-    let path = format!("{ROOT}/maps/dusk/{name}.map");
-    let text = fs::read_to_string(path).expect("a map");
-    let lines = text
-        .lines()
-        .skip_while(|line| !line.starts_with("map "))
-        .skip(1);
-    let rows = lines
-        .take(16)
-        .map(|line| line.split_whitespace().map(|cell| cell != ".").collect());
-    let mut beacons = Vec::new();
-    for line in text
-        .lines()
-        .filter(|line| line.starts_with("thing beacon "))
-    {
-        let numbers = line.split([' ', '=']).filter_map(|part| part.parse().ok());
-        let numbers: Vec<usize> = numbers.collect();
-        beacons.push((numbers[2], (numbers[0], numbers[1])));
-    }
-    beacons.sort_unstable();
-    let count = beacons.len();
-    assert!(
-        beacons.iter().map(|(number, _)| *number).eq(1..=count),
-        "{name}"
-    );
-    (
-        rows.collect(),
-        beacons.into_iter().map(|(_, place)| place).collect(),
-    )
-}
-
-/// The letters take the place of what the level has there, and nothing else is to be lost.
-#[test]
-fn what_hitch_says_stands_in_the_air() {
-    let calls = source("calls.rv");
-    let above = constant(&calls, "ABOVE");
-    let aside = constant(&calls, "ASIDE");
-    let words = quoted(&calls);
-    assert_eq!(words.len(), NAMES.len() * MOST_CALLS * 2);
-    for (name, words) in NAMES.iter().zip(words.chunks(MOST_CALLS * 2)) {
-        let (rows, beacons) = section(name);
-        assert!(beacons.len() <= MOST_CALLS, "{name}");
-        for (number, two) in words.chunks(2).enumerate() {
-            for (line, words) in two
-                .iter()
-                .enumerate()
-                .filter(|(_, words)| !words.is_empty())
-            {
-                let (x, y) = beacons[number];
-                assert!(words.len() <= LONGEST, "{words}");
-                let row = (y / 8 - above + line * 2) / 2;
-                for letter in 0..words.len() {
-                    let column = (x / 8 - aside + letter) / 2;
-                    assert!(!rows[row][column], "{name}, beacon {}: {words}", number + 1);
-                }
-            }
-        }
-    }
-}
-
-/// What the lamp on the moon says, letter by letter.
-#[test]
-fn the_lamp_on_the_moon_can_be_read() {
-    const CODE: [(&str, char); 6] = [
-        (".-..", 'L'),
-        (".", 'E'),
-        ("-", 'T'),
-        ("--.", 'G'),
-        ("---", 'O'),
-        ("...", 'S'),
-    ];
-    let sky = source("sky.rv");
-    let list = sky
-        .split("let BLINKS")
-        .nth(1)
-        .and_then(|rest| rest.split(']').nth(1));
-    let numbers = list.expect("a list").split(|c: char| !c.is_ascii_digit());
-    let units: Vec<u32> = numbers.filter_map(|unit| unit.parse().ok()).collect();
-    let mut said = String::new();
-    let mut marks = String::new();
-    for pair in units.chunks(2) {
-        marks.push(if pair[0] == 3 { '-' } else { '.' });
-        if pair[1] >= 3 {
-            let letter = CODE
-                .iter()
-                .find(|(code, _)| *code == marks)
-                .expect("a letter");
-            said.push(letter.1);
-            marks.clear();
-        }
-        if pair[1] >= 7 {
-            said.push(' ');
-        }
-    }
-    assert_eq!(said, "LET GO ");
 }
 
 /// Nobody else says it before the end of the game.

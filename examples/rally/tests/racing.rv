@@ -1,0 +1,64 @@
+// How the tests get to a race, and what they do there. Its frames are counted from the moment
+// in which the cars may go.
+
+// Races on a track, with somebody at the pad or without, up to that moment.
+fn begin_race(number: u16, drives: bool) {
+    // The last race may just have ended.
+    mode = Mode::Pause;
+    track.number = number;
+    player.drives = drives;
+    run(race);
+    while mode != Mode::Race { wait(1); }
+}
+
+// Without the others. What one test does to them must not hang on who drives by.
+fn begin_alone(number: u16, drives: bool) {
+    begin_race(number, drives);
+    take_out(1, CARS);
+}
+
+// Takes these cars out of the race, up to the one before `end`. They are nowhere near the road.
+fn take_out(first: u16, end: u16) {
+    for (e: Entity, car: Car) {
+        if car.number >= first && car.number < end {
+            place_x[car.number] = 0;
+            place_y[car.number] = 0;
+            passed_stops[car.number] = 0;
+            e.despawn();
+        }
+    }
+}
+
+// Lets the race go on up to the end of this frame.
+fn until(frame: u16) {
+    while frames < frame { wait(1); }
+}
+
+// Leaves a race that somebody drives.
+fn leave_race() {
+    press(start);
+    while script.running { wait(1); }
+}
+
+// Puts a car right on a stop of the road. If it is one that was taken out, nobody steers it.
+fn stand_at(car: u16, stop: u16) {
+    place_x[car] = STOP_X[stop];
+    place_y[car] = STOP_Y[stop];
+    air[car] = 0;
+}
+
+// Uses this item as the player's car.
+fn use_now(item: Item) {
+    holds[0] = item;
+    for (e: Entity, car: Car) {
+        if car.number == 0 { use_item(e, 0); }
+    }
+}
+
+fn own_speed() -> fix {
+    let mut speed: fix = 0.0;
+    for (car: Car) {
+        if car.number == 0 { speed = car.speed; }
+    }
+    speed
+}

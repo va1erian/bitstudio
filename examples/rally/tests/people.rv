@@ -1,0 +1,131 @@
+// The five rivals: that nobody is robbed by them, and that they do what one is told about them.
+// How often each of them wins takes more races than a test has time for, and is in
+// `crates/rivet-project/tests/rally/people.rs`.
+
+// As many as fit into the ten minutes that a test may play.
+let RACES: u16 = 5;
+
+// The table is the speed of the best lap that a player can drive. Nobody plans to be faster,
+// whatever the player does, and a spurt adds no more than one gives the player.
+test "nobody is faster than the table" {
+    // The player stands still, so everybody is ahead and waits.
+    begin_race(0, true);
+    while frames < 9000 {
+        wait(1);
+        for (car: Car) {
+            if car.number > 0 {
+                expect(car.pace <= SPEEDS[car.stop] as fix * 0.015625);
+                expect(car.speed <= SPURTING + FASTER);
+            }
+        }
+    }
+}
+
+// To the wrong side it is a whole circle, and nobody gets around a sharp corner in time.
+test "whoever misses a stop turns to the side where it is" {
+    open_track();
+    // They go east, and it is behind them: to the south, and to the north.
+    let right = towards(0, track.first, 0, -30, 20) as i16;
+    let left = towards(0, track.first, 0, -30, -20) as i16;
+    expect(right > 0 && left == -right);
+}
+
+// How often each car was too far to the outside in half circles to the right, and to the left.
+let mut wide_right: [u16; 6] = [0; 6];
+let mut wide_left: [u16; 6] = [0; 6];
+
+fn note_who_is_wide() {
+    for (car: Car) {
+        let right = beside_road(car.number, car.stop);
+        // By more than the width of a car.
+        if car.bend == 2 && right < -10 { wide_right[car.number] += 1; }
+        if car.bend == -2 && right > 10 { wide_left[car.number] += 1; }
+    }
+}
+
+test "bruno is wide in half circles and clara inside" {
+    for n in 0..RACES {
+        begin_race(0, false);
+        while script.running {
+            if frames & 7 == 0 { note_who_is_wide(); }
+            wait(1);
+        }
+    }
+    expect(wide_right[BRUNO] > 3 * wide_right[CLARA]);
+    expect(wide_left[BRUNO] > 3 * wide_left[CLARA]);
+}
+
+// How many spurts each car has had, and how much of one is left.
+let mut spurts: [u16; 6] = [0; 6];
+let mut spurt_left: [u8; 6] = [0; 6];
+
+test "frank gets spurts out of slipstreams and the others do not" {
+    for n in 0..RACES {
+        begin_race(0, false);
+        while script.running {
+            for i in 0..CARS {
+                // Fire and a Roller give some too.
+                holds[i] = Item::Nothing;
+                if spurt[i] > spurt_left[i] { spurts[i] += 1; }
+                spurt_left[i] = spurt[i];
+            }
+            wait(1);
+        }
+    }
+    for i in 0..CARS {
+        if i == FRANK { expect(spurts[i] > 5); } else { expect(spurts[i] == 0); }
+    }
+}
+
+// Whether each car has shown each sign: 8 for a car.
+let mut has_felt: [bool; 48] = [false; 48];
+fn feels(car: u16, sign: u8) -> bool { has_felt[car * 8 + sign as u16] }
+
+test "moods tell what somebody is like" {
+    for n in 0..RACES {
+        begin_race(0, false);
+        while script.running {
+            for i in 0..2 {
+                if mood_left[i] > 0 { has_felt[feeling[i] * 8 + mood[i] as u16] = true; }
+            }
+            wait(1);
+        }
+    }
+    expect(feels(BRUNO, STEAM) && feels(EMMA, NOTE) && feels(DIEGO, LAUGH));
+    // They are above whomever Frank is after.
+    let mut drops = false;
+    for car in 1..CARS { drops = drops || feels(car, DROPS); }
+    expect(drops);
+    // Clara shows nothing of her own.
+    expect(!feels(CLARA, STEAM) && !feels(CLARA, NOTE) && !feels(CLARA, LAUGH));
+}
+
+// Whom each one does not forgive, how many looks it still lasts, and since when.
+let mut whom: [u16; 6] = [0; 6];
+let mut looks: [u8; 6] = [0; 6];
+let mut since: [u16; 6] = [0; 6];
+
+test "a grudge is forgotten after ten seconds" {
+    let mut borne: u16 = 0;
+    for n in 0..2 {
+        begin_race(0, false);
+        for i in 0..CARS { looks[i] = 0; }
+        while script.running {
+            for i in 0..CARS {
+                if grudge_left[i] > looks[i] || grudge[i] != whom[i] {
+                    since[i] = frames;
+                } else if grudge_left[i] == 0 && looks[i] > 0 {
+                    // A look around is every 16th step, but nobody looks in the air: a jump
+                    // takes up to two.
+                    let lasted = frames - since[i];
+                    expect(lasted >= 576 && lasted <= 632);
+                    borne += 1;
+                }
+                whom[i] = grudge[i];
+                looks[i] = grudge_left[i];
+            }
+            wait(1);
+        }
+    }
+    expect(borne > 10);
+}

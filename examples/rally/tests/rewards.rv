@@ -1,0 +1,147 @@
+// What earns a player a spurt besides drifts: the start, a turn in the air, a slipstream.
+
+// ---- The start ----
+
+// How far the player gets in the first second, with B held from this number of the lights on.
+fn after_a_start(count: u8) -> i16 {
+    mode = Mode::Pause;
+    track.number = 0;
+    player.drives = true;
+    run(race);
+    while mode != Mode::Grid || hud.count != count { wait(1); }
+    wait(20);
+    hold(b);
+    until_the_first_second();
+    release(b);
+    place_x[0]
+}
+
+fn until_the_first_second() {
+    while mode != Mode::Race { wait(1); }
+    until(60);
+}
+
+test "whoever presses while the 1 is shown gets away best" {
+    let early = after_a_start(3);
+    leave_race();
+    let right = after_a_start(1);
+    expect(spurt[0] > 0);
+    leave_race();
+    begin_race(0, true);
+    wait(4);
+    hold(b);
+    until(60);
+    let late = place_x[0];
+    expect(early < late && late < right);
+}
+
+// ---- A turn in the air ----
+
+struct Landing { spurt: u8 = 0, speed: fix = 0.0 }
+let mut landing = Landing {};
+
+// Throws the player up at top speed, and holds a direction for so many frames in the air.
+fn jump_and_turn(turned: u16) {
+    begin_race(0, true);
+    hold(b);
+    until(60);
+    for (car: mut Car) {
+        if car.number == 0 {
+            car.aloft = true;
+            take_off(0);
+        }
+    }
+    until(68);
+    if turned > 0 {
+        hold(right);
+        wait(turned);
+        release(right);
+    }
+    until(108);
+    landing.spurt = spurt[0];
+    landing.speed = own_speed();
+    release(b);
+    leave_race();
+}
+
+test "a whole turn in the air is worth a spurt and half a one costs speed" {
+    jump_and_turn(0);
+    let straight = landing.speed;
+    expect(landing.spurt == 0 && straight >= 2.5);
+    for turned in 11 as u16..14 {
+        jump_and_turn(turned * 2);
+        expect(landing.spurt > 0 && landing.speed > straight);
+    }
+    jump_and_turn(12);
+    expect(landing.spurt == 0 && landing.speed < 2.2);
+}
+
+test "a spring out of a drift does not land crooked" {
+    begin_race(0, true);
+    hold(b);
+    until(68);
+    // The direction and A stay pressed, as they are by somebody who drifts.
+    hold(a, right);
+    until(80);
+    expect(drift.side == 1);
+    holds[0] = Item::Spring;
+    opening[0] = 0;
+    item_hand.pressed = true;
+    until(90);
+    expect(air[0] > 0 && drift.side == 0);
+    while frames < 140 {
+        wait(1);
+        expect(camera.shakes == 0);
+    }
+}
+
+// ---- The slipstream ----
+
+// Keeps the player so close behind the car ahead for a second, and then beside its lane.
+fn follow_at(far: i16) {
+    begin_race(0, true);
+    hold(b);
+    until(60);
+    while frames < 164 {
+        let ahead = order[place_of[0].max(1) - 1];
+        for (car: mut Car) {
+            if car.number == 0 {
+                car.x = (place_x[ahead] - far) as fix;
+                car.y = (place_y[ahead] + if frames < 129 { 0 } else { 16 }) as fix;
+                place_x[0] = car.x as i16;
+                place_y[0] = car.y as i16;
+            }
+        }
+        wait(1);
+        if frames == 128 { expect(spurt[0] == 0); }
+    }
+}
+
+test "whoever pulls out of a slipstream gets a spurt" {
+    follow_at(24);
+    expect(spurt[0] > 0);
+}
+
+test "whoever follows from far away gets none" {
+    follow_at(60);
+    expect(spurt[0] == 0);
+}
+
+// ---- What is none ----
+
+// A player who stands still.
+test "nobody gets faster by being flattened" {
+    begin_race(0, true);
+    until(60);
+    flatten(0, 3);
+    until(70);
+    expect(state[0] == State::Flat && own_speed() == 0.0);
+}
+
+test "nobody gets faster by sliding" {
+    begin_race(0, true);
+    until(60);
+    slip_on(0);
+    until(70);
+    expect(state[0] == State::Sliding && own_speed() == 0.0);
+}

@@ -1,0 +1,7 @@
+// The demo serves, catches capsules and loses lives. In all of that it breaks no rule that
+// the machine checks.
+test "the demo runs for long" {
+    start();
+    while !demo || mode != Mode::Play { wait(1); }
+    wait(6000);
+}
