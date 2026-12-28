@@ -46,8 +46,15 @@ fn __tick_of(plays: movement, played: u16, tick: u16) -> u16 {
     if played == __NONE || plays as u16 == played { tick } else { 0 }
 }
 
+// The movement that a figure begins with stands in for one that it lacks.
 fn __movement_of(what: figure, plays: movement) -> u16 {
-    __FIGURE_MOVES[(what as u16) * __MOVEMENTS + plays as u16]
+    let first = (what as u16) * __MOVEMENTS;
+    let moves = __FIGURE_MOVES[first + plays as u16];
+    if moves == __NONE { __FIGURE_MOVES[first] } else { moves }
+}
+
+fn __lacks(what: figure, plays: movement) -> bool {
+    __FIGURE_MOVES[(what as u16) * __MOVEMENTS + plays as u16] == __NONE
 }
 
 // Where the stances are of what a figure shows at a tick of its movement.
@@ -158,12 +165,14 @@ fn __along_row(row: u16, way: vec) -> fix {
 }
 
 // `space.over`: whether somebody's movement has come to its end, which one that starts
-// again never does.
+// again never does. One that the figure lacks, and that is `once` for others, is over as soon
+// as it begins, or whoever waits for its end would wait for ever.
 fn __space_over(who: Entity) -> bool {
     if !__HAS_FIGURES || !who.has(Figure) { return false; }
+    if who[Figure].plays as u16 != who[Figure].__played { return false; }
+    if __lacks(who[Figure].figure, who[Figure].plays) { return __NAME_ONCE[who[Figure].plays as u16]; }
     let moves = __movement_of(who[Figure].figure, who[Figure].plays);
-    __MOVE_ONCE[moves] && who[Figure].plays as u16 == who[Figure].__played
-        && who[Figure].tick >= __POSE_ENDS[__MOVE_LAST[moves]]
+    __MOVE_ONCE[moves] && who[Figure].tick >= __POSE_ENDS[__MOVE_LAST[moves]]
 }
 
 // `space.part`: where the middle of a part is, as the figure is drawn next. Without such a
