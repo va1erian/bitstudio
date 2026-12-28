@@ -28,6 +28,8 @@ part arm  ramp.mesh  -1 0.5 0 on=body
 part sword 0 0 1 on=arm
 move guard
 pose 7
+move strike once
+pose 7
 moves walker.figure
 ";
 
@@ -160,6 +162,17 @@ fn time_goes_on_by_itself() {
     assert_eq!(logged("walk", &other, 7), [0, 1, 2, 3, 1, 2, 3]);
     let again = format!("if round == 5 {{ hero[Figure].tick = 0; }} {tick}");
     assert_eq!(logged("fall", &again, 7), [0, 1, 2, 3, 4, 0, 1]);
+}
+
+#[test]
+fn nobody_waits_for_a_movement_that_a_figure_lacks() {
+    let over = "log(space.over(hero) as i32);";
+    // It begins as others do, and is over then.
+    assert_eq!(logged("strike", over, 4), [0, 1, 1, 1]);
+    let later = format!("if round == 2 {{ hero[Figure].plays = movement(\"strike\"); }} {over}");
+    assert_eq!(logged("walk", &later, 5), [0, 0, 0, 1, 1]);
+    // One that starts again for those who have it is never over, also for who lacks it.
+    assert_eq!(logged("guard", over, 4), [0; 4]);
 }
 
 #[test]
