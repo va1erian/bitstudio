@@ -201,6 +201,7 @@ fn build(entities: u16) -> Program {
             inks: vec![Ink([255, 0, 0]), Ink([0, 0, 255])],
         }),
         rate: Default::default(),
+        pack_pictures: false,
     };
     compile(&sources, &Dot, &options).unwrap_or_else(|p| panic!("{p:#?}"))
 }

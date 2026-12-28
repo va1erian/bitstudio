@@ -105,6 +105,7 @@ fn build(source: &str, letters: Option<u32>) -> (Program, Rom) {
         },
         canvas: None,
         rate: Default::default(),
+        pack_pictures: false,
     };
     let program = compile(&sources, &Dot, &options).unwrap_or_else(|p| panic!("{p:#?}"));
     let rom = rivet_m68k::build(&program).unwrap_or_else(|e| panic!("{e}"));

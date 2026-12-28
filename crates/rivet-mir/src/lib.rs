@@ -16,6 +16,7 @@ pub mod instruments;
 pub mod interp;
 pub mod liveness;
 mod loops;
+pub mod pack;
 mod print;
 mod program;
 pub mod score;

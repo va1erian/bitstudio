@@ -98,6 +98,7 @@ fn options(target: Target) -> Options {
         font: Font::default(),
         canvas: None,
         rate: Default::default(),
+        pack_pictures: false,
     }
 }
 

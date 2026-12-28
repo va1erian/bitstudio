@@ -159,6 +159,7 @@ fn listening(script: &Script, target: Target) -> Result<Box<dyn Machine>, String
         font: Default::default(),
         canvas: None,
         rate: Default::default(),
+        pack_pictures: false,
     };
     let program = rivet_compiler::compile(&sources, &script.recordings, &options);
     let program = program.map_err(|problems| {

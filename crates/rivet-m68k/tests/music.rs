@@ -32,6 +32,7 @@ fn program(sounds: &str, code: &str, canvas: Option<Canvas>) -> Program {
         font: Font::default(),
         canvas,
         rate: Default::default(),
+        pack_pictures: false,
     };
     compile(&sources, &NoFiles, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
 }

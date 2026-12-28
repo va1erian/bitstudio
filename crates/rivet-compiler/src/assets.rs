@@ -99,6 +99,7 @@ pub fn load<'a>(
         Ok(mut packed) => {
             let census = &mut packed.assets.census;
             pictures.screens.count(cx.target, &packed.tile_sets, census);
+            packed.assets.packed = options.pack_pictures && cx.target.is_console();
             packed
         }
         Err(error) => {

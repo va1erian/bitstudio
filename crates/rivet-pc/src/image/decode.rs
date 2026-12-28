@@ -87,6 +87,7 @@ impl<'a> Reader<'a> {
     fn assets(&mut self) -> Result<Assets> {
         Ok(Assets {
             tiles: self.bytes()?,
+            packed: false,
             sprite_tiles: Vec::new(),
             palette: self.list(2, Reader::u16)?,
             stages: self.list(8, Reader::stage)?,
