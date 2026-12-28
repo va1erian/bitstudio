@@ -38,7 +38,7 @@ fn raise_dust(e: Entity, car: u16) {
     let i = if car == 0 { 0 } else { oldest };
     if puff_age[i] < GONE { return; }
     if car != 0 { oldest = if i == PUFFS - 1 { 1 } else { i + 1 }; }
-    let heading = (e[Car].heading >> 8) as u8;
+    let heading = (e[Car].heading + nose[car] >> 8) as u8;
     puff_age[i] = 0;
     puff_shown[i] = e[Car].speed > 1.0;
     puff_x[i] = place_x[car] - (east(heading) * 5 >> 5);

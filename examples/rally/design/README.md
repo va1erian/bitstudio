@@ -21,7 +21,7 @@ rivals in cars of their own, and items, on First Furrow, on Long Drop and on a g
   one number, their speed, and two of them share each colour.
 - **The idea behind all of it: a slide pays.** The car gets faster than it can turn. Whoever throws it sideways in time gets
   around, and leaves the corner with a **spurt**. Everything else that is good, a clean landing, a
-  start, a slipstream, pays in the same coin. *Searched:* that makes a lap 6 to 12% faster, on every one of the eight tracks, and 13% on First Furrow as it was built.
+  start, a slipstream, pays in the same coin. *Searched:* that makes a lap 6 to 12% faster, on every one of the eight tracks, and 10% on First Furrow as it was built.
 - **The rivals are people.** Bruno pushes, Clara is perfect, Diego shows off, Emma waits with something nasty, and Frank
   is slow until it matters. One sees from the way a car drives whose it is.
 - **There is no story.** What there is instead is clay: everything can be squashed, and everything pops back.

@@ -16,8 +16,9 @@ let MIDDLE_Y: i16 = screen.height / 2;
 // draw a column before it is seen, and for the rows it changed to be sent.
 let BESIDE: i16 = 4;
 let DRAWN_WIDE: i16 = screen.width / 8 + 1 + 2 * BESIDE;
-// The tops of a row are drawn in two parts.
-let HALF: i16 = DRAWN_WIDE / 2;
+// The tops of a row are drawn in two parts. This is the first, and the second one comes
+// together with what lies on the road.
+let MOST: i16 = DRAWN_WIDE * 3 / 4;
 // A playfield is only 3 tiles higher than the screen, so all of it is used.
 let DRAWN_HIGH: i16 = 32;
 // So many rows at the top are never over sprites, or a roof would hide the signs of
@@ -81,7 +82,7 @@ fn draw_step() {
     match drawn.step {
         Step::New => { if !new_row() { new_column(); } }
         Step::RestOfRow => {
-            draw_row_tops(HALF, DRAWN_WIDE - HALF);
+            draw_row_tops(MOST, DRAWN_WIDE - MOST);
             // The tops of the row that came under the signs, or left them.
             if drawn.ahead {
                 draw_across(drawn.row + FLAT - 1, 0, DRAWN_WIDE, Part::FlatTops);
@@ -108,7 +109,7 @@ fn new_row() -> bool {
     drawn.ahead = far > 0;
     if far > 0 { drawn.row += 1; } else { drawn.row -= 1; }
     draw_across(last_row(), 0, DRAWN_WIDE, Part::Ground);
-    draw_row_tops(0, HALF);
+    draw_row_tops(0, MOST);
     drawn.step = Step::RestOfRow;
     true
 }

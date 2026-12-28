@@ -248,7 +248,8 @@ changed.
 **Of step 3** everything is built, and what is left is a question for people: whether they choose Long Drop over First Furrow. **The handling
 is not frozen before that is answered.** One person has played it: items and jumps are good, being crushed is funny, the puddle looked too
 plain, and the tracks use the same curve everywhere. So there are [more kinds of corners](tracks.md#what-a-track-is-made-of) now, and both tracks were laid out anew.
-*Measured* in 200 races on each of the three tracks without a player: everybody arrives, everybody wins between 6 and 65, and nobody a third.
+They like that "much better", but a drift was "closer to a turn more button". So now the car [slides](gameplay.md#the-drift).
+*Measured* in 300 races on each of the three tracks without a player: everybody arrives, everybody wins between 17 and 82, and nobody a third.
 
 What turned out otherwise than planned:
 

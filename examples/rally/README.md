@@ -13,7 +13,8 @@ The red car is yours. If nobody presses a button, the title shows a race by itse
 | left, right | steer; in the air, spin; on the title, choose the track |
 | Start | start, or leave the race |
 
-At full speed the car does not get around a corner by steering. A drift does, and one through
+At full speed the car does not get around a corner by steering. A drift does. The tail breaks out and the car slides on for
+a moment before it follows its nose, so begin it early, and steer against it if the tail comes too far around. A drift through
 a whole corner is worth a **spurt** when A is let go: a short one when the sparks at the wheels are yellow,
 and one three times as long when they are orange. There are four other ways to a spurt: press B while the 1 is
 shown, spin once around in the air and land straight, pull out from close behind
@@ -169,8 +170,8 @@ python tools/rally_art/novice.py
 
 | | First Furrow | Long Drop | Proving Ground |
 |---|---|---|---|
-| The best lap, with drifts and without | 21.2 s, 23.4 s | 30.6 s, 32.1 s | 31.7 s, 35.2 s |
-| Somebody with slow hands and a poor eye | 23.8 s, 27.0 s | 33.7 s, 35.9 s | 33.9 s, 41.6 s |
+| The best lap, with drifts and without | 21.0 s, 23.4 s | 30.4 s, 32.1 s | 31.7 s, 35.2 s |
+| Somebody with slow hands and a poor eye | 23.9 s, 27.0 s | 33.4 s, 35.9 s | 34.8 s, 41.6 s |
 
 Who changes a number in `handling.rv` has to search again, as a test drives these laps in the game:
 `python tools/rally_art/lap.py world crates/rivet-project/tests/rally/furrow.keys`, and the

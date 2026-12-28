@@ -84,8 +84,11 @@ fn can_happen(car: u16) -> bool {
 
 fn lose_control(car: u16) {
     spurt[car] = 0;
-    // It pays nothing then.
-    if car == 0 { drift.side = 0; }
+    // It pays nothing then, and what the car points at no longer says where it goes.
+    if car == 0 {
+        drift.side = 0;
+        drift.loose = false;
+    }
 }
 
 // Whoever comes down on somebody rolls them out.
