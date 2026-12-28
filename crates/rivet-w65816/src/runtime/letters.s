@@ -1,5 +1,6 @@
 ; Letters of their own width. They are drawn into a copy of their tiles in bank
 ; $7F, at LETTER_RAM, which the vertical blank sends to video memory.
+LETTER_RAM = $0000
 
 ; A blank sends LETTERS_PER_BLANK tiles at most: 3072 bytes, or 19 lines at 8 master
 ; cycles a byte and 1364 a line (fullsnes, "DMA Transfers" and "PPU Timings").
