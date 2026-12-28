@@ -23,25 +23,32 @@ let FALL_PICTURES: u16 = 4;
 
 // Whether this is the toll bridge. Every top that is drawn asks, so it is worked out once.
 let mut bridge_here: bool = false;
+// The picture of the bridge's water that is shown. An area is drawn with the first, so that a
+// scene looks the same whenever it is drawn.
+let mut bridge_picture: i16 = 0;
 
-fn look_for_water() { bridge_here = here == Area::TollBridge; }
+fn look_for_water() {
+    bridge_here = here == Area::TollBridge;
+    bridge_picture = 0;
+}
 
 // The tile of `BRIDGE_FALL` in a tile of the area, or -1. `draw_top` in world.rv asks for it.
 fn fall_at(x: i16, y: i16) -> i16 {
     let across = x - FALL_COLUMN;
     let down = y - FALL_ROW;
     if across < 0 || across >= FALL_WIDE || down < 0 || down >= FALL_HIGH { return -1; }
-    (water_picture() * FALL_HIGH + down) * FALL_WIDE + across
+    (bridge_picture * FALL_HIGH + down) * FALL_WIDE + across
 }
 
 fn water_picture() -> i16 { (screen.ticks >> 3 & FALL_PICTURES - 1) as i16 }
 
-// A column of tiles in each frame, as all at once would make walking late. A script may have
-// a window over the water of the bridge, which then stands still.
-system pour if view == View::Explore {
+// A column of tiles in each frame, as all at once would make walking late. While a script
+// runs the water stands still: it may have a window over it, or show a scene.
+system pour if view == View::Explore && !script.running {
     let turn = (screen.ticks & 7) as i16;
     if bridge_here {
-        if turn < FALL_WIDE && !script.running { pour_bridge(FALL_COLUMN + turn); }
+        if turn == 0 { bridge_picture = water_picture(); }
+        if turn < FALL_WIDE { pour_bridge(FALL_COLUMN + turn); }
     } else if turn >= 4 && (here == Area::Mountains || here == Area::EastRoad) {
         pour_cliffs(turn - 4);
     }
