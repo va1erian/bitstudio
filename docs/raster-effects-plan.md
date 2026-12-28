@@ -28,7 +28,7 @@ jgenesis paths are below `backend/` at the revision pinned in `Cargo.toml`.
 | Another palette colour per line | as the backdrop, twice (sprites have their own copy) | as the backdrop | later: needs a way to name a colour |
 | Whole palette changed mid-picture | a few colours a line | a few colours a line, with dots | no: not one clean line |
 | Brightness, transparency, windows, mosaic, mode 7 | yes | no equivalent | no: one console only |
-| Shadow and highlight | no equivalent | yes | no: one console only |
+| Shadow and highlight | nearly the same with BG3 and colour math | yes, but not with tiles over sprites | no: see [the plan for files of a machine](platform-files-plan.md) |
 
 The PC draws in software, so it follows whatever the consoles do.
 
