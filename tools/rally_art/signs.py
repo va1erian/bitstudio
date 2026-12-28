@@ -5,7 +5,7 @@ import numpy as np
 import inks as colors
 from space import SIGNS
 
-# Five by seven pixels each; those up to the colon are a sheet.
+# Five by seven pixels each; the numbers are a sheet.
 SMALL = {
     "0": "01110 11011 11011 11011 11011 11011 01110",
     "1": "00110 01110 00110 00110 00110 00110 01111",
@@ -18,6 +18,7 @@ SMALL = {
     "8": "01110 11011 11011 01110 11011 11011 01110",
     "9": "01110 11011 11011 01111 00011 00011 01110",
     ":": "00000 01100 01100 00000 01100 01100 00000",
+    " ": "00000 00000 00000 00000 00000 00000 00000",
     "/": "00011 00011 00110 00110 01100 01100 11000",
     "D": "11110 11011 11011 11011 11011 11011 11110",
     "E": "11111 11000 11000 11110 11000 11000 11111",
@@ -37,9 +38,10 @@ def pictures(renders) -> dict[str, list]:
     """Each sheet as its frames: colours, where they are, and what is black."""
     large = {text: _large(renders, text) for text in SIGNS}
     return {"places": [large[text] for text in SIGNS if text != "GO"], "go": [large["GO"]],
-            "digits": [_small(letter) for letter in "0123456789:"],
-            "lap": [_word("LAP")],
-            "laps": [_word(f"{i + 1}/{LAPS}") for i in range(LAPS)], "demo": [_word("DEMO")]}
+            "digits": [_small(letter) for letter in "0123456789"],
+            # What stands together is one picture, as each that is drawn takes a console time.
+            "minutes": [_word(f"{i}:") for i in range(10)],
+            "laps": [_word(f"LAP {i + 1}/{LAPS}") for i in range(LAPS)], "demo": [_word("DEMO")]}
 
 
 def _large(renders, text):

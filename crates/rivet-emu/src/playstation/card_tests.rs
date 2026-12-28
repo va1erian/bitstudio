@@ -44,6 +44,7 @@ fn program() -> Vec<u8> {
         font: Font::default(),
         canvas: None,
         rate: Default::default(),
+        pack_pictures: false,
     };
     let program = compile(&[source], &NoFiles, &options).expect("it compiles");
     rivet_ps1::build(&program).expect("it fits").bytes

@@ -69,6 +69,7 @@ fn build(files: &[(&str, &str)], assets: &dyn Files, target: Target, font: Font)
         font,
         canvas: None,
         rate: Default::default(),
+        pack_pictures: false,
     };
     compile(&sources, assets, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
 }

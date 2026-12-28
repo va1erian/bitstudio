@@ -76,7 +76,7 @@ def between(a, b):
 
 # What the state of a car has, each an array with one number for each car.
 STATE = ("x", "y", "speed", "heading", "stop", "passed", "side", "pay", "spurt", "turned",
-         "ground", "air", "step_x", "step_y", "held")
+         "nose", "swing", "loose", "drawn", "ground", "air", "step_x", "step_y", "held")
 
 
 @dataclass
@@ -112,6 +112,9 @@ def step(track: Track, car: dict[str, np.ndarray], held: Buttons) -> np.ndarray:
     driven = {name: car[name].copy() for name in STATE}
     # A car that has just landed feels what it is on. For others that is known.
     driven["ground"] = np.where(lands, _surface(track, car["x"], car["y"]), car["ground"])
+    # In the air the tail has calmed down.
+    for name in ("nose", "swing", "loose", "drawn"):
+        driven[name] = np.where(lands, 0, car[name])
     _mind_drift(driven, held)
     _pedals(driven, held)
     _steer(driven, held)
@@ -172,13 +175,16 @@ def _mind_drift(car, held):
     begins = ~drifts & held.a & (car["speed"] > RULES["DRIFTS_FROM"])
     _end_drift(car, ~held.a | (car["speed"] < RULES["DRIFTS_FROM"]))
     car["side"] = np.where(begins, held.hand, car["side"])
+    begins = begins & (held.hand != 0)
+    car["loose"] = np.where(begins, 1, car["loose"])
+    car["swing"] = car["swing"] + begins * RULES["KICK"] * car["side"]
     car["pay"] = np.where(begins, 0, car["pay"])
 
 
 def _pedals(car, held):
     speed, drifts, spurts = car["speed"], car["side"] != 0, car["spurt"] > 0
     top = np.where(spurts, RULES["SPURTING"],
-                   np.where(drifts & (car["ground"] != ICE), RULES["DRIFTING"], RULES["FASTEST"]))
+                   np.where(drifts & (car["ground"] != ICE), RULES["DRIFTING"][_way(car, held)], RULES["FASTEST"]))
     gas = np.where(spurts, RULES["SPURT_GAS"][car["ground"]], RULES["GAS"])
     driven = np.where(speed > top, np.maximum(speed - RULES["EASE"], top), np.minimum(speed + gas, top))
     braked = np.maximum(speed - RULES["BRAKE"], RULES["REVERSE"])
@@ -187,10 +193,27 @@ def _pedals(car, held):
     car["spurt"] = np.maximum(car["spurt"] - 1, 0)
 
 
+def _way(car, held):
+    """How they steer in a drift: 0 against it, 1 not at all, 2 into it."""
+    return held.hand * car["side"] + 1
+
+
+def _swing_tail(car, held):
+    side = car["side"]
+    wanted = RULES["SLIPS"][_way(car, held)] * side
+    swing = car["swing"] + (wanted - car["nose"] >> RULES["PULL"]) - (car["swing"] >> RULES["CALMS"])
+    nose = car["nose"] + swing
+    caught = (side == 0) & (np.abs(nose) <= RULES["CAUGHT"]) & (np.abs(swing) < RULES["CAUGHT"])
+    for name, value in (("nose", nose), ("swing", swing), ("loose", car["loose"])):
+        car[name] = np.where(caught, 0, value)
+
+
 def _steer(car, held):
     speed, side, hand = car["speed"], car["side"], held.hand
-    into = hand * side
-    drift = side * np.where(into > 0, RULES["INTO"], np.where(into < 0, RULES["AGAINST"], RULES["NEUTRAL"]))
+    _swing_tail(car, held)
+    pull = (car["nose"] >> 8) * RULES["GRIP"]
+    car["drawn"] = np.where(car["loose"] == 1, car["drawn"] + (pull - car["drawn"] >> RULES["LAGS"]), 0)
+    slide = car["drawn"]
     lock = RULES["LOCK"][np.abs(speed) * 8 >> 16]
     turn = np.where(car["turned"] == 0, lock >> 1, np.where(car["turned"] == 1, lock - (lock >> 2), lock))
     turn = np.where(car["ground"] == ICE, turn >> 1, turn)
@@ -198,7 +221,7 @@ def _steer(car, held):
     wheel = np.where(steers, turn * hand * np.where(speed > 0, 1, -1), 0)
     turned = np.where(steers, np.minimum(car["turned"] + 1, 2), 0)
     car["turned"] = np.where(side != 0, car["turned"], turned)
-    car["heading"] = (car["heading"] + np.where(side != 0, drift, wheel)) % ONE
+    car["heading"] = (car["heading"] + slide + np.where(side != 0, 0, wheel)) % ONE
 
 
 def _slow(track, car):
@@ -291,7 +314,8 @@ def _best(track, car, alive, beam):
     saved = np.where(car["side"] != 0, np.minimum(car["pay"], RULES["PAYS_WHOLE"]) * 0.3, 0)
     worth = np.where(alive, far - lost + car["spurt"] + saved, -1e9)
     alike = np.stack([car["x"] // (6 * ONE), car["y"] // (6 * ONE), car["heading"] // 2048,
-                      car["speed"] // (ONE // 5), car["side"], car["pay"] // 12, car["spurt"] // 6])
+                      car["speed"] // (ONE // 5), car["side"], car["pay"] // 12, car["spurt"] // 6,
+                      car["nose"] // 2048])
     order = np.argsort(-worth, kind="stable")
     _, first = np.unique(alike[:, order], axis=1, return_index=True)
     best = order[np.sort(first)[:beam]]

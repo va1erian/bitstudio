@@ -28,7 +28,7 @@ let mut player = Player {};
 fn reset_player() {
     player.lost = 0;
     player.turned = 0;
-    nose[0] = 0;
+    hold_the_road();
     player.heading = 0;
     player.stop = track.first;
     drift.side = 0;
@@ -75,7 +75,9 @@ fn drive_player(e: Entity, near: bool) {
     mind_button(e);
     e[Car].speed = pedals(e[Car].speed, e[Car].ground);
     if spurt[0] > 0 { spurt[0] -= 1; }
-    if drift.side != 0 { e[Car].heading += drift_turn(); } else { e[Car].heading += wheel(e[Car].speed, e[Car].ground); }
+    lean();
+    e[Car].heading += slide_turn();
+    if drift.side == 0 { e[Car].heading += wheel(e[Car].speed, e[Car].ground); }
     if frames & 15 == 0 { mind_slipstream(e[Car].stop); }
     hear_car(e[Car].speed);
 }
@@ -85,20 +87,11 @@ fn show_player(e: Entity) {
     player.heading = e[Car].heading;
     player.stop = e[Car].stop;
     look_ahead(e[Car].step_x, e[Car].step_y);
-    if air[0] == 0 { lean(); }
 }
 
-// In a drift the car points further into the corner than it goes, up to 40 degrees, and
-// more if it is steered there. It gets there bit by bit.
-let LEANS: [i16; 3] = [3600, 5600, 7200];
+// Where the car points, beside where it goes.
 fn lean() {
-    if state[0] == State::Sliding {
-        nose[0] += WHIRL / 2;
-        return;
-    }
-    let wanted = if drift.side == 0 { 0 } else { LEANS[(hand() * drift.side + 1) as u16] * drift.side };
-    let now = nose[0] as i16;
-    nose[0] = (now + (wanted - now >> 2)) as u16;
+    if state[0] == State::Sliding { nose[0] += WHIRL / 2; } else { swing_tail(); }
 }
 
 // The speed after a step with these buttons.
@@ -112,7 +105,7 @@ fn pedals(speed: fix, ground: u8) -> fix {
     if pad.b || drift.side != 0 {
         // A drift costs no speed on ice.
         let slides = drift.side != 0 && ground != ICE;
-        let top = if spurt[0] > 0 { SPURTING } else if slides { DRIFTING } else { FASTEST };
+        let top = if spurt[0] > 0 { SPURTING } else if slides { DRIFTING[drift_way()] } else { FASTEST };
         if speed > top { return (speed - EASE).max(top); }
         (speed + if spurt[0] > 0 { SPURT_GAS[ground as u16] } else { GAS }).min(top)
     } else if pad.a {

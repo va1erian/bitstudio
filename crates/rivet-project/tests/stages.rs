@@ -1,6 +1,8 @@
 //! Stages and sheets of many colours, seen on every machine.
 
 mod common;
+#[path = "stages/packed.rs"]
+mod packed;
 
 use common::machine;
 use rivet_machine::{Machine, Pad, encode_png};

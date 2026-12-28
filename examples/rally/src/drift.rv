@@ -3,6 +3,12 @@
 struct Drift {
     // 1 to the right, -1 to the left, 0 for none. It stays until the drift ends.
     side: i16 = 0,
+    // Whether the tyres have let go: from its beginning until the car points ahead again.
+    loose: bool = false,
+    // How far the tail swings in a step.
+    swing: i16 = 0,
+    // How much the tyres turn the car in a step.
+    drawn: i16 = 0,
     // How far the road has turned to that side under it.
     pay: i16 = 0,
     // Whether a drift has ever been worth something: until then the co-driver teaches.
@@ -27,6 +33,10 @@ fn mind_drift(speed: fix) {
     } else if pad.a && speed > DRIFTS_FROM {
         drift.side = hand();
         drift.pay = 0;
+        if drift.side != 0 {
+            drift.loose = true;
+            drift.swing += KICK * drift.side;
+        }
     }
 }
 
@@ -56,11 +66,33 @@ fn earn(stop: u16) {
 // The short way from one heading to another, from -128 to 127.
 fn signed(turn: u8) -> i16 { (turn as i16 ^ 128) - 128 }
 
-// How much a drift turns the car in a step.
-fn drift_turn() -> u16 {
-    let way = hand() * drift.side;
-    let turn = if way > 0 { INTO } else if way < 0 { AGAINST } else { NEUTRAL };
-    if drift.side > 0 { turn } else { 0 - turn }
+// Which of the three ways to steer in a drift it is: against it, not at all, or into it.
+fn drift_way() -> u16 { (hand() * drift.side + 1) as u16 }
+
+// A step of the tail, which swings out in a drift and back after it.
+fn swing_tail() {
+    let wanted = if drift.side == 0 { 0 } else { SLIPS[drift_way()] * drift.side };
+    let now = nose[0] as i16;
+    drift.swing += (wanted - now >> PULL) - (drift.swing >> CALMS);
+    nose[0] += drift.swing as u16;
+    if drift.side == 0 && (nose[0] as i16).abs() <= CAUGHT && drift.swing.abs() < CAUGHT { hold_the_road(); }
+}
+
+fn hold_the_road() {
+    drift.loose = false;
+    drift.swing = 0;
+    nose[0] = 0;
+}
+
+// How much a car that slides is turned in a step. It follows its nose, but late.
+fn slide_turn() -> u16 {
+    if !drift.loose {
+        drift.drawn = 0;
+        return 0;
+    }
+    let pull = (nose[0] as i16 >> 8) * GRIP;
+    drift.drawn += pull - drift.drawn >> LAGS;
+    drift.drawn as u16
 }
 
 // ---- The start ----

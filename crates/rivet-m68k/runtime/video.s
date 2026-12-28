@@ -105,7 +105,8 @@ hal_stage:
 ; end if
 ; Loads the stage in rt_args with the display off. stage_table has a pointer
 ; for each stage to 64 colours, the number of loads, and for each load its
-; source, the VDP command that sets the address, and the tiles less one.
+; source, the VDP command that sets the address, and the tiles less one. The
+; source is the first of the pieces with these tiles if pictures are packed.
 load_stage:
     move.l a2,-(sp)
 ; if streams
@@ -126,6 +127,36 @@ load_stage:
     clr.w (rt_letters_to).w
     clr.w (rt_letters_late).w
     lea (VDP_DATA).l,a2
+; if packed
+    movem.l d3-d5/a3-a5,-(sp)
+    move.w (a0)+,d5
+    bra .next_packed
+.load_packed:
+    movea.l (a0)+,a1
+    move.l (a0)+,(VDP_CTRL).l
+    move.w (a0)+,d3
+.piece:
+    jsr unpack_piece
+    sub.w d1,d3
+    subq.w #1,d1
+    lea (pack_ram).l,a3
+.unpacked_tile:
+    move.l (a3)+,(a2)
+    move.l (a3)+,(a2)
+    move.l (a3)+,(a2)
+    move.l (a3)+,(a2)
+    move.l (a3)+,(a2)
+    move.l (a3)+,(a2)
+    move.l (a3)+,(a2)
+    move.l (a3)+,(a2)
+    dbra d1,.unpacked_tile
+    tst.w d3
+    bpl .piece
+.next_packed:
+    dbra d5,.load_packed
+    movem.l (sp)+,d3-d5/a3-a5
+; end if
+; if not packed
     move.w (a0)+,d0
     bra .next
 .load:
@@ -144,5 +175,6 @@ load_stage:
     dbra d1,.tile
 .next:
     dbra d0,.load
+; end if
     movea.l (sp)+,a2
     rts

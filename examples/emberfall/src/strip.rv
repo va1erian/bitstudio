@@ -24,45 +24,60 @@ fn new_strip(x: i16, y: i16, across: bool, long: i16) {
     strip.share = (long + STRIP_FRAMES - 1) / STRIP_FRAMES;
 }
 
-// Draws the next cells of the strip. Those that are as the map has them are drawn here:
-// what they share is looked up once, and no function is called that can be done without,
-// as a frame has little room for them. Where light, fire or a lever change the look,
-// `draw_cell` asks about each.
+// Draws the next cells of the strip. Where light or a lever change the look of an area,
+// `draw_cell` asks about each of them.
 fn draw_strip(cells: i16) {
     let count = cells.min(strip.left);
     if count <= 0 { return; }
+    let x = strip.x;
+    let y = strip.y;
+    let w = if strip.across { count } else { 1 };
+    let h = if strip.across { 1 } else { count };
     // Beams of light, the lever of Brightholm and hearths that are cold.
-    let changed = here == Area::LampHouse || here == Area::Brightholm || here == Area::House;
-    let area = AREA_MAPS[here];
-    let sheet = sheet_here();
-    // The light that somebody carries does not reach the edge of the screen: see `dark.rv`.
-    let dark_edge = dark_here.on;
-    let lit = dark_here.lit != 0;
-    let tops = TOPS[here];
-    // Both of these are the same tile there.
-    let over_nothing = if dark_edge { dusk[0] } else { blank.over() };
-    let mut x = strip.x;
-    let mut y = strip.y;
-    for i in 0..count {
-        if changed || burning && y >> 1 == bowl_row() {
-            draw_cell(x, y);
-        } else {
-            let cell = area.at(x, y);
-            if cell < 0 {
-                back.put(x, y, blank);
-                front.put(x, y, over_nothing);
-            } else {
-                back.put(x, y, sheet.at(cell));
-                // The light goes along in the middle of the screen, and never reaches this far.
-                front.put(x, y, if dark_edge && !(lit && is_lit_floor(y)) { dusk[0] } else { sheet.at(cell + tops).over() });
-            }
-        }
-        if strip.across { x += 1; } else { y += 1; }
+    if here == Area::LampHouse || here == Area::Brightholm || here == Area::House {
+        draw_cells(x, y, w, h);
+    } else {
+        draw_as_mapped(x, y, w, h);
+        if burning { draw_bowl(x, y, w, h); }
     }
     // What the ushers see is marked over that.
-    if here == Area::Saloon && is_sneaking() { mark_strip(strip.x, strip.y, strip.across, count); }
-    if bridge_here { pour_strip(strip.x, strip.y, strip.across, count); }
-    strip.x = x;
-    strip.y = y;
+    if here == Area::Saloon && is_sneaking() { mark_strip(x, y, strip.across, count); }
+    if bridge_here { pour_strip(x, y, strip.across, count); }
+    if strip.across { strip.x += count; } else { strip.y += count; }
     strip.left -= count;
+}
+
+fn draw_cells(x: i16, y: i16, w: i16, h: i16) {
+    for row in y..y + h {
+        for column in x..x + w { draw_cell(column, row); }
+    }
+}
+
+// The ground and the tops as the map has them, line by line and not cell by cell, as a
+// frame has little room for them.
+fn draw_as_mapped(x: i16, y: i16, w: i16, h: i16) {
+    let area = AREA_MAPS[here];
+    let sheet = sheet_here();
+    let tops = sheet.from(TOPS[here]);
+    back.part(x, y, w, h, area, sheet);
+    if !dark_here.on {
+        front.part_over(x, y, w, h, area, tops);
+        return;
+    }
+    // The light that somebody carries goes along in the middle of the screen, and never
+    // reaches its edge: see `dark.rv`. There only a floor that has light shows its tops.
+    if dark_here.lit == 0 {
+        front.fill(x, y, w, h, dusk[0]);
+        return;
+    }
+    for row in y..y + h {
+        if is_lit_floor(row) { front.part_over(x, row, w, 1, area, tops); } else { front.fill(x, row, w, 1, dusk[0]); }
+    }
+}
+
+// The rows with the bowl of a brazier, whose fire is in front of it.
+fn draw_bowl(x: i16, y: i16, w: i16, h: i16) {
+    for row in y..y + h {
+        if row >> 1 == bowl_row() { draw_cells(x, row, w, 1); }
+    }
 }

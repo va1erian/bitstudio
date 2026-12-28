@@ -94,6 +94,7 @@ fn program(sounds: &str) -> Program {
         font: Font::default(),
         canvas: None,
         rate: Default::default(),
+        pack_pictures: false,
     };
     compile(&sources, &Recordings, &options).unwrap_or_else(|problems| panic!("{problems:#?}"))
 }

@@ -206,7 +206,7 @@ Each of these can turn out badly, so it is tried with today's pictures before an
 | Question | Good enough | If not |
 |---|---|---|
 | ~~Scenery at 3.5 pixels a frame~~ | **it is there**: no hole, and 20% to spare on a Super Nintendo | |
-| **Is drifting fun?** One person so far: "quite challenging", and "fun enough" to go on | five people drive First Furrow for ten minutes, and nobody has to be asked to go on. By the third lap all of them drift | the numbers. Then a drift that begins by itself when one turns hard, with A only to hold it |
+| **Is drifting fun?** One person so far: "quite challenging", and "fun enough" to go on. With the slide a drift "feels good" | five people drive First Furrow for ten minutes, and nobody has to be asked to go on. By the third lap all of them drift | the numbers. Then a drift that begins by itself when one turns hard, with A only to hold it |
 | A with B | nobody lets go of B by mistake in the second race | the switch of the options becomes the rule |
 | The view sideways on a Super Nintendo at 2.6 | nobody says that corners come out of nowhere | more lead, then less speed |
 | ~~What lies on the road, as tiles~~ | **it works**: nine lumps, and no late frame | |
@@ -248,7 +248,8 @@ changed.
 **Of step 3** everything is built, and what is left is a question for people: whether they choose Long Drop over First Furrow. **The handling
 is not frozen before that is answered.** One person has played it: items and jumps are good, being crushed is funny, the puddle looked too
 plain, and the tracks use the same curve everywhere. So there are [more kinds of corners](tracks.md#what-a-track-is-made-of) now, and both tracks were laid out anew.
-*Measured* in 200 races on each of the three tracks without a player: everybody arrives, everybody wins between 6 and 65, and nobody a third.
+They like that "much better", but a drift was "closer to a turn more button". So now the car [slides](gameplay.md#the-drift), and that "feels good".
+*Measured* in 300 races on each of the three tracks without a player: everybody arrives, everybody wins between 12 and 89, and nobody a third.
 
 What turned out otherwise than planned:
 

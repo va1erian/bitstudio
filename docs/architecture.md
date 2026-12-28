@@ -17,7 +17,7 @@ an IDE around them.
 | Crate | Role |
 |---|---|
 | `rivet-files` | Saving a file whole or not at all: the one way sources, maps, pictures, the manifest, saved games and the IDE's settings are written |
-| `rivet-mir` | The typed IR, targets, native asset formats, the lifetimes of locals and the reference interpreter |
+| `rivet-mir` | The typed IR, targets, native asset formats and their packing, the lifetimes of locals and the reference interpreter |
 | `rivet-syntax` | Lexer, parser, syntax tree, diagnostics |
 | `rivet-compiler` | Checks a program and lowers it to MIR; holds the prelude, written in Rivet |
 | `rivet-assets` | PNG and map import; tiles, palettes and sprites in native formats |
@@ -149,6 +149,9 @@ scripts own time, screen, speakers and keys; `rivet_web::Player` is the game.
 `tools/build_site.py` makes the demo site, which `.github/workflows/pages.yml`
 deploys to GitHub Pages whenever `main` changes.
 `tools/test_site.py` plays its pages in a headless browser.
+
+`tools/blender/rivet_figure` is an add-on that writes figures from Blender.
+`tools/blender_tests` tests it in Blender as a Python module, and what it writes in a game.
 
 ## MIR rules
 
@@ -353,6 +356,13 @@ numbers and the same palette in all stages that hold it: a cell and a sprite
 frame never depend on the stage. Lines keep their values. While a stage loads, the
 interrupt and the HDMA that send them are off, as they would cut an upload in two.
 
+With `pack_pictures`, `Assets.packed` is set and the consoles store the tiles of stages
+packed (`rivet-mir/src/pack.rs` has the format). They are packed in pieces of at most 64
+tiles, cut wherever a stage begins or ends to load, so that stages still share what they
+have in common. `unpack.s` of either runtime unpacks a piece into work RAM, from where it
+goes to video memory like any other tiles. Frames that are sent while a game runs are not
+packed: the blank has no time for it. The PC takes no notice.
+
 **Pads.** Bits as documented on `HalOp::Pad`. A, B, C and Start are Mega Drive
 buttons of the same name; on Super Nintendo A is B, B is A, C is Y, and X
 doubles as C. Two players. The consoles look at the pads once a frame or more and
@@ -478,14 +488,14 @@ the table of notes where an effect has its priority, and are turned down as the 
 ## Memory maps
 
 Mega Drive: 68000 RAM `$FF0000`: the two shadow maps, the tiles letters are
-drawn into, the canvas, the values of lines (3.1 KiB, if used), what is known of rooms for sprite frames (16 bytes each), then arrays that do not fit higher; from `$FF8000` (reached by 16-bit addresses) the runtime's
+drawn into, the canvas, the values of lines (3.1 KiB, if used), a piece of packed tiles (2 KiB, if used), what is known of rooms for sprite frames (16 bytes each), then arrays that do not fit higher; from `$FF8000` (reached by 16-bit addresses) the runtime's
 variables, scalar globals, function frames and other arrays; the stack is the
 top 1 KiB. VRAM: tiles from `$0000`, plane A (front) `$C000`, sprite table `$D800`,
 horizontal scroll `$DC00` (to `$DF80` with lines), plane B (back) `$E000`. H40, 64x32 cells.
 
 Super Nintendo: HiROM + FastROM. Bank `$7E`: page 0 for hot locals and
 temporaries, stack below `$2000`, then shadow maps, what is known of rooms for sprite frames (10 bytes each) and globals. Bank `$7F`: the
-tiles letters are drawn into, the map of their layer (4 KiB, if used), the canvas, the values of lines (2.6 KiB, if used), then work arrays that do not fit in `$7E`. VRAM words: background tiles `$0000`, front (BG1) map
+tiles letters are drawn into, the map of their layer (4 KiB, if used), the canvas, the values of lines (2.6 KiB, if used), a piece of packed tiles (2 KiB, if used), then work arrays that do not fit in `$7E`. VRAM words: background tiles `$0000`, front (BG1) map
 `$4000`, back (BG2) map `$4800`, tiles of the letters' layer (BG3) `$5000` and its map `$5800`, sprite tiles `$6000`. Mode 1;
 BG3 is off in programs without that layer, which leave its 8 KB unused.
 

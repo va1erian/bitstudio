@@ -99,6 +99,7 @@ fn checked(
         font: Font::default(),
         canvas: None,
         rate: Default::default(),
+        pack_pictures: false,
     };
     let mut cx = program::context(&options, problems);
     collect::types(&mut cx, &trees.code);

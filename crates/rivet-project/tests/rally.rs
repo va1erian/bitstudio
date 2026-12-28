@@ -9,6 +9,8 @@ mod lying;
 mod people;
 #[path = "rally/scenery.rs"]
 mod scenery;
+#[path = "rally/slides.rs"]
+mod slides;
 
 use rivet_machine::script::Script;
 use rivet_machine::{Button, Machine, Pad};

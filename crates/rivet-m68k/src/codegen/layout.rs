@@ -4,11 +4,12 @@
 //! runtime's variables, scalar globals, function frames and as many arrays as
 //! fit. `$FF0000..` holds the playfield shadow maps, the tiles that letters are
 //! drawn into, the canvas, the values of single lines, the state of
-//! streamed sprites and the remaining arrays.
+//! streamed sprites, room to unpack pictures and the remaining arrays.
 //! Functions never recurse, so each frame is placed above the frames of every
 //! possible caller and unrelated functions share memory.
 
 use rivet_mir::footprint::{Area, Memory, Variables};
+use rivet_mir::pack::PIECE_BYTES;
 use rivet_mir::{Global, Program, Ty};
 
 use super::calls::CallGraph;
@@ -20,6 +21,8 @@ pub(crate) const RAM: u32 = 0x00FF_0000;
 const RAM_BYTES: u32 = 0x1_0000;
 /// Two playfield shadow maps of 64x32 words each.
 pub(crate) const SHADOW_BYTES: u32 = 2 * 64 * 32 * 2;
+/// Where [`HIGH`] begins, as an address of the bus: what is placed from [`RAM`] on ends here.
+const LOW_END: u32 = RAM + 0x8000;
 /// First address reached by `(xxx).w` in RAM, as a 32-bit value.
 pub(crate) const HIGH: u32 = 0xFFFF_8000;
 /// Bytes of runtime variables at [`HIGH`]; `runtime/defs.s` lays them out.
@@ -45,6 +48,8 @@ pub(crate) struct Layout {
     pub lines: u32,
     /// What is known of the rooms for frames of sprites, in a program that has them.
     pub streams: u32,
+    /// Where a piece of packed pictures is unpacked, in a program that has them.
+    pub pack: u32,
     /// The RAM in use, stack included.
     pub ram: Area,
 }
@@ -88,7 +93,13 @@ pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, Bui
     let lines = canvas + crate::canvas::ram(program.assets.canvas);
     let has_lines = !program.assets.lines.is_empty();
     let streams = lines + if has_lines { LINE_BYTES } else { 0 };
-    let low = streams + crate::streams::ram(&program.assets);
+    let pack = streams + crate::streams::ram(&program.assets);
+    let has_packed = program.assets.packed;
+    let low = pack + if has_packed { PIECE_BYTES as u32 } else { 0 };
+    // Without an array to place there, nothing else would notice.
+    if low > LOW_END {
+        return Err(BuildError::OutOfRam);
+    }
     place(&arrays, (high, low), &mut globals).or_else(|_| {
         arrays.reverse();
         place(&arrays, (high, low), &mut globals)
@@ -100,7 +111,8 @@ pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, Bui
         ("Letters", canvas - letters),
         ("Canvas", lines - canvas),
         ("Lines", streams - lines),
-        ("Frames of sprites", low - streams),
+        ("Frames of sprites", pack - streams),
+        ("Unpacking pictures", low - pack),
         ("Library", RUNTIME_BYTES + SHADOW_BYTES + variables.library),
         ("Stack", STACK_BYTES),
     ];
@@ -111,6 +123,7 @@ pub(crate) fn layout(program: &Program, graph: &CallGraph) -> Result<Layout, Bui
         canvas,
         lines,
         streams,
+        pack,
         ram: Area::new(Memory::WorkRam, RAM_BYTES, parts),
     })
 }
@@ -125,7 +138,7 @@ fn place(
         if high.checked_add(bytes).is_some_and(|end| end <= HIGH_END) {
             globals[i] = high;
             high += bytes;
-        } else if low + bytes <= RAM + 0x8000 {
+        } else if low + bytes <= LOW_END {
             globals[i] = low;
             low += bytes;
         } else {

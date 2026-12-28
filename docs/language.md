@@ -772,7 +772,7 @@ face top b:#ff8000 a #ffffff
 - A mesh has at most 1024 points and 2048 faces. `#` and a space begin a comment.
 
 `mesh("models/tree.obj")` reads an **OBJ file**, as Blender, Blockbench and most other programs export them. Its
-materials are in the file that it names (`mtllib`), beside it: the colour of one (`Kd`), or its picture (`map_Kd`) with a
+materials are in the file that it names (`mtllib`), beside it: the colour of one (`Kd`, as on a screen; Blender's own export writes it darker), or its picture (`map_Kd`) with a
 path from that file. Colours of points are read too. `z` is turned around, as it comes towards the viewer in these
 files. Faces with more than four corners are cut, and a texture may lie anywhere but not
 repeat on a face. Where the corners of a face have normals (`vn`) that differ, as after "Shade Smooth", its
@@ -791,7 +791,8 @@ more](ps1-hardware.md#what-a-face-costs) of the list and of the time, like those
 
 ### Figures
 
-`let HERO = figure("models/hero.figure");` is a model in parts, with its movements. The file is text:
+`let HERO = figure("models/hero.figure");` is a model in parts, with its movements. The file is text, and
+[Blender can write it](guide/figures.md):
 
 ```text
 # Somebody who can stand, walk and fall.
@@ -1039,6 +1040,19 @@ too few, give the stage a copy of the sheet for itself: another file with the sa
 picture, under another name, that only this stage names. It takes room in the cartridge
 only once if it is stored like a recoloured copy.
 
+When the cartridge is full, `rivet.toml` can have its pictures packed:
+
+```toml
+pack_pictures = true            # above [font] and [canvas]; it is false if left out
+```
+
+Consoles then unpack the tiles of a stage when `screen.stage` loads it. The pictures are the
+same, but a stage takes longer to come. In Emberfall, whose cartridge is more pictures than
+anything else, they shrink to about half on a Mega Drive and to two thirds on a Super
+Nintendo, and most stages load in 10 to 12 frames instead of 2 or 3. It takes about 2 KiB of
+work RAM. Frames that are sent while the game runs, as below, stay as they are. A 3D project
+has no such setting.
+
 All frames of an `image` are in video memory, although few of them are on the screen
 together. A 4th number says how many *different* ones are, at most, and only those get
 room there:
@@ -1246,7 +1260,8 @@ let them try again. Nothing on a card that belongs to others is changed, and not
 game is saved on a card that has none of it. It takes a frame to save 200 bytes, 7 at most for a full slot, and up to
 3 more the first time.
 
-A game that saves can have at most 2 MiB on a Mega Drive. Other games have no save memory.
+A game that saves can have at most 2 MiB on a Mega Drive. [Packed pictures](#assets) leave more
+room in them. Other games have no save memory.
 On a PC the file ends in `.sav`. What you play of a PlayStation in BitStudio keeps its whole card in one,
 which other emulators can read. `rivet test` starts without saved games each time.
 [Saving a game](cookbook/saving.md) is a whole program.

@@ -79,7 +79,7 @@ Each takes days, not weeks, and an answer that is no changes the plan.
 | **3. Grey mission** | the generator in Rivet, eight rooms of each role in letters, the Turn, a Warden, the map | nothing | a test walks 10,000 missions; a person needs 15 to 25 minutes for one |
 | **4. The Cellars** | trials 6 and 8 first; then 18 patterns in the level editor, tiles, contracts 1 and 2, the desk | nothing: milestones 4b and 4c are done | it looks like the picture, at 30 a second in PSoXide |
 | **5. Light** | the lantern, lamps, dark after the Turn | nothing: milestone 4d is done | the Turn is seen without its bell |
-| **6. Bodies** | the figures cleaned, in parts, with their movements | [a way to make poses](engine.md#what-is-missing); milestone 8 is done | the models' test is green; eyes and scarf are still while a figure turns around; a fight reads without signs |
+| **6. Bodies** | the figures cleaned, in parts, with their movements | nothing: [figures come from Blender](../guide/figures.md) | the models' test is green; eyes and scarf are still while a figure turns around; a fight reads without signs |
 | **7. Three more regions** | contracts 3 to 11 in the order of the story, so that each region is played before the next is drawn. The Drowned Stair can begin without waiting | milestone 7 for the third region | every contract brings what [the table](missions.md#what-is-new-and-when) says |
 | **8. Sound, saves** | songs, the steps of the Warden, memory card, receipts | nothing: milestone 6 is done | one hears where it is, with closed eyes |
 | **9. The end** | contract 12, free contracts, the mission of the day | | the story in one go, by somebody who has not seen it |
