@@ -39,10 +39,23 @@ fn show(model: &Model) {
         ModelKind::Mesh(flaws) => format!("{} open edges", flaws.open.len()),
         ModelKind::Figure { poses, .. } => format!("{poses} poses"),
     };
-    let order = model.order.map_or("not seen as a whole".into(), |order| {
-        format!("{:.1}% in the wrong order", order.percent())
-    });
-    println!("{}: {} faces, {what}, {order}", model.path, model.faces);
+    let poses = match model.kind {
+        ModelKind::Figure { poses, .. } => poses,
+        ModelKind::Mesh(_) => 1,
+    };
+    let mut order = String::new();
+    if model.unseen > 0 {
+        let some = if poses > 1 {
+            format!("{} of them ", model.unseen)
+        } else {
+            String::new()
+        };
+        order += &format!(", {some}too large to be looked at");
+    }
+    if model.unseen < poses {
+        order += &format!(", {:.1}% in the wrong order", model.order.percent());
+    }
+    println!("{}: {} faces, {what}{order}", model.path, model.faces);
     if let ModelKind::Mesh(flaws) = &model.kind {
         for all in [&flaws.open, &flaws.crossing] {
             for flaw in all.iter().take(MOST_LISTED) {
@@ -60,20 +73,20 @@ fn show(model: &Model) {
 fn failing(models: &[Model], most: f64) -> Vec<String> {
     let mut bad = Vec::new();
     for model in models {
-        let ModelKind::Figure { parts, .. } = &model.kind else {
+        let ModelKind::Figure { open, .. } = &model.kind else {
             continue;
         };
-        if let Some(order) = model.order.filter(|order| order.percent() > most) {
-            let (path, percent) = (&model.path, order.percent());
+        let (path, percent) = (&model.path, model.order.percent());
+        if percent > most {
             bad.push(format!(
                 "{path}: {percent:.1}% in the wrong order are more than {most}%"
             ));
         }
-        for part in models.iter().filter(|model| parts.contains(&model.path)) {
-            if matches!(&part.kind, ModelKind::Mesh(flaws) if !flaws.open.is_empty()) {
-                let (path, part) = (&model.path, &part.path);
-                bad.push(format!("{path}: `{part}` is not a closed skin"));
-            }
+        if model.unseen > 0 {
+            bad.push(format!("{path}: it is too large to be looked at"));
+        }
+        for part in open {
+            bad.push(format!("{path}: `{part}` is not a closed skin"));
         }
     }
     bad
