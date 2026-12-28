@@ -1,6 +1,6 @@
 //! Pictures that are packed in the cartridge look as they do without, on both consoles.
 
-use crate::common::game;
+use crate::common::{game, project};
 use rivet_machine::{Pad, encode_png};
 use rivet_project::{Game, MANIFEST, Target, Unsaved};
 
@@ -143,4 +143,46 @@ fn a_program_without_stages_looks_the_same() {
     for [plain, packed] in alike(source, &files, 4) {
         assert!(packed * 3 < plain * 2, "{packed} of {plain} bytes");
     }
+}
+
+/// A Mega Drive program with a gradient and a canvas of `height` lines that covers most of
+/// the picture, which take most of the lower half of its work RAM.
+fn beside_a_canvas(height: u16, packed: bool) -> Result<Game, String> {
+    let source = r#"
+        let EASY = tiles("easy.png");
+        let SKY: gradient = gradient(0, color(0, 0, 80), 223, color(60, 0, 0));
+        on start {
+            screen.gradient(SKY, 0);
+            for i in 0..64 { back.put(1 + i % 16, 23 + i / 16, EASY.at(i)); }
+            canvas.rect(0, 0, canvas.width, canvas.height, 1);
+            canvas.rect(8, 8, canvas.width - 16, canvas.height - 16, 2);
+            front.canvas(0, 0);
+        }
+    "#;
+    let manifest = format!(
+        "title = \"Test\"\npack_pictures = {packed}\n[font]\nletters = 40\n\
+         [canvas]\nwidth = 256\nheight = {height}\ninks = [\"#ff0000\", \"#00ff00\"]\n"
+    );
+    let files = Unsaved::from([
+        ("easy.png".into(), sheet(64, 64, 4, 8)),
+        (MANIFEST.into(), manifest.into()),
+        ("src/main.rv".into(), source.into()),
+    ]);
+    let program = project(&files).check(Target::MegaDrive, &files);
+    let program = program.map_err(|problems| problems[0].to_string())?;
+    Game::build(&program).map_err(|problem| problem.to_string())
+}
+
+#[test]
+fn a_canvas_leaves_room_to_unpack_or_is_refused() {
+    // 148 bytes are left.
+    let ways = [false, true].map(|packed| beside_a_canvas(136, packed).expect("it fits"));
+    let [plain, packed] = [&ways[0], &ways[1]].map(|way| settled(way, 1));
+    assert!(plain == packed);
+    // Two lines of tiles more: 84 bytes are left if nothing is unpacked.
+    beside_a_canvas(152, false).expect("it fits");
+    let problem = beside_a_canvas(152, true)
+        .map(|_| ())
+        .expect_err("too much");
+    assert!(problem.contains("do not fit in work RAM"), "{problem}");
 }
