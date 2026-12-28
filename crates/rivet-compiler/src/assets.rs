@@ -264,8 +264,7 @@ fn stages<'a>(
                 Some(Pending::Sprite(_, id, _)) => sprites.push(*id),
                 None if pictures.broken.contains(&member.text.as_str()) => {}
                 None => {
-                    let message = format!("there is no `image` or `tiles` `{}`", member.text);
-                    let _ = cx.error::<()>(member.span, message);
+                    let _ = cx.not_for_stage(&member, "`image` or `tiles`");
                 }
             }
         }

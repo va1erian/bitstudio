@@ -156,6 +156,17 @@ impl<'a> Context<'a> {
         self.error_maybe_help(span, message, help)
     }
 
+    /// Reports a member of a stage that is not `wanted`.
+    pub fn not_for_stage(&mut self, member: &Name, wanted: &str) -> Checked<()> {
+        if self.is_missing(&member.text, member.span) {
+            return Err(Reported);
+        }
+        self.error(
+            member.span,
+            format!("there is no {wanted} `{}`", member.text),
+        )
+    }
+
     /// Reports `object.name` of a built-in object that has no such field, or no such
     /// method if it is `called`.
     pub fn not_of<T>(

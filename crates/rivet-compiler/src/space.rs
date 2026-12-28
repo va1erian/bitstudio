@@ -112,9 +112,7 @@ fn stages<'a>(cx: &mut Context<'a>, stages: &[Declared<'a>], found: &Members<'a>
         for member in asset.members(cx) {
             let known = found.get_key_value(member.text.as_str());
             let Some((name, meshes)) = known else {
-                let what = "`level`, `figure`, `mesh` or `texture`";
-                let message = format!("there is no {what} `{}`", member.text);
-                let _ = cx.error::<()>(member.span, message);
+                let _ = cx.not_for_stage(&member, "`level`, `figure`, `mesh` or `texture`");
                 continue;
             };
             named.insert(*name);

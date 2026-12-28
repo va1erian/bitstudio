@@ -42,11 +42,13 @@ impl Project {
             let sources = self.sources(target, unsaved).map_err(|p| vec![p])?;
             let count = sources.len();
             let mut found = self.unused(target, sources, count, unsaved)?;
-            // Tests run on the PC. What they name, they may use in this version too.
-            let sources = &found.sources;
-            found
-                .unused
-                .retain(|problem| !tested.contains(name_in(problem, sources)));
+            // Tests run on the PC. What they name, they may use in this version too. Of a file
+            // that the PC has as well, it is known there.
+            let (sources, first) = (&found.sources, &all[0]);
+            found.unused.retain(|problem| {
+                let is_known = problem.place.as_ref().is_some_and(|at| first.has(&at.file));
+                is_known || !tested.contains(name_in(problem, sources))
+            });
             all.push(found);
         }
         Ok(everywhere(&all))

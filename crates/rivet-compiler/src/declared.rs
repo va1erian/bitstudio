@@ -103,10 +103,13 @@ impl<'a> Declared<'a> {
         let mut names = Vec::new();
         for member in self.args {
             match &member.kind {
-                ExprKind::Name(text) => names.push(Name {
-                    text: text.clone(),
-                    span: member.span,
-                }),
+                ExprKind::Name(text) => {
+                    cx.using(&self.variable.name, |cx| cx.uses.name(text));
+                    names.push(Name {
+                        text: text.clone(),
+                        span: member.span,
+                    });
+                }
                 _ => {
                     let what = match cx.target.kind() {
                         Kind::Flat => "`image` and `tiles` assets",
