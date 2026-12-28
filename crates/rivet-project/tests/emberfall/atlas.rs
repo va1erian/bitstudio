@@ -77,10 +77,10 @@ fn the_notebook_shows_the_map() {
 fn every_area_has_a_place_on_every_screen() {
     let check = "fn opening() {
         let mut lost = 0;
-        for i in 0..AREAS as i16 {
-            let house = i == Area::House as i16;
-            if !house && (ATLAS_X[i] < 40 || ATLAS_X[i] > 280 || ATLAS_Y[i] < 8 || ATLAS_Y[i] > 216) { lost += 1; }
-            if !house && AREA_NAMES[i].len() == 0 { lost += 1; }
+        for area in Area {
+            let house = area == Area::House;
+            if !house && (ATLAS_X[area] < 40 || ATLAS_X[area] > 280 || ATLAS_Y[area] < 8 || ATLAS_Y[area] > 216) { lost += 1; }
+            if !house && AREA_NAMES[area].len() == 0 { lost += 1; }
         }
         party.size = 2; ready(0); ready(1);
         party.gold = lost as i32;

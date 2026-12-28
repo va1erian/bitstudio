@@ -46,22 +46,13 @@ struct Scene {
 type Inside = (usize, i32);
 
 /// All areas at each stage, as the game places them.
-fn scenes(stages: &[Stage], maps: &[Map]) -> Vec<BTreeMap<Inside, Scene>> {
+fn scenes(stages: &[Stage]) -> Vec<BTreeMap<Inside, Scene>> {
     let steps: String = stages
         .iter()
         .map(|(_, script)| format!("{script} tell_world();"))
         .collect();
-    let areas: String = maps
-        .iter()
-        .map(|map| format!("Area::{},", camel(&map.name)))
-        .collect();
-    let count = maps.len();
-    let declarations = format!(
-        "let ALL_AREAS: [Area; {count}] = [{areas}];\n{}",
-        include_str!("reach.rv")
-    );
     let opening = format!("enter_area(Area::Village, 21, 17, Dir::Up); {steps} log(-200);");
-    let mut machine = opens_with(Target::Pc, &opening, &declarations);
+    let mut machine = opens_with(Target::Pc, &opening, include_str!("reach.rv"));
     let mut told: Vec<i32> = Vec::new();
     for _ in 0..60_000 {
         machine.step_unseen([Pad(0), Pad(0)]).expect("it runs");
@@ -292,7 +283,7 @@ fn everything_can_be_reached(oster_first: bool) {
     let maps = maps::maps();
     let stages = stages(oster_first);
     let toll = stages.iter().position(|(name, _)| *name == "past the toll");
-    for (at, areas) in scenes(&stages, &maps).iter().enumerate() {
+    for (at, areas) in scenes(&stages).iter().enumerate() {
         for ((area, house), scene) in areas {
             let (map, name) = (&maps[*area], stages[at].0);
             if ALONE.contains(&name) && !OPEN_TO_ONE.contains(&map.name.as_str()) {

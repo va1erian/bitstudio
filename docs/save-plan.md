@@ -136,8 +136,8 @@ and the dice player have said; and **which crystal** it was.
 
 - The crystal's number stands for the place: a table gives its area, house, cell and
   direction. That is shorter than a position, and nobody can load into a wall.
-- An `i16` cannot become an `enum` in Rivet (*measured*). Weapons and armour are looked up by their
-  number in small tables, and an unknown one becomes what a hero starts with. The boat can only
+- Weapons and armour are saved by their number. `Item.at(n, ..)` gives the item for one (there was no
+  such thing in Rivet when this was planned), and an unknown one becomes what a hero starts with. The boat can only
   lie in two areas, so a flag says in which. That needs no change to the language.
 - `hero.job` never changes, and the rest (fires, music, who stands where) follows from the flags.
 

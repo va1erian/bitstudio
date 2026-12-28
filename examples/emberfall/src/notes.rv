@@ -23,7 +23,7 @@ fn menu_notes() {
     turn_up();
     loop {
         let shown = (count - first).min(DEBT_ROWS);
-        if shown > 0 { tell_about(lines[first + at] as i16); }
+        if shown > 0 { tell_about(debt_in(first + at)); }
         put_page_cursor(at, if shown > 0 { CURSOR } else { PAPER });
         wait(1);
         if pad.pressed.c {
@@ -86,9 +86,9 @@ fn list_debts() -> i16 {
     let mut count = 0;
     // What was paid was on the page that is torn out.
     for kind in 1..if is(Flag::PageTorn) { 2 } else { 3 } {
-        for i in 0..DEBTS {
-            if owed[i] == OWED_KINDS[kind] {
-                lines[count] = i as u8;
+        for debt in Debt {
+            if owed[debt] as i16 == kind {
+                lines[count] = debt as u8;
                 count += 1;
             }
         }
@@ -96,12 +96,15 @@ fn list_debts() -> i16 {
     count
 }
 
+// The debt in one of the `lines`.
+fn debt_in(line: i16) -> Debt { Debt.at(lines[line], Debt::FortyGold) }
+
 fn draw_page(first: i16, count: i16) {
     window(LEFT, 0, 32, 28);
     label(LEFT + 2, 1, "Next");
     write_aim();
     label(LEFT + 2, FIRST_DEBT_Y - 2, if is(Flag::PageTorn) { "Things I would like to do" } else if count == 0 { if is(Flag::StarHome) { "Nothing is owed." } else { "Nothing is owed. Not yet." } } else { "What we owe" });
-    for row in 0..(count - first).min(DEBT_ROWS) { draw_debt(lines[first + row] as i16, FIRST_DEBT_Y + row * LINE); }
+    for row in 0..(count - first).min(DEBT_ROWS) { draw_debt(debt_in(first + row), FIRST_DEBT_Y + row * LINE); }
 }
 
 fn write_aim() {
@@ -126,7 +129,7 @@ fn write_aim() {
 }
 
 // A debt that was paid is ruled off: a line runs behind its words to the edge of the page.
-fn draw_debt(debt: i16, y: i16) {
+fn draw_debt(debt: Debt, y: i16) {
     let x = LEFT + 3;
     label(x, y, DEBT_LINES[debt]);
     if owed[debt] != Owed::Paid { return; }
@@ -140,9 +143,9 @@ fn put_page_cursor(at: i16, look: tile) { put(LEFT + 1, FIRST_DEBT_Y + at * LINE
 
 let mut told_about: i16 = -1;
 
-fn tell_about(debt: i16) {
-    if told_about == debt { return; }
-    told_about = debt;
+fn tell_about(debt: Debt) {
+    if told_about == debt as i16 { return; }
+    told_about = debt as i16;
     paper(LEFT + 1, ABOUT_Y, 30, LINE);
     label(LEFT + 2, ABOUT_Y, if owed[debt] == Owed::Paid { "Paid." } else { DEBT_NOTES[debt] });
 }

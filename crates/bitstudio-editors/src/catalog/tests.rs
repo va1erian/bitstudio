@@ -42,6 +42,22 @@ fn kinds_and_their_looks_come_from_the_code() {
     assert_eq!(catalog.sprite(&car), None);
 }
 
+/// The names of a table can be in any order, and its values are found by the enum's.
+#[test]
+fn a_look_can_come_from_a_table() {
+    let catalog = catalog(
+        r#"enum Car { Red, Blue, Green } let R = image("r.png", 8, 8); let B = image("b.png", 8, 8);
+        let LOOKS: [image; Car] = [Blue: B, _: R]; let HALF: [image; Car] = [Blue: B];
+        @place(LOOKS[car], 0) fn car(x: i16, y: i16, car: Car = Car::Blue) {}
+        @place(HALF[Car::Blue], 0) fn odd(x: i16, y: i16) {}"#,
+    );
+    let mut car = Thing::new("car", 0, 0);
+    assert_eq!(catalog.sprite(&car).unwrap().path, "b.png");
+    car.spec.set_value("car", Some("Car::Green"));
+    assert_eq!(catalog.sprite(&car).unwrap().path, "r.png");
+    assert_eq!(catalog.sprite(&Thing::new("odd", 0, 0)), None);
+}
+
 #[test]
 fn a_circle_of_constants_needs_little_stack() {
     let circle = || {

@@ -72,7 +72,7 @@ fn round((oster_first, at, owing): Moment) -> (String, String, usize) {
     );
     let story: String = stages[..=at].iter().map(|(_, script)| *script).collect();
     let debts = if owing {
-        "for i in 0..DEBTS { owed[i] = Owed::Open; }"
+        "for debt in Debt { owed[debt] = Owed::Open; }"
     } else {
         ""
     };

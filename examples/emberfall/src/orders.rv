@@ -127,7 +127,7 @@ fn has_way_out() -> bool { !siege.on && !is_boss(foes.kind[0]) }
 fn order_spell(i: i16) -> bool {
     let choice = pick_spell_in_fight(i);
     if choice < 0 { return false; }
-    let spell = ALL_SPELLS[choice];
+    let spell = Spell.at(choice, Spell::Mend);
     orders.what[i] = Order::Magic;
     orders.spell[i] = spell;
     match SPELL_AIM[spell] {
@@ -150,17 +150,17 @@ fn pick_spell_in_fight(i: i16) -> i16 {
 fn pick_keeper() -> i16 {
     window(LEFT, PANEL_Y, 32, 8);
     let mut count = 0;
-    for i in 0..KEEPERS {
-        if gift.given[i] { continue; }
-        label(LEFT + 2 + count / 3 * 10, PANEL_Y + 1 + count % 3 * LINE, KEEPER_NAMES[i]);
+    for keeper in Keeper {
+        if gift.given[keeper] { continue; }
+        label(LEFT + 2 + count / 3 * 10, PANEL_Y + 1 + count % 3 * LINE, KEEPER_NAMES[keeper]);
         count += 1;
     }
     let mut choice = pick_in_columns(LEFT + 1, PANEL_Y + 1, count, 0, 3, 10);
     draw_panel();
     if choice < 0 { return -1; }
-    for i in 0..KEEPERS {
-        if gift.given[i] { continue; }
-        if choice == 0 { return i; }
+    for keeper in Keeper {
+        if gift.given[keeper] { continue; }
+        if choice == 0 { return keeper as i16; }
         choice -= 1;
     }
     -1

@@ -60,11 +60,13 @@ enum Scene {
     Gate, Boars, Night, Street, Lanterns, Beside, Warm, Dawn,
 }
 
-let SCENE_STAGES: [stage; 26] = [
-    ON_TITLE, IN_MEADOW, IN_WOODS, IN_WILDS, IN_CAVERN, AT_BRIDGE, IN_LAIR, IN_PEAKS, AT_CAMP, IN_TUNDRA,
-    ON_ROOFS, AT_LAMP,
-    IN_GALLERY, AT_ENGINE, IN_DRIFTS, ON_SNOWY_ROAD, IN_THE_DUNES, IN_BALLROOM, BEFORE_THE_GATE, BOARS_AT_THE_GATE, IN_THE_NIGHT,
-    IN_STILL_STREET, IN_LANTERN_HALL, BESIDE_HER, IN_HER_LIGHT, AT_THE_END,
+let SCENE_STAGES: [stage; Scene] = [
+    Title: ON_TITLE, Meadow: IN_MEADOW, Woods: IN_WOODS, Wilds: IN_WILDS, Cavern: IN_CAVERN, Bridge: AT_BRIDGE,
+    Lair: IN_LAIR, Peaks: IN_PEAKS, Camp: AT_CAMP, Tundra: IN_TUNDRA,
+    Roofs: ON_ROOFS, Lamp: AT_LAMP,
+    Gallery: IN_GALLERY, Engine: AT_ENGINE, Drifts: IN_DRIFTS, Road: ON_SNOWY_ROAD, Dunes: IN_THE_DUNES,
+    Ballroom: IN_BALLROOM, Gate: BEFORE_THE_GATE, Boars: BOARS_AT_THE_GATE, Night: IN_THE_NIGHT,
+    Street: IN_STILL_STREET, Lanterns: IN_LANTERN_HALL, Beside: BESIDE_HER, Warm: IN_HER_LIGHT, Dawn: AT_THE_END,
 ];
 
 // The scene shown last.

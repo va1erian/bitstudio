@@ -4,22 +4,22 @@
 // In the order in which the flames were lost.
 enum Keeper { Oona, Orsola, Grell, Harbourmaster, Aldric, Halvard, Vail }
 
-let KEEPERS: i16 = 7;
-let ALL_KEEPERS: [Keeper; 7] = [
-    Keeper::Oona, Keeper::Orsola, Keeper::Grell, Keeper::Harbourmaster, Keeper::Aldric, Keeper::Halvard, Keeper::Vail,
+let KEEPER_NAMES: [text; Keeper] = [
+    Oona: "Sister Oona", Orsola: "Orsola", Grell: "Grell", Harbourmaster: "Harbourmaster", Aldric: "King Aldric",
+    Halvard: "Halvard", Vail: "Mister Vail",
 ];
-let KEEPER_NAMES: [text; 7] = ["Sister Oona", "Orsola", "Grell", "Harbourmaster", "King Aldric", "Halvard", "Mister Vail"];
 // Whether each has a light and comes along.
-let KEEPER_COMES: [Flag; 7] = [
-    Flag::OonaComes, Flag::OrsolaComes, Flag::GrellComes, Flag::HarbourComes, Flag::AldricComes, Flag::HalvardComes, Flag::VailComes,
+let KEEPER_COMES: [Flag; Keeper] = [
+    Oona: Flag::OonaComes, Orsola: Flag::OrsolaComes, Grell: Flag::GrellComes, Harbourmaster: Flag::HarbourComes,
+    Aldric: Flag::AldricComes, Halvard: Flag::HalvardComes, Vail: Flag::VailComes,
 ];
 
 fn comes(keeper: Keeper) -> bool { is(KEEPER_COMES[keeper]) }
 
 fn count_keepers() -> i16 {
     let mut count = 0;
-    for i in 0..KEEPERS {
-        if comes(ALL_KEEPERS[i]) { count += 1; }
+    for keeper in Keeper {
+        if comes(keeper) { count += 1; }
     }
     count
 }

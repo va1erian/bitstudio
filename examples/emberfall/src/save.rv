@@ -36,27 +36,15 @@ let mut near_crystal = Crystal {};
 
 // ---- Numbers back into things ----
 
-// A number cannot be made an `Item`, so what heroes can wear is looked up here.
-let WEAPONS: [Item; 9] = [
-    Item::Dagger, Item::Staff, Item::Sword, Item::Emberblade, Item::Axe, Item::Pike, Item::Spear, Item::Sabre, Item::OldIce,
-];
-let ARMORS: [Item; 7] = [
-    Item::Tunic, Item::Mail, Item::Cloak, Item::Plate, Item::MirrorMail, Item::PilotCoat, Item::WhiteCoat,
-];
+// What a hero can wear has to be of the right kind, too.
+fn weapon_of(number: u8) -> Item { of_kind(number, Kind::Weapon, Item::Dagger) }
+fn armor_of(number: u8) -> Item { of_kind(number, Kind::Armor, Item::Tunic) }
 
-fn weapon_of(number: u8) -> Item {
-    for i in 0..WEAPONS.len() {
-        if WEAPONS[i] as u8 == number { return WEAPONS[i]; }
-    }
-    Item::Dagger
+fn of_kind(number: u8, kind: Kind, other: Item) -> Item {
+    let item = Item.at(number, other);
+    if ITEM_KIND[item] == kind { item } else { other }
 }
 
-fn armor_of(number: u8) -> Item {
-    for i in 0..ARMORS.len() {
-        if ARMORS[i] as u8 == number { return ARMORS[i]; }
-    }
-    Item::Tunic
-}
 
 // ---- What is saved ----
 
@@ -82,7 +70,7 @@ fn record() {
     // A fight looks for somebody to strike until it finds one.
     if standing() == 0 { hero.hp[0] = 1; }
     for i in 0..hero.stats.len() { hero.stats[i] = save.word(hero.stats[i]).clamp(0, MOST_STAT); }
-    for i in 0..ITEMS { bag[i] = save.byte(bag[i]).min(MOST); }
+    for item in Item { bag[item] = save.byte(bag[item]).min(MOST); }
     record_flags();
     record_notebook();
     crystals_met = save.long(crystals_met);
@@ -135,19 +123,19 @@ fn record_flags() {
 fn record_notebook() {
     embers.next = save.word(embers.next).clamp(POOL_LEAST, 1);
     receipts = save.byte(receipts);
-    for i in 0..taught.len() { taught[i] = save.flag(taught[i]); }
+    for spell in Spell { taught[spell] = save.flag(taught[spell]); }
     chapter = save.byte(chapter as u8).clamp(1, MOST_CHAPTER) as i16;
-    for i in 0..DEBTS { owed[i] = OWED_KINDS[save.byte(owed[i] as u8).min(2)]; }
+    for debt in Debt { owed[debt] = Owed.at(save.byte(owed[debt] as u8), Owed::Paid); }
     for i in 0..AIM_LETTERS {
         let letter = save.byte(aim_letters[i]);
         aim_letters[i] = if letter == 0 { 0 } else { letter.clamp(32, 126) };
     }
     // One more than the area, as there may be none.
-    aimed = save.byte((aimed + 1) as u8).min(AREAS) as i16 - 1;
+    aimed = save.byte((aimed + 1) as u8).min(Area.len()) as i16 - 1;
     for who in 0..SEATS { helped_in[who] = save.byte(helped_in[who] as u8).min(MOST_CHAPTER) as i16; }
-    for i in 0..DIE_KINDS { dice_found[i] = save.byte(dice_found[i]).min(MOST_DICE); }
-    for floor in 0..TOWER_FLOORS { stays[floor] = save.byte(stays[floor] as u8).min(KEEPERS as u8) as i16; }
-    for who in 0..SEATS { hero.die[who] = ALL_DICE[save.byte(hero.die[who] as u8).min(DIE_KINDS as u8 - 1)]; }
+    for die in Die { dice_found[die] = save.byte(dice_found[die]).min(MOST_DICE); }
+    for floor in 0..TOWER_FLOORS { stays[floor] = save.byte(stays[floor] as u8).min(Keeper.len()) as i16; }
+    for who in 0..SEATS { hero.die[who] = Die.at(save.byte(hero.die[who] as u8), Die::Blank); }
 }
 
 // ---- Saving and going on ----

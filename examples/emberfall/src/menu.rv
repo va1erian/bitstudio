@@ -123,7 +123,7 @@ fn pick_hero(first: i16) -> i16 {
 
 // ---- Lists ----
 
-let mut lines: [u8; 27] = [0; 27];
+let mut lines: [u8; Item.len()] = [0; Item.len()];
 
 // The bag is shown in two columns, with how many there are of what is used, and how good
 // the rest is. When there are more kinds of items than places, the
@@ -134,11 +134,11 @@ let BAG_PLACES: i16 = 12;
 
 // Lists what the bag holds and `wanted` asks for, and lets the player choose.
 // `wanted` is a kind of item; in a fight only what works there is listed. The hand begins at the
-// item `first`, if that is among them.
-fn pick_from_bag(wanted: Kind, everything: bool, fight: bool, first: i16) -> i16 {
+// item `first`, if that is among them. Gives `Nothing` if none is chosen.
+fn pick_from_bag(wanted: Kind, everything: bool, fight: bool, first: Item) -> Item {
     let top = CAMP_Y;
     let count = list_bag(wanted, everything, fight);
-    let mut item = -1;
+    let mut item = Item::Nothing;
     if count == 0 {
         window(LEFT, top, 32, high(BAG_LINES));
         label(LEFT + 3, top + 1, "Nothing here");
@@ -153,22 +153,22 @@ fn pick_from_bag(wanted: Kind, everything: bool, fight: bool, first: i16) -> i16
 // Puts the items that are asked for into `lines`, and says how many there are.
 fn list_bag(wanted: Kind, everything: bool, fight: bool) -> i16 {
     let mut count = 0;
-    for i in 1..ITEMS {
-        let right = everything || ITEM_KIND[i] == wanted;
-        if bag[i] > 0 && right && (!fight || works_in_fight(i)) {
-            lines[count] = i as u8;
+    for item in Item {
+        let right = item != Item::Nothing && (everything || ITEM_KIND[item] == wanted);
+        if bag[item] > 0 && right && (!fight || item_works(item, true)) {
+            lines[count] = item as u8;
             count += 1;
         }
     }
     count
 }
 
-// Shows `lines` page by page until an item is chosen; -1 if none is.
-fn pick_from_pages(count: i16, item: i16) -> i16 {
+// Shows `lines` page by page until an item is chosen; `Nothing` if none is.
+fn pick_from_pages(count: i16, item: Item) -> Item {
     let more = count > BAG_PLACES;
     let page = if more { BAG_PLACES - 1 } else { BAG_PLACES };
     let mut at = 0;
-    for i in 0..count { if lines[i] as i16 == item { at = i; } }
+    for i in 0..count { if lines[i] == item as u8 { at = i; } }
     let mut first = at / page * page;
     at -= first;
     loop {
@@ -177,8 +177,8 @@ fn pick_from_pages(count: i16, item: i16) -> i16 {
         let places = if more { shown + 1 } else { shown };
         let choice = pick_in_columns(LEFT + 1, CAMP_Y + 1, places, at, BAG_LINES, BAG_WIDE);
         at = 0;
-        if choice < 0 { return -1; }
-        if choice < shown { return lines[first + choice] as i16; }
+        if choice < 0 { return Item::Nothing; }
+        if choice < shown { return Item.at(lines[first + choice], Item::Nothing); }
         first = if first + shown < count { first + shown } else { 0 };
     }
 }
@@ -188,10 +188,10 @@ fn draw_bag_page(first: i16, shown: i16, more: bool) {
     // A console needs a few frames for a page, so it appears bit by bit.
     wait(1);
     for place in 0..shown {
-        let i = lines[first + place];
-        label(bag_x(place), bag_y(place), ITEM_NAMES[i]);
-        let power = ITEM_POWER[i];
-        tally(bag_x(place) + 9, bag_y(place), if power > 0 { power as i32 } else { bag[i] as i32 }, 2);
+        let item = Item.at(lines[first + place], Item::Nothing);
+        label(bag_x(place), bag_y(place), ITEM_NAMES[item]);
+        let power = ITEM_POWER[item];
+        tally(bag_x(place) + 9, bag_y(place), if power > 0 { power as i32 } else { bag[item] as i32 }, 2);
         if power > 0 { label(bag_x(place) + (if power > 9 { 8 } else { 9 }), bag_y(place), "+"); }
         if place % 3 == 2 { wait(1); }
     }
@@ -201,25 +201,6 @@ fn draw_bag_page(first: i16, shown: i16, more: bool) {
 fn bag_x(place: i16) -> i16 { LEFT + 3 + place / BAG_LINES * BAG_WIDE }
 fn bag_y(place: i16) -> i16 { CAMP_Y + 1 + place % BAG_LINES * LINE }
 
-fn works_in_fight(i: i16) -> bool {
-    item_works(item_of(i), true)
-}
-
-fn item_of(i: i16) -> Item {
-    ALL_ITEMS[i]
-}
-
-let ALL_ITEMS: [Item; 27] = [
-    Item::Nothing, Item::Herb, Item::Dew, Item::Firepot, Item::Bell, Item::Dagger, Item::Staff,
-    Item::Sword, Item::Emberblade, Item::Tunic, Item::Mail, Item::Key, Item::Ember,
-    Item::Tonic, Item::Bomb, Item::Axe, Item::Pike, Item::Cloak, Item::Plate, Item::Letter, Item::Deed,
-    Item::Spear, Item::MirrorMail, Item::Sabre, Item::PilotCoat, Item::OldIce, Item::WhiteCoat,
-];
-
-let ALL_SPELLS: [Spell; 7] = [
-    Spell::Mend, Spell::Flame, Spell::Quake, Spell::Beacon, Spell::Mirror, Spell::Hush, Spell::Wake,
-];
-let ALL_STATS: [Stat; 5] = [Stat::Might, Stat::Agility, Stat::Body, Stat::Mind, Stat::Luck];
 
 fn until_button() {
     wait(1);
@@ -228,9 +209,9 @@ fn until_button() {
 }
 
 fn pick_item(fight: bool) -> Item {
-    let choice = pick_from_bag(Kind::Useful, false, fight, 0);
+    let item = pick_from_bag(Kind::Useful, false, fight, Item::Nothing);
     if fight { draw_panel(); }
-    if choice < 0 { Item::Nothing } else { ALL_ITEMS[choice] }
+    item
 }
 
 let SPELLS_WIDE: i16 = 10;
@@ -239,12 +220,12 @@ let SPELLS_WIDE: i16 = 10;
 // choose one that the hero can pay; -1 if none is chosen.
 fn pick_spell(who: i16, x: i16, y: i16) -> i16 {
     let mut count = 0;
-    for i in 0..SPELLS {
-        if !knows(who, ALL_SPELLS[i]) { continue; }
-        lines[count] = i as u8;
+    for spell in Spell {
+        if !knows(who, spell) { continue; }
+        lines[count] = spell as u8;
         let left = x + 2 + count / 3 * SPELLS_WIDE;
-        label(left, y + count % 3 * LINE, SPELL_NAMES[i]);
-        tally(left + 5, y + count % 3 * LINE, SPELL_COST[i] as i32, 1);
+        label(left, y + count % 3 * LINE, SPELL_NAMES[spell]);
+        tally(left + 5, y + count % 3 * LINE, SPELL_COST[spell] as i32, 1);
         count += 1;
     }
     if count == 0 {
@@ -256,7 +237,7 @@ fn pick_spell(who: i16, x: i16, y: i16) -> i16 {
     loop {
         at = pick_in_columns(x, y, count, at, 3, SPELLS_WIDE);
         if at < 0 { return -1; }
-        if hero.mp[who] >= SPELL_COST[lines[at]] { return lines[at] as i16; }
+        if hero.mp[who] >= SPELL_COST[Spell.at(lines[at], Spell::Mend)] { return lines[at] as i16; }
         play(CANCEL);
     }
 }
@@ -286,11 +267,11 @@ fn who_would(line: i16) -> i16 {
 // Item after item, until the player has enough. Says whether the menu should close, because one
 // takes the party away.
 fn menu_items() -> bool {
-    let mut choice = 0;
+    let mut item = Item::Nothing;
     loop {
-        choice = pick_from_bag(Kind::Useful, true, false, choice);
-        if choice < 0 { return false; }
-        if menu_item(ALL_ITEMS[choice]) { return true; }
+        item = pick_from_bag(Kind::Useful, true, false, item);
+        if item == Item::Nothing { return false; }
+        if menu_item(item) { return true; }
     }
 }
 
@@ -327,7 +308,7 @@ fn menu_magic(user: i16) {
         window(LEFT, CAMP_Y, 32, high(3));
         let choice = pick_spell(user, LEFT + 1, CAMP_Y + 1);
         if choice < 0 { return; }
-        menu_spell(user, ALL_SPELLS[choice]);
+        menu_spell(user, Spell.at(choice, Spell::Mend));
         // A message may have stood there.
         draw_signs();
     }
@@ -346,12 +327,12 @@ fn menu_spell(user: i16, spell: Spell) {
     cast(spell);
 }
 
-// The best of a kind that a hero could put on; 0 if what they wear is as good as that.
-fn best_in_bag(who: i16, kind: Kind) -> i16 {
-    let mut best = 0;
-    for i in 1..ITEMS {
-        if bag[i] == 0 || ITEM_KIND[i] != kind || would_lay_down_staff(who, ALL_ITEMS[i]) { continue; }
-        if more_with(who, ALL_ITEMS[i]) > 0 && ITEM_POWER[i] > ITEM_POWER[best] { best = i; }
+// The best of a kind that a hero could put on; `Nothing` if what they wear is as good as that.
+fn best_in_bag(who: i16, kind: Kind) -> Item {
+    let mut best = Item::Nothing;
+    for item in Item {
+        if bag[item] == 0 || ITEM_KIND[item] != kind || would_lay_down_staff(who, item) { continue; }
+        if more_with(who, item) > 0 && ITEM_POWER[item] > ITEM_POWER[best] { best = item; }
     }
     best
 }
@@ -374,8 +355,8 @@ fn menu_equip(user: i16) {
         if part >= 0 {
             let kind = if part == 0 { Kind::Weapon } else { Kind::Armor };
             let item = pick_from_bag(kind, false, false, best_in_bag(user, kind));
-            if item > 0 {
-                play(if equip(user, ALL_ITEMS[item]) { DOOR } else { CANCEL });
+            if item != Item::Nothing {
+                play(if equip(user, item) { DOOR } else { CANCEL });
             }
         }
     }
@@ -389,10 +370,11 @@ fn draw_stats(who: i16) {
     write(name_of(who));
     write(" the ");
     write(trade_of(who));
-    for i in 0..STATS {
+    for which in Stat {
+        let i = which as i16;
         let x = LEFT + 3 + i / 3 * STATS_WIDE;
         let y = CAMP_Y + 3 + i % 3 * LINE;
-        label(x, y, STAT_NAMES[i]);
+        label(x, y, STAT_NAMES[which]);
         tally(x + 5, y, hero.stats[who * STATS + i] as i32, 2);
     }
     wait(1);
@@ -438,7 +420,7 @@ fn menu_train(user: i16) {
     let which = pick_in_columns(LEFT + 2, CAMP_Y + 3, STATS, best_stat(user), 3, STATS_WIDE);
     if which < 0 { return; }
     let magic = knows(user, Spell::Quake);
-    rise(user, ALL_STATS[which]);
+    rise(user, Stat.at(which, Stat::Might));
     if guest_here { marn_keeps_up(); }
     play(LEVEL_UP);
     draw_stats(user);

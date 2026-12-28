@@ -140,33 +140,33 @@ fn vail_at_the_gate() {
 // ---- Bran's new notebook ----
 
 // What he was given in each city, with all who came and without them.
-let GIVEN_BY_MANY: [text; 7] = [
-    "A harbour full of boats. Saltmere.",
-    "A list that everybody signed. Orsola.",
-    "Soup for three shifts. Oster.",
-    "Forty people in the wind. Low Harbour.",
-    "A king, carried. Captain Ysra.",
-    "An open door. Halvard.",
-    "Ten small coats. The Pale Hand.",
+let GIVEN_BY_MANY: [text; Keeper] = [
+    Oona: "A harbour full of boats. Saltmere.",
+    Orsola: "A list that everybody signed. Orsola.",
+    Grell: "Soup for three shifts. Oster.",
+    Harbourmaster: "Forty people in the wind. Low Harbour.",
+    Aldric: "A king, carried. Captain Ysra.",
+    Halvard: "An open door. Halvard.",
+    Vail: "Ten small coats. The Pale Hand.",
 ];
-let GIVEN_BY_ONE: [text; 7] = [
-    "One lamp. Sister Oona.",
-    "One name on a list. Orsola.",
-    "A Monday off. Grell.",
-    "A signature on a cuff. Low Harbour.",
-    "An hour on foot. King Aldric.",
-    "Some steps behind us. Halvard.",
-    "One hand, without a glove. Mister Vail.",
+let GIVEN_BY_ONE: [text; Keeper] = [
+    Oona: "One lamp. Sister Oona.",
+    Orsola: "One name on a list. Orsola.",
+    Grell: "A Monday off. Grell.",
+    Harbourmaster: "A signature on a cuff. Low Harbour.",
+    Aldric: "An hour on foot. King Aldric.",
+    Halvard: "Some steps behind us. Halvard.",
+    Vail: "One hand, without a glove. Mister Vail.",
 ];
 // How it could have gone otherwise, for whoever wants to know.
-let COULD_HAVE_BEEN: [text; 7] = [
-    "A boy can come ashore dry.",
-    "A lamp can be turned halfway.",
-    "An engine can stand on one.",
-    "One can tell them about the wall.",
-    "Forty gold can be paid back.",
-    "One can wait at a door.",
-    "One can spare an ember on the road.",
+let COULD_HAVE_BEEN: [text; Keeper] = [
+    Oona: "A boy can come ashore dry.",
+    Orsola: "A lamp can be turned halfway.",
+    Grell: "An engine can stand on one.",
+    Harbourmaster: "One can tell them about the wall.",
+    Aldric: "Forty gold can be paid back.",
+    Halvard: "One can wait at a door.",
+    Vail: "One can spare an ember on the road.",
 ];
 // More letters than on four lines have no room in the memory of a Mega Drive.
 let PAGE_ROWS: i16 = 4;
@@ -179,8 +179,8 @@ fn read_new_notebook() {
     show_menu();
     back.clear();
     back.scroll(0, 0);
-    for i in 0..KEEPERS {
-        note_down("What I was given", i, if comes_with_all(ALL_KEEPERS[i]) { GIVEN_BY_MANY[i] } else { GIVEN_BY_ONE[i] });
+    for keeper in Keeper {
+        note_down("What I was given", keeper as i16, if comes_with_all(keeper) { GIVEN_BY_MANY[keeper] } else { GIVEN_BY_ONE[keeper] });
     }
     turn_page();
     read_what_is_paid();
@@ -194,7 +194,7 @@ fn read_what_is_paid() {
     if count == 0 { return; }
     for row in 0..count.min(MOST_PAID) {
         note_down("What I have paid back", row, "");
-        draw_debt(lines[row] as i16, PAGE_Y + row % PAGE_ROWS * LINE);
+        draw_debt(debt_in(row), PAGE_Y + row % PAGE_ROWS * LINE);
     }
     if count > MOST_PAID { note_down("What I have paid back", MOST_PAID, "And so on, over the page."); }
     turn_page();
@@ -202,9 +202,9 @@ fn read_what_is_paid() {
 
 fn read_next_time() {
     let mut row = 0;
-    for i in 0..KEEPERS {
-        if comes_with_all(ALL_KEEPERS[i]) { continue; }
-        note_down("What I would do next time", row, COULD_HAVE_BEEN[i]);
+    for keeper in Keeper {
+        if comes_with_all(keeper) { continue; }
+        note_down("What I would do next time", row, COULD_HAVE_BEEN[keeper]);
         row += 1;
     }
     if row == 0 { note_down("What I would do next time", 0, "The same."); }
@@ -235,8 +235,8 @@ fn turn_page() {
 
 fn list_paid() -> i16 {
     let mut count = 0;
-    for i in 0..DEBTS as i16 {
-        if owed[i] == Owed::Paid { lines[count] = i as u8; count += 1; }
+    for debt in Debt {
+        if owed[debt] == Owed::Paid { lines[count] = debt as u8; count += 1; }
     }
     count
 }

@@ -87,8 +87,9 @@ fn marn_joins() {
     open_sheet("Red Marn rolls for herself.");
     label(MARN_X, 2, "Marn");
     label(MARN_X, 4, "Bandit");
-    for i in 0..STATS {
-        label(LEFT + 2, 6 + i * LINE, STAT_NAMES[i]);
+    for which in Stat {
+        let i = which as i16;
+        label(LEFT + 2, 6 + i * LINE, STAT_NAMES[which]);
         cheat(i);
         hero.stats[GUEST_SEAT * STATS + i] = MARN_SAYS[i];
     }
@@ -193,5 +194,5 @@ fn record_guest() {
     for i in 0..STATS { absent.stats[i] = save.word(absent.stats[i]).clamp(0, MOST_STAT); }
     absent.weapon = weapon_of(save.byte(absent.weapon as u8));
     absent.armor = armor_of(save.byte(absent.armor as u8));
-    absent.die = ALL_DICE[save.byte(absent.die as u8).min(DIE_KINDS as u8 - 1)];
+    absent.die = Die.at(save.byte(absent.die as u8), Die::Blank);
 }

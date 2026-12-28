@@ -229,7 +229,7 @@ fn the_consoles_draw_the_same_map_of_the_world() {
     // The spark and the ring move with time, and not in step.
     let opening = "for i in 0..flags.len() { flags[i] = true; }
         enter_area(Area::Landing, 16, 13, Dir::Up);
-        unroll(); chart.hearth[0] = Hearth::Out; chart.hearth[4] = Hearth::Out;
+        unroll(); chart.hearth[Town::Emberfall] = Hearth::Out; chart.hearth[Town::LowHarbour] = Hearth::Out;
         banner(AREA_NAMES[Area::Lake]); lights_on(); wait(30000);";
     same("the map", opening);
 }
@@ -249,7 +249,7 @@ fn the_consoles_draw_the_same_top_of_the_mountain() {
 fn the_consoles_draw_the_same_menu_with_a_full_bag() {
     let opening = "party.size = 3; ready(2); party.gold = 12345;
         enter_area(Area::Village, 21, 17, Dir::Up);
-        for i in 0..ITEMS { bag[i] = 2; }
+        for item in Item { bag[item] = 2; }
         show_menu(); draw_menu(); wait(TURN); lights_on(); wait(30);
         list_bag(Kind::Useful, true, false); draw_bag_page(0, 11, true); wait(30000);";
     let [mega_drive, snes] = both(opening);
@@ -262,7 +262,7 @@ fn the_consoles_draw_the_same_menu_with_a_full_bag() {
 fn the_consoles_have_room_for_the_words_of_the_notebook() {
     // Those at the fire nod, and not in step.
     let opening = "party.size = 3; ready(2);
-        for i in 0..DEBTS { owed[i] = if i % 2 == 0 { Owed::Open } else { Owed::Paid }; }
+        for debt in Debt { owed[debt] = if debt as i16 % 2 == 0 { Owed::Open } else { Owed::Paid }; }
         aim(\"The boat waits at the pier of the Glass Road, and so does everybody else who can walk.\", Area::Haven);
         enter_area(Area::GateRoad, 22, 14, Dir::Up); show_menu(); stand_up(); draw_menu(); lights_on(); menu_notes();";
     let [mega_drive, snes] = both(opening);

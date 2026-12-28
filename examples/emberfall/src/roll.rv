@@ -85,8 +85,9 @@ fn roll_hero_at(who: i16, x: i16) {
     paper(x, 2, 6, 16);
     label(x, 2, name_of(who));
     label(x, 4, JOB_NAMES[hero.job[who]]);
-    for i in 0..STATS {
-        label(LEFT + 2, 6 + i * LINE, STAT_NAMES[i]);
+    for which in Stat {
+        let i = which as i16;
+        label(LEFT + 2, 6 + i * LINE, STAT_NAMES[which]);
         let value = throw_dice(LEFT + 25);
         hero.stats[who * STATS + i] = value;
         tally(x + 1, 6 + i * LINE, value as i32, 3);

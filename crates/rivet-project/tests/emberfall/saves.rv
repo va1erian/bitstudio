@@ -2,6 +2,9 @@
 
 // Everything that a save holds. `start` 0 is the state of a new game; every other gives
 // each value one of its own, and none that a new game has.
+let MIXED_WEAPONS: [Item; 3] = [Item::Emberblade, Item::Axe, Item::Pike];
+let MIXED_ARMORS: [Item; 3] = [Item::Mail, Item::Cloak, Item::Plate];
+
 fn mix(start: i16) {
     let new = start == 0;
     party.size = if new { 0 } else { 3 };
@@ -13,25 +16,25 @@ fn mix(start: i16) {
         hero.hp[i] = if new { 0 } else { 200 + start + i };
         hero.most_mp[i] = if new { 0 } else { 60 + start + i };
         hero.mp[i] = if new { 0 } else { 30 + start + i };
-        hero.weapon[i] = if new { Item::Dagger } else { WEAPONS[3 + i] };
-        hero.armor[i] = if new { Item::Tunic } else { ARMORS[1 + i] };
+        hero.weapon[i] = if new { Item::Dagger } else { MIXED_WEAPONS[i] };
+        hero.armor[i] = if new { Item::Tunic } else { MIXED_ARMORS[i] };
     }
     for i in 0..15 { hero.stats[i] = if new { 0 } else { start + 10 + i }; }
-    for i in 0..ITEMS { bag[i] = if new { 0 as u8 } else { (start + 20 + i) as u8 }; }
+    for item in Item { bag[item] = if new { 0 as u8 } else { (start + 20 + item as i16) as u8 }; }
     for i in 0..flags.len() { flags[i] = !new && (i % 3 == 0 || i == 47); }
     embers.next = if new { 1 } else { -2 };
     receipts = if new { 0 as u8 } else { 41 };
     // Three spells need no teacher.
-    for i in 0..SPELLS { taught[i] = new == (i < 3); }
+    for spell in Spell { taught[spell] = new == (spell as i16 < 3); }
     chapter = if new { 1 } else { 5 };
     for i in 0..TOWER_FLOORS { stays[i] = if new { 0 } else { 1 + i }; }
-    for i in 0..DEBTS { owed[i] = if new { Owed::Never } else { OWED_KINDS[1 + i % 2] }; }
+    for debt in Debt { owed[debt] = if new { Owed::Never } else if debt as i16 % 2 == 0 { Owed::Open } else { Owed::Paid }; }
     for i in 0..AIM_LETTERS { aim_letters[i] = if new { 0 as u8 } else { 65 + (i % 26) as u8 }; }
     for i in 0..3 {
         helped_in[i] = if new { 0 } else { 2 + i };
-        hero.die[i] = if new { Die::Plain } else { ALL_DICE[1 + i] };
+        hero.die[i] = if new { Die::Plain } else { Die.at(1 + i, Die::Plain) };
     }
-    for i in 0..DIE_KINDS { dice_found[i] = if new { 0 as u8 } else { 1 + (i % 3) as u8 }; }
+    for die in Die { dice_found[die] = if new { 0 as u8 } else { 1 + die as u8 % 3 }; }
     city.greeted = !new;
     city.warned = !new;
     den.told = !new;
@@ -45,14 +48,14 @@ fn mix(start: i16) {
     absent.most_mp = if new { 0 } else { 70 + start };
     absent.mp = if new { 0 } else { 40 + start };
     for i in 0..STATS { absent.stats[i] = if new { 0 } else { start + 40 + i }; }
-    absent.weapon = if new { Item::Dagger } else { WEAPONS[4] };
-    absent.armor = if new { Item::Tunic } else { ARMORS[2] };
-    absent.die = if new { Die::Plain } else { ALL_DICE[2] };
+    absent.weapon = if new { Item::Dagger } else { Item::Axe };
+    absent.armor = if new { Item::Tunic } else { Item::Cloak };
+    absent.die = if new { Die::Plain } else { Die::Glass };
     crystal = 0;
     crystals_met = if new { 0 as i32 } else { 1234567 };
     aimed = if new { -1 } else { 5 };
     alone = if new { -1 } else { 2 };
-    for part in 0..SEATS { ball.cast[part] = if new { part } else { (part + 2) % SEATS }; }
+    for part in Part { ball.cast[part] = if new { part as i16 } else { (part as i16 + 2) % SEATS }; }
     loudness.music = if new { 8 } else { 3 };
     loudness.effects = if new { 10 } else { 4 };
 }
@@ -71,17 +74,17 @@ fn tell_all() {
         log(hero.armor[i] as i32);
     }
     for i in 0..15 { log(hero.stats[i] as i32); }
-    for i in 0..ITEMS { log(bag[i] as i32); }
+    for item in Item { log(bag[item] as i32); }
     for i in 0..flags.len() { log(flags[i] as i32); }
     log(embers.next as i32);
     log(receipts as i32);
-    for i in 0..SPELLS { log(taught[i] as i32); }
+    for spell in Spell { log(taught[spell] as i32); }
     log(chapter as i32);
     for i in 0..TOWER_FLOORS { log(stays[i] as i32); }
-    for i in 0..DEBTS { log(owed[i] as i32); }
+    for debt in Debt { log(owed[debt] as i32); }
     for i in 0..AIM_LETTERS { log(aim_letters[i] as i32); }
     for i in 0..3 { log(helped_in[i] as i32); log(hero.die[i] as i32); }
-    for i in 0..DIE_KINDS { log(dice_found[i] as i32); }
+    for die in Die { log(dice_found[die] as i32); }
     log(city.greeted as i32);
     log(city.warned as i32);
     log(den.told as i32);
@@ -101,7 +104,7 @@ fn tell_all() {
     log(crystals_met);
     log(aimed as i32);
     log(alone as i32);
-    for part in 0..SEATS { log(ball.cast[part] as i32); }
+    for part in Part { log(ball.cast[part] as i32); }
     log(loudness.music as i32);
     log(loudness.effects as i32);
 }
@@ -123,12 +126,13 @@ fn tell_bounds() {
             && hero.mp[i] >= 0 && hero.mp[i] <= hero.most_mp[i] && hero.most_mp[i] <= MOST_MP
             && ITEM_KIND[hero.weapon[i]] == Kind::Weapon && ITEM_KIND[hero.armor[i]] == Kind::Armor;
     }
-    for i in 0..ITEMS { fine = fine && bag[i] <= MOST; }
+    for item in Item { fine = fine && bag[item] <= MOST; }
     for i in 0..15 { fine = fine && hero.stats[i] >= 0 && hero.stats[i] <= MOST_STAT; }
-    for i in 0..TOWER_FLOORS { fine = fine && stays[i] >= 0 && stays[i] <= KEEPERS; }
-    fine = fine && ball.cast[0] != ball.cast[1] && ball.cast[0] + ball.cast[1] + ball.cast[2] == 3;
+    for i in 0..TOWER_FLOORS { fine = fine && stays[i] >= 0 && stays[i] <= Keeper.len(); }
+    fine = fine && ball.cast[Part::Dance] != ball.cast[Part::Distract]
+        && ball.cast[Part::Dance] + ball.cast[Part::Distract] + ball.cast[Part::Safe] == 3;
     fine = fine && embers.next >= POOL_LEAST && embers.next <= 1;
-    fine = fine && chapter >= 1 && chapter <= 9 && aimed >= -1 && aimed < AREAS as i16;
+    fine = fine && chapter >= 1 && chapter <= 9 && aimed >= -1 && aimed < Area.len();
     for i in 0..AIM_LETTERS { fine = fine && (aim_letters[i] == 0 || aim_letters[i] >= 32 && aim_letters[i] < 127); }
     fine = fine && loudness.music >= 0 && loudness.music <= LOUDEST && loudness.effects >= 0 && loudness.effects <= LOUDEST;
     log(fine as i32);

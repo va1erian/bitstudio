@@ -1,7 +1,7 @@
 //! Statements and blocks.
 
 use super::{Failed, Parsed, Parser};
-use crate::ast::{Binary, Binding, Block, Expr, ExprKind, Query, Stmt, StmtKind};
+use crate::ast::{Binary, Binding, Block, Expr, ExprKind, Name, Query, Stmt, StmtKind};
 use crate::{Diagnostic, TokenKind};
 
 /// What stands at a place in a block.
@@ -184,6 +184,16 @@ impl Parser<'_> {
         }
         self.expect("in")?;
         let from = self.head()?;
+        if self.at("{")
+            && let ExprKind::Name(text) = from.kind
+        {
+            let span = from.span;
+            return Ok(StmtKind::Each {
+                name,
+                of: Name { text, span },
+                body: self.block()?,
+            });
+        }
         let inclusive = self.eat("..=");
         if !inclusive {
             self.expect("..")?;

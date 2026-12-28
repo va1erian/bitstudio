@@ -7,6 +7,7 @@ use rivet_syntax::ast::{Expr, ExprKind, Field, Name, StructInit, Variable};
 
 use crate::context::{Checked, ComponentInfo, Context, FieldInfo, Reported, Symbol};
 use crate::parts::Parts;
+use crate::tables::Size;
 use crate::types::{NO_ENTITY, Type};
 
 /// Component masks have 32 bits, one of which means "alive".
@@ -31,14 +32,14 @@ pub struct StructField<'a> {
     pub name: &'a str,
     pub ty: Type,
     /// The length of an array.
-    pub len: Option<u16>,
+    pub len: Option<Size>,
     /// The default: one value, or an array's elements; empty means zeros.
     /// Never empty for an `Entity`, as 0 is one.
     pub init: Parts<Vec<i32>>,
 }
 
 /// The type, the length and the elements that a variable begins with.
-type Initial = (Type, Option<u16>, Parts<Vec<i32>>);
+type Initial = (Type, Option<Size>, Parts<Vec<i32>>);
 
 /// Works out the fields of every struct, used or not, so that each is checked.
 pub fn resolve(cx: &mut Context<'_>) {
@@ -55,7 +56,7 @@ pub fn resolve(cx: &mut Context<'_>) {
                 let _ = cx.error::<()>(field.name.span, message);
             }
             let init = match &field.value {
-                Some(value) => values(cx, value, ty, len).unwrap_or(Parts::of(ty, Vec::new)),
+                Some(value) => values(cx, name, value, ty, len).unwrap_or(Parts::of(ty, Vec::new)),
                 None => unwritten(ty, len),
             };
             fields.push(StructField {
@@ -70,23 +71,24 @@ pub fn resolve(cx: &mut Context<'_>) {
 }
 
 /// What a field without a value of its own starts as.
-fn unwritten(ty: Type, len: Option<u16>) -> Parts<Vec<i32>> {
+fn unwritten(ty: Type, len: Option<Size>) -> Parts<Vec<i32>> {
     Parts::of(ty, || match ty {
-        Type::Entity => vec![NO_ENTITY; len.map_or(1, usize::from)],
+        Type::Entity => vec![NO_ENTITY; len.map_or(1, |len| usize::from(len.count()))],
         _ => Vec::new(),
     })
 }
 
-/// The initial elements of a field or a variable whose type is known.
+/// The initial elements of `name`, a field or a variable whose type is known.
 fn values<'a>(
     cx: &mut Context<'a>,
+    name: &str,
     value: &'a Expr,
     ty: Type,
-    len: Option<u16>,
+    len: Option<Size>,
 ) -> Checked<Parts<Vec<i32>>> {
     match len {
         None => Ok(cx.eval_parts(value, ty)?.map(|v| vec![v])),
-        Some(len) => cx.eval_array(value, ty, len),
+        Some(len) => cx.eval_array(name, value, ty, len),
     }
 }
 
@@ -133,7 +135,7 @@ fn instance<'a>(cx: &mut Context<'a>, variable: &'a Variable, init: &'a StructIn
         let default = field.init.clone();
         let given = init.fields.iter().find(|(given, _)| given.text == name);
         let start = match given {
-            Some((_, value)) => values(cx, value, ty, len).unwrap_or(Parts::of(ty, Vec::new)),
+            Some((_, value)) => values(cx, name, value, ty, len).unwrap_or(Parts::of(ty, Vec::new)),
             None => default,
         };
         let path = format!("{}.{name}", variable.name.text);
@@ -199,7 +201,7 @@ impl<'a> Context<'a> {
             let default = default.map(|init| init.first().copied().unwrap_or(0));
             let path = format!("{name}.{field_name}");
             let nothing = Parts::of(ty, Vec::new);
-            let global = self.add_globals(&path, ty, Some(self.entities), nothing);
+            let global = self.add_globals(&path, ty, Some(Size::Count(self.entities)), nothing);
             fields.push(FieldInfo {
                 name: field_name,
                 ty,
@@ -222,11 +224,15 @@ impl<'a> Context<'a> {
     pub fn initial(&mut self, variable: &'a Variable) -> Checked<Initial> {
         if let Some(written) = &variable.ty {
             let (ty, len) = self.type_ref(written)?;
-            return Ok((ty, len, values(self, &variable.value, ty, len)?));
+            return Ok((
+                ty,
+                len,
+                values(self, &variable.name.text, &variable.value, ty, len)?,
+            ));
         }
         if matches!(
             variable.value.kind,
-            ExprKind::Array(_) | ExprKind::Repeat(..)
+            ExprKind::Array(_) | ExprKind::Table(_) | ExprKind::Repeat(..)
         ) {
             let message = "an array needs its type";
             let help = format!(

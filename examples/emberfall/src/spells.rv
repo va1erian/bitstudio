@@ -6,25 +6,28 @@ enum Spell { Mend, Flame, Quake, Beacon, Mirror, Hush, Wake }
 // Whom a spell is for.
 enum Aim { Foe, Friend, Fallen, Everyone }
 
-let SPELLS: i16 = 7;
-let SPELL_NAMES: [text; 7] = ["Mend", "Flame", "Quake", "Beacon", "Mirror", "Hush", "Wake"];
-let SPELL_NOTES: [text; 7] = [
-    "Closes the wounds of one hero.",
-    "Burns one foe.",
-    "Shakes and burns every foe.",
-    "For two rounds nobody misses, and one sees what a foe has left.",
-    "The next blow at one hero goes back to whoever strikes.",
-    "One foe loses its next turn. Bosses do not listen.",
-    "Somebody who has fallen gets up again.",
+let SPELL_NAMES: [text; Spell] = [
+    Mend: "Mend", Flame: "Flame", Quake: "Quake", Beacon: "Beacon", Mirror: "Mirror", Hush: "Hush", Wake: "Wake",
 ];
-let SPELL_COST: [i16; 7] = [3, 4, 9, 4, 6, 7, 8];
-let SPELL_LEVEL: [i16; 7] = [1, 1, 3, 1, 1, 1, 1];
-let SPELL_AIM: [Aim; 7] = [
-    Aim::Friend, Aim::Foe, Aim::Everyone, Aim::Everyone, Aim::Friend, Aim::Foe, Aim::Fallen,
+let SPELL_NOTES: [text; Spell] = [
+    Mend: "Closes the wounds of one hero.",
+    Flame: "Burns one foe.",
+    Quake: "Shakes and burns every foe.",
+    Beacon: "For two rounds nobody misses, and one sees what a foe has left.",
+    Mirror: "The next blow at one hero goes back to whoever strikes.",
+    Hush: "One foe loses its next turn. Bosses do not listen.",
+    Wake: "Somebody who has fallen gets up again.",
+];
+let SPELL_COST: [i16; Spell] = [Mend: 3, Flame: 4, Quake: 9, Beacon: 4, Mirror: 6, Hush: 7, Wake: 8];
+let SPELL_LEVEL: [i16; Spell] = [Mend | Flame | Beacon | Mirror | Hush | Wake: 1, Quake: 3];
+let SPELL_AIM: [Aim; Spell] = [
+    Mend | Mirror: Aim::Friend, Flame | Hush: Aim::Foe, Quake | Beacon: Aim::Everyone, Wake: Aim::Fallen,
 ];
 
 // Which spells somebody has taught the party. The first three it can do by itself.
-let mut taught: [bool; 7] = [true, true, true, false, false, false, false];
+let mut taught: [bool; Spell] = [
+    Mend: true, Flame: true, Quake: true, Beacon: false, Mirror: false, Hush: false, Wake: false,
+];
 
 fn knows(who: i16, spell: Spell) -> bool {
     if !taught[spell] || hero.level[who] < SPELL_LEVEL[spell] { return false; }

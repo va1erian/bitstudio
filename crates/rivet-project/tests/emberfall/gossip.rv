@@ -80,9 +80,9 @@ system gossip {
     log(idle as i32);
     let mut open: i32 = 0;
     let mut paid: i32 = 0;
-    for i in 0..DEBTS {
-        if owed[i] == Owed::Open { open |= (1 as i32) << i as i32; }
-        if owed[i] == Owed::Paid { paid |= (1 as i32) << i as i32; }
+    for debt in Debt {
+        if owed[debt] == Owed::Open { open |= (1 as i32) << debt as i32; }
+        if owed[debt] == Owed::Paid { paid |= (1 as i32) << debt as i32; }
     }
     log(open);
     log(paid);

@@ -9,7 +9,7 @@ mod value;
 use std::collections::HashMap;
 
 use rivet_assets::{Life, ThingSpec};
-use rivet_syntax::ast::{Expr, File, Function, Item};
+use rivet_syntax::ast::{Expr, ExprKind, File, Function, Item, Variable};
 
 use looks::Asset;
 pub use looks::{Look, Shape, Sprite};
@@ -79,12 +79,44 @@ impl Catalog {
                 }
             }
         }
+        let variables = files.iter().flat_map(|file| &file.items);
+        for item in variables {
+            if let Item::Let(variable) = item
+                && !variable.mutable
+                && let Some(value) = catalog.in_order(variable)
+            {
+                let name = variable.name.text.clone();
+                catalog.constants.insert(name, value);
+            }
+        }
         catalog.assets = catalog
             .constants
             .iter()
             .filter_map(|(name, value)| Some((name.clone(), catalog.asset(value)?)))
             .collect();
         catalog
+    }
+
+    /// A table with a value for each name of an enum as the list that it is: the
+    /// values in the order of the enum.
+    fn in_order(&self, table: &Variable) -> Option<Expr> {
+        let ExprKind::Table(entries) = &table.value.kind else {
+            return None;
+        };
+        let ExprKind::Name(of) = &table.ty.as_ref()?.len.as_ref()?.kind else {
+            return None;
+        };
+        let value = |name: &String| {
+            let mut found = entries.iter();
+            let named =
+                found.find(|e| e.names.is_empty() || e.names.iter().any(|n| n.text == *name));
+            named.map(|entry| entry.value.clone())
+        };
+        let values = self.enums.get(of)?.iter().map(value);
+        Some(Expr {
+            kind: ExprKind::Array(values.collect::<Option<_>>()?),
+            span: table.value.span,
+        })
     }
 
     /// The kinds, in the order of the code.

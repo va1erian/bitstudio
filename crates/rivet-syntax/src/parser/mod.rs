@@ -1,5 +1,6 @@
 //! Tokens to a syntax tree, by recursive descent.
 
+mod arrays;
 mod exprs;
 mod items;
 mod sounds;

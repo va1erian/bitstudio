@@ -32,16 +32,6 @@ pub fn members(file: &str, name: &str) -> Vec<String> {
     names.collect()
 }
 
-fn list_of_all(file: &str, name: &str, list: &str) -> String {
-    let all = members(file, name);
-    let names: Vec<_> = all.iter().map(|it| format!("{name}::{it}")).collect();
-    format!(
-        "let {list}: [{name}; {}] = [{}];\n",
-        all.len(),
-        names.join(", ")
-    )
-}
-
 #[derive(Clone, Copy, Debug)]
 pub struct Item {
     pub kind: i32,
@@ -72,9 +62,7 @@ pub struct Tables {
 impl Tables {
     pub fn read() -> Tables {
         let main = main_file().replace("fn opening() {", "fn usual_opening() {")
-            + include_str!("tables.rv")
-            + &list_of_all("world.rv", "Area", "ALL_AREAS")
-            + &list_of_all("foes.rv", "Foe", "ALL_FOES");
+            + include_str!("tables.rv");
         let mut pc = built(
             Target::Pc,
             Unsaved::from([("src/main.rv".to_owned(), main.into_bytes())]),

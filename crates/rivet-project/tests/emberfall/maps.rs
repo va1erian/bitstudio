@@ -53,7 +53,7 @@ pub struct Map {
     pub things: Vec<Thing>,
 }
 
-/// The names of the maps in the order of `Area`.
+/// The names of the maps in the order of `Area`, which the table keeps to.
 fn names() -> Vec<String> {
     let world = read_to_string(format!("{ROOT}/src/world.rv")).expect("the areas");
     let table = world.split("AREA_MAPS").nth(1).expect("the maps");
@@ -63,7 +63,8 @@ fn names() -> Vec<String> {
         .split([',', '\n'])
         .filter(|name| name.contains("_MAP"));
     listed
-        .map(|name| name.trim().trim_end_matches("_MAP").to_lowercase())
+        .filter_map(|entry| entry.split(": ").nth(1))
+        .map(|name| name.trim_end_matches("_MAP").to_lowercase())
         .collect()
 }
 
