@@ -1,0 +1,35 @@
+// How the tests get into a section or a room, and somebody at the pad who has no plan.
+
+// Opens a section, counting from 0, at its right end if `back`.
+fn open(section: u8, back: bool) {
+    while FIRST[trip.level + 1] <= section { trip.level += 1; }
+    trip.section = section;
+    view.sheet = LAND;
+    open_section();
+    if back {
+        goal = home.x + 8;
+        turn_back();
+    }
+}
+// How far the robot has to get on its way back.
+let mut goal: i16 = -1;
+
+// The robot stands at the way out, and has to go to the entrance.
+fn turn_back() {
+    home.x = level.wide - 80;
+    home.y = 16;
+    while !blocked(home.x, home.y) { home.y += 16; }
+    home.left = true;
+    go_on();
+}
+
+// Holds or releases every button for the next frames. Three times of four that is onwards, and
+// with the hook out.
+fn press_anything(back: bool) {
+    release(left, right, up, down, a, b, c);
+    if (random(4) > 0) != back { hold(right); } else { hold(left); }
+    if random(4) > 0 { hold(b); }
+    if random(4) == 0 { hold(a); }
+    if random(4) == 0 { hold(up); }
+    if random(8) == 0 { hold(down); }
+}

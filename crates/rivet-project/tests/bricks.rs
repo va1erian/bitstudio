@@ -1,4 +1,5 @@
-//! The example game starts, plays by itself and is not silent.
+//! The example game starts and is not silent on every machine. That its demo runs for long has a
+//! test in Rivet, in `examples/bricks/tests`.
 
 use rivet_machine::{Button, Machine, Pad};
 use rivet_project::{Project, Target};
@@ -64,14 +65,4 @@ fn it_plays_on_the_mega_drive() {
 #[test]
 fn it_plays_on_the_super_nintendo() {
     play(Target::Snes);
-}
-
-/// Two minutes of the demo, which serves, catches capsules and loses lives,
-/// break no rule that the virtual machine checks.
-#[test]
-fn the_demo_runs_for_long() {
-    let mut machine = bricks(Target::Pc);
-    for _ in 0..7200 {
-        machine.step([Pad(0); 2]).expect("it runs");
-    }
 }

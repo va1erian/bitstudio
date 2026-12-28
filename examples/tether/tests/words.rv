@@ -1,0 +1,74 @@
+// What is said in the game, and what is kept of it.
+
+// Which beacons of a section there are, by their numbers.
+let mut there: [bool; 7] = [false; 7];
+
+// The letters take the place of what the level has there, and nothing else is to be lost.
+test "what hitch says stands in the air" {
+    for section in 0..SECTIONS.len() {
+        read_level(SECTIONS[section]);
+        trip.section = section as u8;
+        things.open(level.map);
+        for i in 0..there.len() { there[i] = false; }
+        let mut count: u8 = 0;
+        // So that all beacons are there at once, and not only those near the camera.
+        for x in 0..level.wide >> 4 {
+            things.look(x << 4, 0);
+            for (item: Item) {
+                if item.kind == Kind::Beacon {
+                    expect(item.number > 0 && item.number <= MOST_CALLS);
+                    call_from(item.x, item.y, item.number);
+                    stands_in_the_air(CALLS[call.line], call.y);
+                    stands_in_the_air(CALLS[call.line + 1], call.y + 2);
+                    if !there[item.number] { count += 1; }
+                    there[item.number] = true;
+                }
+            }
+        }
+        // They are numbered from 1 on, without a gap.
+        expect(count > 0);
+        for number in 1..count + 1 { expect(there[number]); }
+    }
+}
+
+let LONGEST_CALL: i16 = 24;
+
+fn stands_in_the_air(words: text, y: i16) {
+    expect(words.len() <= LONGEST_CALL);
+    for i in 0..words.len() { expect(ground_at((call.x + i) << 3, y << 3) < 0); }
+}
+
+// The first word is "LET", and the second one "GO".
+let MOON_SAYS: text = ".-.. . -/--. ---/";
+
+test "the lamp on the moon can be read" {
+    let mut at: i16 = 0;
+    for i in 0..BLINKS.len() / 2 {
+        expect(MOON_SAYS.at(at) == if BLINKS[i * 2] == 3 { "-".at(0) } else { ".".at(0) });
+        at += 1;
+        let dark = BLINKS[i * 2 + 1];
+        // Between letters, and between words.
+        if dark >= 3 {
+            expect(MOON_SAYS.at(at) == if dark >= 7 { "/".at(0) } else { " ".at(0) });
+            at += 1;
+        }
+    }
+    expect(at == MOON_SAYS.len());
+}
+
+// The levels may lose cells after somebody has found them all.
+test "a saved game with too many cells opens the map" {
+    forget_all();
+    kept.done = LEVELS;
+    for i in 0..LEVELS { gathered[i] = MOST_CELLS; }
+    save.begin(0, VERSION);
+    record();
+    save.end();
+    forget_all();
+    recall(0);
+    expect(kept.done == LEVELS);
+    for i in 0..LEVELS { expect(gathered[i] as i32 == count_cells(i)); }
+    trip.level = 0;
+    open_map();
+    expect(game.mode == Mode::Map);
+}

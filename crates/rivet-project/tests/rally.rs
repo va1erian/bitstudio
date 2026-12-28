@@ -1,16 +1,12 @@
-//! Clay Rally: the scenery drawn while a car drives, the speed, how the player's car
-//! handles, and the rules of a race.
+//! Clay Rally: the scenery drawn while a car drives, the speed, the best laps, and who wins. The
+//! rules of a race, items and rivals have tests in Rivet, in `examples/rally/tests`.
 
-#[path = "rally/items.rs"]
-mod items;
 #[path = "rally/laps.rs"]
 mod laps;
 #[path = "rally/lying.rs"]
 mod lying;
 #[path = "rally/people.rs"]
 mod people;
-#[path = "rally/rewards.rs"]
-mod rewards;
 #[path = "rally/scenery.rs"]
 mod scenery;
 
@@ -121,87 +117,4 @@ fn replace(copy: &Path, file: &str, old: &str, new: &str) {
     let source = std::fs::read_to_string(&file).expect("a source");
     assert_eq!(source.matches(old).count(), 1, "{old}");
     std::fs::write(&file, source.replace(old, new)).expect("a copy");
-}
-
-/// A race without a player ends, and everybody arrives.
-fn finishes(track: u16) {
-    // The list of results writes a time for each car that has one.
-    let copy = with_spy(&format!("rally-finish-{track}"), "");
-    choose_track(&copy, track);
-    let write = "fn write_time(x: i16, y: i16, car: u16) {";
-    let told = "let seconds = done_minutes[car] as i32 * 60 + done_seconds[car] as i32;
-        log((seconds * 10 + done_tenths[car] as i32) * 10 + car as i32);";
-    replace(&copy, "race.rv", write, &format!("{write} {told}"));
-    let mut machine = start(&copy, Target::Pc);
-    let mut finished = Vec::new();
-    for _ in 0..10_000 {
-        step(&mut *machine, Pad(0));
-        finished.extend(logged(&mut *machine));
-    }
-    let times: Vec<i32> = finished.iter().map(|each| each / 10).collect();
-    let mut cars: Vec<i32> = finished.iter().map(|each| each % 10).collect();
-    assert!(times.is_sorted() && times[0] > 600, "{times:?}");
-    cars.sort_unstable();
-    assert_eq!(cars, [0, 1, 2, 3, 4, 5]);
-}
-
-#[test]
-fn a_race_ends_with_every_car_in_the_order_of_their_times() {
-    finishes(0);
-}
-
-#[test]
-fn a_race_over_leaps_ends_as_well() {
-    finishes(1);
-}
-
-#[test]
-fn a_race_over_everything_there_is_ends_too() {
-    finishes(2);
-}
-
-/// Logs where the player's car is and how many stops of the road it has passed, and 100
-/// more, as they are fewer than none before the line.
-const WATCH_PLAYER: &str = "system spy if mode == Mode::Race {
-    log(place_x[0] as i32 * 1000 + passed_stops[0] as i32 + 100);
-}";
-
-/// Straight on leads over the grass around the world, to the start line again and again.
-#[test]
-fn going_around_the_world_is_no_lap() {
-    let script = Script::parse("30 1 start\n40 1 none\n220 1 b").expect("a script");
-    let mut machine = start(&with_spy("rally-grass", WATCH_PLAYER), Target::Pc);
-    let mut most = 0;
-    for frame in 0..4000 {
-        step(&mut *machine, script.pads(frame)[0]);
-        for told in logged(&mut *machine) {
-            most = most.max(told.rem_euclid(1000) - 100);
-        }
-    }
-    // A lap has 256 stops.
-    assert!((1..200).contains(&most), "{most} stops");
-}
-
-/// Where the start line of First Furrow is: `LINE_AT` in `tools/rally_art/roads.py`, from the
-/// middle of the fourth piece.
-const START_LINE: i32 = 3 * 128 + 64 + 40;
-
-/// Drives over the start line, back over it, and over it again.
-#[test]
-fn going_back_over_the_line_is_no_lap() {
-    let script =
-        Script::parse("30 1 start\n40 1 none\n220 1 b\n300 1 a\n620 1 b").expect("a script");
-    let mut machine = start(&with_spy("rally-back", WATCH_PLAYER), Target::Pc);
-    let mut crossings = 0;
-    let (mut before, mut stops) = (0, 0);
-    for frame in 0..800 {
-        step(&mut *machine, script.pads(frame)[0]);
-        for told in logged(&mut *machine) {
-            let x = told.div_euclid(1000);
-            crossings += i32::from((before < START_LINE) != (x < START_LINE) && before > 0);
-            (before, stops) = (x, told.rem_euclid(1000) - 100);
-        }
-    }
-    assert_eq!(crossings, 3);
-    assert!((1..100).contains(&stops), "{stops} stops");
 }

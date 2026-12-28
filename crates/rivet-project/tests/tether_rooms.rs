@@ -141,32 +141,6 @@ fn hook_column(machine: &dyn Machine) -> i32 {
     found.min().expect("a hook") as i32
 }
 
-/// Buttons without a plan break no rule that the virtual machine checks, in any room.
-fn plays_without_a_plan(rooms: Range<usize>) {
-    let mut chance: u32 = 0x2545_F491;
-    for room in rooms {
-        let mut machine = load(Target::Pc);
-        choose(machine.as_mut(), room);
-        let mut pad = Pad(0);
-        for frame in 0..3600 {
-            if frame % 12 == 0 {
-                chance ^= chance << 13;
-                chance ^= chance >> 17;
-                chance ^= chance << 5;
-                pad.set(Button::Right, chance & 3 > 1);
-                pad.set(Button::Left, chance & 3 == 0);
-                pad.set(Button::B, chance >> 4 & 3 != 0);
-                pad.set(Button::A, chance >> 8 & 3 == 0);
-                pad.set(Button::Up, chance >> 12 & 3 == 0);
-                pad.set(Button::Down, chance >> 16 & 3 == 0);
-                pad.set(Button::C, chance >> 20 & 3 == 0);
-            }
-            let step = machine.step([pad, Pad(0)]);
-            step.unwrap_or_else(|why| panic!("room {}, frame {frame}: {why}", room + 1));
-        }
-    }
-}
-
 /// Robot and crate go at one speed: the crate used to stand for two frames and then jump.
 #[test]
 fn a_crate_is_pulled_without_a_jerk() {
@@ -189,11 +163,6 @@ fn a_crate_is_pulled_without_a_jerk() {
 }
 
 #[test]
-fn any_buttons_are_fine_in_the_first_rooms() {
-    plays_without_a_plan(0..HALF);
-}
-
-#[test]
 fn the_first_rooms_can_be_done_on_the_pc() {
     does_rooms(Target::Pc, 0..HALF);
 }
@@ -206,11 +175,6 @@ fn the_first_rooms_can_be_done_on_the_mega_drive() {
 #[test]
 fn the_first_rooms_can_be_done_on_the_super_nintendo() {
     does_rooms(Target::Snes, 0..HALF);
-}
-
-#[test]
-fn any_buttons_are_fine_in_the_other_rooms() {
-    plays_without_a_plan(HALF..RUNS.len());
 }
 
 #[test]
