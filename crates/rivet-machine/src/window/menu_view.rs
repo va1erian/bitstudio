@@ -10,10 +10,10 @@ use crate::{Button, Pad};
 
 /// The letters of a line and the lines, without a border.
 const COLUMNS: usize = 30;
-const LINES: usize = 21;
+const LINES: usize = 22;
 /// The lines that begin a new part of the page, with a gap above.
-const PARTS: [usize; 4] = [1, 3, 16, 19];
-const GAP: usize = 5;
+const PARTS: [usize; 4] = [1, 3, 16, 20];
+const GAP: usize = 4;
 /// A letter and a free row of pixels, so that lines do not touch.
 const LINE_HEIGHT: usize = 9;
 /// Where the values begin, and how far apart the two players are.
@@ -106,6 +106,7 @@ impl Page {
             Row::Whole => ("Whole-number scaling", Some(settings.look.whole)),
             Row::Test => ("Test keys and controllers", None),
             Row::Defaults => ("Reset keys to the defaults", None),
+            Row::Reset => ("Reset the game (F5)", None),
             Row::Close | Row::Keys(_) => ("Back to the game", None),
         };
         let color = if chosen { YELLOW } else { WHITE };
@@ -130,7 +131,8 @@ fn line(row: Row) -> usize {
         Row::Keys(button) => 4 + (button as u16).trailing_zeros() as usize,
         Row::Test => 16,
         Row::Defaults => 17,
-        Row::Close => 18,
+        Row::Reset => 18,
+        Row::Close => 19,
     }
 }
 

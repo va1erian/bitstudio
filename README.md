@@ -147,7 +147,8 @@ scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
 
 In a game's own window <kbd>F1</kbd> opens its settings, as a line says when the game
 starts. There every key can be changed and tried out, and the old television switched off. The
-choices are kept for the next time.
+choices are kept for the next time. <kbd>F5</kbd> resets any game: it begins again, with what it
+saved.
 
 On the desktop, in the IDE and in a game's own window, game controllers play
 too: the first is player one, the second player two. The d-pad or left stick

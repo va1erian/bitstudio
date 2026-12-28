@@ -1,10 +1,10 @@
-//! The line on the first frames of a game that says where the settings are.
+//! The line on the first frames of a game that says where the settings are and how to begin again.
 
 use super::canvas::{Canvas, WHITE};
 
 /// How long it can be read: five seconds.
 const FRAMES: u32 = 300;
-const TEXT: &str = "F1: keys and screen";
+const TEXT: &str = "F1: settings  F5: reset";
 
 /// Counts the frames for which the line is still up.
 pub(super) struct Reminder {

@@ -19,6 +19,7 @@ pub(super) enum Row {
     Keys(Button),
     Test,
     Defaults,
+    Reset,
     Close,
 }
 
@@ -28,7 +29,7 @@ impl Row {
         [Row::Crt, Row::Whole]
             .into_iter()
             .chain(Button::ALL.map(Row::Keys))
-            .chain([Row::Test, Row::Defaults, Row::Close])
+            .chain([Row::Test, Row::Defaults, Row::Reset, Row::Close])
     }
 
     /// The row `steps` below this one; after the last comes the first.
@@ -55,6 +56,8 @@ pub(super) enum Outcome {
     Taken,
     /// It means nothing here, but may to the window.
     Passed,
+    /// The game is to begin again.
+    Reset,
     Closed,
 }
 
@@ -136,6 +139,7 @@ impl Menu {
             Row::Keys(_) => self.mode = Mode::Bind,
             Row::Test => self.mode = Mode::Test,
             Row::Defaults => settings.keys = Bindings::default(),
+            Row::Reset => return Outcome::Reset,
             Row::Close => return Outcome::Closed,
         }
         Outcome::Taken
@@ -238,6 +242,17 @@ mod tests {
             let closed = press(&mut menu, &mut settings, KeyCode::F1);
             assert_eq!(closed, Outcome::Closed, "{row:?}");
         }
+    }
+
+    #[test]
+    fn the_game_begins_again_from_its_row_and_by_its_key() {
+        let (mut menu, mut settings) = at(Row::Reset);
+        let asked = press(&mut menu, &mut settings, KeyCode::Enter);
+        assert_eq!(asked, Outcome::Reset);
+        // The key is the window's, which knows it everywhere.
+        let asked = press(&mut menu, &mut settings, KeyCode::F5);
+        assert_eq!(asked, Outcome::Passed);
+        assert_eq!(settings, Settings::default());
     }
 
     #[test]

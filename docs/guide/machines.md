@@ -103,7 +103,7 @@ it, and that of a web page in the browser that played it.
 Players of an exported program choose their own keys: <kbd>F1</kbd> opens the settings, and a
 line says so for the first five seconds. They can also try keys and controllers there, and switch
 the look of an old television and whole-number scaling. The choices are in a `.settings` file
-beside the program. So name buttons, not keys, in what a game says: *Press Start*.
+beside the program. <kbd>F5</kbd>, or a row of the settings, resets the game. So name buttons, not keys, in what a game says: *Press Start*.
 
 The ROMs are tested on emulator cores and not on real hardware yet. Games run at 60 frames
 a second, as on consoles from Japan and America; European ones are not handled.

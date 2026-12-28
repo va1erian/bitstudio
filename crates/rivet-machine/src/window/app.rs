@@ -119,11 +119,8 @@ impl App {
             match menu.stroke(stroke, &mut self.settings) {
                 Outcome::Taken => {}
                 Outcome::Closed => self.close_menu(),
-                // The game cannot be seen: it is not to begin again unnoticed.
-                Outcome::Passed if command != Some(Command::Reset) => {
-                    self.obey(event_loop, command);
-                }
-                Outcome::Passed => {}
+                Outcome::Reset => self.reset(),
+                Outcome::Passed => self.obey(event_loop, command),
             }
         } else {
             self.obey(event_loop, command);
@@ -141,12 +138,20 @@ impl App {
                 self.reminder.dismiss();
             }
             Some(Command::Quit) => self.quit(event_loop),
-            Some(Command::Reset) => self.game.reset(),
+            Some(Command::Reset) => self.reset(),
             Some(Command::ToggleCrt) => look.crt = !look.crt,
             Some(Command::ToggleWhole) => look.whole = !look.whole,
             Some(Command::ToggleFullscreen) => self.toggle_fullscreen(),
             None => {}
         }
+    }
+
+    /// Begins the game again, and shows it.
+    fn reset(&mut self) {
+        if self.menu.is_some() {
+            self.close_menu();
+        }
+        self.game.reset();
     }
 
     /// Goes back to the game, which is not to hear of the keys that led there.
