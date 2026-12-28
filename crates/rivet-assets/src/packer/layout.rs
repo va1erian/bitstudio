@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use rivet_mir::Target;
-use rivet_mir::assets::{Assets, Load, Stage};
+use rivet_mir::assets::{Assets, Load, PC_TILES, Stage};
 use rivet_mir::census::{Census, Content, Sheet};
 
 use super::area::Area;
@@ -23,8 +23,6 @@ use crate::stage_set::Stages;
 const MD_TILES: usize = 0xC000 / TILE_BYTES;
 /// Playfield cells of the PC and Super Nintendo have 10 bits for the tile.
 const CELL_TILES: usize = 1 << 10;
-/// All tiles of the PC.
-const PC_TILES: usize = 2048;
 /// Super Nintendo sprites address two pages of 256 tiles.
 const SNES_SPRITE_TILES: usize = 512;
 
@@ -72,7 +70,6 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
         Target::Pc => {
             budget.check(&area, &sizes, CELL_TILES, "the PC's playfields")?;
             // The sprites, whose tiles have higher numbers, leave them alone.
-            letter_room.measure(packer, &area)?;
             letter_room.reserve(&mut area);
         }
         Target::Snes => {
@@ -152,7 +149,7 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
     let tile_sets: Vec<TileSet> = tile_plans
         .iter()
         .zip(&firsts)
-        .map(|((plan, _), &first)| plan.set(first, target))
+        .map(|((plan, _), &first)| plan.set(first, packer.first_palette(), target))
         .collect();
     let mut assets = Assets {
         palette: palette_words(packing, 0),
@@ -179,7 +176,12 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
     if let Some(letters) = &packer.letters {
         let place = &tile_places[letters.font.0][0];
         assets.lettering = lettering::pictures(packer, letters, place, &letter_room);
-        letter_cell = target.cell(assets.lettering.first, place.palette as u16);
+        let palette = if packer.has_letter_layer() {
+            0
+        } else {
+            place.palette as u16
+        };
+        letter_cell = target.cell(assets.lettering.first, palette);
     }
     Ok(Packed {
         assets,

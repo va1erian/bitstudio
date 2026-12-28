@@ -160,6 +160,7 @@ impl<'a> Reader<'a> {
             pictures: self.bytes()?,
             first: self.u16()?,
             tiles: self.u16()?,
+            layer: None,
             tightest: None,
         })
     }

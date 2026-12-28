@@ -33,6 +33,13 @@ rt_map_line:
     and #$0001
     sta.b HAL0          ; the layer alone, for `cell_offset` and `mark_row`
     jsr.w cell_offset
+; if letter layer
+    lda.b HAL0
+    beq @no_letters
+    lda.b HAL3
+    jsr.w uncover_line
+@no_letters:
+; end if
     phx
     dec.b LINE_SHEET
     tya

@@ -5,7 +5,7 @@ mod common;
 
 use common::*;
 use rivet_machine::Machine;
-use rivet_mir::assets::{Piece, SpriteImage, Stream};
+use rivet_mir::assets::{PC_TILES, Piece, SpriteImage, Stream};
 use rivet_mir::{HalOp, Program, Stmt, Target};
 use rivet_pc::Image;
 
@@ -89,7 +89,7 @@ fn a_file_keeps_the_rooms_and_a_wrong_one_is_refused() {
         (|p| p.assets.streams[0].image = 1) as fn(&mut Program),
         |p| p.assets.streams[0].frames[2] = 3,
         |p| p.assets.streams[0].frames.clear(),
-        |p| p.assets.sprites[0].frames[0][0].tile = 2048,
+        |p| p.assets.sprites[0].frames[0][0].tile = PC_TILES as u16,
         |p| p.assets.sprites[0].frames[0].clear(),
     ] {
         let mut wrong = program(vec![draw(0, 0)]);

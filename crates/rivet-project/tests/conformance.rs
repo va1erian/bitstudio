@@ -3,6 +3,8 @@
 mod common;
 #[path = "conformance/lamps.rs"]
 mod lamps;
+#[path = "conformance/layer.rs"]
+mod layer;
 #[path = "conformance/letters.rs"]
 mod letters;
 #[path = "conformance/levels.rs"]

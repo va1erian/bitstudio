@@ -154,16 +154,13 @@ fn all_different(count: u32) -> Picture {
 
 #[test]
 fn a_stage_takes_what_it_needs_of_the_tiles_for_letters() {
-    for (target, most) in [
-        (Target::Pc, 1024),
-        (Target::Snes, 1024),
-        (Target::MegaDrive, 1536),
-    ] {
+    // A Super Nintendo has no layer for letters that the back playfield shows as well.
+    for (target, most) in [(Target::Snes, 1024), (Target::MegaDrive, 1536)] {
         let laid_out = |count: u32, shown: bool| {
             let mut packer = Packer::new(target);
             let picture = rivet_assets::font();
             let font = packer.tiles("font", &picture).unwrap();
-            packer.letters(font, &picture, 200, shown).unwrap();
+            packer.letters(font, &picture, 200, shown, false).unwrap();
             let small = packer.tiles("small", &numbers(4, 1, 0)).unwrap();
             let large = packer.tiles("large", &all_different(count)).unwrap();
             packer.stage("MENU", &[small], &[]).unwrap();
@@ -179,5 +176,46 @@ fn a_stage_takes_what_it_needs_of_the_tiles_for_letters() {
         assert_eq!(packed.letters_taken, [0, 100]);
         let error = laid_out(most - 2, false).unwrap_err().to_string();
         assert!(error.contains("stage `ROOM` leaves no tiles"), "{error}");
+    }
+}
+
+/// The most pictures that playfields show, as many tiles of sprites and the most letters.
+#[test]
+fn a_pc_has_room_for_letters_beside_everything_else() {
+    let mut packer = Packer::new(Target::Pc);
+    let picture = rivet_assets::font();
+    let font = packer.tiles("font", &picture).unwrap();
+    packer.letters(font, &picture, 256, false, true).unwrap();
+    let full = packer.tiles("full", &all_different(1022)).unwrap();
+    let sprite = packer
+        .sprite("sprite", &all_different(1024), 64, 64)
+        .unwrap();
+    packer.stage("ROOM", &[full], &[sprite]).unwrap();
+    packer.finish().unwrap();
+}
+
+#[test]
+fn letters_beside_the_pictures_take_nothing_from_them() {
+    for (target, tiles, first, taken) in [
+        (Target::Pc, 256, 1024, 0),
+        // Behind the blank tile, which the last one of the most leaves no room for.
+        (Target::Snes, 255, 1, 0),
+        (Target::Snes, 256, 0, 1),
+    ] {
+        let mut packer = Packer::new(target);
+        let picture = rivet_assets::font();
+        let font = packer.tiles("font", &picture).unwrap();
+        packer.letters(font, &picture, tiles, false, true).unwrap();
+        // With the blank tile and an empty one, all there are.
+        let full = packer.tiles("full", &all_different(1022)).unwrap();
+        packer.stage("ROOM", &[full], &[]).unwrap();
+        let packed = packer.finish().unwrap();
+        let letters = &packed.assets.lettering;
+        assert_eq!((letters.first, letters.tiles), (first, tiles), "{target:?}");
+        assert_eq!(packed.letters_taken, [taken], "{target:?}");
+        // Nothing takes a cell of one for a cell of the other.
+        let is_letter = |cell: u16| (0..tiles).any(|n| packed.letter_cell + n == cell);
+        let cells = &packed.tile_sets[full.0].cells;
+        assert!(!cells.iter().any(|&cell| cell != 0 && is_letter(cell)));
     }
 }

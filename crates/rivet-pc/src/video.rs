@@ -30,7 +30,6 @@ const SCROLL_LINES: usize = 1;
 const BACK: usize = 0;
 const FRONT: usize = 1;
 
-const CELL_TILE: u16 = 0x3FF;
 const CELL_PALETTE_SHIFT: u16 = 10;
 
 /// A sprite piece on screen.
@@ -96,7 +95,8 @@ impl Video {
         let Some(stage) = assets.stages.get(number) else {
             // A program without stages has everything in video memory.
             self.tiles.clone_from(&assets.tiles);
-            let least = if assets.streams.is_empty() {
+            // Tiles for frames and for letters are empty at first.
+            let least = if assets.has_all_tiles() {
                 0
             } else {
                 VIDEO_TILES * TILE_BYTES
@@ -310,7 +310,7 @@ impl Video {
                 let flipped = |v: i32, bit: u16| if cell & bit != 0 { 7 - v % 8 } else { v % 8 };
                 let tx = flipped(mx, Target::Pc.cell_flip_x());
                 let ty = flipped(my, Target::Pc.cell_flip_y());
-                let color = tile_pixel(&self.tiles, usize::from(cell & CELL_TILE), tx, ty);
+                let color = tile_pixel(&self.tiles, cell_tile(cell), tx, ty);
                 if color != 0 {
                     let palette = (cell >> CELL_PALETTE_SHIFT) & 3;
                     *out = palette as u8 * 16 + color;
@@ -340,6 +340,11 @@ impl Video {
             }
         }
     }
+}
+
+/// The tile a cell shows, as `Target::cell` puts it there.
+fn cell_tile(cell: u16) -> usize {
+    usize::from(cell & 0x3FF | (cell >> 2) & 0x400)
 }
 
 /// The colour number at (`x`, `y`) of a packed 4bpp tile; tiles that were not

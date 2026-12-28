@@ -3,7 +3,9 @@
 use std::fmt::Write as _;
 
 use rivet_mir::Target;
-use rivet_mir::assets::{Assets, Canvas};
+use rivet_mir::assets::{Assets, Canvas, LETTER_LAYER_PALETTE};
+
+use crate::letters;
 
 /// The tiles background cells can show.
 pub(crate) const CELL_TILES: usize = 1024;
@@ -39,12 +41,17 @@ pub(crate) fn constants(assets: &Assets) -> Result<String, String> {
     if !canvas.fits(CELL_TILES) {
         return Err("the canvas is out of range".into());
     }
-    let start = 32 * u32::from(assets.lettering.tiles);
+    let start = letters::ram(&assets.lettering);
     let bytes = 32 * u32::from(canvas.tiles());
     let lines = 8 * u32::from(canvas.height);
     let tiles = u32::from(canvas.tiles()).min(TILES_PER_BLANK);
     let letters = u32::from(assets.lettering.tiles).min(LETTERS_PER_BLANK);
-    let list = LIST_BYTES.min(BLANK_BYTES - 32 * tiles.max(letters));
+    let list = LIST_BYTES
+        .min(BLANK_BYTES - (32 * tiles).max(letters::tile_bytes(&assets.lettering) * letters));
+    let first_palette = match assets.lettering.layer {
+        Some(_) => LETTER_LAYER_PALETTE,
+        None => 0,
+    };
     Ok(format!(
         "CELLS_FULL = {list}\nCANVAS_PER_BLANK = {TILES_PER_BLANK}\n\
          STREAM_PER_BLANK = {}\n\
@@ -58,14 +65,14 @@ pub(crate) fn constants(assets: &Assets) -> Result<String, String> {
         canvas.tiles(),
         8 * canvas.width,
         canvas.first,
-        Target::Snes.cell(canvas.first, canvas.palette),
+        Target::Snes.cell(canvas.first, first_palette + canvas.palette),
     ))
 }
 
 /// Tables for shapes, and the code for the whole tiles of a row (see `shapes.s`).
 pub(crate) fn code(assets: &Assets) -> String {
     let canvas = assets.canvas;
-    let start = 32 * u32::from(assets.lettering.tiles);
+    let start = letters::ram(&assets.lettering);
     let width = u32::from(canvas.width);
     let mut out = String::new();
     let rows = 0..8 * u32::from(canvas.height);

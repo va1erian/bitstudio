@@ -17,6 +17,7 @@ mod functions;
 mod growing;
 mod inline;
 mod instruments;
+mod letter_use;
 mod levels;
 mod limits;
 mod lines;

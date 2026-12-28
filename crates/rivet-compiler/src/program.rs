@@ -13,6 +13,7 @@ use rivet_syntax::{Diagnostic, LineIndex, Span};
 use crate::context::{Context, Pools, START, Symbol};
 use crate::functions::{Lowered, functions};
 use crate::instruments::{self, Instruments};
+use crate::letter_use::LetterUse;
 use crate::limits;
 use crate::lower::entity::GROUP;
 use crate::maps::BLOCK_CELLS;
@@ -59,7 +60,7 @@ pub fn lower(
     let mut cx = context(options, problems);
     collect::types(&mut cx, trees);
     let mut graphics = match options.target.kind() {
-        Kind::Flat => assets::load(&mut cx, trees, files, options, counts_letters(sources)),
+        Kind::Flat => assets::load(&mut cx, trees, files, options, LetterUse::of(sources)),
         Kind::Space => space::load(&mut cx, trees, files, options),
     };
     prelude_constants(&mut cx, options, &graphics, &levels);
@@ -113,21 +114,6 @@ pub fn lower(
         None => program.funcs.iter_mut().for_each(copies::merge),
     }
     program
-}
-
-/// Whether a program may put letters of the font in cells: it does so with
-/// `front.text`, `front.number` and `letter`. A function or method of its own
-/// with such a name only costs it the tiles of the font.
-fn counts_letters(sources: &[Source]) -> bool {
-    let own = (0..)
-        .zip(sources)
-        .filter(|(i, _)| *i != crate::PRELUDE_FILE);
-    own.into_iter().any(|(i, source)| {
-        let (tokens, _) = rivet_syntax::lex(i, &source.text);
-        tokens
-            .windows(2)
-            .any(|pair| matches!(pair[0].text, "text" | "number" | "letter") && pair[1].text == "(")
-    })
 }
 
 /// Declares the constants the prelude is written with.

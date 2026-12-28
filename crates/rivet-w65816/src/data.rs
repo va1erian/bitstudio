@@ -4,12 +4,13 @@ mod stages;
 
 use std::fmt::Write as _;
 
-use rivet_mir::assets::{Lettering, MAX_LETTER_TILES, SpriteImage, Stream};
+use rivet_mir::assets::{SpriteImage, Stream};
 use rivet_mir::{Program, Ty};
 
 use crate::alloc::{Allocation, GLOBALS};
 use crate::canvas;
 use crate::codegen::table_label;
+use crate::letters;
 use crate::spc::Image;
 use crate::streams;
 
@@ -189,23 +190,10 @@ pub(crate) fn initial_globals(program: &Program, alloc: &Allocation) -> (String,
     (code, blocks)
 }
 
-/// How much of each tile letters are drawn into. The planes 2 and 3 are its
-/// second half; if no letter has them, they stay as empty as they began, and
-/// drawing takes half as long.
-fn letter_bytes(lettering: &Lettering) -> u32 {
-    let mut tiles = lettering.pictures.chunks(32);
-    let empty = tiles.all(|tile| tile.iter().skip(16).all(|&b| b == 0));
-    if empty { 16 } else { 32 }
-}
-
 /// Every data block of the ROM, and the constants the runtime needs.
 pub(crate) fn blocks(program: &Program, sound: &Image) -> Result<(String, Vec<Block>), String> {
     let assets = &program.assets;
     let lettering = &assets.lettering;
-    let letters_end = usize::from(lettering.first) + usize::from(lettering.tiles);
-    if letters_end > 1024 || lettering.tiles > MAX_LETTER_TILES {
-        return Err("the tiles for letters are out of range".into());
-    }
     if assets.sprites.len() > 256 {
         return Err("too many sprite images".into());
     }
@@ -216,12 +204,8 @@ pub(crate) fn blocks(program: &Program, sound: &Image) -> Result<(String, Vec<Bl
         return Err("the values for lines are too many or begin without zeros".into());
     }
     let graphics = stages::blocks(assets)?;
-    let mut constants = format!(
-        "SPRITE_COUNT = {}\nLETTER_FIRST = {}\nLETTER_BYTES = {}\n",
-        assets.sprites.len(),
-        lettering.first,
-        letter_bytes(lettering),
-    );
+    let mut constants = format!("SPRITE_COUNT = {}\n", assets.sprites.len());
+    constants.push_str(&letters::constants(lettering)?);
     constants.push_str(&canvas::constants(assets)?);
     constants.push_str(&sound.constants());
     let streams = streams::streams(assets, usize::from(GLOBALS))?;

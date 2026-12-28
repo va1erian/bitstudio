@@ -24,7 +24,7 @@ const MIN_SIZE: usize = 0x2_0000;
 /// The save memory in KiB, whose logarithm the header has.
 const SAVE_KIB: usize = rivet_mir::SAVE_BYTES / 1024;
 
-const PARTS: [&str; 13] = [
+const PARTS: [&str; 14] = [
     include_str!("runtime/vars.s"),
     include_str!("runtime/boot.s"),
     include_str!("runtime/frame.s"),
@@ -32,6 +32,7 @@ const PARTS: [&str; 13] = [
     include_str!("runtime/cells.s"),
     include_str!("runtime/maps.s"),
     include_str!("runtime/letters.s"),
+    include_str!("runtime/layer.s"),
     include_str!("runtime/canvas.s"),
     include_str!("runtime/shapes.s"),
     include_str!("runtime/lines.s"),
@@ -60,29 +61,40 @@ pub(crate) struct Needs {
     pub maps: Option<Readers>,
     /// Sprites with rooms for their frames.
     pub streams: bool,
+    /// A layer of their own for letters.
+    pub letter_layer: bool,
 }
 
 /// The runtime without its parts between `; if lines` and `; end if`, unless
 /// the program has such lines, and else without those for `; if no lines`. The
-/// same for the rest of [`Needs`].
+/// same for the rest of [`Needs`]. Such parts can be in each other.
 fn select(text: &str, needs: &Needs) -> String {
-    let mut keep = true;
+    let mut keep = vec![true];
     let mut out = String::new();
     for line in text.lines() {
-        match line {
-            "; if lines" => keep = needs.lines,
-            "; if no lines" => keep = !needs.lines,
-            "; if saves" => keep = needs.saves,
-            "; if maps" => keep = needs.maps.is_some(),
-            "; if streams" => keep = needs.streams,
-            "; if no streams" => keep = !needs.streams,
-            "; end if" => keep = true,
-            _ if keep => {
-                out.push_str(line);
-                out.push('\n');
+        let outside = keep.last() != Some(&false);
+        let wanted = match line {
+            "; if lines" => needs.lines,
+            "; if no lines" => !needs.lines,
+            "; if saves" => needs.saves,
+            "; if maps" => needs.maps.is_some(),
+            "; if streams" => needs.streams,
+            "; if no streams" => !needs.streams,
+            "; if letter layer" => needs.letter_layer,
+            "; if no letter layer" => !needs.letter_layer,
+            "; end if" => {
+                keep.pop();
+                continue;
             }
-            _ => {}
-        }
+            _ => {
+                if outside {
+                    out.push_str(line);
+                    out.push('\n');
+                }
+                continue;
+            }
+        };
+        keep.push(outside && wanted);
     }
     match &needs.maps {
         Some(readers) => readers.write_into(&out),

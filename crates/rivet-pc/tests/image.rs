@@ -6,7 +6,7 @@ mod generate;
 
 use common::*;
 use rivet_machine::Machine;
-use rivet_mir::assets::{Canvas, LETTERS, Lettering, MAX_LINES, Piece, SpriteImage};
+use rivet_mir::assets::{Canvas, LETTERS, Lettering, MAX_LINES, PC_TILES, Piece, SpriteImage};
 use rivet_mir::instruments::{FmPatch, Operator, Sample, Timbre};
 use rivet_mir::{BinOp, Expr, FuncId, GlobalId, HalOp, Program, SourceLine, Stmt, Ty};
 use rivet_pc::{Image, PcMachine, build};
@@ -54,6 +54,7 @@ fn rich() -> Program {
         pictures: vec![0x21; 32 * LETTERS],
         first: 1,
         tiles: 2,
+        layer: None,
         tightest: None,
     };
     program.assets.canvas = Canvas {
@@ -164,7 +165,7 @@ fn an_image_round_trips_and_runs_the_same() {
 #[test]
 fn letters_need_their_pictures_and_tiles() {
     let broken: [fn(&mut Lettering); 3] = [
-        |letters| letters.tiles = 3,
+        |letters| letters.tiles = PC_TILES as u16,
         |letters| letters.first = u16::MAX,
         |letters| letters.pictures.truncate(32),
     ];
@@ -184,7 +185,7 @@ fn letters_need_their_pictures_and_tiles() {
 #[test]
 fn a_canvas_needs_its_tiles() {
     let broken: [fn(&mut Canvas); 4] = [
-        |canvas| canvas.first = 2,
+        |canvas| canvas.first = 1023,
         |canvas| canvas.width = 33,
         |canvas| canvas.height = 0,
         |canvas| canvas.palette = 4,

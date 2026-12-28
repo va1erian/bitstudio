@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 use std::fmt;
 
-use crate::assets::{Assets, SpriteImage};
+use crate::assets::{Assets, LETTER_LAYER_TILES, SpriteImage};
 use crate::census::Sheet;
 use crate::{Global, Program, Target};
 
@@ -199,7 +199,11 @@ pub fn tiles(assets: &Assets, target: Target, capacity: u32) -> Area {
         let first = usize::from(first);
         first..first + usize::from(count)
     };
-    let letters = range(assets.lettering.first, assets.lettering.tiles);
+    let lettering = &assets.lettering;
+    let letters = match lettering.layer {
+        Some(_) => 0..0,
+        None => range(lettering.first, lettering.tiles),
+    };
     let canvas = 2 * u32::from(assets.canvas.tiles());
     let shared = target == Target::MegaDrive;
     let stages = assets.loaded_stages();
@@ -222,7 +226,10 @@ pub fn tiles(assets: &Assets, target: Target, capacity: u32) -> Area {
         ("Letters", letters * TILE),
         ("Canvas", canvas * TILE),
     ];
-    let lettering = &assets.lettering;
+    let layer = lettering.layer.map(|_| Remark {
+        name: "Letters, in memory of their own".to_owned(),
+        value: format!("{} tiles", lettering.tiles.min(LETTER_LAYER_TILES - 1)),
+    });
     let room = lettering.tightest.iter().map(|tightest| Remark {
         name: "Room for letters, in the tightest stage".to_owned(),
         value: format!(
@@ -234,7 +241,7 @@ pub fn tiles(assets: &Assets, target: Target, capacity: u32) -> Area {
         .census
         .remarks(stage, |sheet| shared || !sheet.is_sprite());
     Area {
-        remarks: room.chain(sheets).collect(),
+        remarks: layer.into_iter().chain(room).chain(sheets).collect(),
         ..Area::new(Memory::Tiles, capacity, parts)
     }
 }

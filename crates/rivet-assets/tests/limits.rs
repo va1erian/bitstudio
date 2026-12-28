@@ -59,8 +59,8 @@ fn mega_drive_tiles_end_at_the_first_tile_map() {
 fn pc_has_a_playfield_budget_and_a_total_budget() {
     assert!(pack(Target::Pc, 1023, 0).is_ok());
     assert_over(pack(Target::Pc, 1024, 0), "1 tiles too many");
-    assert!(pack(Target::Pc, 1023, 256).is_ok());
-    assert_over(pack(Target::Pc, 1023, 257), "4 tiles too many");
+    assert!(pack(Target::Pc, 1023, 320).is_ok());
+    assert_over(pack(Target::Pc, 1023, 321), "4 tiles too many");
 }
 
 #[test]

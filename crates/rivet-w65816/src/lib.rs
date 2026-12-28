@@ -11,6 +11,7 @@ mod asm;
 mod canvas;
 mod codegen;
 mod data;
+mod letters;
 mod link;
 mod maps;
 mod math;
@@ -168,6 +169,7 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
         saves: program.saves(),
         maps: maps::Readers::new(program),
         streams: !program.assets.streams.is_empty(),
+        letter_layer: program.assets.lettering.layer.is_some(),
     };
     let link::Linked { code, rom } = link::link(&prelude, &init, functions, blocks, &needs)?;
     let footprint = Footprint {

@@ -203,6 +203,14 @@ place_canvas:
     sta.b T2            ; rows left
 @row:
     jsr.w cell_offset
+; if letter layer
+    lda.b HAL0
+    beq @no_letters
+    lda #CANVAS_PIXELS/8
+    ldy #0              ; to the right
+    jsr.w uncover_line
+@no_letters:
+; end if
     lda.b T1
     clc
     adc #CANVAS_PIXELS/8
