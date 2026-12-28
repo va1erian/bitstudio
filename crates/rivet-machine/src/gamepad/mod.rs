@@ -11,7 +11,7 @@
 //! `README.md`, "Windows Gaming Input").
 
 use crate::{Button, Pad, Players};
-use gilrs::{Axis, EventType, GamepadId, Gilrs};
+use gilrs::{Axis, EventType, Gamepad, GamepadId, Gilrs, MappingSource};
 
 /// How far the stick has to be pushed to count as a direction, of 1.
 const PUSHED: f32 = 0.5;
@@ -60,9 +60,11 @@ impl Gamepads {
             return [Pad::default(); 2];
         };
         while let Some(event) = gilrs.next_event() {
-            if let EventType::ButtonPressed(pressed, _) = event.event
-                && let Some(button) = bound(pressed)
-            {
+            let EventType::ButtonPressed(pressed, _) = event.event else {
+                continue;
+            };
+            let mixed = mixes_x_and_y(&gilrs.gamepad(event.id));
+            if let Some(button) = bound(in_place(pressed, mixed)) {
                 self.players.press(event.id, button);
             }
         }
@@ -75,10 +77,38 @@ impl Gamepads {
                     gamepad.value(Axis::LeftStickX),
                     gamepad.value(Axis::LeftStickY),
                 );
-                (id, held(|button| gamepad.is_pressed(button), stick))
+                let mixed = mixes_x_and_y(&gamepad);
+                let is_down = |button| gamepad.is_pressed(in_place(button, mixed));
+                (id, held(is_down, stick))
             })
             .collect();
         self.players.pads(&connected)
+    }
+}
+
+/// Whether gilrs takes the left button of this controller for the upper one, and the upper
+/// one for the left.
+fn mixes_x_and_y(gamepad: &Gamepad<'_>) -> bool {
+    let is_unknown = gamepad.mapping_source() == MappingSource::Driver;
+    cfg!(target_os = "linux") && is_unknown && is_xbox(gamepad.os_name(), gamepad.vendor_id())
+}
+
+/// Whether Linux names the buttons of this controller by their letters. Its code $133 is both
+/// `BTN_NORTH` and `BTN_X` (`linux/input-event-codes.h`), and X is on the left there: so it is
+/// for 119 of the 120 Xbox controllers for Linux in the `gamecontrollerdb.txt` of gilrs 0.11.2,
+/// while without an entry in it gilrs goes by `BTN_NORTH`.
+fn is_xbox(name: &str, vendor: Option<u16>) -> bool {
+    const MICROSOFT: u16 = 0x045E;
+    let name = name.to_lowercase();
+    vendor == Some(MICROSOFT) || name.contains("xbox") || name.contains("x-box")
+}
+
+/// What gilrs calls the button at the place of `button`, and the other way round.
+fn in_place(button: gilrs::Button, mixed: bool) -> gilrs::Button {
+    match button {
+        gilrs::Button::North if mixed => gilrs::Button::West,
+        gilrs::Button::West if mixed => gilrs::Button::North,
+        other => other,
     }
 }
 
@@ -137,6 +167,29 @@ mod tests {
         assert_eq!(only(gilrs::Button::LeftTrigger), pad(&[Button::L]));
         assert_eq!(only(gilrs::Button::RightTrigger), pad(&[Button::R]));
         assert_eq!(only(gilrs::Button::LeftTrigger2), Pad::default());
+    }
+
+    #[test]
+    fn x_is_on_the_left_of_an_xbox_controller_that_gilrs_does_not_know() {
+        for (name, vendor, wanted) in [
+            ("Microsoft Xbox Series S|X Controller", Some(0x045E), true),
+            ("Generic X-Box pad", Some(0x0E6F), true),
+            ("Controller", Some(0x045E), true),
+            (
+                "Sony Interactive Entertainment Wireless Controller",
+                Some(0x054C),
+                false,
+            ),
+            ("Nintendo Switch Pro Controller", None, false),
+        ] {
+            assert_eq!(is_xbox(name, vendor), wanted, "{name}");
+        }
+        let left = |mixed| in_place(gilrs::Button::North, mixed);
+        assert_eq!(bound(left(true)), Some(Button::C));
+        assert_eq!(bound(left(false)), Some(Button::Y));
+        let upper = in_place(gilrs::Button::West, true);
+        assert_eq!(bound(upper), Some(Button::Y));
+        assert_eq!(in_place(gilrs::Button::South, true), gilrs::Button::South);
     }
 
     #[test]
