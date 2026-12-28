@@ -33,6 +33,9 @@ let HALF: [i16; Kind] = [Runner | Guard | Thrower | Husk: 9, Flyer | Leaper: 11,
 let TALL: [i16; Kind] = [Runner | Guard | Thrower | Husk: 40, Flyer: 38, Drone | Pod: 22, Turret | Mortar | Polyp | Egg: 30, Hound: 28, Leaper: 18, Part: 0];
 let WORTH: [i16; Kind] = [Runner: 100, Guard | Thrower | Hound | Husk: 200, Flyer | Drone | Leaper: 150, Turret | Mortar | Polyp: 500, Egg: 300, Pod: 0, Part: 0];
 
+// How far beside the picture it still counts as there. Whoever cannot move never comes in from there.
+let REACH: [i16; Kind] = [Turret | Mortar | Egg | Polyp: 0, _: 30];
+
 let mut foes_out: u8 = 0;
 // Those on the screen, or about to come in.
 let mut foes_here: u8 = 0;
@@ -70,7 +73,7 @@ fn think() {
         if !e.has(Foe) { continue; }
         // One never goes back to whoever is left behind.
         if !view.whole && foe.x as i16 < view.x - 70 { e.despawn(); continue; }
-        if seen(foe.x as i16, foe.y as i16, 30) { foes_here += 1; }
+        if seen(foe.x as i16, foe.y as i16, REACH[foe.kind]) { foes_here += 1; }
         // Things come and go by where they are on the screen.
         at.x = foe.x - view.at_x;
         at.y = foe.y - view.at_y;

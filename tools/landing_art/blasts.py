@@ -64,17 +64,30 @@ def fireball(size: int, time: float, seed: int, smoky=1.0) -> np.ndarray:
     return np.where(burnt[..., None], smoke, fire)
 
 
-def blast() -> list[np.ndarray]:
-    return [fireball(32, t, 3) for t in (0.0, 0.14, 0.32, 0.50, 0.68, 0.85)]
+BLAST_TIMES = (0.0, 0.14, 0.32, 0.50, 0.68, 0.85)
+PUFF_TIMES = (0.0, 0.2, 0.38, 0.56, 0.74, 0.92)
+FLAME_TIMES = (0.02, 0.16, 0.30, 0.44)
+# How many frames of the game each picture shows on a console. The PC has one for each frame.
+HELD = 4
 
 
-def puff() -> list[np.ndarray]:
-    return [fireball(16, t, 11) for t in (0.0, 0.2, 0.38, 0.56, 0.74, 0.92)]
+def smooth(times) -> np.ndarray:
+    """The times of the frames in between as well."""
+    times = (*times, 2 * times[-1] - times[-2])
+    return np.interp(np.arange((len(times) - 1) * HELD) / HELD, range(len(times)), times)
 
 
-def flame() -> list[np.ndarray]:
+def blast(times=BLAST_TIMES) -> list[np.ndarray]:
+    return [fireball(32, t, 3) for t in times]
+
+
+def puff(times=PUFF_TIMES) -> list[np.ndarray]:
+    return [fireball(16, t, 11) for t in times]
+
+
+def flame(times=FLAME_TIMES) -> list[np.ndarray]:
     """What a flamethrower spits: it has no smoke until the end."""
-    return [fireball(16, t, 23, 0.1) for t in (0.02, 0.16, 0.30, 0.44)]
+    return [fireball(16, t, 23, 0.1) for t in times]
 
 
 def _from(rows: list[str]) -> np.ndarray:
@@ -202,10 +215,13 @@ def cores() -> list[np.ndarray]:
     return made
 
 
-def ring() -> list[np.ndarray]:
+RADII, WIDTHS = (14, 23, 30), (5, 4, 2)
+
+
+def ring(radii=RADII, widths=WIDTHS) -> list[np.ndarray]:
     """A quarter of a wave that a large explosion sends out; the others are its mirrors."""
     made = []
-    for radius, thick in ((14, 5), (23, 4), (30, 2)):
+    for radius, thick in zip(radii, widths):
         y, x = np.mgrid[0:32, 0:32]
         far = np.hypot(31.5 - x, 31.5 - y)
         off = np.abs(far - radius)
@@ -214,4 +230,7 @@ def ring() -> list[np.ndarray]:
 
 
 SHEETS = {"blast": blast, "puff": puff, "flame": flame, "spark": spark, "scrap": scrap, "goo": goo,
-          "shots": lambda: tracer() + dart() + bolt(), "bullet": bullet, "grenade": grenade, "muzzle": muzzle, "cores": cores, "ring": ring}
+          "shots": lambda: tracer() + dart() + bolt(), "bullet": bullet, "grenade": grenade, "muzzle": muzzle, "cores": cores, "ring": ring,
+          "blast_smooth": lambda: blast(smooth(BLAST_TIMES)), "puff_smooth": lambda: puff(smooth(PUFF_TIMES)),
+          "flame_smooth": lambda: flame(smooth(FLAME_TIMES)),
+          "ring_smooth": lambda: ring(np.linspace(14, 31, 12), np.linspace(5, 1.5, 12))}

@@ -1,0 +1,107 @@
+//! What a project declares and nothing uses, on whatever machine.
+
+use std::collections::HashSet;
+
+use rivet_compiler::Source;
+use rivet_syntax::TokenKind;
+
+use crate::{Problem, Project, Target, Unsaved};
+
+/// What one machine's sources have that is of no use there.
+struct Found {
+    sources: Vec<Source>,
+    unused: Vec<Problem>,
+}
+
+impl Found {
+    fn has(&self, file: &str) -> bool {
+        self.sources.iter().any(|source| source.name == file)
+    }
+}
+
+impl Project {
+    /// Checks the game together with its tests, if it has some, and gives what the project
+    /// declares and neither of them uses, on any machine that has the file.
+    ///
+    /// # Errors
+    ///
+    /// Everything that is wrong with the game or its tests.
+    pub fn warnings(&self, unsaved: &Unsaved) -> Result<Vec<Problem>, Vec<Problem>> {
+        let (first, sources, first_test) = if self.has_tests() {
+            self.tested_sources(unsaved)?
+        } else {
+            let first = self.manifest.targets.first();
+            let sources = self.sources(first, unsaved).map_err(|p| vec![p])?;
+            let count = sources.len();
+            (first, sources, count)
+        };
+        let tested = words(&sources[first_test..]);
+        let mut all = vec![self.unused(first, sources, first_test, unsaved)?];
+        let machines = self.machines_from(first).map_err(|p| vec![p])?;
+        for &target in &machines[1..] {
+            let sources = self.sources(target, unsaved).map_err(|p| vec![p])?;
+            let count = sources.len();
+            let mut found = self.unused(target, sources, count, unsaved)?;
+            // Tests run on the PC. What they name, they may use in this version too.
+            let sources = &found.sources;
+            found
+                .unused
+                .retain(|problem| !tested.contains(name_in(problem, sources)));
+            all.push(found);
+        }
+        Ok(everywhere(&all))
+    }
+
+    /// What nothing in `sources` uses, of which those from `first_test` on are tests.
+    fn unused(
+        &self,
+        target: Target,
+        sources: Vec<Source>,
+        first_test: usize,
+        unsaved: &Unsaved,
+    ) -> Result<Found, Vec<Problem>> {
+        let unused = self.compiled_from(&sources, target, unsaved, |sources, files, options| {
+            rivet_compiler::unused(sources, first_test, files, options)
+        })?;
+        let unused = Problem::placed(unused, &sources);
+        Ok(Found {
+            sources,
+            unused: unused.into_iter().map(Problem::warning).collect(),
+        })
+    }
+}
+
+/// The names in some sources.
+fn words(sources: &[Source]) -> HashSet<String> {
+    let mut words = HashSet::new();
+    for source in sources {
+        let (tokens, _) = rivet_syntax::lex(0, &source.text);
+        let names = tokens.iter().filter(|t| t.kind == TokenKind::Ident);
+        words.extend(names.map(|token| token.text.to_owned()));
+    }
+    words
+}
+
+/// The name that a warning is about.
+fn name_in<'a>(problem: &Problem, sources: &'a [Source]) -> &'a str {
+    let name = problem.place.as_ref().and_then(|place| {
+        let source = sources.iter().find(|source| source.name == place.file)?;
+        source.text.get(place.start..place.end)
+    });
+    name.unwrap_or_default()
+}
+
+/// The warnings that all machines have which have the file, each once.
+fn everywhere(all: &[Found]) -> Vec<Problem> {
+    let mut left: Vec<Problem> = Vec::new();
+    for problem in all.iter().flat_map(|found| &found.unused) {
+        let is_told = |found: &Found| match &problem.place {
+            Some(place) => !found.has(&place.file) || found.unused.contains(problem),
+            None => true,
+        };
+        if all.iter().all(is_told) && !left.contains(problem) {
+            left.push(problem.clone());
+        }
+    }
+    left
+}

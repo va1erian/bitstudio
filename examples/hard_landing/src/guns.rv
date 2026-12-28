@@ -1,6 +1,8 @@
 // What the gun shoots. It has two cores, and what comes out is what the two make together: each
 // pair is a line of the tables below, in terms that `shots.rv` knows, and none has code of its own.
 
+let MUZZLE = image("gfx/muzzle.png", 16, 16, 1);
+
 enum Core { None, Rapid, Spread, Fire, Seeker }
 
 enum Gun { Rifle, Vulcan, Fan, Rail, Hornet, Storm, Dragon, Swarm, Inferno, Phoenix, Wasps }

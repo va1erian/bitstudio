@@ -617,6 +617,38 @@ title = "Star Catcher"
 targets = ["pc", "snes"]
 ```
 
+### Files for a machine
+
+A source can have versions for certain machines, with their names of `rivet.toml` between
+the dots:
+
+| | |
+|---|---|
+| `src/veil.rv` | for all machines that have none of their own |
+| `src/veil.md.rv` | instead of it on a Mega Drive |
+| `src/veil.snes.pc.rv` | instead of it on a Super Nintendo and on the PC |
+
+A machine gets one of them, and nothing of the others is in its game. If all machines of the project
+are named, there need be no `veil.rv`. [Sound files](#sound) can have versions too, but `main.rv`
+cannot. Systems run in the order of the common name: those of `veil.md.rv` where those of `veil.rv` would.
+
+**What the other files use, each version must have**, in the same form as the first: `veil.rv` or, without it,
+the first by name. This is checked:
+
+- a function or an event with the same types of its values and its result, and one with `@place`
+  also with the same names;
+- a constant or a variable with the same type; the value and the length of an array may differ;
+- an enum with the same names in the same order, a struct with the same fields. This is also so for a type that only
+  shows in one of the others.
+
+```text
+src/veil.md.rv:1:1: `veil_covers` is missing; src/world.rv:385 uses it
+src/veil.md.rv:12:4: `veil_follows` is `fn(i16)` here, but `fn(i16, i16)` in src/veil.rv:30
+```
+
+Anything else in a version is its own business, as are its systems and its bodies of `on`. Tests and the debugger
+run on the PC, and so know only its version.
+
 ## 3D projects
 
 3D projects run on a PC and a PlayStation. [Your first 3D game](guide/first-3d-game.md) builds one step by step.

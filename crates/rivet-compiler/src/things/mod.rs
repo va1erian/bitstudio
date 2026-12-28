@@ -13,7 +13,7 @@ use rivet_syntax::ast::{Expr, ExprKind, File, Function, Item};
 
 pub use read::{Level, fix, read};
 
-use crate::context::{Checked, Context, KindInfo, Symbol};
+use crate::context::{Checked, Context, KindInfo, Reported, Symbol};
 use crate::fold;
 use crate::growing::Growing;
 use crate::lower::Lowerer;
@@ -109,7 +109,9 @@ pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'
         let first = tables.len("__THING_KIND");
         for placed in &level.things {
             let known = cx.problems.len();
+            cx.placing = Some(placed.at.clone());
             let _ = cx.using(level.name, |cx| place(cx, &kinds, placed, &mut tables));
+            cx.placing = None;
             cx.place_problems(known, &placed.at);
         }
         let end = tables.len("__THING_KIND");
@@ -199,6 +201,9 @@ fn place<'a>(
     let nowhere = rivet_syntax::Span::default();
     let found = kinds.iter().position(|k| k.name.text == spec.kind);
     let Some(number) = found else {
+        if cx.is_missing(&spec.kind, nowhere) {
+            return Err(Reported);
+        }
         let message = format!("there is no thing `{}`", spec.kind);
         let help = cx.meant(&spec.kind, kinds.iter().map(|kind| kind.name.text.as_str()));
         return cx.error_maybe_help(nowhere, message, help);

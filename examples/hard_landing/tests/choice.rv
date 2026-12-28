@@ -1,0 +1,23 @@
+// The choice of a place on the title.
+
+test "the title leads to every place" {
+    run(title);
+    wait(20);
+    expect(begins_at == 0);
+    press(left);
+    expect(begins_at == 16);
+    press(up);
+    expect(begins_at == 15);
+    press(down);
+    press(right);
+    expect(begins_at == 0);
+    // To the small boss of the second stage, which has nothing to be told first.
+    press(right);
+    press(down);
+    expect(At.at(begins_at, At::Beach) == At::Strider);
+    press(start);
+    for i in 0..60 { wait(1); }
+    expect(game.mode == Mode::Play && place.at == At::Strider);
+    expect(arms.gun == Gun::Fan);
+    begins_at = 0;
+}

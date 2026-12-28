@@ -22,7 +22,7 @@ struct Boss {
 let mut boss = Boss {};
 
 let STRENGTH: [i16; At] = [
-    Gunship: 420, Crab: 360, Strider: 300, Wurm: 360, Twins: 480, Warden: 640, Brute: 640,
+    Gunship: 230, Crab: 360, Strider: 300, Wurm: 360, Twins: 480, Warden: 640, Brute: 640,
     Mother: 400, Spine: 600, Alien: 760, _: 1,
 ];
 
@@ -179,7 +179,7 @@ fn burn(x: fix, y: fix, angle: u8, length: u8) {
         at_y += dy;
         let px = at_x as i16;
         let py = at_y as i16;
-        screen.draw(FLAME, (screen.ticks as u8 >> 1) + i & 3, px - view.x - 8, py - view.y - 8, i & 3);
+        draw_flame(screen.ticks as u8 * 2 + i * 4 & 15, px - view.x - 8, py - view.y - 8, i & 3);
         if meets_hero(px, py, 5) { hurt_hero(); }
         if top_of(px, py, false) <= py {
             if screen.ticks & 3 == 0 { bit(Bit::Puff, at_x, at_y, about(1), -1.0); }

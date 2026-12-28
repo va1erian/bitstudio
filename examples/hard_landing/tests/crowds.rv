@@ -82,6 +82,8 @@ test "guns change while their shots fly in all directions" {
 // All that can be written at once, with every number of lives.
 test "there is room for the letters of every gun beside every stage" {
     alone_at(At::Beach);
+    // With the sign between two cores.
+    arms.second = Core::Rapid;
     for stage in 0..5 {
         place.at = At.at(stage * 4, At::Beach);
         for gun in 0..11 {
@@ -114,5 +116,22 @@ test "whoever is hurt again and again gets on in every place" {
         }
         expect(game.hits > 0);
         expect(!game.over);
+    }
+}
+
+// The arrow is still there for whoever leaves an arena at once.
+test "whoever runs on from a boss sees the name of the next stage" {
+    for stage in 1..5 {
+        fresh_hero();
+        game.demo = true;
+        game.safe = true;
+        for gun in 0..11 {
+            point_onwards();
+            enter_place(At.at(stage * 4, At::Beach));
+            arms.second = Core::Seeker;
+            arms.gun = Gun.at(gun, Gun::Rifle);
+            view.ran = 40;
+            wait(40);
+        }
     }
 }

@@ -28,6 +28,11 @@ pub struct Place {
 }
 
 impl Place {
+    /// The beginning of a file, for what is wrong with all of it.
+    pub(crate) fn start_of(file: &str) -> Place {
+        Place::new(file, "", &LineIndex::new(""), 0..0)
+    }
+
     /// The place of some bytes of a file with this text, whose `lines` are known.
     pub(crate) fn new(file: &str, text: &str, lines: &LineIndex, bytes: Range<usize>) -> Place {
         let position = |byte: usize| lines.position(text, u32::try_from(byte).unwrap_or(u32::MAX));

@@ -42,6 +42,15 @@ impl Studio {
         chosen.unwrap_or(targets.first())
     }
 
+    /// The machine that the current file is looked at for: the chosen one, unless the file
+    /// is for others.
+    pub(super) fn shown_target(&self) -> Target {
+        let shown = self.project.as_ref().zip(self.current_tab());
+        shown.map_or(self.target(), |(project, tab)| {
+            project.machine_of(tab.name(), self.target())
+        })
+    }
+
     /// Obeys one of the [`COMMANDS`].
     pub(super) fn choose_target(&mut self, command: Cmd) {
         let ids = COMMANDS.iter().find(|(of, _)| *of == command);

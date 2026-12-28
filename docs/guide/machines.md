@@ -42,6 +42,11 @@ let RAIN: i16 = if target.pc { 60 } else { 30 };
 on start { front.number(1, 1, RAIN as i32, 2); }
 ```
 
+**Where the machines go about it differently**, give each a [file of its own](../language.md#files-for-a-machine).
+`light.snes.rv` takes the place of `light.rv` on a Super Nintendo, and the rest of the game calls
+the same functions. If one of them lacks something or has other values, `rivet check` and BitStudio say so
+in that file. BitStudio looks at a file for a machine that has it, whichever is chosen.
+
 **Try the consoles early.** Change the target once a day, not at the end. A PC is so much
 faster that it hides everything that is slow.
 

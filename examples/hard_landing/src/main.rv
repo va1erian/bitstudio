@@ -15,28 +15,9 @@
 // traps.rv     what moves in the places themselves
 // bosses.rv    what all rulers share; gunship.rv to alien.rv: each of them
 // rooms.rv     what a crowd may show at once
-// fx.rv        fire, smoke and light
+// fx.rv        fire, smoke and light; fires.rv: their pictures, which the PC has more of
 // hud.rv       what is written over the picture
 // scenes.rv    the pictures between the stages
-
-let BODY = image("gfx/body.png", 40, 40, 2);
-let LEGS = image("gfx/legs.png", 32, 24, 2);
-let WHOLE = image("gfx/whole.png", 48, 32, 1);
-
-let BLAST = image("gfx/blast.png", 32, 32, 4);
-let PUFF = image("gfx/puff.png", 16, 16, 4);
-let FLAME = image("gfx/flame.png", 16, 16);
-let SPARK = image("gfx/spark.png", 8, 8);
-let SCRAP = image("gfx/scrap.png", 8, 8);
-let GOO = image("gfx/goo.png", 8, 8);
-let RING = image("gfx/ring.png", 32, 32, 1);
-let SHOTS = image("gfx/shots.png", 16, 16, 6);
-let MUZZLE = image("gfx/muzzle.png", 16, 16, 1);
-let BULLET = image("gfx/bullet.png", 8, 8);
-let GRENADE = image("gfx/grenade.png", 8, 8);
-let CORES = image("gfx/cores.png", 16, 16, 4);
-let SIGNS = image("gfx/signs.png", 8, 8);
-let LETTERS = image("gfx/letters.png", 8, 8, 16);
 
 enum Mode { Title, Play, Paused, Loading, Scene, Over }
 
