@@ -166,6 +166,39 @@ fn what_is_mixed_lies_over_what_is_as_deep() {
 }
 
 #[test]
+fn what_is_mixed_lies_over_what_is_as_deep_in_other_meshes() {
+    let red = "space.draw(RED, vec(0.0, 0.0, 3.0), 0, 0, 0, WHITE);";
+    let blue = "space.draw(BLUE, vec(0.0, 0.0, 3.0), 0, 0, 0, WHITE);";
+    let mut files = files("");
+    let corners = "point a -1 1 0\npoint b 1 1 0\npoint c 1 -1 0\npoint d -1 -1 0\n";
+    for (name, face) in [("red", "#f00000"), ("blue", "#0000f0 mix=half")] {
+        let text = format!("{corners}face a b c d {face}\n");
+        files.insert(format!("{name}.mesh"), text.into());
+    }
+    // Clear, cut into pieces by the fog, and at the nearest place where something is seen.
+    let setups = [
+        "",
+        "space.fog(1.0, 200.0);",
+        "space.lens(64); camera.at.z = 2.8;",
+    ];
+    for (draw, setup) in [[red, blue], [blue, red]]
+        .iter()
+        .flat_map(|draw| setups.map(|setup| (draw.concat(), setup)))
+    {
+        let source = format!(
+            "let RED = mesh(\"red.mesh\"); let BLUE = mesh(\"blue.mesh\");
+             let WHITE = color(255, 255, 255);
+             on start {{ {setup} }} system show {{ {draw} }}"
+        );
+        for target in Target::SPACE {
+            let [r, g, b, _] = picture(&source, &files, target)[120 * 320 + 160];
+            let is_both = r > 100 && r < 140 && g < 9 && b > 100 && b < 140;
+            assert!(is_both, "{r} {g} {b} on {}: {source}", target.title());
+        }
+    }
+}
+
+#[test]
 fn tints_and_lamps_change_what_is_mixed() {
     let draw = format!(
         "space.lamp(vec(0.0, 1.0, -1.0), 4.0, color(255, 160, 40)); {}",

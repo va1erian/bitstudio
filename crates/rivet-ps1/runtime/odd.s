@@ -298,6 +298,10 @@ find_depth:
 .found:
     sll     t5, t5, 2
     addu    s3, t5, a3
+    lw      at, mix
+    beqz    at, .covers
+    addiu   s3, s3, -4              ; in front of all that is as deep
+.covers:
     jr      ra
 
 ; Draws the s4 corners in CORNERS, of which s7 has what is odd about any. Changes s4.

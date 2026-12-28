@@ -47,6 +47,7 @@ pub(crate) struct Scene {
 
 /// What a stage has: for each mesh and for each texture whether it is there.
 struct There {
+    stage: usize,
     meshes: Vec<bool>,
     textures: Vec<bool>,
 }
@@ -55,7 +56,11 @@ impl There {
     fn new(space: &Space, stage: usize) -> There {
         let meshes = space.there_in(stage);
         let textures = space.textures_there(&meshes);
-        There { meshes, textures }
+        There {
+            stage,
+            meshes,
+            textures,
+        }
     }
 }
 
@@ -77,6 +82,11 @@ impl Scene {
 
     /// Has the meshes and textures of a stage from now on, and an empty frame.
     pub(crate) fn load_stage(&mut self, number: usize) {
+        self.clear();
+        // The console reads nothing then.
+        if self.there.stage == number {
+            return;
+        }
         self.there = There::new(&self.space, number);
         // Those that the disc brings begin with the first frame again.
         let stays = self.space.textures_there(&self.space.always_there());
@@ -85,7 +95,6 @@ impl Scene {
                 paint(&mut self.space, number, [0, 0]);
             }
         }
-        self.clear();
     }
 
     pub(crate) fn picture(&self) -> &[u8] {

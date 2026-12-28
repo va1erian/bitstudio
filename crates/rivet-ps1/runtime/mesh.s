@@ -336,6 +336,7 @@ hal_mesh:
     lw      a2, next
     lw      a3, list
     lw      at, 36(sp)              ; as if its table began later
+    addiu   at, at, 1               ; what is mixed comes one before the others
     sll     at, at, 2
     addu    a3, a3, at
     lw      t8, last

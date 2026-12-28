@@ -43,11 +43,9 @@ impl Mesh {
             faces: faces.collect::<Result<_, _>>()?,
         };
         smooth(self, &mut mesh)?;
-        // What is mixed with others is drawn after them where it is as deep.
         let kind = |face: &space::Face| {
             let is_textured = face.texture.is_some();
-            let mix = std::cmp::Reverse(face.mix);
-            (mix, is_textured, face.corners.len(), face.is_plain())
+            (face.mix, is_textured, face.corners.len(), face.is_plain())
         };
         mesh.faces.sort_by_key(kind);
         Ok(mesh)

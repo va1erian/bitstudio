@@ -193,6 +193,12 @@ impl Kind {
         lines.into_iter().map(String::from).collect()
     }
 
+    /// Where the entry for the depth of a face is from the one that `t6` has. What is
+    /// mixed comes after all that is as deep, also in other meshes.
+    fn entry(self) -> i32 {
+        if self.mix.is_some() { -4 } else { 0 }
+    }
+
     /// Writes the face behind the list, in front of all that is as deep. The second
     /// processor works on a colour while the rest is copied.
     fn packet(self) -> Vec<String> {
@@ -298,13 +304,14 @@ impl Kind {
             ));
             lines.push("sw      v0, 4(a2)".into());
         }
+        let entry = self.entry();
         lines.extend([
-            "lw      v0, 0(t6)".into(),
+            format!("lw      v0, {entry}(t6)"),
             format!("lui     v1, {}", (drawn.words() - 1) << 8),
             "or      v0, v0, v1".into(),
             "sw      v0, 0(a2)".into(),
             "and     v1, a2, t9".into(),
-            "sw      v1, 0(t6)".into(),
+            format!("sw      v1, {entry}(t6)"),
         ]);
         lines
     }

@@ -144,6 +144,34 @@ fn a_stage_brings_its_own_and_begins_with_the_first_frame() {
 }
 
 #[test]
+fn a_stage_that_is_there_already_changes_no_texture() {
+    let source = "let MANY = mesh(\"many.mesh\"); let FEW = mesh(\"few.mesh\");
+        let WHITE = color(255, 255, 255);
+        let ONE = stage(MANY); let TWO = stage(FEW);
+        let mut n: u16 = 0;
+        system show {
+            n += 1;
+            if n % 7 == 0 { screen.stage(ONE); }
+            space.draw(MANY, vec(-1.2, 0.0, 6.0), 0, 0, 0, WHITE);
+        }";
+    for target in Target::SPACE {
+        let mut machine = machine(source, &files(), target);
+        let mut frames = Vec::new();
+        for _ in 0..150 {
+            machine.step([Pad(0); 2]).expect("it runs");
+            let picture = machine.picture().as_chunks::<4>().0;
+            frames.extend(shown(picture, 109, false));
+        }
+        frames.dedup();
+        assert!(frames.len() > 8, "on {}: {frames:?}", target.title());
+        for two in frames.windows(2) {
+            let next = (two[0] + 1) % (ACROSS * DOWN);
+            assert_eq!(two[1], next, "on {}: {frames:?}", target.title());
+        }
+    }
+}
+
+#[test]
 fn as_many_as_there_may_be_move_when_a_frame_is_full() {
     let mut files = files();
     let mut source = String::from("let WHITE = color(255, 255, 255);\n");
