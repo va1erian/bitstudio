@@ -14,7 +14,7 @@ use xui_core::backend::Painter;
 use xui_core::widget::{ComboBox, Label, Lucide, NumberField, Split, StatusBar, ToggleButton};
 use xui_core::{Dip, Insets};
 
-use rivet_assets::Map;
+use rivet_assets::{MAX_MAP_HEIGHT, MAX_MAP_WIDTH, Map};
 
 use super::fields::{ThingHandles, panel};
 use super::paint::{map_painter, palette_painter};
@@ -207,8 +207,9 @@ fn tile_panel<M: 'static>(
     let mut names = vec!["(no tile set)"];
     names.extend(pictures.iter().map(String::as_str));
     let choose = Rc::clone(lift);
-    let side =
-        |handle: &Handle<NumberField<M>>| number_field(1.0, 256.0, 1.0).bind(handle).width(68);
+    let side = |handle: &Handle<NumberField<M>>, most: u16| {
+        number_field(1.0, most.into(), 1.0).bind(handle).width(68)
+    };
     column()
         .padding(8)
         .gap(6)
@@ -235,9 +236,9 @@ fn tile_panel<M: 'static>(
             row()
                 .gap(4)
                 .align(Align::Center)
-                .child(side(&handles.width))
+                .child(side(&handles.width, MAX_MAP_WIDTH))
                 .child(label("x"))
-                .child(side(&handles.height))
+                .child(side(&handles.height, MAX_MAP_HEIGHT))
                 .child(spacer())
                 .child(button("Resize").on_click_with(on(lift, MapMsg::Resize))),
         )

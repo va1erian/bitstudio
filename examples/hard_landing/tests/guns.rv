@@ -1,0 +1,50 @@
+// What two cores make, how many shots there can be, and what it costs to be hit.
+
+test "two cores make the same gun either way round" {
+    for a in 1..5 {
+        for b in 1..5 { expect(MADE_OF[a * 5 + b] == MADE_OF[b * 5 + a]); }
+    }
+}
+
+test "the newest core takes the place of the older" {
+    fresh_hero();
+    take_core(Core::Fire);
+    expect(arms.gun == Gun::Rail);
+    take_core(Core::Seeker);
+    expect(arms.first == Core::Fire && arms.second == Core::Seeker);
+    expect(arms.gun == Gun::Phoenix);
+    lose_core();
+    expect(arms.gun == Gun::Rail);
+}
+
+// Every gun shoots all the time, and none has more in the air than there is room for.
+test "no gun shoots more than there is room for" {
+    fresh_hero();
+    game.demo = true;
+    game.safe = true;
+    enter_place(At::Beach);
+    for first in 1..5 {
+        for second in 0..5 {
+            arms.first = Core.at(first, Core::Rapid);
+            arms.second = Core.at(second, Core::None);
+            fit_gun();
+            for i in 0..90 {
+                wait(1);
+                let mut count: u8 = 0;
+                for (Shot) { count += 1; }
+                expect(count == shots_out);
+                expect(shots_out <= MOST_SHOTS);
+            }
+        }
+    }
+}
+
+test "the bar of a boss is never empty while it lives" {
+    boss.most = 760;
+    for hp in 1..761 {
+        boss.hp = hp;
+        show_boss_bar();
+        expect(bar <= 10);
+    }
+    expect(bar == 10);
+}

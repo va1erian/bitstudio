@@ -1,0 +1,86 @@
+// What foes shoot and throw.
+
+enum Load { Ball, Grenade, Shell, Glob }
+
+struct Bullet { x: fix, y: fix, dx: fix, dy: fix, load: Load, life: u8 }
+
+let MOST_BULLETS: u8 = 18;
+let mut bullets_out: u8 = 0;
+
+fn fire(x: fix, y: fix, dx: fix, dy: fix, load: Load) {
+    if bullets_out >= MOST_BULLETS { return; }
+    if spawn(Bullet { x: x, y: y, dx: dx, dy: dy, load: load, life: 220 }) != none { bullets_out += 1; }
+}
+
+fn fire_at(x: fix, y: fix, angle: u8, pace: fix) {
+    fire(x, y, cos(angle) * pace, sin(angle) * pace, Load::Ball);
+}
+
+fn fire_at_hero(x: fix, y: fix, pace: fix) {
+    fire_at(x, y, angle_to(hero.x as i16 - x as i16, hero.y as i16 - 20 - y as i16), pace);
+}
+
+// Throws something so that it comes down where the hero stands.
+fn lob(x: fix, y: fix, load: Load) {
+    let far = (hero.x as i16 - x as i16).clamp(-190, 190);
+    // It is in the air for about 56 frames.
+    fire(x, y, far as fix * 0.018, -3.6, load);
+}
+
+fn move_bullets() {
+    let blink = (screen.ticks as u8 >> 2) & 1;
+    bullets_out = 0;
+    for (e: Entity, bullet: mut Bullet) {
+        bullets_out += 1;
+        bullet.x += bullet.dx;
+        bullet.y += bullet.dy;
+        bullet.life -= 1;
+        let x = bullet.x as i16;
+        let y = bullet.y as i16;
+        let sx = x - view.x;
+        let sy = y - view.y;
+        if bullet.life == 0 || sx < -8 || sx > screen.width + 8 || sy > screen.height + 8 || sy < -60 {
+            e.despawn();
+        } else if bullet.load == Load::Ball {
+            screen.draw(BULLET, blink, sx - 4, sy - 4, 0);
+            if meets_hero(x, y, 1) && hero.slide == 0 {
+                hurt_hero();
+                e.despawn();
+            } else if bullet.life & 3 == 0 && walled(x, y) {
+                bit(Bit::Spark, bullet.x, bullet.y, 0.0, 0.0);
+                e.despawn();
+            }
+        } else {
+            bullet.dy += 0.13;
+            screen.draw(if bullet.load == Load::Glob { GOO } else { GRENADE }, blink, sx - 4, sy - 4, bullet.life >> 2 & 3);
+            let lands = bullet.dy > 0.0 && top_of(x, y, true) <= y;
+            if lands || meets_hero(x, y, 2) {
+                burst(bullet.x, bullet.y, bullet.load);
+                e.despawn();
+            }
+        }
+    }
+}
+
+fn burst(x: fix, y: fix, load: Load) {
+    match load {
+        Load::Glob => {
+            scatter(Bit::Goo, x, y, 5, 2);
+            play(SPLAT);
+        }
+        _ => {
+            blast(x as i16, y as i16 - 8, 0);
+            scatter(Bit::Scrap, x, y - 4.0, 2, 3);
+            shake(6);
+            play(BOOM);
+        }
+    }
+    if meets_hero(x as i16, y as i16, 14) { hurt_hero(); }
+}
+
+fn clear_bullets() {
+    for (e: Entity, bullet: Bullet) {
+        bit(Bit::Spark, bullet.x, bullet.y, 0.0, 0.0);
+        e.despawn();
+    }
+}

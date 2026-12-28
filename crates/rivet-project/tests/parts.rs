@@ -9,13 +9,13 @@ use common::machine;
 use rivet_machine::{Machine, Pad, encode_png};
 use rivet_project::{Target, Unsaved};
 
-/// The sides of the maps in cells: beyond a playfield, and odd.
-const SIDES: [(i32, i32); 2] = [(70, 40), (33, 35)];
+/// The sides of the maps in cells: beyond a playfield, odd, and as wide as one can be.
+const SIDES: [(i32, i32); 3] = [(70, 40), (33, 35), (1024, 33)];
 
 /// Parts as `x, y, w, h`: long and tall ones, from even and odd places, over the edges
 /// of the two halves of a playfield and of the whole, beyond the map, beside it, and
 /// without a cell.
-const PARTS: [[i32; 4]; 12] = [
+const PARTS: [[i32; 4]; 14] = [
     [0, 0, 64, 32],
     [1, 1, 40, 2],
     [27, 6, 1, 25],
@@ -28,6 +28,8 @@ const PARTS: [[i32; 4]; 12] = [
     [28, 30, 12, 9],
     [200, 3, 4, 4],
     [5, 5, 0, 3],
+    [700, 2, 64, 3],
+    [1017, 9, 11, 20],
 ];
 
 /// A map of 16 kinds of cells and empty ones, without a pattern that a wrong place in it
@@ -179,5 +181,33 @@ fn a_part_is_seen_on_every_machine() {
     for (target, picture) in Target::FLAT.iter().zip(&pictures).skip(1) {
         let wrong = (0..picture.len()).find(|&i| picture[i] != pictures[0][i]);
         assert_eq!(wrong, None, "{}: the first wrong pixel", target.title());
+    }
+}
+
+/// Whether the name of a sheet is a cell depends on its picture. An array of sheets and a
+/// function that gets one take both kinds.
+#[test]
+fn sheets_of_every_kind_are_alike_in_arrays_and_functions() {
+    let (mut source, files) = declarations();
+    source += "enum Look { Plain, Painted }
+        let SHEETS: [tiles; Look] = [Plain: PLAIN, Painted: PAINTED];
+        let mut bad: i16 = 0;
+        fn check(sheet: tiles, cell: i16, want: tile) { if sheet.at(cell) != want { bad += 1; } }
+        on start {
+            for cell in 0..16 {
+                check(PLAIN, cell, PLAIN.at(cell));
+                check(PAINTED, cell, PAINTED.at(cell));
+                check(SHEETS[Look::Plain], cell, PLAIN.at(cell));
+                check(SHEETS[Look::Painted], cell, PAINTED.at(cell));
+            }
+            screen.backdrop(if bad == 0 { color(255, 255, 0) } else { color(255, 0, 255) });
+        }";
+    for target in Target::FLAT {
+        let mut machine = machine(&source, &files, target);
+        for _ in 0..30 {
+            machine.step([Pad(0); 2]).expect("it runs");
+        }
+        let shown = bright(&*machine, (100, 100));
+        assert_eq!(shown, [true, true, false], "{}", target.title());
     }
 }

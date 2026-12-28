@@ -1,0 +1,84 @@
+// The warden: a machine that leaps through its hall. Where it lands, fire runs along the floor.
+
+let mut eye_of: Entity = none;
+let mut iron_of: Entity = none;
+
+fn wake_warden() {
+    boss.x = (view.x + screen.width - 120) as fix;
+    boss.y = -110.0;
+    boss.dy = 1.0;
+    boss.state = 2;
+    eye_of = add_part(SOFT);
+    iron_of = add_part(HARD);
+    stand_warden(1);
+}
+
+// Crouched it is 8 pixels lower, and its feet stay where they are.
+fn stand_warden(pose: u8) {
+    if boss.pose == pose { return; }
+    boss.pose = pose;
+    front.part(0, 0, 16, 14, if pose == 0 { WARDEN_A } else { WARDEN_B }, WARDEN);
+}
+
+fn think_warden() {
+    let time = boss.time;
+    match boss.state {
+        // It shoots with its cannon.
+        0 => {
+            stand_warden(0);
+            boss.y = 68.0;
+            let beat = time % 44;
+            if beat == 20 || beat == 28 || boss.wild && beat == 36 {
+                let x = boss.x - 6.0;
+                let y = boss.y + 61.0;
+                fire_at_hero(x, y, 3.0);
+                bit(Bit::Flame, x, y, 0.0, 0.0);
+                play(ENEMY_SHOT);
+            }
+            if time > 130 { next(if random(3) == 0 { 3 } else { 1 }); }
+        }
+        // It crouches and leaps to where the hero is.
+        1 => {
+            stand_warden(1);
+            boss.y = 76.0;
+            if time > 26 {
+                next(2);
+                boss.dy = -6.4;
+                // It is in the air for about 58 frames.
+                let far = (hero.x as i16 - 64 - boss.x as i16).clamp(-150, 150);
+                boss.dx = far as fix * 0.017;
+                play(LEAPS);
+            }
+        }
+        // It flies, and comes down hard.
+        2 => {
+            boss.dy += WEIGHT;
+            boss.x += boss.dx;
+            boss.y += boss.dy;
+            if time & 3 == 0 { bit(Bit::Flame, boss.x + 38.0, boss.y + 100.0, 0.0, 2.0); bit(Bit::Flame, boss.x + 92.0, boss.y + 100.0, 0.0, 2.0); }
+            if boss.y >= 76.0 && boss.dy > 0.0 {
+                boss.y = 76.0;
+                boss.dx = 0.0;
+                quake(boss.x + 64.0, 176.0);
+                flash(3);
+                next(if boss.wild && random(2) == 0 { 1 } else { 4 });
+            }
+        }
+        // Rockets go up, and come down everywhere.
+        3 => {
+            stand_warden(0);
+            boss.y = 68.0;
+            if time > 16 && time & 7 == 0 {
+                fire(boss.x + 56.0, boss.y + 4.0, about(3), -5.4, Load::Shell);
+                bit(Bit::Puff, boss.x + 56.0, boss.y + 4.0, 0.0, -1.0);
+                play(ROCKET);
+            }
+            if time > if boss.wild { 90 } else { 60 } { next(1); }
+        }
+        // It gets up again.
+        _ => if time > 20 { next(0); },
+    }
+    fit_part(eye_of, 38, 30, 86, 70);
+    fit_part(iron_of, 14, 20, 118, 108);
+    touch(18, 30, 116, 106);
+}

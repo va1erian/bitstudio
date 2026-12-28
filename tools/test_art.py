@@ -71,14 +71,16 @@ class ArtTools(unittest.TestCase):
         self.assertEqual(missing(sources), ["frost.py:2: land.mount", "frost.py:6: land.hamlet"])
 
     def test_every_name_that_is_asked_for_is_there(self):
-        paths = [*(TOOLS / "clay").glob("*.py"), *(TOOLS / "emberfall_art").glob("*.py")]
-        self.assertEqual(missing({path.stem: path.read_text("utf-8") for path in paths}), [])
+        for art in ("emberfall_art", "landing_art"):
+            paths = [*(TOOLS / "clay").glob("*.py"), *(TOOLS / art).glob("*.py")]
+            self.assertEqual(missing({path.stem: path.read_text("utf-8") for path in paths}), [])
 
     def test_a_name_that_a_table_has_twice_is_found(self):
         self.assertEqual(doubled('COLORS = {"q0": 1, "q1": 2, "q0": 3}\n'), ["q0"])
 
     def test_no_table_has_a_name_twice(self):
-        for path in [*(TOOLS / "clay").glob("*.py"), *(TOOLS / "emberfall_art").glob("*.py")]:
+        folders = (TOOLS / "clay", TOOLS / "emberfall_art", TOOLS / "landing_art")
+        for path in [path for folder in folders for path in folder.glob("*.py")]:
             self.assertEqual(doubled(path.read_text("utf-8")), [], path.name)
 
 

@@ -1,0 +1,55 @@
+// What grew in the base: whoever worked there, and what came out of them.
+
+// The pictures of HUSK: six to walk, one to swing back, one to strike, and one that falls.
+let SWINGS_BACK: u8 = 6;
+let STRIKES: u8 = 7;
+
+// Walks slowly, cannot be stopped by one shot, and lunges.
+fn think_husk(e: Entity) {
+    sink(e);
+    let time = e[Foe].time;
+    let left = e[Foe].left;
+    if e[Foe].state == 0 {
+        face_hero(e);
+        // Whoever is hit staggers.
+        if e[Foe].flash == 0 { e[Foe].x += if left { -0.6 } else { 0.6 }; }
+        e[Foe].frame = (screen.ticks / 10 % 6) as u8;
+        if far_from_hero(e) < 44 && time > 30 { e[Foe].state = 1; e[Foe].time = 0; play(GROWL); }
+    } else {
+        pose(e, if time < 24 { SWINGS_BACK } else { STRIKES });
+        if time > 24 && time < 36 { e[Foe].x += if left { -2.8 } else { 2.8 }; }
+        if time > 60 { e[Foe].state = 0; e[Foe].time = 0; }
+    }
+    if e[Foe].y as i16 > view.y + 260 { e.despawn(); return; }
+    if !shows(e) { return; }
+    screen.draw(HUSK, shared(Crowd::Husk, e[Foe].frame), e[Foe].x as i16 - view.x - if left { 22 } else { 18 }, e[Foe].y as i16 - view.y - 46, turned(left));
+}
+
+// Opens when somebody comes near, and lets out what is in it.
+fn think_egg(e: Entity) {
+    let time = e[Foe].time;
+    if e[Foe].state == 0 {
+        if far_from_hero(e) < 110 { e[Foe].state = 1; e[Foe].time = 0; }
+    } else if e[Foe].state == 1 && time == 40 {
+        e[Foe].state = 2;
+        scatter(Bit::Goo, e[Foe].x, e[Foe].y - 18.0, 5, 2);
+        play(SPLAT);
+        let out = add_foe(Kind::Leaper, e[Foe].x as i16, e[Foe].y as i16 - 16, 0);
+        if out != none { out[Foe].dy = -3.0; }
+    }
+    if !shows(e) { return; }
+    let shiver = if e[Foe].state == 1 && time & 2 != 0 { 1 } else { 0 };
+    screen.draw(EGG, shared(Crowd::Egg, e[Foe].state), e[Foe].x as i16 - view.x - 12 + shiver, e[Foe].y as i16 - view.y - 23, 0);
+}
+
+@place(near, HUSK, 0, -18, -46)
+fn husk(x: i16, y: i16) -> Entity { add_foe(Kind::Husk, x, y, 0) }
+
+@place(near, EGG, 0, -12, -23)
+fn egg(x: i16, y: i16, core: Core = Core::None) -> Entity { add_foe(Kind::Egg, x, y, core as i16) }
+
+@place(near, POLYP, 0, -16, -30)
+fn polyp(x: i16, y: i16) -> Entity { add_foe(Kind::Polyp, x, y, 0) }
+
+@place(near, LEAPER, 0, -12, -16)
+fn leaper(x: i16, y: i16) -> Entity { add_foe(Kind::Leaper, x, y, 0) }

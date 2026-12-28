@@ -1,0 +1,392 @@
+// Vance: how they run, leap, slide and are hurt. Legs and body are two pictures, so that they can
+// aim any way while they run.
+
+let RUN: fix = 1.75;
+let SPEED_UP: fix = 0.35;
+let LEAP: fix = -5.0;
+let WEIGHT: fix = 0.22;
+let FALL: fix = 5.0;
+let SLIDE: fix = 3.4;
+let SLIDE_TIME: u8 = 22;
+// Small mistakes are forgiven: a leap counts this many frames after the edge, and before the ground.
+let LATE: u8 = 6;
+let LIVES: u8 = 3;
+let MOST_LIFE: u8 = 4;
+// How long nobody can hurt whoever was just hurt.
+let MERCY: u8 = 100;
+
+struct Hero {
+    // Between the feet.
+    x: fix, y: fix, dx: fix, dy: fix,
+    left: bool,
+    // Ahead, slanted up, up, slanted down, down.
+    aim: u8,
+    // The picture of the legs, and how high the waist is over the feet.
+    legs: u8 = 8,
+    waist: i16 = 22,
+    // Frames since the ground, and since the button for a leap.
+    air: u8, asked: u8 = 99,
+    stride: fix,
+    slide: u8, crouch: bool,
+    // How long the kick of a shot is seen, and how long the gun after the last one.
+    kick: u8, shown: u8,
+    push: fix,
+    life: u8 = 4, lives: u8 = 3,
+    hurt: u8, mercy: u8,
+    // Where they stood last with ground on both sides.
+    safe_x: fix, safe_y: fix,
+    // Whether they still come down, and whether somebody else moves them.
+    drops: bool, held: bool,
+}
+let mut hero = Hero {};
+
+// The waist over the feet for each picture of the legs.
+let WAISTS: [i16; 12] = [23, 21, 20, 22, 23, 21, 20, 22, 22, 13, 23, 23];
+
+fn place_hero(x: i16, y: i16) {
+    hero.x = x as fix;
+    hero.y = y as fix;
+    hero.dx = 0.0;
+    hero.dy = 0.0;
+    hero.left = false;
+    hero.air = 0;
+    hero.slide = 0;
+    hero.hurt = 0;
+    hero.push = 0.0;
+    hero.mercy = 60;
+    hero.drops = false;
+    hero.held = false;
+    hero.safe_x = hero.x;
+    hero.safe_y = hero.y;
+}
+
+fn move_hero() {
+    if hero.mercy > 0 { hero.mercy -= 1; }
+    if hero.kick > 0 { hero.kick -= 1; }
+    if hero.shown > 0 { hero.shown -= 1; }
+    if hero.held { return; }
+    if hero.drops {
+        come_down();
+        return;
+    }
+    if hero.hurt > 0 {
+        tumble();
+        return;
+    }
+    choose_aim();
+    choose_speed();
+    choose_leap();
+    walk();
+    fall();
+    shoot();
+    if is_lost() { lost_in_a_pit(); }
+}
+
+// Below everything, or in water, on thorns and in what is melted.
+fn is_lost() -> bool {
+    hero.y as i16 > place.land.height * 8 + 24 || hero.air > 0 && kind_at(hero.x as i16, hero.y as i16 - 3) == DEADLY
+}
+
+// ---- What the buttons mean ----
+
+fn choose_aim() {
+    if keys.left != keys.right && hero.slide == 0 { hero.left = keys.left; }
+    let sideways = keys.left != keys.right;
+    hero.crouch = keys.down && hero.air == 0 && !sideways && !keys.hold;
+    hero.aim = if keys.up { if sideways { 1 } else { 2 } }
+        else if keys.down && !hero.crouch { if sideways { 3 } else { 4 } }
+        else { 0 };
+}
+
+fn choose_speed() {
+    if hero.slide > 0 {
+        hero.slide -= 1;
+        hero.dx = if hero.left { -SLIDE } else { SLIDE };
+        if hero.slide & 3 == 0 && hero.air == 0 { bit(Bit::Puff, hero.x, hero.y - 3.0, 0.0, -0.2); }
+        return;
+    }
+    let mut goal: fix = 0.0;
+    if !keys.hold || hero.air > 0 {
+        if keys.left && !keys.right { goal = -RUN; }
+        if keys.right && !keys.left { goal = RUN; }
+    }
+    if hero.dx < goal { hero.dx = (hero.dx + SPEED_UP).min(goal); }
+    if hero.dx > goal { hero.dx = (hero.dx - SPEED_UP).max(goal); }
+}
+
+fn choose_leap() {
+    if keys.jumped { hero.asked = 0; } else if hero.asked < 99 { hero.asked += 1; }
+    if hero.asked > LATE || hero.air > LATE || hero.slide > 6 { return; }
+    if keys.down && hero.air == 0 {
+        hero.asked = 99;
+        // Through a plank, or along the ground.
+        if kind_at(hero.x as i16, hero.y as i16 + 2) == PLANK && !(keys.left || keys.right) {
+            hero.y += 5.0;
+            hero.air = LATE + 1;
+            hero.dy = 1.0;
+        } else {
+            hero.slide = SLIDE_TIME;
+            play(SLIDES);
+        }
+        return;
+    }
+    hero.asked = 99;
+    hero.slide = 0;
+    hero.dy = LEAP;
+    hero.air = LATE + 1;
+    play(LEAPS);
+}
+
+// ---- Moving ----
+
+fn walk() {
+    let step = hero.dx + hero.push;
+    hero.push = hero.push * 0.5;
+    if step == 0.0 { return; }
+    let goal = hero.x + step;
+    let ahead = goal as i16 + if step < 0.0 { -7 } else { 7 };
+    let knee = hero.y as i16 - 10;
+    if walled(ahead, knee) || hero.slide == 0 && walled(ahead, knee - 18) { return; }
+    let left = (view.x + 12) as fix;
+    let right = (view.x + screen.width - 12) as fix;
+    hero.x = goal.max(left);
+    if view.at_x >= view.end as fix { hero.x = hero.x.min(right); }
+    hero.stride += step.abs();
+}
+
+fn fall() {
+    if hero.air == 0 {
+        let top = ground_below(hero.y as i16);
+        if top != NO_GROUND {
+            hero.y = top as fix;
+            hero.dy = 0.0;
+            if kind_at(hero.x as i16, top) == BELT { hero.push = -0.8; }
+            note_safe();
+            return;
+        }
+        hero.air = 1;
+        return;
+    }
+    if hero.air < 99 { hero.air += 1; }
+    // Who lets go early leaps lower.
+    if hero.dy < -1.6 && !keys.jump { hero.dy = -1.6; }
+    hero.dy = (hero.dy + WEIGHT).min(FALL);
+    let before = hero.y as i16;
+    hero.y += hero.dy;
+    if hero.dy < 0.0 {
+        if walled(hero.x as i16, hero.y as i16 - 36) { hero.dy = 0.0; }
+        return;
+    }
+    let top = landing(before, hero.y as i16);
+    if top != NO_GROUND {
+        if hero.dy > 4.0 {
+            bit(Bit::Puff, hero.x - 6.0, hero.y - 2.0, -0.6, -0.1);
+            bit(Bit::Puff, hero.x + 6.0, hero.y - 2.0, 0.6, -0.1);
+        }
+        hero.y = top as fix;
+        hero.dy = 0.0;
+        hero.air = 0;
+    }
+}
+
+// The ground under both feet: a toe is enough to stand.
+fn ground_below(y: i16) -> i16 {
+    let x = hero.x as i16;
+    if raft_carries(x, y) { return raft.y as i16; }
+    let middle = step_to(x, y);
+    if middle != NO_GROUND { return middle; }
+    let behind = step_to(x - 5, y);
+    if behind != NO_GROUND { behind } else { step_to(x + 5, y) }
+}
+
+fn landing(from: i16, to: i16) -> i16 {
+    let x = hero.x as i16;
+    if raft_catches(x, from, to) { return raft.y as i16; }
+    let middle = land_at(x, from, to);
+    if middle != NO_GROUND { return middle; }
+    let behind = land_at(x - 5, from, to);
+    if behind != NO_GROUND { behind } else { land_at(x + 5, from, to) }
+}
+
+fn note_safe() {
+    if screen.ticks & 15 != 0 { return; }
+    let x = hero.x as i16;
+    let y = hero.y as i16;
+    if place.floor != NO_GROUND || step_to(x - 20, y) != NO_GROUND && step_to(x + 20, y) != NO_GROUND {
+        hero.safe_x = hero.x;
+        hero.safe_y = hero.y;
+    }
+}
+
+// Under a parachute, at the beginning.
+fn come_down() {
+    hero.y += 1.0;
+    hero.x += sin(screen.ticks as u8 * 2) * 0.4 + 0.25;
+    if keys.fire { arms.pause = arms.pause.max(1); }
+    let top = land_at(hero.x as i16, hero.y as i16 - 1, hero.y as i16);
+    if top != NO_GROUND {
+        hero.y = top as fix;
+        hero.drops = false;
+        hero.air = 0;
+        play(SLIDES);
+        scatter(Bit::Puff, hero.x, hero.y, 3, 1);
+    }
+}
+
+// ---- Being hurt ----
+
+fn hurt_hero() {
+    if hero.mercy > 0 || hero.hurt > 0 || hero.drops || game.safe { return; }
+    game.hits += 1;
+    hero.hurt = 34;
+    hero.dy = -2.4;
+    hero.dx = if hero.left { 1.0 } else { -1.0 };
+    hero.slide = 0;
+    hero.air = LATE + 1;
+    shake(10);
+    flash(2);
+    play(OUCH);
+    if hero.life > 0 { hero.life -= 1; }
+    if hero.life == 0 {
+        hero.hurt = 80;
+        boom(hero.x, hero.y - 18.0);
+        lose_core();
+    }
+}
+
+fn tumble() {
+    hero.hurt -= 1;
+    let still = !walled(hero.x as i16 + if hero.dx < 0.0 { -8 } else { 8 }, hero.y as i16 - 12);
+    if still && hero.air != 0 { hero.x = (hero.x + hero.dx).max((view.x + 12) as fix); }
+    fall();
+    if is_lost() {
+        lost_in_a_pit();
+        return;
+    }
+    if hero.hurt != 0 { return; }
+    hero.mercy = MERCY;
+    hero.dx = 0.0;
+    if hero.life == 0 { fall_in_battle(); }
+}
+
+fn fall_in_battle() {
+    if hero.lives > 0 { hero.lives -= 1; }
+    if hero.lives == 0 {
+        game.over = true;
+        return;
+    }
+    hero.life = MOST_LIFE;
+    hero.mercy = MERCY + 60;
+}
+
+fn lost_in_a_pit() {
+    let fell_x = hero.x;
+    let fell_y = hero.y;
+    hero.y = hero.safe_y;
+    hero.x = hero.safe_x.max((view.x + 24) as fix);
+    let top = step_to(hero.x as i16, hero.y as i16);
+    hero.air = 0;
+    if top == NO_GROUND {
+        // The last safe place has left the screen: they come down from above.
+        hero.x = where_ground_is(hero.x as i16) as fix;
+        hero.y = (view.y - 10) as fix;
+        hero.air = LATE + 1;
+    }
+    hero.dy = 0.0;
+    hero.dx = 0.0;
+    hero.hurt = 0;
+    if game.safe { return; }
+    game.hits += 1;
+    play(OUCH);
+    splash(fell_x, fell_y);
+    shake(10);
+    if hero.life > 0 { hero.life -= 1; }
+    if hero.life == 0 { fall_in_battle(); }
+    hero.mercy = MERCY;
+}
+
+// The first place from `x` to the right on the screen with something to stand on below, or `x`.
+fn where_ground_is(x: i16) -> i16 {
+    let mut at = x;
+    while at < view.x + screen.width - 16 {
+        let mut y = view.y;
+        while y < view.y + screen.height {
+            if top_of(at, y, true) != NO_GROUND { return at; }
+            y += 8;
+        }
+        at += 8;
+    }
+    x
+}
+
+// Whether a place is within the part of the hero that can be hurt.
+fn meets_hero(x: i16, y: i16, by: i16) -> bool {
+    let dx = x - hero.x as i16;
+    if dx > 5 + by || dx < -5 - by { return false; }
+    let dy = hero.y as i16 - y;
+    dy > 1 - by && dy < by + if hero.slide > 0 { 10 } else if hero.crouch { 24 } else { 36 }
+}
+
+// ---- Their pictures ----
+
+// The pictures of WHOLE.
+let ROLLED: u8 = 0;
+let SLIDES_ALONG: u8 = 2;
+let THROWN: u8 = 3;
+let LIES: u8 = 4;
+
+let BODY_X: [i16; 5] = [11, 11, 17, 11, 15];
+let BODY_Y: [i16; 5] = [30, 38, 39, 26, 24];
+
+fn show_hero() {
+    if hero.mercy & 2 != 0 && hero.hurt == 0 { return; }
+    let x = hero.x as i16 - view.x;
+    let y = hero.y as i16 - view.y;
+    let flip = turned(hero.left);
+    if hero.drops {
+        hero.waist = 23;
+        screen.draw(BODY, 3 * 8, x - turned(hero.left) as i16 * 18 - 11, y - 23 - BODY_Y[3], flip);
+        screen.draw(LEGS, 10, x - 16, y - 24, flip);
+        screen.draw(CHUTE, 0, x - 24, y - 76, 0);
+        return;
+    }
+    if hero.hurt > 0 {
+        show_whole(if hero.air > 0 { THROWN } else { LIES }, x, y, flip);
+        return;
+    }
+    if hero.slide > 0 {
+        show_whole(SLIDES_ALONG, x, y, flip);
+        return;
+    }
+    if hero.air > 0 && hero.shown == 0 && hero.aim == 0 && hero.dy > -4.4 {
+        show_roll(x, y);
+        return;
+    }
+    choose_legs();
+    hero.waist = WAISTS[hero.legs];
+    let waist = y - hero.waist;
+    let frame = hero.aim * 8 + HELD[arms.gun] * 2 + turned(hero.kick > 1);
+    let across = BODY_X[hero.aim];
+    screen.draw(BODY, frame, x - if hero.left { 40 - across } else { across }, waist - BODY_Y[hero.aim], flip);
+    screen.draw(LEGS, hero.legs, x - 16, waist - 1, flip);
+}
+
+fn choose_legs() {
+    hero.legs = if hero.air > 0 { if hero.dy < 0.0 { 10 } else { 11 } }
+        else if hero.crouch { 9 }
+        else if hero.dx.abs() > 0.3 { (hero.stride * 0.125) as u8 & 7 }
+        else { 8 };
+}
+
+// Two pictures and their mirrors are a whole turn.
+fn show_roll(x: i16, y: i16) {
+    let step = screen.ticks as u8 >> 2 & 3;
+    let turn = if hero.left { 3 - step } else { step };
+    hero.waist = 22;
+    show_whole(ROLLED + (turn & 1), x, y - 6, turned(turn > 1) * 3);
+}
+
+fn show_whole(which: u8, x: i16, y: i16, flip: u8) {
+    let across = if flip & 1 != 0 { 26 } else { 22 };
+    screen.draw(WHOLE, which, x - across, y - 31, flip);
+}

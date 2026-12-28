@@ -81,7 +81,7 @@ impl State {
                 None
             }
             H::Fade => {
-                self.video()?.set_fade(a.clamp(0, 15) as u8);
+                self.video()?.set_fade(a.clamp(0, 30) as u8);
                 None
             }
             H::Stage => {

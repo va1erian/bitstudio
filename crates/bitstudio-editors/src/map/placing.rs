@@ -1,6 +1,6 @@
 //! Placing things in a level, and what of them a camera would find.
 
-use rivet_assets::{Life, Map, Thing};
+use rivet_assets::{Life, MAX_PLACE, Map, Thing};
 
 use super::Document;
 
@@ -187,10 +187,9 @@ impl Placing {
     }
 }
 
-/// The nearest pixel of the level.
+/// The nearest pixel of the level where a thing can be.
 fn inside(map: &Map, spot: Spot) -> Spot {
-    // At most 256 blocks of 64 pixels.
-    let last = |side: u16| i32::from(side) * i32::from(map.block) - 1;
+    let last = |side: u16| (i32::from(side) * i32::from(map.block) - 1).min(MAX_PLACE.into());
     (
         spot.0.clamp(0, last(map.width)),
         spot.1.clamp(0, last(map.height)),

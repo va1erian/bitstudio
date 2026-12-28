@@ -105,3 +105,11 @@ fn a_smaller_map_loses_what_is_beyond_it() {
     assert_eq!(small.margin, 9);
     assert_eq!(small.things, [Thing::new("a", 15, 15)]);
 }
+
+#[test]
+fn the_widest_map_of_the_largest_blocks_keeps_its_things() {
+    let map = Map::parse("map 3 1\n# block 64\n. . .\nthing a 150 15\n").unwrap();
+    let wide = map.resized(1024, 256);
+    assert_eq!((wide.width, wide.height), (1024, 256));
+    assert_eq!(wide.things, [Thing::new("a", 150, 15)]);
+}

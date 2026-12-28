@@ -1,0 +1,92 @@
+// The worm: a chain of sprites that follows its head out of the water and into it again. What the
+// head did is kept in a ring, and each piece is where the head was some frames before.
+
+let RING_SIZE: u16 = 128;
+let PIECES: u16 = 9;
+let APART_BY: u16 = 7;
+let mut trail_x: [i16; RING_SIZE] = [0; RING_SIZE];
+let mut trail_y: [i16; RING_SIZE] = [0; RING_SIZE];
+let mut trail_at: u16 = 0;
+let mut head_of: Entity = none;
+// The water, where it comes from.
+let WATER: fix = 204.0;
+
+fn wake_wurm() {
+    boss.x = 220.0;
+    boss.y = 400.0;
+    for i in 0..RING_SIZE { trail_x[i] = 220; trail_y[i] = 400; }
+    head_of = add_part(SOFT);
+    boss.state = 1;
+}
+
+fn think_wurm() {
+    let time = boss.time;
+    if boss.state == 0 {
+        boss.dy += if boss.wild { 0.13 } else { 0.10 };
+        boss.x += boss.dx;
+        boss.y += boss.dy;
+        if boss.dy > -0.1 && boss.dy <= 0.0 + 0.1 { spit_globs(); }
+        if boss.y > WATER && boss.dy > 0.0 && time > 20 && boss.y - boss.dy <= WATER { plunge(); }
+        if boss.y > 380.0 { next(1); }
+    } else {
+        // It is below, and what rises shows where it will come up.
+        let wait_for: u16 = if boss.wild { 34 } else { 60 };
+        if time == 1 { choose_way(); }
+        if time & 3 == 0 { bit(Bit::Puff, boss.x + about(8), WATER - 4.0, 0.0, -0.8); }
+        if time > wait_for {
+            next(0);
+            boss.y = WATER;
+            boss.dy = if boss.wild { -6.6 } else { -5.8 };
+            plunge();
+        }
+    }
+    note_trail();
+    show_chain();
+    fit_part(head_of, -13, -13, 13, 13);
+}
+
+// From one of the two waters towards the hero, and over them.
+fn choose_way() {
+    let from_left = random(2) == 0;
+    boss.x = if from_left { 150.0 } else { 300.0 };
+    let far = (hero.x - boss.x).clamp(-190.0, 190.0);
+    boss.dx = far * if boss.wild { 0.0125 } else { 0.0095 };
+}
+
+fn plunge() {
+    splash(boss.x, WATER);
+    scatter(Bit::Goo, boss.x, WATER - 6.0, 6, 3);
+    shake(12);
+    play(SPLAT);
+}
+
+fn spit_globs() {
+    if screen.ticks & 3 != 0 { return; }
+    spray(boss.x, boss.y, angle_to_hero(boss.x, boss.y), if boss.wild { 5 } else { 3 }, 16, 2.0);
+}
+
+fn note_trail() {
+    trail_at = (trail_at + 1) & (RING_SIZE - 1);
+    trail_x[trail_at] = boss.x as i16;
+    trail_y[trail_at] = boss.y as i16;
+}
+
+fn show_chain() {
+    let angle = angle_to((boss.dx * 16.0) as i16, (boss.dy * 16.0) as i16);
+    let x = boss.x as i16;
+    let y = boss.y as i16;
+    if boss.flash & 1 == 0 { show_piece(picture_of(angle), x, y, mirror_of(angle)); }
+    if boss.state == 0 && meets_hero(x, y, 11) { hurt_hero(); }
+    for i in 1..PIECES {
+        let at = (trail_at + RING_SIZE - i * APART_BY) & (RING_SIZE - 1);
+        let px = trail_x[at];
+        let py = trail_y[at];
+        show_piece(if i + 1 == PIECES { 6 } else { 5 }, px, py, i as u8 & 3);
+        if i & 1 == screen.ticks & 1 && meets_hero(px, py, 8) { hurt_hero(); }
+    }
+}
+
+// What is below the water is not seen.
+fn show_piece(frame: u8, x: i16, y: i16, flip: u8) {
+    if y < WATER as i16 + 8 { screen.draw(WURM, frame, x - view.x - 16, y - view.y - 16, flip); }
+}

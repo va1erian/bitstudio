@@ -18,6 +18,11 @@ Super Nintendo (left to right).*
 cities and a boat between them, fights turn by turn, a ride in a mine cart, a ball, and one
 source for every machine.*
 
+![Hard Landing: its title on the PC, drones over a foundry on the Mega Drive, a face as large as the screen on the Super Nintendo](docs/images/hard_landing.png)
+
+*[Hard Landing](examples/hard_landing), a run and gun of five stages and ten bosses, with everything
+in it rendered from 3D models.*
+
 ![Sphere World: a sphere on the PC, a cube on the Mega Drive, a lattice on the Super Nintendo](docs/images/shapes.png)
 
 *[Sphere World](examples/shapes), solids made of 64 sprites that turn in space, at

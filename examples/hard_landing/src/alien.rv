@@ -1,0 +1,133 @@
+// What came down. Its face fills the screen, and its two hands guard it. When both are gone, or it
+// is hurt badly, its mouth opens, and what is in there can be hit.
+
+let mut face: Entity = none;
+let mut hands: [Entity; 2] = [none; 2];
+let mut hand_x: [fix; 2] = [0.0; 2];
+let mut hand_y: [fix; 2] = [0.0; 2];
+// The frames since a hand began what it does.
+let mut hand_time: [u16; 2] = [0; 2];
+// The second half of the fight: `behind.rv` looks at the state as well.
+let RAGES: u8 = 10;
+let QUIVER: wave = wave(3, 64);
+let HAND_FLOOR: fix = 162.0;
+
+fn wake_alien() {
+    view.end = 0;
+    boss.x = (screen.width - 236) as fix;
+    boss.y = -6.0;
+    front.part(0, 0, 32, 24, ALIEN_FACE, ALIEN);
+    face = add_part(HARD);
+    for i in 0..2 {
+        hands[i] = add_part(OWN);
+        if hands[i] != none { hands[i][Foe].hp = 190; }
+        hand_x[i] = if i == 0 { 60.0 } else { 190.0 };
+        hand_y[i] = -60.0;
+        hand_time[i] = i as u16 * 90;
+    }
+}
+
+fn think_alien() {
+    let time = boss.time;
+    boss.y = -6.0 + sin(screen.ticks as u8) * 3.0;
+    let mut left: u8 = 0;
+    for i in 0..2 {
+        if hands[i].has(Foe) {
+            move_hand(i);
+            left += 1;
+        }
+    }
+    let x = boss.x + 128.0;
+    match boss.state {
+        // It lets its hands do the work.
+        0 => {
+            if time % 120 == 100 { spray(x - 10.0, 110.0, angle_to_hero(x, 110.0), 5, 10, 2.0); }
+            if left == 0 { open_maw(); }
+        }
+        // It opens its mouth, and all shakes.
+        RAGES => {
+            if time < 90 {
+                if time & 7 == 0 { flash(6); shake(10); }
+            } else {
+                next(RAGES + 1);
+            }
+        }
+        // It burns whatever is before it, from above to below.
+        11 => {
+            if time < 40 {
+                if time & 1 == 0 { bit(Bit::Spark, x + about(40), 140.0 + about(30), 0.0, 0.0); }
+            } else if time < 124 {
+                burn(x - 8.0, 138.0, 168 - ((time - 40) as u8 >> 1) - ((time - 40) as u8 >> 2), 13);
+                if time & 7 == 0 { play(FLAMES); shake(4); }
+            } else if time > 150 {
+                next(12);
+            }
+        }
+        // It breathes shots in a spiral.
+        12 => {
+            if time % 5 == 0 { fire_at(x - 10.0, 138.0, 96 + (time * 3) as u8 % 100, 2.0); }
+            if time & 15 == 0 { play(ENEMY_SHOT); }
+            if time > if boss.wild { 170 } else { 120 } { next(13); }
+        }
+        // It spits out what lives in it.
+        _ => {
+            if time == 20 || time == 50 || boss.wild && time == 80 { bring_up(x - 20.0); }
+            if time > 130 { next(11); }
+        }
+    }
+    if boss.state >= RAGES { fit_part(face, 98, 112, 160, 176); } else { fit_part(face, 78, 60, 178, 180); }
+    touch(86, 90, 170, 186);
+    if boss.state >= RAGES { front.wave(0, 200, QUIVER, screen.ticks * 2); }
+}
+
+fn open_maw() {
+    next(RAGES);
+    play(ROAR);
+    show_patch(10, 14, 12, 10, ALIEN_MAW, ALIEN);
+    if face.has(Foe) { face[Foe].note = SOFT; }
+}
+
+fn bring_up(x: fix) {
+    let e = add_foe(Kind::Leaper, x as i16, 150, 0);
+    if e != none {
+        e[Foe].dy = -4.0;
+        face_hero(e);
+    }
+    scatter(Bit::Goo, x, 140.0, 8, 3);
+    play(SPLAT);
+}
+
+// It hangs over the hero, comes down, lies there and goes up.
+fn move_hand(i: i16) {
+    hand_time[i] += 1;
+    let time = hand_time[i];
+    let alone = !(hands[0].has(Foe) && hands[1].has(Foe));
+    let mut fist = false;
+    if time < 70 {
+        let goal = hero.x + if i == 0 { -10.0 } else { 10.0 };
+        hand_x[i] += ((goal - hand_x[i]) * 0.08).clamp(-3.0, 3.0);
+        hand_y[i] += (52.0 + sin(time as u8 * 4) * 6.0 - hand_y[i]) * 0.1;
+    } else if time < 84 {
+        fist = true;
+        hand_x[i] += if time & 1 == 0 { 2.0 } else { -2.0 };
+    } else if time < 130 {
+        fist = true;
+        let before = hand_y[i];
+        hand_y[i] = (before + 9.0).min(HAND_FLOOR);
+        if before < HAND_FLOOR && hand_y[i] == HAND_FLOOR { quake(hand_x[i], 184.0); }
+    } else {
+        hand_y[i] -= 1.6;
+        if time > if alone { 150 } else { 200 } { hand_time[i] = 0; }
+    }
+    let x = hand_x[i] as i16;
+    let y = hand_y[i] as i16;
+    let e = hands[i];
+    e[Foe].x = hand_x[i];
+    e[Foe].y = hand_y[i];
+    e[Foe].box_l = x - 18;
+    e[Foe].box_r = x + 18;
+    e[Foe].box_t = y - 20;
+    e[Foe].box_b = y + 20;
+    if meets_hero(x, y, 13) || meets_hero(x, y + 14, 9) { hurt_hero(); }
+    if e[Foe].flash & 1 == 0 { screen.draw(HAND, if fist { 1 } else { 0 }, x - view.x - 24, y - view.y - 24, i as u8); }
+}

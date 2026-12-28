@@ -34,7 +34,8 @@ pub enum HalOp {
     /// `(index U8, color U16)`: sets palette entry 0..=63, native encoding.
     /// Entry 0 is the backdrop.
     SetColor,
-    /// `(level U8)`: picture brightness, 0 (black) to 15 (full).
+    /// `(level U8)`: picture brightness, 0 (black) to 15 (full), and on to 30 (white) with
+    /// light added to everything.
     Fade,
     /// `(stage U8)`: puts the tiles and colours of a stage in video memory, with
     /// the picture off while they are copied. Takes some frames.

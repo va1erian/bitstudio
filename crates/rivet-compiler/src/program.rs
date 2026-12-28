@@ -177,6 +177,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         figures: Default::default(),
         lacks_a_level: false,
         images: Vec::new(),
+        rows: HashMap::new(),
         globals: Vec::new(),
         tables: Vec::new(),
         pools,

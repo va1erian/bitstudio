@@ -159,7 +159,7 @@ impl Video {
     }
 
     pub(crate) fn set_fade(&mut self, level: u8) {
-        self.fade = level.min(15);
+        self.fade = level.min(30);
     }
 
     /// Adds the pieces of one sprite frame to the sprite list, or says why it
@@ -355,12 +355,13 @@ fn tile_pixel(tiles: &[u8], tile: usize, x: i32, y: i32) -> u8 {
     if x % 2 == 0 { byte >> 4 } else { byte & 15 }
 }
 
-/// A `0BBBBBGGGGGRRRRR` colour at a brightness, as RGBA bytes.
+/// A `0BBBBBGGGGGRRRRR` colour at a brightness, as RGBA bytes. Levels above 15 add light.
 pub(crate) fn rgba(color: u16, fade: u8) -> [u8; 4] {
     let channel = |shift: u16| {
         let five = u32::from((color >> shift) & 31);
         let eight = five << 3 | five >> 2;
-        (eight * u32::from(fade) / 15) as u8
+        let dimmed = eight * u32::from(fade.min(15)) / 15;
+        (dimmed + 255 * u32::from(fade.saturating_sub(15)) / 15).min(255) as u8
     };
     [channel(0), channel(5), channel(10), 255]
 }

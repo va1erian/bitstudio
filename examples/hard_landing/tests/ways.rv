@@ -1,0 +1,48 @@
+// One can get through every place, and beat whoever rules it: the machine plays as it does behind
+// the title, but nothing hurts it, as it is not a good player.
+
+fn gets_through(at: At, most: u16) {
+    fresh_hero();
+    game.demo = true;
+    game.safe = true;
+    enter_place(at);
+    wait(20);
+    expect(place.at == at);
+    let mut beaten = false;
+    for i in 0..most {
+        // Else what is shown behind the title would end.
+        game.time = 0;
+        wait(1);
+        if game.clear { beaten = true; }
+        if place.at != at || game.clear && at == At::Alien {
+            // The next one, and not without its ruler dead.
+            expect(place.at as u8 == at as u8 + if at == At::Alien { 0 } else { 1 });
+            expect(beaten || at as u8 & 1 == 0);
+            return;
+        }
+    }
+    log(hero.x as i32);
+    log(boss.hp as i32);
+    expect(false);
+}
+
+test "through the beach" { gets_through(At::Beach, 9000); }
+test "past the gunship" { gets_through(At::Gunship, 12000); }
+test "over the sea wall" { gets_through(At::Seawall, 9000); }
+test "past the crab" { gets_through(At::Crab, 12000); }
+test "through the swamp" { gets_through(At::Swamp, 9000); }
+test "past the strider" { gets_through(At::Strider, 12000); }
+test "up the falls" { gets_through(At::Falls, 9000); }
+test "past the wurm" { gets_through(At::Wurm, 12000); }
+test "over the train" { gets_through(At::Train, 9000); }
+test "past the twins" { gets_through(At::Twins, 12000); }
+test "through the works" { gets_through(At::Works, 9000); }
+test "past the warden" { gets_through(At::Warden, 12000); }
+test "through the ward" { gets_through(At::Ward, 9000); }
+test "past the brute" { gets_through(At::Brute, 12000); }
+test "down the shaft" { gets_through(At::Shaft, 9000); }
+test "past the mother" { gets_through(At::Mother, 12000); }
+test "through the nest" { gets_through(At::Nest, 9000); }
+test "past the spine" { gets_through(At::Spine, 12000); }
+test "out of the hive" { gets_through(At::Hive, 9000); }
+test "past the alien" { gets_through(At::Alien, 12000); }

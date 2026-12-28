@@ -1,0 +1,145 @@
+// Where the camera stops until whoever comes is beaten. Each is a script, which an entry `ambush`
+// in a map names.
+
+let mut held_back: bool = false;
+
+@place(near)
+fn ambush(x: i16, y: i16, who: script) {
+    // It begins when the hero is there, who follows the camera by less than its half.
+    run(who);
+}
+
+// The camera stays where it is.
+fn hold_view() {
+    held_back = true;
+    view.end = view.x;
+}
+
+fn free_view() {
+    held_back = false;
+    view.end = place.land.width * 8 - screen.width;
+    if !game.over { point_onwards(); }
+}
+
+// Somebody comes from the right, or from the left, on the height of the ground there.
+fn comes(kind: Kind, from_left: bool) {
+    if called_off() { return; }
+    let x = if from_left { view.x - 16 } else { view.x + screen.width + 16 };
+    let mut y = view.y + 60;
+    if kind != Kind::Flyer && kind != Kind::Drone {
+        while y < view.y + 220 && step_to(x, y) == NO_GROUND { y += 8; }
+    }
+    let e = add_foe(kind, x, y, 0);
+    if e != none { e[Foe].left = !from_left; }
+}
+
+// Nobody else comes, as there is no hero left or no game to show.
+fn called_off() -> bool { game.over || game.mode != Mode::Play || demo_is_over() }
+
+// Waits as `wait` does while an ambush goes on, which is a script: nothing else can let the game
+// rest meanwhile.
+fn let_pass(frames: u16) {
+    for i in 0..frames {
+        if called_off() { return; }
+        wait(1);
+        if asks_for_rest() { rest(); }
+    }
+}
+
+// Until nobody is left, or for 25 seconds: whoever got stuck somewhere must not hold the game.
+fn until_beaten() {
+    let mut left: u16 = 1500;
+    let_pass(2);
+    while left > 0 && foes_here > 0 && !called_off() {
+        let_pass(1);
+        left -= 1;
+    }
+}
+
+// ---- Who comes ----
+
+// One after the other, from both sides in turn.
+fn stream_of(kind: Kind, count: i16, pause: u16) {
+    for i in 0..count {
+        comes(kind, i & 1 == 1);
+        let_pass(pause);
+    }
+}
+
+fn landing_party() {
+    hold_view();
+    stream_of(Kind::Runner, 6, 26);
+    comes(Kind::Flyer, false);
+    until_beaten();
+    stream_of(Kind::Runner, 4, 20);
+    comes(Kind::Guard, true);
+    until_beaten();
+    free_view();
+}
+
+fn air_raid() {
+    hold_view();
+    comes(Kind::Flyer, false);
+    comes(Kind::Flyer, true);
+    let_pass(90);
+    stream_of(Kind::Runner, 4, 30);
+    until_beaten();
+    comes(Kind::Flyer, false);
+    stream_of(Kind::Drone, 4, 24);
+    until_beaten();
+    free_view();
+}
+
+fn dog_pack() {
+    hold_view();
+    stream_of(Kind::Hound, 3, 44);
+    until_beaten();
+    stream_of(Kind::Runner, 4, 18);
+    stream_of(Kind::Hound, 4, 36);
+    until_beaten();
+    free_view();
+}
+
+fn drone_swarm() {
+    hold_view();
+    stream_of(Kind::Drone, 6, 26);
+    until_beaten();
+    comes(Kind::Guard, false);
+    comes(Kind::Guard, true);
+    stream_of(Kind::Drone, 6, 22);
+    until_beaten();
+    free_view();
+}
+
+fn last_stand() {
+    hold_view();
+    stream_of(Kind::Runner, 6, 16);
+    comes(Kind::Flyer, false);
+    let_pass(60);
+    comes(Kind::Flyer, true);
+    until_beaten();
+    stream_of(Kind::Guard, 3, 40);
+    stream_of(Kind::Runner, 6, 16);
+    until_beaten();
+    free_view();
+}
+
+fn sleepwalkers() {
+    hold_view();
+    stream_of(Kind::Husk, 4, 60);
+    until_beaten();
+    stream_of(Kind::Leaper, 4, 26);
+    stream_of(Kind::Husk, 3, 40);
+    until_beaten();
+    free_view();
+}
+
+fn hatching() {
+    hold_view();
+    stream_of(Kind::Leaper, 8, 20);
+    until_beaten();
+    stream_of(Kind::Husk, 3, 30);
+    stream_of(Kind::Leaper, 8, 16);
+    until_beaten();
+    free_view();
+}

@@ -1,0 +1,260 @@
+// What all rulers share. Most of them are drawn on `front`, which moves with them; what can be hit
+// are foes of the kind `Part`, whose boxes go along. Each has a file with its brain.
+
+struct Boss {
+    on: bool,
+    hp: i16, most: i16,
+    state: u8, time: u16,
+    // The corner of its picture in the level, or its middle if it consists of sprites.
+    x: fix, y: fix, dx: fix, dy: fix,
+    // Which of its pictures is on the playfield.
+    pose: u8 = 255,
+    flash: u8,
+    // Shots do twice the harm.
+    open: bool,
+    // Less than half of its strength is left.
+    wild: bool,
+    // Counts the frames of its end.
+    dying: u16,
+    // How far a lift has come.
+    depth: fix, sinks: fix,
+}
+let mut boss = Boss {};
+
+let STRENGTH: [i16; At] = [
+    Gunship: 420, Crab: 360, Strider: 300, Wurm: 360, Twins: 480, Warden: 640, Brute: 640,
+    Mother: 400, Spine: 600, Alien: 760, _: 1,
+];
+
+// What a part is, in its `note`: soft, hard, or something with a strength of its own.
+let SOFT: i16 = 0;
+let HARD: i16 = 1;
+let OWN: i16 = 2;
+
+fn wake_boss() {
+    boss.on = true;
+    boss.most = STRENGTH[place.at];
+    boss.hp = boss.most;
+    boss.state = 0;
+    boss.time = 0;
+    boss.dx = 0.0;
+    boss.dy = 0.0;
+    boss.pose = 255;
+    boss.flash = 0;
+    boss.open = false;
+    boss.wild = false;
+    boss.dying = 0;
+    boss.depth = 0.0;
+    boss.sinks = 1.0;
+    match place.at {
+        At::Gunship => wake_gunship(),
+        At::Crab => wake_crab(),
+        At::Strider => wake_strider(),
+        At::Wurm => wake_wurm(),
+        At::Twins => wake_twins(),
+        At::Warden => wake_warden(),
+        At::Brute => wake_brute(),
+        At::Mother => wake_mother(),
+        At::Spine => wake_spine(),
+        _ => wake_alien(),
+    }
+}
+
+// Once per frame, before those that are smaller.
+fn rule() {
+    boss.time += 1;
+    if boss.flash > 0 { boss.flash -= 1; }
+    if boss.dying > 0 {
+        fall_apart();
+    } else if game.clear {
+        return;
+    } else {
+        match place.at {
+            At::Gunship => think_gunship(),
+            At::Crab => think_crab(),
+            At::Strider => think_strider(),
+            At::Wurm => think_wurm(),
+            At::Twins => think_twins(),
+            At::Warden => think_warden(),
+            At::Brute => think_brute(),
+            At::Mother => think_mother(),
+            At::Spine => think_spine(),
+            _ => think_alien(),
+        }
+        if !boss.wild && boss.hp < boss.most >> 1 { boss.wild = true; }
+        if boss.hp <= 0 { begin_to_fall(); }
+    }
+    if place.arena { show_boss(); }
+}
+
+fn next(state: u8) {
+    boss.state = state;
+    boss.time = 0;
+}
+
+fn show_boss() {
+    // Whoever is hit trembles.
+    let shiver = if boss.flash & 2 != 0 { 1 } else { 0 };
+    if place.at == At::Mother {
+        // The lift below her stays where it is.
+        front.scroll(0, view.jolt);
+        front.scroll_lines(0, 140, shiver - boss.x as i16);
+        return;
+    }
+    front.scroll(view.x - boss.x as i16 + shiver, view.y - boss.y as i16);
+}
+
+// Towards a place, faster and faster up to `pace`.
+fn glide(x: fix, y: fix, push: fix, pace: fix) {
+    boss.dx = (boss.dx + if boss.x < x { push } else { -push }).clamp(-pace, pace);
+    boss.dy = (boss.dy + if boss.y < y { push } else { -push }).clamp(-pace, pace);
+    boss.x += boss.dx;
+    boss.y += boss.dy;
+}
+
+// Puts a whole small picture on `front`, from a cell on.
+fn show_patch(x: i16, y: i16, w: i16, h: i16, picture: map, sheet: tiles) {
+    for row in 0..h {
+        for column in 0..w { front.put(x + column, y + row, sheet.at(picture.at(column, row))); }
+    }
+}
+
+// ---- Its parts ----
+
+fn add_part(note: i16) -> Entity {
+    let e = add_foe(Kind::Part, boss.x as i16, boss.y as i16, note);
+    if e != none { e[Foe].hp = 30000; }
+    e
+}
+
+// Puts the box of a part where something is in the picture of the ruler.
+fn fit_part(e: Entity, left: i16, top: i16, right: i16, bottom: i16) {
+    if !e.has(Foe) { return; }
+    let x = boss.x as i16;
+    let y = boss.y as i16;
+    e[Foe].x = (x + ((left + right) >> 1)) as fix;
+    e[Foe].y = (y + ((top + bottom) >> 1)) as fix;
+    e[Foe].box_l = x + left;
+    e[Foe].box_r = x + right;
+    e[Foe].box_t = y + top;
+    e[Foe].box_b = y + bottom;
+}
+
+// Gives whether the part has lost some of a strength of its own.
+fn harm_part(e: Entity, harm: i16) -> bool {
+    if boss.dying > 0 { return false; }
+    match e[Foe].note {
+        SOFT => {
+            boss.hp -= if boss.open { harm * 2 } else { harm };
+            boss.flash = 4;
+            if screen.ticks & 3 == 0 { play(HIT); }
+            false
+        }
+        HARD => {
+            if screen.ticks & 3 == 0 { play(CLANG); }
+            false
+        }
+        _ => true,
+    }
+}
+
+// Hurts whoever is in a box of its picture.
+fn touch(left: i16, top: i16, right: i16, bottom: i16) {
+    let x = hero.x as i16 - boss.x as i16;
+    let y = hero.y as i16 - boss.y as i16;
+    let tall: i16 = if hero.slide > 0 { 10 } else if hero.crouch { 24 } else { 34 };
+    if x > left - 5 && x < right + 5 && y > top && y - tall < bottom { hurt_hero(); }
+}
+
+// ---- What several of them do ----
+
+// A beam of fire from a place on, which ends at the ground.
+fn burn(x: fix, y: fix, angle: u8, length: u8) {
+    let dx = cos(angle) * 14.0;
+    let dy = sin(angle) * 14.0;
+    let mut at_x = x;
+    let mut at_y = y;
+    for i in 0..length {
+        at_x += dx;
+        at_y += dy;
+        let px = at_x as i16;
+        let py = at_y as i16;
+        screen.draw(FLAME, (screen.ticks as u8 >> 1) + i & 3, px - view.x - 8, py - view.y - 8, i & 3);
+        if meets_hero(px, py, 5) { hurt_hero(); }
+        if top_of(px, py, false) <= py {
+            if screen.ticks & 3 == 0 { bit(Bit::Puff, at_x, at_y, about(1), -1.0); }
+            return;
+        }
+    }
+}
+
+// Fire that runs along the ground to both sides.
+fn quake(x: fix, ground: fix) {
+    shake(20);
+    play(BOOM);
+    for i in 0..5 { bit(Bit::Puff, x + about(24), ground - 4.0, about(2), -0.6); }
+    fire(x - 14.0, ground - 6.0, -2.4, 0.0, Load::Ball);
+    fire(x + 14.0, ground - 6.0, 2.4, 0.0, Load::Ball);
+}
+
+// Shots in a fan around an angle.
+fn spray(x: fix, y: fix, angle: u8, count: u8, apart: u8, pace: fix) {
+    let mut way = angle - (count - 1) * apart / 2;
+    for i in 0..count {
+        fire_at(x, y, way, pace);
+        way += apart;
+    }
+    play(ENEMY_SHOT);
+}
+
+fn angle_to_hero(x: fix, y: fix) -> u8 {
+    angle_to(hero.x as i16 - x as i16, hero.y as i16 - 20 - y as i16)
+}
+
+// ---- Its end ----
+
+// How large each is, for its explosions, and where its middle is in the picture.
+let MIDDLES_X: [i16; At] = [Gunship: 90, Crab: 104, Strider: 76, Warden: 64, Brute: 60, Mother: 96, Alien: 128, _: 0];
+let MIDDLES_Y: [i16; At] = [Gunship: 64, Crab: 70, Strider: 46, Warden: 52, Brute: 64, Mother: 70, Alien: 100, _: 0];
+let FALLS_FOR: u16 = 150;
+
+fn begin_to_fall() {
+    boss.dying = 1;
+    boss.hp = 0;
+    boss.open = false;
+    clear_bullets();
+    for (e: Entity, foe: Foe) {
+        if foe.kind == Kind::Part { e.despawn(); } else { fell_foe(e); }
+    }
+    great_boom(boss.x + MIDDLES_X[place.at] as fix, boss.y + MIDDLES_Y[place.at] as fix);
+    flash(8);
+    hero.mercy = 255;
+}
+
+fn fall_apart() {
+    boss.dying += 1;
+    hero.mercy = 100;
+    let x = boss.x + MIDDLES_X[place.at] as fix;
+    let y = boss.y + MIDDLES_Y[place.at] as fix;
+    if boss.dying & 7 == 0 { boom(x + about(56), y + about(40)); }
+    if boss.dying & 15 == 4 { flash(3); }
+    if place.arena && place.at != At::Alien {
+        // Its weight pulls it down, and it shakes.
+        if boss.dying > 60 && place.at != At::Mother { boss.y += 0.4; }
+        boss.x += if boss.dying & 2 == 0 { 1.0 } else { -1.0 };
+    }
+    if boss.dying < FALLS_FOR { return; }
+    boss.on = false;
+    boss.dying = 0;
+    front.clear();
+    if place.at == At::Mother { paint_lift(); }
+    great_boom(x, y);
+    great_boom(x - 40.0, y + 20.0);
+    great_boom(x + 40.0, y - 16.0);
+    flash(15);
+    shake(60);
+    game.score += 5000;
+    game.clear = true;
+    hero.life = MOST_LIFE;
+    point_onwards();
+}

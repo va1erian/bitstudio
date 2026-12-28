@@ -1,0 +1,84 @@
+// The brute: runs through whoever stands in its way, until there is a wall. While it wonders what
+// happened, it is easy to hurt.
+
+let mut hide_of: Entity = none;
+
+fn wake_brute() {
+    boss.x = (view.x + 300) as fix;
+    boss.y = 60.0;
+    hide_of = add_part(SOFT);
+}
+
+fn stand_brute(pose: u8) {
+    if boss.pose == pose { return; }
+    boss.pose = pose;
+    front.part(0, 0, 16, 15, if pose == 0 { BRUTE_A } else if pose == 1 { BRUTE_B } else { BRUTE_C }, BRUTE);
+}
+
+fn think_brute() {
+    let time = boss.time;
+    let right = (view.x + screen.width - 126) as fix;
+    match boss.state {
+        // It comes in, and roars.
+        0 => {
+            stand_brute(0);
+            if boss.x > right { boss.x -= 1.2; }
+            if time % 100 == 40 && boss.wild { spit(); }
+            if time > if boss.wild { 70 } else { 110 } && boss.x <= right { next(1); play(ROAR); shake(30); }
+        }
+        // It gathers itself, and runs.
+        1 => {
+            if time < 34 {
+                stand_brute(1);
+                boss.x += if time & 2 == 0 { 1.0 } else { -1.0 };
+            } else {
+                stand_brute(if time & 15 < 8 { 0 } else { 1 });
+                boss.x -= if boss.wild { 4.4 } else { 3.6 };
+                if time & 7 == 0 { shake(5); play(STOMP); bit(Bit::Puff, boss.x + 90.0, 170.0, 1.0, -0.4); }
+                if boss.x < (view.x - 14) as fix { hit_the_wall(); }
+            }
+        }
+        // It does not know where it is.
+        2 => {
+            stand_brute(2);
+            if time & 15 == 0 { bit(Bit::Spark, boss.x + 60.0 + about(16), boss.y + 16.0, about(1), -0.4); }
+            if time > 120 {
+                boss.open = false;
+                next(3);
+                boss.dy = -6.0;
+                play(LEAPS);
+            }
+        }
+        // It leaps back to the other side.
+        _ => {
+            stand_brute(1);
+            boss.dy += WEIGHT;
+            boss.y += boss.dy;
+            if boss.x < right { boss.x += 4.0; }
+            if boss.y >= 60.0 {
+                boss.y = 60.0;
+                quake(boss.x + 60.0, 176.0);
+                next(0);
+            }
+        }
+    }
+    fit_part(hide_of, 22, 24, 106, 104);
+    if boss.state != 2 { touch(20, 34, 100, 110); }
+}
+
+fn hit_the_wall() {
+    next(2);
+    boss.open = true;
+    shake(50);
+    flash(5);
+    play(GREAT_BOOM);
+    for i in 0..8 { bit(Bit::Scrap, (view.x + 10) as fix, 80.0 + (i * 10) as fix, 1.0 + about(2), about(3)); }
+    // What hung on the ceiling comes down.
+    comes(Kind::Leaper, false);
+    if boss.wild { comes(Kind::Leaper, true); }
+}
+
+fn spit() {
+    for i in 0..3 { fire(boss.x + 22.0, boss.y + 52.0, -1.2 - i as fix * 0.9, -3.4, Load::Glob); }
+    play(SPLAT);
+}
