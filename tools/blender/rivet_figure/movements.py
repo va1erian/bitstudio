@@ -6,7 +6,7 @@ from contextlib import contextmanager
 import bpy
 from mathutils import Matrix, Vector
 
-from .parts import SLIGHT, TO_RIVET, Problem, number, once_each, rivet_name
+from .parts import SLIGHT, TO_RIVET, Problem, goals, number, once_each, rivet_name
 
 # What crates/rivet-space/src/figure.rs allows.
 MAX_MOVES = 64
@@ -31,19 +31,27 @@ def is_for(slot, rig):
     return not slot.users() and not (other and other.type == "ARMATURE")
 
 
-def slot_for(action, rig):
-    """What an action does with the bones of this armature, if it does anything."""
+def slot_for(action, rig, others):
+    """What an action does with the bones of this armature, if it does anything. One that does so for
+    another armature is added to `others`."""
     known = tuple(f'pose.bones["{bpy.utils.escape_identifier(bone.name)}"]' for bone in rig.data.bones)
-    found = [bag.slot for bag in channels(action) if is_for(bag.slot, rig)
-             and any(curve.data_path.startswith(known) for curve in bag.fcurves)]
+    moving = [bag.slot for bag in channels(action)
+              if any(curve.data_path.startswith(known) for curve in bag.fcurves)]
+    found = [slot for slot in moving if is_for(slot, rig)]
+    if moving and not found:
+        others.append(f"`{action.name}` of `{moving[0].name_display}`")
     # One that two armatures share has a slot for each.
     return next((slot for slot in found if slot.name_display == rig.name), found[0] if found else None)
 
 
 def read_actions(rig, first, say):
     """The actions of the armature with their slots: `first`, and then by their names."""
-    slots = [(action, slot_for(action, rig)) for action in bpy.data.actions]
+    others = []
+    slots = [(action, slot_for(action, rig, others)) for action in bpy.data.actions]
     found = [(action, slot) for action, slot in slots if slot]
+    if others:
+        say(f"left out, as these actions belong to another armature: {', '.join(others)}. To have one, give "
+            f"its slot the name `{rig.name}`")
     if not found:
         raise Problem(f"`{rig.name}` has no action; key a pose of its bones")
     if len(found) > MAX_MOVES:
@@ -62,6 +70,28 @@ def read_actions(rig, first, say):
     return sorted(found, key=lambda one: (rivet_name(one[0].name) != first, rivet_name(one[0].name)))
 
 
+def moves_itself(obj):
+    """Whether an object or what it is on has keys, in an action that it plays or may play."""
+    while obj:
+        data = obj.animation_data
+        if data and (data.action or data.nla_tracks):
+            return True
+        if any(slot.identifier == f"OB{obj.name}" for action in bpy.data.actions for slot in action.slots):
+            return True
+        obj = obj.parent
+    return False
+
+
+def tell_of_goals(rig, say):
+    """Tells of goals that move by themselves, as only the armature plays the actions."""
+    followed = {goal: bone.name for bone in rig.pose.bones for rule in bone.constraints
+                for goal in goals(rule) if goal != rig}
+    for goal, bone in followed.items():
+        if moves_itself(goal):
+            say(f"`{bone}` follows `{goal.name}`, which has keys of its own, and these are not of any one "
+                "movement; make that goal a bone of the armature that does not deform")
+
+
 def paths(action, slot):
     """All that an action keys in its slot."""
     return {curve.data_path for bag in channels(action) if bag.slot == slot for curve in bag.fcurves}
@@ -71,10 +101,19 @@ def loops(action):
     return action.use_frame_range and action.use_cyclic
 
 
-def frames(action, step):
+def span(action, slot):
+    """The first frame and the last. Others that share the action may take longer."""
+    keyed = [curve.range() for bag in channels(action) if bag.slot == slot
+             for curve in bag.fcurves if curve.keyframe_points]
+    if action.use_frame_range or not keyed:
+        return action.frame_range
+    return min(first for first, _ in keyed), max(last for _, last in keyed)
+
+
+def frames(action, slot, step):
     """The frames whose poses are written. The last one of a loop is its first again, and that of
     any other is what it ends in, whatever the step."""
-    start, end = action.frame_range
+    start, end = span(action, slot)
     count = max(1, math.ceil((end - start) / step - 1e-6))
     found = [start + index * step for index in range(count)]
     return found if loops(action) or end <= start else found + [end]
@@ -132,12 +171,12 @@ def poses_a_second(scene):
     return rate
 
 
-def read_poses(scene, rig, parts, turned, action, say):
+def read_poses(scene, rig, parts, turned, action, slot, say):
     """The poses of the action that is on the armature: how long each is held, and its parts."""
     rate = poses_a_second(scene)
     scaled = set()
     poses = []
-    for index, frame in enumerate(frames(action, scene.frame_step)):
+    for index, frame in enumerate(frames(action, slot, scene.frame_step)):
         scene.frame_set(math.floor(frame), subframe=frame % 1)
         words = stance(rig, parts, turned, scaled)
         ticks = round((index + 1) * 60 / rate) - round(index * 60 / rate)
@@ -211,10 +250,11 @@ def played(scene, rig, actions):
 
 def read_moves(context, rig, parts, stands, actions, say):
     """The name of each movement, whether it is `once`, and its poses."""
+    tell_of_goals(rig, say)
     moves = []
     with played(context.scene, rig, actions) as begin:
         for action, slot in actions:
             begin(action, slot)
-            poses = read_poses(context.scene, rig, parts, TO_RIVET @ stands, action, say)
+            poses = read_poses(context.scene, rig, parts, TO_RIVET @ stands, action, slot, say)
             moves.append((rivet_name(action.name), not loops(action), poses))
     return moves

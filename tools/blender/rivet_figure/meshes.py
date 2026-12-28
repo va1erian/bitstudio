@@ -1,13 +1,11 @@
 """From the meshes on an armature to an OBJ file for each part of a figure."""
 
-import pathlib
-import re
-
 import bmesh
 import bpy
-from mathutils import Color, Matrix
+from mathutils import Matrix
 
-from .parts import Problem, deforming
+from .materials import check_materials, fill_slots, keep_shown_paint, show_as_blender_does, split_paint
+from .parts import deforming, goals
 
 
 def bone_that_carries(obj, rig):
@@ -23,9 +21,16 @@ def is_skinned(obj, rig):
     return any(changes.type == "ARMATURE" and changes.object == rig for changes in obj.modifiers)
 
 
+def hangs(obj, rig):
+    """Whether an object follows the armature in any way."""
+    if is_skinned(obj, rig) or any(rig in goals(rule) for rule in obj.constraints):
+        return True
+    return obj.parent is not None and (obj.parent == rig or hangs(obj.parent, rig))
+
+
 def parts_of_faces(obj, mesh, place, say):
-    """The part of each face of a skinned mesh, by the weights of its corners. `obj` is evaluated, as
-    modifiers can add groups."""
+    """The part of each face of a skinned mesh, by the weights of its corners for the bones of `place`.
+    `obj` is evaluated, as modifiers can add groups."""
     groups = dict(enumerate(place.get(group.name) for group in obj.vertex_groups))
     strongest = []
     for vertex in mesh.vertices:
@@ -46,8 +51,8 @@ def parts_of_faces(obj, mesh, place, say):
     return owners
 
 
-def copied(mesh, faces, matrix, plain, collection):
-    """A new object with only these faces, and the material `plain` where there was none."""
+def copied(mesh, faces, matrix, collection):
+    """A new object with only these faces."""
     kept = bmesh.new()
     kept.from_mesh(mesh)
     bmesh.ops.delete(kept, geom=[face for face in kept.faces if face.index not in faces], context="FACES")
@@ -58,12 +63,7 @@ def copied(mesh, faces, matrix, plain, collection):
     made.transform(matrix)
     if matrix.determinant() < 0:
         made.flip_normals()
-    # The exporter names no material for such faces, so they would get that of the faces before.
-    for slot, material in enumerate(made.materials):
-        if material is None:
-            made.materials[slot] = plain
-    if not made.materials:
-        made.materials.append(plain)
+    split_paint(made)
     piece = bpy.data.objects.new(mesh.name, made)
     collection.objects.link(piece)
     return piece
@@ -73,21 +73,29 @@ def cut_meshes(context, rig, parts, stands, plain, collection, say):
     """What each part shows, as objects whose origin is its joint."""
     known = [part.bone for part in parts]
     place = {bone.name: known.index(deforming(bone).name) for bone in rig.data.bones if deforming(bone)}
+    # Weights for a bone that does not deform move nothing.
+    weighted = {part.bone: index for index, part in enumerate(parts)}
     pieces = [[] for _ in parts]
     shown = context.evaluated_depsgraph_get()
-    for obj in [obj for obj in context.view_layer.objects if obj.type == "MESH"]:
+    solid = ("MESH", "CURVE", "SURFACE", "FONT", "META")
+    for obj in [obj for obj in context.view_layer.objects if obj.type in solid and hangs(obj, rig)]:
         carrier = bone_that_carries(obj, rig)
-        if carrier is None and not is_skinned(obj, rig):
-            if obj.parent == rig:
-                say(f"`{obj.name}` is on the armature but on none of its bones, and left out")
-            continue
         if not obj.visible_get():
             say(f"`{obj.name}` is hidden, and left out")
             continue
+        if obj.type != "MESH":
+            say(f"`{obj.name}` is no mesh, and left out; convert it to one")
+            continue
+        if carrier is None and not is_skinned(obj, rig):
+            say(f"`{obj.name}` is on the armature but on none of its bones, and left out; set its parent "
+                "to a bone")
+            continue
         seen = obj.evaluated_get(shown)
         mesh = bpy.data.meshes.new_from_object(seen, preserve_all_data_layers=True, depsgraph=shown)
+        fill_slots(mesh, seen, plain)
+        keep_shown_paint(obj.name, mesh, plain, say)
         if carrier is None:
-            owners = parts_of_faces(seen, mesh, place, say)
+            owners = parts_of_faces(seen, mesh, weighted, say)
         else:
             owners = [place.get(carrier)] * len(mesh.polygons)
             if place.get(carrier) is None:
@@ -96,42 +104,9 @@ def cut_meshes(context, rig, parts, stands, plain, collection, say):
         for part in sorted(set(owners) - {None}):
             faces = {index for index, owner in enumerate(owners) if owner == part}
             joint = Matrix.Translation(-parts[part].rest.translation)
-            pieces[part].append(copied(mesh, faces, stands.to_4x4() @ joint @ within, plain, collection))
+            pieces[part].append(copied(mesh, faces, stands.to_4x4() @ joint @ within, collection))
         bpy.data.meshes.remove(mesh)
     return pieces
-
-
-def check_pictures(pieces, project):
-    """Refuses pictures that the game could not read."""
-    materials = {material for piece in pieces for material in piece.data.materials}
-    for node in [node for material in materials if material.node_tree for node in material.node_tree.nodes]:
-        is_seen = node.type == "TEX_IMAGE" and node.image and any(
-            link.to_socket.name == "Base Color" for link in node.outputs["Color"].links)
-        if not is_seen:
-            continue
-        path = pathlib.Path(bpy.path.abspath(node.image.filepath, library=node.image.library)).resolve()
-        if node.image.packed_file or not node.image.filepath or not path.is_relative_to(project):
-            raise Problem(f"the picture `{node.image.name}` has to be a file in the folder of the project; "
-                          "save it there, and unpack it if it is packed (File > External Data)")
-
-
-def limited(parts):
-    return " ".join(f"{min(max(float(part), 0.0), 1.0):.4f}" for part in parts)
-
-
-def show_as_blender_does(path):
-    """Writes the colours of materials as colours on a screen are written. Blender has them there
-    in linear light, unlike those of corners, and Rivet would show them too dark. Neither can be
-    brighter than white."""
-    def on_screen(found):
-        return "Kd " + limited(Color(map(float, found[1].split())).from_scene_linear_to_srgb())
-
-    materials = path.with_suffix(".mtl")
-    text = re.sub(r"^Kd (.+)$", on_screen, materials.read_text("utf-8"), flags=re.MULTILINE)
-    materials.write_text(text, "utf-8", newline="\n")
-    text = re.sub(r"^(v \S+ \S+ \S+) (\S+) (\S+) (\S+)$", lambda found: f"{found[1]} {limited(found.groups()[1:])}",
-                  path.read_text("utf-8"), flags=re.MULTILINE)
-    path.write_text(text, "utf-8", newline="\n")
 
 
 def write_meshes(context, rig, parts, stands, figure, project, say):
@@ -149,7 +124,9 @@ def write_meshes(context, rig, parts, stands, figure, project, say):
         rig.data.pose_position = "REST"
         context.view_layer.update()
         pieces = cut_meshes(context, rig, parts, stands, plain, collection, say)
-        check_pictures([piece for shown in pieces for piece in shown], project)
+        # What was linked last can be selected only then.
+        context.view_layer.update()
+        check_materials([piece.data for shown in pieces for piece in shown], project, say)
         for part, shown in zip(parts, pieces):
             if not shown:
                 continue

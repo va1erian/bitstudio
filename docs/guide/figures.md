@@ -16,7 +16,7 @@ make it with `python -m zipfile -c rivet_figure.zip tools/blender/rivet_figure`.
 - **Each bone is a part**, at most 16. Its head is the joint that the part turns about, and it is on the bone that is its parent.
   `Arm.L` is called `arm_l` in a program.
 - A bone that only helps, such as the goal of an arm that reaches for something, is no part. Turn off **Deform** in its Bone properties. Constraints and
-  inverse kinematics work: what is written is how the bones stand in the end.
+  inverse kinematics work: what is written is how the bones stand in the end. Let goals be bones too: an object that moves by itself does so in every movement.
 - A bone without a mesh is a place, for what a hand holds.
 - The figure looks along `-Y`, at you in the front view (Numpad 1), and then walks along `z` in the game with a yaw of 0. The origin of
   the armature is its place, so put that on the floor. A unit in Blender is one in the game.
@@ -33,8 +33,8 @@ Other modifiers are applied, so half a figure with a **Mirror** is enough. What 
 
 - **Let a part end where the next one begins.** If one reaches into the other, faces flicker there, as there is no depth buffer. And close both ends, as a joint opens when
   it turns.
-- Some 300 faces are enough for somebody. How they get their colours is [in the reference](../language.md#meshes): from the materials, from corners, or from a
-  picture. Pictures have to be files in the folder of the project, and not packed into Blender's.
+- Some 300 faces are enough for somebody. How they get their colours is [in the reference](../language.md#meshes): from the Base Color of a Principled BSDF, from a
+  picture that goes straight into it, or painted, if a Color Attribute goes into it. Pictures have to be files in the folder of the project, and not packed into Blender's.
 
 ## The movements
 
@@ -47,7 +47,7 @@ Other modifiers are applied, so half a figure with a **Mirror** is enough. What 
 - **Give each action a Fake User**, the shield beside its name. Blender forgets actions that nothing uses when it saves.
 - A bone of size 0 is a part that is left out from there on, such as an arm that comes off. Other sizes cannot be written. To squash a whole figure, the game
   changes its `size`.
-- Move the bones, not the armature itself: what an action does with that is not written. An action that was made for another armature of the file is left out.
+- Move the bones, not the armature itself: what an action does with that is not written. An action whose slot is named after another armature of the file is left out, and you are told so.
 - A figure begins with `stand`, or with another movement that you name in the export.
 
 ## Writing it

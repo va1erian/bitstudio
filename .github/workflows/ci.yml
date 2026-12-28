@@ -52,7 +52,7 @@ jobs:
       - run: sudo apt-get install --yes libgl1 libsm6 libxext6 libxfixes3 libxi6 libxkbcommon0 libxrender1
       - run: pip install bpy==5.3.1
       - run: cargo build -p rivet-cli
-      - run: python tools/test_blender.py
+      - run: python -m unittest discover -s tools/blender_tests
   web:
     # Without a limit a browser that hangs holds the check for six hours.
     timeout-minutes: 15

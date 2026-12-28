@@ -151,7 +151,7 @@ deploys to GitHub Pages whenever `main` changes.
 `tools/test_site.py` plays its pages in a headless browser.
 
 `tools/blender/rivet_figure` is an add-on that writes figures from Blender.
-`tools/test_blender.py` tests it in Blender as a Python module, and what it writes in a game.
+`tools/blender_tests` tests it in Blender as a Python module, and what it writes in a game.
 
 ## MIR rules
 

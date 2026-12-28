@@ -325,7 +325,7 @@ of poses. What was decided on the way:
 - *A frame is a pose,* and frames that are alike are written once. So keys that hold become the poses of a clay figure, and there is nothing to set but a rate of 15.
 - *Meshes go the way they went,* as OBJ files, one for each part. Two things are put right that an export by hand leaves wrong: a figure looks along `z`, not at
   the camera, and materials are as bright as Blender shows them.
-- *Tested in Blender:* `tools/test_blender.py` moves an armature with crooked bones, and asks a game whether each part is where Blender has the bone. The CI runs it.
+- *Tested in Blender:* `tools/blender_tests` moves an armature with crooked bones, and asks a game whether each part is where Blender has the bone. The CI runs it.
 
 **Rooms, in 4c.** `space.open` shows a level instead of all others, as before, and gives the number of its room; `space.add`
 opens one more, up to eight, mirrored, turned by quarters and at a place.

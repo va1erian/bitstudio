@@ -74,6 +74,13 @@ def deforming(bone):
     return bone
 
 
+def goals(rule):
+    """The objects that a constraint follows."""
+    found = [getattr(rule, "target", None), getattr(rule, "pole_target", None)]
+    found += [one.target for one in getattr(rule, "targets", [])]
+    return [goal for goal in found if goal]
+
+
 def read_parts(rig, stands):
     """The parts of an armature that `stands` so, each after the one that it is on."""
     bones = [bone for bone in rig.data.bones if bone.use_deform]
