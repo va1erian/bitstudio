@@ -115,7 +115,10 @@ fn look_at_lying(i: u16) {
 // The scenery has drawn a row of the tops anew.
 fn lie_on_row(row: i16) {
     for i in 0..ALL_LIE {
-        if lies[i] && (lies_y[i] - row & WORLD_TILES - 1 == 0 || row - lies_y[i] & WORLD_TILES - 1 == 1) {
+        if !lies[i] { continue; }
+        // Its upper half is in this row, or its lower one.
+        let below = lies_y[i] - row & WORLD_TILES - 1;
+        if below == 0 || below == WORLD_TILES - 1 {
             drawn_again[i] = AGAIN;
             look_at_lying(i);
         }

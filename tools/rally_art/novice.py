@@ -24,6 +24,8 @@ SHARP, SLOW = 22, 1.9
 # By how much the road has to turn within a piece for them to drift. A wide corner turns less,
 # and there one is faster without.
 GENTLE = 48
+# In a slide they see where the car points, and that it will go there: so much of the way.
+TRUST = 0.3
 GRASS = roads.SURFACES.index("grass")
 
 
@@ -57,7 +59,8 @@ class Novice:
         far_x = lap.between(int(car["x"][0]) >> 16, track.x[ahead])
         far_y = lap.between(int(car["y"][0]) >> 16, track.y[ahead]) / 0.75
         wanted = math.atan2(far_y, far_x) * 128 / math.pi + self.chance.gauss(0, UNSURE)
-        wrong = (wanted - car["heading"][0] / 256 + 128) % 256 - 128
+        goes = car["heading"][0] + (car["nose"][0] * TRUST if car["loose"][0] else 0)
+        wrong = (wanted - goes / 256 + 128) % 256 - 128
         if self.drifts:
             hand = self._drift(stop, speed, wrong)
             if self.way:
@@ -66,7 +69,7 @@ class Novice:
         return hand, not (abs(wrong) > SHARP and speed > SLOW), False
 
     def _drift(self, stop: int, speed: float, wrong: float) -> int:
-        corner, here = self.turns(stop, 0, 8), self.turns(stop, -1, 3)
+        corner, here = self.turns(stop, 1, 9), self.turns(stop, -1, 4)
         if not self.way:
             if abs(corner) >= GENTLE and abs(here) >= 8 and speed > 1.7:
                 self.way = int(math.copysign(1, corner))
