@@ -1,0 +1,7 @@
+size 16 16
+palette main
+frame coin
+> oval 3 2 10 12 y
+> shade y Y
+> rect 7 5 2 6 w
+> outline k

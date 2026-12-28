@@ -150,6 +150,7 @@ pressed.
 - [The language](docs/language.md) and [its keywords](docs/keywords.md)
 - [The sound editor](docs/sound-editor.md)
 - [Architecture](docs/architecture.md)
+- [The game maker](studio/README.md): say what you want to play, and a team of language models builds it in Rivet
 - [Conventions for contributors](AGENTS.md)
 - [Third-party code](THIRD_PARTY.md)
 

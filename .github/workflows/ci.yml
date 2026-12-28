@@ -32,6 +32,9 @@ jobs:
       - run: python tools/test_maps.py
       - run: python tools/test_laps.py
       - run: python tools/test_art.py
+      # Whole games with workers that are not real, on the real rivet.
+      - run: cargo build -p rivet-cli
+      - run: python -m unittest discover -s studio/tests -t .
   # release.yml builds for Linux only on the day of a release, and runs no tests.
   linux:
     # The Ubuntu the releases are built on.

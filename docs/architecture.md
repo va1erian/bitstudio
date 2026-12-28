@@ -153,6 +153,9 @@ deploys to GitHub Pages whenever `main` changes.
 `tools/blender/rivet_figure` is an add-on that writes figures from Blender.
 `tools/blender_tests` tests it in Blender as a Python module, and what it writes in a game.
 
+`studio` makes whole games with language models, and stands outside of all crates: it runs the
+`rivet` program as a person would. Its [README](../studio/README.md) says how, and who decides what.
+
 ## MIR rules
 
 `crates/rivet-mir/src/program.rs` documents every node. In addition:

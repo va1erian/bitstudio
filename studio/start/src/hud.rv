@@ -1,0 +1,10 @@
+// Words and numbers, on the playfield in front. It counts in tiles of 8 pixels.
+
+fn show_coins() {
+    front.text(LEFT + 1, 1, "COINS");
+    front.number(LEFT + 7, 1, coins as i32, 2);
+}
+
+fn centre(y: i16, words: text) {
+    front.text((screen.width / 8 - words.len() as i16) / 2, y, words);
+}
