@@ -3,7 +3,8 @@
 //! The first controller found is player one and the next player two; a seat
 //! that is freed goes to the next controller waiting. The d-pad and the left
 //! stick give directions; the face buttons A (below) and B (right) are A and B,
-//! X (left) and Y (above) are both C, and Start (or Menu) is Start.
+//! X (left) is C and Y (above) is Y, which a 2D project has as C too. The shoulder
+//! buttons, Start (or Menu) and Select (or View) are what they are called.
 //!
 //! A host adds these pads to those of its keyboard. On Windows the controllers
 //! are only heard while a window of the program has the focus (gilrs
@@ -16,7 +17,7 @@ use gilrs::{Axis, EventType, GamepadId, Gilrs};
 const PUSHED: f32 = 0.5;
 
 /// Every controller button that drives a pad, and what it is there.
-const BINDINGS: [(gilrs::Button, Button); 9] = [
+const BINDINGS: [(gilrs::Button, Button); 12] = [
     (gilrs::Button::DPadUp, Button::Up),
     (gilrs::Button::DPadDown, Button::Down),
     (gilrs::Button::DPadLeft, Button::Left),
@@ -24,8 +25,12 @@ const BINDINGS: [(gilrs::Button, Button); 9] = [
     (gilrs::Button::South, Button::A),
     (gilrs::Button::East, Button::B),
     (gilrs::Button::West, Button::C),
-    (gilrs::Button::North, Button::C),
+    (gilrs::Button::North, Button::Y),
+    // The upper ones: gilrs calls the lower ones `LeftTrigger2` and `RightTrigger2`.
+    (gilrs::Button::LeftTrigger, Button::L),
+    (gilrs::Button::RightTrigger, Button::R),
     (gilrs::Button::Start, Button::Start),
+    (gilrs::Button::Select, Button::Select),
 ];
 
 /// The controllers plugged in.
@@ -120,15 +125,18 @@ mod tests {
     }
 
     #[test]
-    fn face_buttons_dpad_and_start_are_the_pad() {
+    fn each_button_of_a_controller_is_one_of_the_pad() {
         let only = |wanted| held(move |button| button == wanted, (0.0, 0.0));
         assert_eq!(only(gilrs::Button::South), pad(&[Button::A]));
         assert_eq!(only(gilrs::Button::East), pad(&[Button::B]));
         assert_eq!(only(gilrs::Button::West), pad(&[Button::C]));
-        assert_eq!(only(gilrs::Button::North), pad(&[Button::C]));
+        assert_eq!(only(gilrs::Button::North), pad(&[Button::Y]));
         assert_eq!(only(gilrs::Button::DPadLeft), pad(&[Button::Left]));
         assert_eq!(only(gilrs::Button::Start), pad(&[Button::Start]));
-        assert_eq!(only(gilrs::Button::Select), Pad::default());
+        assert_eq!(only(gilrs::Button::Select), pad(&[Button::Select]));
+        assert_eq!(only(gilrs::Button::LeftTrigger), pad(&[Button::L]));
+        assert_eq!(only(gilrs::Button::RightTrigger), pad(&[Button::R]));
+        assert_eq!(only(gilrs::Button::LeftTrigger2), Pad::default());
     }
 
     #[test]

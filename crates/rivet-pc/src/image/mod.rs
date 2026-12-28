@@ -8,6 +8,7 @@ mod validate;
 
 use std::fmt;
 
+use rivet_mir::Kind;
 use rivet_mir::assets::Assets;
 use rivet_mir::{SourceLine, Target};
 
@@ -83,6 +84,11 @@ impl Image {
     /// The game's title.
     pub fn title(&self) -> &str {
         &self.title
+    }
+
+    /// Whether the game is one in 3D, whose pad has twelve buttons and not eight.
+    pub fn is_3d(&self) -> bool {
+        self.target.kind() == Kind::Space
     }
 
     pub(crate) fn initial_memory(&self) -> Vec<i32> {

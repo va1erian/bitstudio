@@ -111,7 +111,10 @@ pub fn scrolls_lines(function: &str) -> bool {
     matches!(function, "__scroll_lines" | "__wave")
 }
 
-const BUTTONS: [&str; 8] = ["up", "down", "left", "right", "a", "b", "c", "start"];
+/// The buttons of a pad, from the lowest bit on. The last four are for 3D projects.
+const BUTTONS: [&str; 12] = [
+    "up", "down", "left", "right", "a", "b", "c", "start", "y", "l", "r", "select",
+];
 
 /// The kind of project that `owner.word`, or `word` alone if `owner` is empty, is in,
 /// if it is not in both.
@@ -178,12 +181,18 @@ pub fn object_variable(object: &str, name: &str) -> Option<&'static str> {
     })
 }
 
+/// The buttons of a pad in a kind of project, from the lowest bit on.
+pub fn buttons(kind: Kind) -> &'static [&'static str] {
+    match kind {
+        Kind::Flat => &BUTTONS[..8],
+        Kind::Space => &BUTTONS,
+    }
+}
+
 /// The bit of a pad button.
-pub fn button(name: &str) -> Option<u16> {
-    BUTTONS
-        .iter()
-        .position(|b| *b == name)
-        .map(|index| 1 << index)
+pub fn button(kind: Kind, name: &str) -> Option<u16> {
+    let index = buttons(kind).iter().position(|b| *b == name)?;
+    Some(1 << index)
 }
 
 /// The hardware operation the prelude writes as `hal::name`.

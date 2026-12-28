@@ -130,13 +130,15 @@ target/release/rivet build mygame --web
 The IDE has both in its Build menu.
 
 Keys while a game runs: arrows, <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> for A, B
-and C, <kbd>Enter</kbd> for Start. In the PC and the web player,
+and C, <kbd>Enter</kbd> for Start; in 3D games also <kbd>V</kbd> for Y, <kbd>Q</kbd> and
+<kbd>E</kbd> for L and R, and <kbd>Backspace</kbd> for Select. In the PC and the web player,
 <kbd>F2</kbd> switches the look of an old television and <kbd>F3</kbd> whole-number
 scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
 
 On the desktop, in the IDE and in a game's own window, game controllers play
 too: the first is player one, the second player two. The d-pad or left stick
-steers, A and B are A and B, X and Y are C, and Start is Start. So it is in the
+steers, A and B are A and B, X is C, Y is Y in 3D games and C in others, and the
+shoulders, Start and Select are what they are called. So it is in the
 web player too, where a browser shows a controller only once a button on it was
 pressed.
 
