@@ -1,4 +1,4 @@
-"""The dark around the light of the Emberblade: a circle in four sizes, which `dark.rv` lays over
+"""The dark around the light of the Emberblade: a circle in four sizes, which `veil.rv` lays over
 everything, and what it has to know of each tile."""
 
 import itertools
@@ -70,7 +70,7 @@ def write_tables(found):
     changed = [span for rows in steps for span in rows]
     ends = [end for rows in steps for end in shares(rows)]
     text = "\n".join([
-        "// Written by tools/emberfall_art/dark.py: the circles of light, for `dark.rv`.",
+        "// Written by tools/emberfall_art/dark.py: the circles of light, for `veil.rv`.",
         "",
         "// Which tile of the picture each circle has where. 0 is nothing but light.",
         f"let DUSK_TILES: [u8; {len(found) * ACROSS ** 2}] = [",

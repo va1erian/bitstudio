@@ -61,7 +61,7 @@ rivet build examples/emberfall                # the ROMs, for an emulator or a c
   has lost its flame (`src/pale_city.rv`) and in the houses of other towns (`src/homes.rv`).
 - Lines that scroll by themselves: the mine passes in bands of different speed (`src/cart.rv`).
 - Layers over sprites: tops of trees and roofs, rays of light, and a darkness with a round
-  hole that goes along with whoever carries the light (`src/dark.rv`).
+  hole that goes along with whoever carries the light (`src/veil.rv`).
 - Walking keeps up with the screen on both consoles, and a test counts the frames that
   come late (`crates/rivet-project/tests/emberfall/smooth.rs`). A Super Nintendo is late now and
   then in Hearthrow, and both are in the largest fights.
@@ -128,7 +128,7 @@ hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.p
    (`src/story_ball.rv`), and one of them goes to the safe upstairs, past ushers whose glances
    are marked on the floor (`src/ball.rv`). The Harbourmaster fights with her hats. The book from the safe
    is read at sea, and then the boat shows the way to the north.
-10. In the north only the Emberblade gives light: `src/dark.rv` lays a circle of tiles over
+10. In the north only the Emberblade gives light: `src/veil.rv` lays a circle of tiles over
    everything, larger for each ember that was left in the last fight, and moves it a few rows
    a frame. Hearthrow has no music. The chapter ends at the top of the tower, on the map of
    the world (`src/story_eira.rv`).

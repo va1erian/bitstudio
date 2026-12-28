@@ -28,8 +28,7 @@ fn mirror_of_ice() {
     if !ask("Hold the Emberblade up to it?") { return; }
     set(Flag::MirrorLit);
     play(SPELL);
-    look_for_dark();
-    draw_all_tops();
+    show_new_light();
     wait(40);
     say("The light goes from pillar to pillar, and stays there.");
     learn(300);

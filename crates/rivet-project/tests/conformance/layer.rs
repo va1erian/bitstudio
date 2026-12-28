@@ -8,7 +8,11 @@ use super::common::machine;
 use super::{HEIGHT, WIDTH};
 
 /// A picture from the colour of each pixel, or none where it is clear.
-fn png(width: usize, height: usize, pixel: impl Fn(usize, usize) -> Option<[u8; 3]>) -> Vec<u8> {
+pub fn png(
+    width: usize,
+    height: usize,
+    pixel: impl Fn(usize, usize) -> Option<[u8; 3]>,
+) -> Vec<u8> {
     let pixels = (0..width * height).flat_map(|i| match pixel(i % width, i / width) {
         Some([r, g, b]) => [r, g, b, 255],
         None => [0; 4],
@@ -36,7 +40,7 @@ fn font(paper: Option<[u8; 3]>) -> Vec<u8> {
 
 /// Four tiles in more than one palette's worth of places: checks of red, green and
 /// yellow, the last one with holes.
-fn ground() -> Vec<u8> {
+pub fn ground() -> Vec<u8> {
     png(32, 8, |x, y| {
         let light = (x / 2 + y / 2) % 2 == 0;
         match x / 8 {
@@ -63,7 +67,7 @@ fn files(paper: Option<[u8; 3]>, more: &str) -> Unsaved {
 const PICTURES: &str = "let mut turns: u16 = 0; system count { turns += 1; } let GROUND = tiles(\"ground.png\"); let DOT = image(\"dot.png\", 8, 8);";
 
 /// Which of red, green and blue are on in each pixel of the left 256 columns.
-fn colours(machine: &dyn Machine) -> Vec<[bool; 3]> {
+pub fn colours(machine: &dyn Machine) -> Vec<[bool; 3]> {
     let width = machine.size().0 as usize;
     let rows = machine.picture().chunks(width * 4).take(HEIGHT);
     let pixels = rows.flat_map(|row| row[..WIDTH * 4].chunks(4));

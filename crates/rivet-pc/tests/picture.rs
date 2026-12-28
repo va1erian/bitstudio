@@ -115,6 +115,30 @@ fn cells_show_on_both_layers_and_front_covers_back() {
     assert_eq!(pixel(&picture, 0, 8), BACKDROP);
 }
 
+/// A sprite over cells is over all of them, but which of two sprites is on top is up to
+/// their order alone. That is so on both consoles.
+#[test]
+fn a_sprite_over_cells_is_still_behind_earlier_sprites() {
+    let over = |image, x| hal(HalOp::SpriteOver, &[image, 0, x, 0, 0]);
+    let above = tile(3) | Target::Pc.cell_over_sprites();
+    let picture = show(vec![
+        // Red behind a cell, red over one, and green in front of it on another.
+        cell(1, 0, 0, above),
+        put(0, 0, 0, 0),
+        cell(0, 2, 0, above),
+        cell(1, 2, 0, above),
+        over(0, 16),
+        put(1, 32, 0, 0),
+        over(0, 32),
+        // The same with a cell above: it hides the green one, and nothing is over that.
+        cell(1, 6, 0, above),
+        put(1, 48, 0, 0),
+        over(0, 48),
+    ]);
+    let seen = [0, 16, 32, 48].map(|x| pixel(&picture, x, 0));
+    assert_eq!(seen, [BLUE, RED, GREEN, BLUE]);
+}
+
 #[test]
 fn cell_palette_and_flip_bits_apply() {
     let flip_x = Target::Pc.cell_flip_x();

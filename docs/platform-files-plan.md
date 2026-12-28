@@ -2,7 +2,8 @@
 
 Status: a study. The effects below ran on both consoles in throwaway code, the last of them in
 Emberfall itself. Phase 1, the files and the check of their interfaces, is
-[in the language](language.md#files-for-a-machine); no effect is in the compiler or a runtime yet.
+[in the language](language.md#files-for-a-machine), and so is `screen.draw_over` of phase 2;
+no other effect is in the compiler or a runtime yet.
 
 ## In short
 
@@ -65,13 +66,14 @@ src/veil.snes.pc.rv    with windows
 
 ## The interface
 
-Nothing declares it. It is what files outside of the group use: here three functions.
+Nothing declares it. It is what files outside of the group use: here four functions, and the picture `DARK` that the stages of dark areas load.
 
 ```text
 // veil.rv, veil.md.rv, veil.snes.pc.rv
-fn veil_opens(size: i16) { .. }          // before an area is drawn
-fn veil_follows(x: i16, y: i16) { .. }   // the pixel in the area that the light is at
-fn veil_covers(x: i16, y: i16) -> bool   // whether it has drawn this cell of `front`
+fn veil_opens(size: i16, x: i16, y: i16) // before an area is drawn: how wide the light is, and where
+fn veil_follows(x: i16, y: i16)          // in each frame: the pixel in the area that it is at
+fn veil_covers(x: i16, y: i16) -> bool   // draws this cell of `front`, or says that it does not
+fn veil_fills(x: i16, y: i16, w: i16, h: i16) // draws cells that no light reaches
 ```
 
 Every file of a group must have these with the same parameters and result; constants,
@@ -110,7 +112,7 @@ use it, like lines and the letters' layer today. Names and shapes are a proposal
 
 | | Mega Drive | Super Nintendo | PC | Evidence |
 |---|---|---|---|---|
-| `screen.draw_over(IMAGE, frame, x, y, flip)`: a sprite in front of `over()` tiles | priority bit of the sprite | priority 3 of the sprite | yes | *seen in pixels* on the Mega Drive; to be tried on the other |
+| `screen.draw_over(IMAGE, frame, x, y, flip)`: a sprite in front of `over()` tiles | priority bit of the sprite | priority 3 of the sprite | yes | **done**, *seen in pixels* on all three, also over each edge and flipped |
 | Windows: a span for each line, two of them, which hide layers and sprites or halve colours | no | `$2123`-`$212E`, HDMA to `$2126`-`$2129` | yes | *seen in pixels* |
 | A third playfield that is mixed with `back`: fog, water, clouds, darker and brighter tiles | no | BG3 on the sub screen | yes | *seen in pixels*, for black and white tiles that do not move |
 | Shadow and highlight | register 12 | no | yes | *seen in pixels* |
@@ -163,13 +165,17 @@ stand-in does has to be tested with a ROM, as `crates/rivet-project/tests` does.
 | `completions.rs` | knows for each word the machines, and not only 2D or 3D |
 | `rivet-pc`, `rivet-w65816`, `rivet-m68k` | the operations; `; if windows` and the like in the runtimes |
 | `bitstudio` | *done:* checks a file for a machine that has it, and the others after that; the same name for a sound in all versions. *Open:* go to definition finds one version and does not list all; "new file for a machine" |
-| `docs/language.md`, `docs/keywords.md` | *done:* a section on such files. *Open:* the words |
+| `docs/language.md`, `docs/keywords.md` | *done:* a section on such files, and `draw_over`. *Open:* the other words |
 
 ## Emberfall
 
-The dark is not behind one door today: five other files look at `dark_here`, `dusk` or
-`darkened`, and four more have it drawn again. So the first step is a plain rewrite for all machines, in which `dark.rv` keeps
-*when* and *how far*, and `veil.rv` gets *how*. It has to leave every picture as it is.
+The dark was not behind one door: five other files looked at `dark_here`, `dusk` or
+`darkened`, and four more had it drawn again. Now `dark.rv` has *when* and *how far*, and `veil.rv`
+*how*. Other files still ask `dark_here` whether it is dark, but only `veil.rv` knows of circles
+and tiles.
+
+Open for a version with other pictures: the stages of dark areas name `DARK`, which is a sheet
+of tiles. The ring of `veil.md.rv` is an image, and needs a way into those stages.
 
 ### Text windows in the dark
 
@@ -221,8 +227,10 @@ Each can be merged alone.
 1. **Files and the check of interfaces**, with no new word. **Done.** *Done when* a project with
    stand-ins builds for three machines, each mistake above is reported at its place, and
    projects without them build to the ROMs of today.
-2. **`draw_over`** on all machines, and the split of `dark.rv`. *Done when* pictures of the dark
-   are the same as before.
+2. **`draw_over`** on all machines, and the split of `dark.rv`. **Done.** *Done when* pictures of the dark
+   are the same as before: 19 scenes, with walks through Hearthrow, the tower and the roads of the
+   lantern, show the same pictures as the game before on all three machines. A
+   console takes about 1% longer to draw all of the dark again.
 3. **`veil.md.rv`.** *Done when* no frame is late in the tower and on the lantern's way.
 4. **Windows** on the Super Nintendo and the PC, and `veil.snes.pc.rv`. *Done when* the
    cost above is measured, and pixels of both machines agree.

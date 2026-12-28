@@ -49,6 +49,7 @@ const SCREEN_METHODS: &[(&str, &str)] = &[
     ("fade", "__fade"),
     ("backdrop", "__backdrop"),
     ("draw", "__sprite"),
+    ("draw_over", "__sprite_over"),
     ("gradient", "__gradient"),
     ("bar", "__bar"),
     ("stage", "__stage"),
@@ -217,6 +218,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
     Some(match name {
         "end_frame" => HalOp::EndFrame,
         "sprite" => HalOp::Sprite,
+        "sprite_over" => HalOp::SpriteOver,
         "set_cell" => HalOp::SetCell,
         "get_cell" => HalOp::GetCell,
         "map_line" => HalOp::MapLine,

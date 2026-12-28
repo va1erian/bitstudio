@@ -410,6 +410,30 @@ mirrored_sprite:
     sty.b OAM_NEXT
     rtl
 
+; if over
+; The same, in front of cells with priority: at priority 3 a sprite is over all cells of
+; mode 1 but those of BG3 that are over everything (fullsnes, "BG Priority"; `PriorityResolver`
+; in jgenesis snes-core/src/ppu.rs). Which of two sprites is on top is up to the list alone.
+rt_sprite_over:
+    lda.b OAM_NEXT
+    pha
+    jsl rt_sprite
+    plx
+@entry:
+    cpx.b OAM_NEXT
+    beq @done
+    lda.w OAM+2,x
+    ora #$3000
+    sta.w OAM+2,x
+    inx
+    inx
+    inx
+    inx
+    bra @entry
+@done:
+    rtl
+; end if
+
 high_bits:
     .word $0000, $0001, $0002, $0003, $0000, $0004, $0008, $000C
     .word $0000, $0010, $0020, $0030, $0000, $0040, $0080, $00C0

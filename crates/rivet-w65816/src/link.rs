@@ -60,6 +60,8 @@ pub(crate) struct Needs {
     pub saves: bool,
     /// Lines of maps, and how their tables are read.
     pub maps: Option<Readers>,
+    /// Sprites in front of the cells that are over the others.
+    pub over: bool,
     /// Sprites with rooms for their frames.
     pub streams: bool,
     /// Pictures that are packed.
@@ -81,6 +83,7 @@ fn select(text: &str, needs: &Needs) -> String {
             "; if no lines" => !needs.lines,
             "; if saves" => needs.saves,
             "; if maps" => needs.maps.is_some(),
+            "; if over" => needs.over,
             "; if streams" => needs.streams,
             "; if no streams" => !needs.streams,
             "; if packed" => needs.packed,

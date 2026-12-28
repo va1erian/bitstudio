@@ -21,6 +21,8 @@ mod moving;
 mod near;
 #[path = "conformance/on_screen.rs"]
 mod on_screen;
+#[path = "conformance/over.rs"]
+mod over;
 #[path = "conformance/pictures.rs"]
 mod pictures;
 #[path = "conformance/programs.rs"]
