@@ -36,35 +36,64 @@ test "the gas moves the car, and the brake stops it and backs up" {
     expect(speed[ADA] == REVERSE);
 }
 
-test "a drift through half a turn pays with a spurt" {
-    go_to(0);
+// Throws the car into a slide to the right, on flat ground with room around it.
+fn throw_car() {
+    go_to(3);
     speed[ADA] = FASTEST;
     hold(a, right);
-    wait(8);
+    wait(6);
     hold(b);
     wait(4);
     expect(drift.side == 1.0);
-    while drift.pay < PAYS_WHOLE { wait(1); }
-    let slid = speed[ADA];
-    release(b, right);
-    wait(2);
-    expect(drift.side == 0.0 && spurt[ADA] > HALF_SPURT);
-    let mut most: fix = 0.0;
-    for n in 0..60 { most = most.max(speed[ADA]); wait(1); }
-    // It is on the grass by then, where that is much.
-    expect(most > slid + 0.02);
 }
 
-test "whoever only touches the brake in a bend gets no spurt" {
-    go_to(0);
-    speed[ADA] = FASTEST;
-    hold(a, right);
-    wait(8);
-    hold(b);
+test "in a slide the nose turns further than the car goes, and the wheel straight holds it" {
+    throw_car();
+    release(right);
+    wait(30);
+    expect(drift.side == 1.0 && nose[ADA] > 2500.0 && nose[ADA] < 6500.0);
+    let turned = course[ADA];
     wait(6);
-    release(b, right);
-    wait(2);
-    expect(drift.side == 0.0 && spurt[ADA] == 0);
+    expect((course[ADA] - turned) as i16 > 1000);
+}
+
+test "with the wheel all the way in the car spins, and earns nothing" {
+    throw_car();
+    let mut frames: u16 = 0;
+    while drift.spins == 0 {
+        wait(1);
+        frames += 1;
+        expect(frames < 90);
+    }
+    // There is time to catch it.
+    expect(frames > 25);
+    wait(SPIN_FRAMES as u16 + 2);
+    expect(drift.spins == 0 && drift.side == 0.0 && spurt[ADA] == 0);
+    expect(nose[ADA].abs() < 1500.0 && speed[ADA] < 0.2);
+}
+
+test "the wheel against it catches the slide" {
+    throw_car();
+    release(right);
+    hold(left);
+    wait(40);
+    expect(drift.side != 1.0 && drift.spins == 0);
+}
+
+test "a long slide pays with a spurt, and a short one does not" {
+    for long in 0..2 {
+        throw_car();
+        release(right);
+        // The slide itself is about what the wheel does, and here only the time counts.
+        if long == 1 { drift.pay = PAYS_WHOLE - 200; }
+        wait(20);
+        expect(drift.pay > if long == 1 { PAYS_WHOLE } else { 0 });
+        release(b);
+        wait(2);
+        expect(drift.side == 0.0 && (spurt[ADA] > HALF_SPURT) == (long == 1));
+        release(a);
+        wait(1);
+    }
 }
 
 test "nobody leaves the garden" {

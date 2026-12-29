@@ -29,7 +29,8 @@ fn slides(i: u16) -> bool {
 system make_dust if is_moving() {
     for i in 0..CARS {
         // Each car on a frame of its own, and its wheels in turn.
-        if (screen.ticks + i) % 6 == 0 && slides(i) && (at[i] - camera.at).length() < NEAR_ENOUGH {
+        let pause: u16 = if i == ADA && drift.side != 0.0 { 3 } else { 6 };
+        if (screen.ticks + i) % pause == 0 && slides(i) && (at[i] - camera.at).length() < NEAR_ENOUGH {
             let side = if screen.ticks & 8 == 0 { SIDE } else { -SIDE };
             raise_dust(at[i] + vec(side, 0.25, REAR - 0.2).turned(heading(i)));
         }

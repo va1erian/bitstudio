@@ -68,7 +68,7 @@ fn who_drifts_is_among_the_first_and_everybody_arrives() {
             for i in 0..CARS { log(done[i]); }
             log(place_of(ADA) as i32 + 1);
         }";
-    let (lines, left_out) = played(&driven(probe), 5300, Target::Pc3d);
+    let (lines, _) = played(&driven(probe), 5300, Target::Pc3d);
     let (place, times) = lines.split_last().expect("they arrive");
     assert!(*place <= 2, "{place} with {times:?}");
     assert_eq!(times.len(), 6);
@@ -77,7 +77,6 @@ fn who_drifts_is_among_the_first_and_everybody_arrives() {
         times.iter().all(|time| (3600..5000).contains(time)),
         "{times:?}"
     );
-    assert!(left_out.is_empty(), "every picture has room for all faces");
 }
 
 #[test]
@@ -140,7 +139,10 @@ fn every_way_one_can_look_has_room_for_all_faces() {
             view += 1;
         }";
     let looks = u32::from(147_u16) * 16;
-    let (lines, left_out) = played(&driven(probe), looks, Target::Pc3d);
+    // The PC has room for more, and says what a console would leave out. So it sees as far as one here.
+    let mut files = driven(probe);
+    files.insert("src/sight.pc.rv".into(), source("sight.rv").into());
+    let (lines, left_out) = played(&files, looks, Target::Pc3d);
     assert!(lines.last() >= Some(&(looks as i32 - 20)));
     assert_eq!(left_out, [0; 0], "these views have no room for all faces");
 }

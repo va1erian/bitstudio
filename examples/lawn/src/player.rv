@@ -1,11 +1,16 @@
-// What the player's buttons do: A is the gas, B brakes, and B or R with the wheel turned throws
-// the car sideways. Whoever holds that through a bend leaves it with a spurt.
+// What the player's buttons do: A is the gas, B brakes, and B or R with the wheel turned lets the
+// rear go: the car slides, and turns further than it goes. The wheel holds it there. Against the
+// bend it catches the car, and all the way in it turns it around. Who keeps it up earns a spurt.
 
 struct Drift {
     // 1 to the right, -1 to the left, 0 for none.
     side: fix = 0.0,
-    // How far the car has turned in it.
+    // How far the body turns in a frame, which the wheel changes only bit by bit.
+    swing: fix = 0.0,
+    // What it is worth so far.
     pay: i32 = 0,
+    // The frames until the car has turned around, once the rear has overtaken it.
+    spins: u8 = 0,
 }
 let mut drift = Drift {};
 
@@ -16,10 +21,12 @@ fn drive_player() {
     let turned = pad.stick.x;
     wheel[ADA] += (turned - wheel[ADA]) * WHEEL;
     let slides = pad.b || pad.r || pad.l;
-    if !aloft[ADA] {
+    if drift.spins > 0 {
+        spin_around();
+    } else if !aloft[ADA] {
         mind_drift(slides);
         pedals();
-        turn_player();
+        if drift.side != 0.0 { slide(); } else { turn_player(); }
     }
     go_on(ADA);
 }
@@ -35,13 +42,25 @@ fn mind_drift(slides: bool) {
     if slides && now > DRIFTS_FROM && turned.abs() > 0.3 {
         drift.side = if turned > 0.0 { 1.0 } else { -1.0 };
         drift.pay = 0;
+        // The rear lets go at once.
+        drift.swing = drift.side * KICK;
+        play(HISS);
     }
 }
 
 fn end_drift() {
     if drift.pay >= PAYS_WHOLE { give_spurt(ADA, WHOLE_SPURT); } else if drift.pay >= PAYS_HALF { give_spurt(ADA, HALF_SPURT); }
+    lose_drift();
+}
+
+fn lose_drift() {
     drift.side = 0.0;
     drift.pay = 0;
+}
+
+fn forget_drift() {
+    lose_drift();
+    drift.spins = 0;
 }
 
 fn give_spurt(i: u16, frames: u8) {
@@ -51,7 +70,8 @@ fn give_spurt(i: u16, frames: u8) {
 
 fn pedals() {
     let mut now = speed[ADA];
-    let mut top = if drift.side != 0.0 { DRIFTING } else { FASTEST };
+    let mut top = FASTEST;
+    if drift.side != 0.0 { top = DRIFTING - nose[ADA].abs() * 0.001 * DRAG; }
     if !on_road(ADA) { top = ROUGH; }
     if spurt[ADA] > 0 {
         top += SPURTING - FASTEST;
@@ -70,24 +90,47 @@ fn pedals() {
 
 fn turn_player() {
     let now = speed[ADA];
-    let circle = if drift.side == 0.0 { CIRCLE + CIRCLE_WIDER * now * now } else { drift_circle() };
-    let side = if drift.side == 0.0 { wheel[ADA] } else { drift.side };
-    let turn = side * (now * ROUND / circle);
-    course[ADA] += (turn as i32) as u16;
-    if drift.side != 0.0 { earn((turn as i32).abs()); }
-    let slip = if drift.side == 0.0 { wheel[ADA] * now * 2400.0 } else { drift.side * SLIP + wheel[ADA] * SLIP_MORE };
-    nose[ADA] += (slip - nose[ADA]) * 0.13;
+    let turn = wheel[ADA] * (now * ROUND / (CIRCLE + CIRCLE_WIDER * now * now));
+    // After a slide the wheels grip again, and the car goes where it points.
+    let slip = wheel[ADA] * now * 2400.0;
+    let over = nose[ADA] - slip;
+    let caught = if now > 0.05 { over * GRIPS } else { 0.0 };
+    course[ADA] += ((turn + caught) as i32) as u16;
+    nose[ADA] -= over * 0.13;
 }
 
-// Into the bend it is narrow, against it wide.
-fn drift_circle() -> fix {
-    let into = wheel[ADA] * drift.side;
-    if into > 0.0 { DRIFT_CIRCLE - DRIFT_TIGHTER * into } else { DRIFT_CIRCLE - DRIFT_WIDER * into }
+// The body turns by the wheel and by its own weight, which wants to overtake. The course only
+// follows the nose: the further that points into the bend, the narrower the bend and the slower the car.
+fn slide() {
+    let goal = drift.side * WEIGHS + wheel[ADA] * STEERS;
+    drift.swing += (goal - drift.swing) * SWINGS;
+    let pulled = nose[ADA] * PULLS;
+    course[ADA] += (pulled as i32) as u16;
+    nose[ADA] += drift.swing - pulled;
+    let angle = nose[ADA] * drift.side;
+    if angle > TOO_FAR_ROUND {
+        lose_drift();
+        drift.spins = SPIN_FRAMES;
+        drift.swing = if nose[ADA] > 0.0 { SPIN } else { -SPIN };
+        play(BUMP);
+        return;
+    }
+    // Caught with the wheel: the slide is over.
+    if angle < 0.0 { end_drift(); return; }
+    if angle > SLIDES_FROM && on_road(ADA) { earn((speed[ADA] * PAY) as i32); }
 }
 
-fn earn(turned: i32) {
+// Once around, while the car loses most of its speed.
+fn spin_around() {
+    drift.spins -= 1;
+    let turned = (nose[ADA] as i32 + drift.swing as i32) as i16;
+    nose[ADA] = turned as fix;
+    speed[ADA] = speed[ADA] * SPIN_COSTS;
+}
+
+fn earn(more: i32) {
     let before = drift.pay;
-    drift.pay += turned;
+    drift.pay += more;
     if before < PAYS_WHOLE && drift.pay >= PAYS_WHOLE { play(CLICK_ORANGE); }
     if before < PAYS_HALF && drift.pay >= PAYS_HALF { play(CLICK_YELLOW); }
 }

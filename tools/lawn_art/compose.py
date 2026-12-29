@@ -1,10 +1,13 @@
 """Writes the pictures, the models and the level of `examples/lawn` from the renders."""
 
+import functools
 import pathlib
 
 import numpy as np
 from PIL import Image
 
+import cards
+import inks
 import placing
 import plan
 import plots
@@ -55,16 +58,18 @@ def write(renders: pathlib.Path, names, game: pathlib.Path) -> None:
                             [(name, [corner[:3] for corner in face], [corner[3:] for corner in face]) for face in models[name]["faces"]])
     for old in (game / "models").glob("*_[0-9]*_[0-9]*.mesh"):
         old.unlink()
-    parts = (yard.ground(), yard.road_plots(road), shadows.plots(), plots.strewn("rows", plots.ROWS, puts, painted),
-             plots.strewn("flora", plots.FLORA, puts, painted))
+    sun, shade = ([int(color[at:at + 2], 16) / 255 for at in (1, 3, 5)] for color in (LIGHT, SHADE))
+    flat = cards.Cards(painted, functools.cache(lambda name: _light(game / f"gfx/{name}.png")), sun, shade)
+    flat.picture.save(game / "gfx/cards.png", optimize=True)
+    parts = (yard.ground(), yard.road_plots(road), shadows.plots(), plots.strewn("things", puts, painted),
+             plots.strewn("cards", puts, flat.faces))
     cut = {part.name: part.write(game / "models") for part in parts}
     quarters = {f"solids_{name}": mesh for name, mesh in yard.solids(_boxes(puts)).items()}
     for name, mesh in quarters.items():
         mesh.write(game / f"models/{name}.mesh")
-    sun, shade = ([int(color[at:at + 2], 16) / 255 for at in (1, 3, 5)] for color in (LIGHT, SHADE))
     yard.write_sky(game / "models", tuple(a + b for a, b in zip(sun, shade)))
     route.write(game / "src/route.rv", [shadows.dark(*at) for at in road.middle])
-    plots.write_switches(game / "src/plots.rv", cut["flora"], cut["rows"])
+    plots.write_switches(game / "src/plots.rv", cut["things"])
     _level(game / "levels/garden.level", puts, placing.loose(road), sorted(quarters), cut)
 
 
@@ -74,6 +79,12 @@ def _model(name: str, about: dict) -> Mesh:
     for face in about["faces"]:
         mesh.face([corner[:3] for corner in face], [corner[3:] for corner in face], "skin")
     return mesh
+
+
+def _light(path: pathlib.Path) -> np.ndarray:
+    """A picture of the game as light, with what is there of it."""
+    pixels = np.asarray(Image.open(path).convert("RGBA")) / 255
+    return np.dstack((inks.to_linear((pixels[..., :3] * 255).astype(np.uint8)), pixels[..., 3]))
 
 
 def _spot() -> Mesh:
@@ -111,7 +122,7 @@ def _boxes(puts) -> list:
 def _flat(kind: str, name: str, x: float, z: float) -> str:
     """The line for one of the plots. Only the ground carries cars."""
     behind = f" behind={yard.BEHIND[kind]}" if kind in yard.BEHIND else ""
-    return f"put {name} {x:g} 0 {z:g}{behind}" + {"ground": "", "flora": f" ghost name={name}", "rows": f" ghost name={name}"}.get(kind, " ghost")
+    return f"put {name} {x:g} 0 {z:g}{behind}" + {"ground": "", "things": f" ghost name={name}", "cards": f" ghost name={name}"}.get(kind, " ghost")
 
 
 def _level(path: pathlib.Path, puts, loose, quarters, cut) -> None:
@@ -120,7 +131,7 @@ def _level(path: pathlib.Path, puts, loose, quarters, cut) -> None:
     cut_names = [name for places in cut.values() for name, _, _ in places]
     sun = " ".join(f"{part:g}" for part in plan.SUN)
     lines = ["# The garden, made by tools/lawn_art/make.py from tools/lawn_art/placing.py.",
-             f"light {sun} {LIGHT} {SHADE}", f"backdrop {BACKDROP}", "near 46", "",
+             f"light {sun} {LIGHT} {SHADE}", f"backdrop {BACKDROP}", "near 60", "",
              *(f"mesh {name} models/{name}.mesh" for name in (*cut_names, *quarters, "house", "barn", "fence", *names)), "",
              *(_flat(kind, *place) for kind, places in cut.items() for place in places),
              *(f"put {name} 0 0 0 hidden" for name in quarters),

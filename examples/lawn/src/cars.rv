@@ -78,7 +78,11 @@ fn scrape(i: u16, went: vec, way: vec) {
     if speed[i] > 0.05 && went.length() > 0.04 {
         course[i] += ((went.yaw() - course[i]) as i16 >> 3) as u16;
     }
-    if i == ADA { hit_wall(lost); }
+    if i == ADA {
+        hit_wall(lost);
+        // Whoever slides into something has earned nothing.
+        if lost > 0.05 { drift.pay = 0; }
+    }
 }
 
 fn fall(i: u16) {

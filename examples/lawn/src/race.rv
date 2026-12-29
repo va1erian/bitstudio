@@ -96,7 +96,7 @@ fn put_back(i: u16) {
     put_car(i, vec(STOP_X[stop], 0.0, STOP_Z[stop]), way_at(stop));
     lost_for[i] = 0;
     if i == ADA {
-        drift.side = 0.0;
+        forget_drift();
         jump_camera();
         play(LANDING);
     }

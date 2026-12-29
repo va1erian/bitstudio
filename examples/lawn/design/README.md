@@ -11,8 +11,9 @@ Everything under [What comes next](#what-comes-next) is a proposal.
 - **The camera is behind the car.** Clay Rally looks down on a landscape that was rendered beforehand. Here everything is
   drawn anew in each picture, near and far, and at 2 units above the ground a daisy is as tall as the car. This is what the 3D
   half of BitStudio is there to show.
-- **A slide pays,** as in Clay Rally. The car gets faster than it can turn, a drift gets it around, and a long one leaves with a
-  spurt. *Measured* in the test: who drives the best line and drifts is first or a close second, and who drives it without comes last.
+- **A slide is a skill.** The car gets faster than it can turn, and a slide gets it around. The rear overtakes the front unless the
+  wheel holds it, and only who balances it for most of a second leaves with a spurt. *Measured* with a scripted driver: over three laps,
+  balancing gains about two seconds, and turning in all the way gains nothing.
 - **The rivals are the same people.** Bruno does not go around anybody and is hard to push. Clara drives the best line and is
   fastest in bends. Diego is fastest on straights and lies in every bend for the look of it. Emma keeps to the outside, and Frank wakes up in the last lap.
 
@@ -44,8 +45,8 @@ the tool lines things up along them.
 
 | | Room | Speed |
 |---|---|---|
-| PlayStation | 39% of the memory, 37% of the room for textures | over a lap, half of the pictures are in time for 30 a second and the others for 20 |
-| Nintendo 64 | 55% of the memory | 30 pictures a second from the start to the barn, which is as far as it was measured |
+| PlayStation | 44% of the memory, 42% of the room for textures | over a lap, four of ten pictures are in time for 30 a second and nearly all others for 20 |
+| Nintendo 64 | 59% of the memory | 30 pictures a second over a lap |
 
 The race goes on as fast when a picture is late: what moves takes the steps that are missing (`go` in `main.rv`). Neither emulator counts
 the time of the drawing chip, so a console may show fewer pictures than that. Large faces before the camera are what a Nintendo 64 is slowest at.
@@ -56,8 +57,10 @@ At first a picture took a PlayStation twice as long, and the reasons were not th
   plot of 24 by 24 units is one (`plots.py`).
 - **Large meshes that are never out of sight**, as those of the ground, the road and the shadows were, have all their points worked out for each picture. In plots of 48
   units, those behind the camera cost nothing.
-- **Flowers that are far away** are a few pixels each, and there are a hundred of them. Beyond 40 units their plots are switched off, and
-  sooner for who looks across the garden. Without that, some pictures had no room for all faces. A test looks from every stop in eight directions.
+- **What is far away** is a few pixels, and there are 300 things. Beyond 32 units a plot shows flat pictures of them (`cards.py`): two
+  upright sheets through the middle of each, with its front and its side. That is a third of the faces, and costs about as much as it
+  did to show nothing there. Who looks across the garden sees them only up to 44 units, or some pictures had no room for all faces.
+  A test looks from every stop in eight directions. The PC shows everything as it is (`sight.pc.rv`).
 - **A step of the camera along a wall** takes long, since it is as long as five cars. It looks for walls in every fourth frame.
 - **Textured ground right before the camera** is cut into small pieces, so that it does not bend, and is what costs most now.
 
@@ -65,7 +68,8 @@ At first a picture took a PlayStation twice as long, and the reasons were not th
 
 In this order, as each step makes the next one worth more:
 
-1. **Drive it.** The numbers in `handling.rv` were found with a driver that never errs. Whoever plays should decide how wide a drift is.
+1. **Drive it more.** The first player found the drift of Clay Rally too easy, which is why there is a slide now. Its numbers are in
+   `handling.rv`, and were found with a driver that never errs.
 2. **Items**, which Clay Rally has: a lump that rolls ahead, a puddle, a spring. A garden has others too: a hose, a sprinkler, a mole.
 3. **Living things that cross the road**: a cat that lies down on the line, hens at the barn, a mower that comes around once a lap.
 4. **More tracks in the same garden**: at dusk with lamps, after rain with puddles, the other way around. They need no new models.

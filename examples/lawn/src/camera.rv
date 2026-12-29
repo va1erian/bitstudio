@@ -55,14 +55,6 @@ system follow {
     place_camera(eye.whom);
 }
 
-// Beyond that a flower is a few pixels, and so is a tyre or a pot, and a hundred of them are
-// more than a console can draw. The road has little before it, but who looks across the garden
-// sees all of it at once, and so less far.
-let FLOWERS: fix = 40.0;
-let LARGER: fix = 56.0;
-// Not less than half of a plot and ten units before the car: there is much on it that stops one.
-let FLOWERS_ACROSS: fix = 28.0;
-let LARGER_ACROSS: fix = 32.0;
 // An eighth of a full turn away from the road is across it.
 let ACROSS: i32 = 4500;
 
@@ -78,9 +70,9 @@ fn looks_across() -> bool {
 fn look_at_plot(plot: u16, across: bool) {
     let x = (PLOT_X[plot] - camera.at.x).abs();
     let z = (PLOT_Z[plot] - camera.at.z).abs();
-    let mut sight = if plot < ROWS { FLOWERS } else { LARGER };
-    if across { sight = if plot < ROWS { FLOWERS_ACROSS } else { LARGER_ACROSS }; }
-    show_plot(garden, plot, x < sight && z < sight);
+    let far = x.max(z);
+    let is_near = far < if across { SIGHT_ACROSS } else { SIGHT };
+    show_plot(garden, plot, is_near, !is_near && far < if across { FARTHEST_ACROSS } else { FARTHEST });
 }
 
 // The plots have their turns, some in each frame.
@@ -88,7 +80,7 @@ let mut turn_of: u16 = 0;
 
 system hide_plots {
     let across = looks_across();
-    for n in 0..4 {
+    for n in 0..PLOTS_A_FRAME {
         look_at_plot(turn_of, across);
         turn_of = if turn_of + 1 < PLOTS { turn_of + 1 } else { 0 };
     }

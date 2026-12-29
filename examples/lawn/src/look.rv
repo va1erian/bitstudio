@@ -18,12 +18,7 @@ let FAR_CARS: [mesh; CARS] = [FAR_RED, FAR_BLACK, FAR_WHITE, FAR_YELLOW, FAR_VIO
 let WHEEL_MESH = mesh("models/wheel.mesh");
 let SPOT = mesh("models/spot.mesh");
 
-// Up to here a car has wheels that turn.
-let CLOSE: fix = 9.0;
-// And only so many of them, the player's first: a car with such wheels has twice as many faces.
-let MOST_DETAILED: u8 = 2;
 let mut detailed: u8 = 0;
-let UNSEEN: fix = 90.0;
 // One that is right before the camera would hide the road.
 let IN_THE_WAY: fix = 4.0;
 let SIDE: fix = 0.64;

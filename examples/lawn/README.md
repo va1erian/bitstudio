@@ -8,13 +8,15 @@ button, the title shows a race by itself.
 | Button | |
 |---|---|
 | A | drive |
-| B, L or R with a direction, at speed | drift, for as long as it is held |
+| B, L or R with a direction, at speed | let the rear go, and slide for as long as it is held |
 | B alone | brake, then go back |
 | left, right, or the stick | steer |
 | Start | start, or pause |
 
-At full speed a car does not get around the narrow bends by steering. A **drift** does, and it pays: once the sparks at
-the rear wheels are yellow, letting go gives a short **spurt**, and a long one once they are orange. The gas pressed while the
+At full speed a car does not get around the narrow bends by steering. Sideways it does: in a **slide** the nose turns further
+than the car goes, and the wheel says how far. Straight it holds the slide, against the bend it catches the car, and all the way in
+the car turns ever tighter, until it spins and stands nearly still. A slide costs a little speed, and pays if one keeps it up: after most of a
+second the sparks at the rear wheels are yellow, and letting go gives a short **spurt**. After twice as long they are orange, for a long one. The gas pressed while the
 1 is shown, and not before, gives a spurt at the start. Beside the road everything is slow. Cones and watering cans fly
 when they are hit and take a little speed, and whoever is stuck is put back on the road after four seconds.
 

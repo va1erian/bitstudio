@@ -36,12 +36,14 @@ fn move_hands() {
     hand_gas = true;
     let far = turn_to(4);
     if drift.side != 0.0 {
-        let near = turn_to(2) * drift.side;
-        hand_x = (drift.side * ((near - 2500.0) * 0.0004)).clamp(-1.0, 1.0);
-        hand_slides = far * drift.side >= 1500.0 && near >= 0.0;
+        // The more there is to turn, the further round the nose may be.
+        let angle = nose[ADA] * drift.side;
+        let goal = (turn_to(3) * drift.side * 0.55 + 800.0).clamp(0.0, 9500.0);
+        hand_x = drift.side * ((goal - angle) * 0.0006).clamp(-1.0, 1.0);
+        hand_slides = far * drift.side >= 1500.0 + angle * 0.4;
         return;
     }
-    hand_slides = far.abs() > 7600.0 && speed[ADA] > 0.3 && !aloft[ADA] && on_road(ADA);
+    hand_slides = far.abs() > 10500.0 && speed[ADA] > 0.3 && nose[ADA].abs() < 3000.0 && !aloft[ADA] && on_road(ADA);
     if hand_slides {
         hand_x = if far > 0.0 { 1.0 } else { -1.0 };
         return;

@@ -49,7 +49,7 @@ fn race() {
     tell(Word::Nothing);
     line_up();
     reset_rivals();
-    drift.side = 0.0;
+    forget_drift();
     launch = false;
     jump_camera();
     wait(50);
@@ -72,7 +72,7 @@ fn race() {
 // The player is home; the others still drive, and so does the car of the player, by itself.
 fn finish() {
     mode = Mode::Done;
-    drift.side = 0.0;
+    forget_drift();
     tell(Word::Finish);
     stop_music();
     // Who is before whom is found out bit by bit, and somebody may have been passed just now.

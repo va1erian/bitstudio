@@ -125,6 +125,8 @@ def _beds(road: Road) -> list[Put]:
 def _weeds(road: Road) -> list[Put]:
     """Grass that nobody has mown and flowers, beside the road and at the fence."""
     dice = np.random.default_rng(5)
+    # One right behind a bale would be seen through it: faces are sorted by their middles.
+    walls = barriers(road)
     found = []
     tries = 0
     while len(found) < 110 and tries < 4000:
@@ -133,7 +135,8 @@ def _weeds(road: Road) -> list[Put]:
         x, z, _ = road.beside(stop, aside)
         near = min((math.hypot(x - put.x, z - put.z) for put in found), default=9)
         free = plan.surface(x, z) == "grass" and not plan.inside(plan.HOUSE, x, z) and abs(x) < 85 and abs(z) < 69
-        if free and near > 2.6 and road.far(x, z) > 5.4:
+        behind = min(math.hypot(x - put.x, z - put.z) for put in walls) < 4.5
+        if free and not behind and near > 2.6 and road.far(x, z) > 5.4:
             what = "daisies" if dice.random() < 0.35 else "tuft"
             found.append(Put(what, x, z, dice.uniform(0, 360), shadow=False))
     return found
