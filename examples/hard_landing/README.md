@@ -74,12 +74,18 @@ How it was planned, and what it costs, is in [its design](design/README.md).
 
 ## Its pictures
 
-Everything is a 3D model in `tools/landing_art`, rendered by Blender and reduced to the
+Everything began as a 3D model in `tools/landing_art`, rendered by Blender and reduced to the
 colours of the consoles:
 
 ```bash
 python tools/landing_art/make.py                 # renders everything, then reduces it
 python tools/landing_art/make.py --reduce coast  # only reduces what was rendered
 ```
+
+The first stage was then painted by Nano Banana 3: its buildings and two bosses over their renders, the ground,
+the sky, the islands, the ships and the sea without any. So were the hero, the soldiers, the turrets, the drones and the
+supply rockets of all stages: from a design and a chart of their poses, and the rocket, the parachute, the medals of the weapons and the
+two pictures before the stage from words alone. See [Pixel Forge](../../tools/pixel_forge/README.md). The same script builds the levels
+of them, and a painted piece in `tools/landing_art/painted` goes before its render.
 
 What stands on the maps is placed in BitStudio's map editor; the script keeps it.

@@ -29,7 +29,7 @@ let HEALTH: [i16; Kind] = [
     Runner: 2, Guard: 4, Thrower: 4, Flyer: 6, Turret: 14, Mortar: 16, Drone: 5, Hound: 5, Pod: 4,
     Husk: 9, Leaper: 3, Egg: 8, Polyp: 14, Part: 50,
 ];
-let HALF: [i16; Kind] = [Runner | Guard | Thrower | Husk: 8, Flyer | Leaper: 9, Turret | Mortar | Polyp: 11, Drone: 10, Pod: 12, Hound: 14, Egg: 8, Part: 0];
+let HALF: [i16; Kind] = [Runner | Guard | Thrower | Husk: 8, Flyer | Leaper: 9, Turret | Mortar | Polyp: 11, Drone: 10, Pod: 16, Hound: 14, Egg: 8, Part: 0];
 // As high as they are seen, so that a shot from one step higher still hits a head.
 let TALL: [i16; Kind] = [Runner | Guard | Thrower | Husk: 36, Flyer: 34, Drone: 16, Pod: 22, Turret | Mortar | Polyp | Egg: 24, Hound: 22, Leaper: 15, Part: 0];
 let WORTH: [i16; Kind] = [Runner: 100, Guard | Thrower | Hound | Husk: 200, Flyer | Drone | Leaper: 150, Turret | Mortar | Polyp: 500, Egg: 300, Pod: 0, Part: 0];

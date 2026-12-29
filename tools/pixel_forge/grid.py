@@ -11,6 +11,8 @@ from faults import Fault
 
 # How far from the size that was asked for the squares may be.
 SLACK = 1.6
+# The same between their width and their height, which are one size but for the wandering of the lines.
+SQUARE = 1.05
 # How much a line may be off before it costs as much as a line that is not seen at all.
 STIFF = 0.15
 # The part of a square, from each side, that is not looked at: edges are blurred there.
@@ -27,16 +29,17 @@ def edges(dots, axis):
     return np.concatenate([[0], profile, [0]])
 
 
-def pitch(profile, expected):
+def pitch(profile, expected, slack=SLACK):
     """The size of a square: that whose lines stand out most from what is between them."""
     near = np.convolve(profile, [0.5, 1, 0.5], "same")
     total, count = near.sum(), len(near)
     best = (0, expected)
-    for size in np.arange(expected / SLACK, expected * SLACK, 0.02):
+    for size in np.arange(expected / slack, expected * slack, 0.02):
         lines = np.arange(0, count - size, size)
         at = (lines[None, :] + np.arange(0, size, 1)[:, None]).round().astype(int)
         on = near[np.minimum(at, count - 1)].sum(axis=1)
-        off = (total - on) / (count - len(lines))
+        # Squares of one dot have lines everywhere, and nothing between them.
+        off = (total - on) / max(1, count - len(lines))
         contrast = (on / len(lines) - off).max()
         if contrast > best[0]:
             best = (contrast, size)
@@ -103,9 +106,7 @@ def pixels(picture, wide):
     across, down = edges(dots, 1), edges(dots, 0)
     expected = dots.shape[1] / wide
     size = pitch(across, expected)
-    # Squares are as high as they are wide: one search for both keeps them so.
-    other = pitch(down, size)
-    if abs(other - size) > size * 0.05:
-        raise Fault(f"the pixels are {size:.2f} wide and {other:.2f} high: this is not one grid")
+    # Squares are as high as they are wide. A search of all sizes would take the layers of a picture for them.
+    other = pitch(down, size, SQUARE)
     small, even = shrink(dots, lines(across, size), lines(down, other))
     return small, size, even

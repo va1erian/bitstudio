@@ -41,15 +41,15 @@ PEOPLE = 0.8
 
 CASTS = {
     **{f"body{aim}_": Cast((32, 32), waist, 8, _of("people", "aiming", aim), zoom=PEOPLE) for aim, waist in enumerate(WAISTS)},
-    "legs": Cast((24, 24), (12, 1), 12, _of("people", "hero_legs"), zoom=PEOPLE),
+    "legs": Cast((32, 24), (16, 1), 12, _of("people", "hero_legs"), zoom=PEOPLE),
     "whole": Cast((40, 32), (18, 31), 5, _of("people", "whole"), zoom=PEOPLE),
-    "chute": Cast((40, 32), (20, 46), 1, _of("people", "chute"), 0, zoom=PEOPLE),
+    "chute": Cast((48, 40), (24, 54), 1, _of("people", "chute"), 0, zoom=PEOPLE),
     "soldier": Cast((32, 40), (14, 37), 15, _of("people", "soldier"), zoom=PEOPLE),
     "turret": Cast((24, 24), (12, 11), 6, _of("machines", "turret"), zoom=PEOPLE),
     "mortar": Cast((24, 24), (12, 22), 3, _of("machines", "mortar"), zoom=PEOPLE),
     "drone": Cast((24, 16), (12, 8), 4, _of("machines", "drone"), zoom=PEOPLE),
     "hound": Cast((32, 24), (15, 22), 6, _of("machines", "hound"), zoom=PEOPLE),
-    "pod": Cast((32, 24), (16, 12), 2, _of("machines", "pod")),
+    "pod": Cast((48, 24), (28, 12), 2, _of("machines", "pod")),
     "husk": Cast((32, 40), (14, 37), 9, _of("beasts", "husk"), zoom=PEOPLE),
     "leaper": Cast((24, 16), (12, 14), 6, _of("beasts", "leaper"), zoom=PEOPLE),
     "egg": Cast((24, 24), (12, 22), 3, _of("beasts", "egg"), zoom=PEOPLE),

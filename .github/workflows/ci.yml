@@ -75,6 +75,7 @@ jobs:
       - run: python tools/test_laps.py
       - run: python tools/test_art.py
       - run: python tools/test_pixels.py
+      - run: python tools/test_landing.py
   # The check that main requires, for all the tests above. It has to run whatever became
   # of them, because one that is skipped counts as passed.
   test:

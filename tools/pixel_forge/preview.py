@@ -27,11 +27,12 @@ def meadow(sheet, across=12, down=8):
     return np.vstack(rows)
 
 
-def save(wish, small, done):
+def save(wish, small, made):
     """Writes what was painted above what the game gets, and for a walker its steps as a GIF."""
     folder = KEPT / "preview"
     folder.mkdir(parents=True, exist_ok=True)
-    shown = [on_back(small), on_back(done)]
+    shown = [on_back(small), *(on_back(dots) for dots in made)]
+    done = made[0]
     if wish.kind == "ground":
         shown.append(on_back(np.hstack([meadow(done[:32, n * 32 : n * 32 + 32], 4) for n in range(4)])))
     out = Image.new("RGBA", (max(p.width for p in shown), sum(p.height + 12 for p in shown)), (30, 30, 34, 255))

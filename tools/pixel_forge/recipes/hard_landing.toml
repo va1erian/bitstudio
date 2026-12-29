@@ -1,0 +1,411 @@
+# The first stage of Hard Landing, painted by Nano Banana 3: things over their renders, people over
+# charts of their poses, and the ground, the sky and the rocket over nothing. tools/landing_art builds the levels: it takes a piece from the folder below before it looks for a render.
+#
+# The templates are made by `python tools/landing_art/templates.py`.
+project = "examples/hard_landing"
+style = "Pixel art for Hard Landing, a loud run and gun game on 16-bit consoles (Super Nintendo, Mega Drive) in the way of the great arcade games of 1993: a war on a coast at sunset, hand-painted, rich in detail and easy to read."
+
+[palettes]
+# The first six are in the picture behind too: in a boss's place the ground shares the palette of that,
+# and `COAST_GROUND` in tools/landing_art/ways.py says which others are kept there.
+coast = ["#000000", "#343434", "#573457", "#905774", "#ce9074", "#ffac74", "#ffce90", "#575774", "#573434", "#905734", "#577434", "#90ac57", "#747474", "#ac9090", "#345734"]
+# What is far away. With the ground of a boss's place these are the 15 of one palette.
+dusk = ["#000000", "#343457", "#573457", "#745774", "#905774", "#ac7474", "#ce9074", "#ffac74", "#ffce90", "#345774", "#577490"]
+# All sprites of the game share two palettes: that of the hero and all fire, and that of the army. They are
+# `HERO` and `ARMY` in tools/landing_art/colors.py.
+hero = ["#000000", "#ffffff", "#ffff74", "#ffac00", "#ff5700", "#ac0000", "#570000", "#ce9074", "#905734", "#74ceff", "#749057", "#345734", "#acacac", "#747474", "#343434"]
+army = ["#000000", "#cecece", "#ffac00", "#acacac", "#747490", "#575757", "#343434", "#ce3434", "#740000", "#340000", "#ac9074", "#745757", "#573434", "#ce9074", "#745734"]
+iron = ["#000000", "#343434", "#575757", "#747474", "#acacac", "#ffffff", "#345757", "#74acac", "#575734", "#747457", "#acac74", "#743434", "#ce3434", "#ff7434", "#ffce34"]
+# The scene before the stage: the inside of the plane with the light that falls into it, and the plane itself.
+hold = ["#000000", "#343434", "#343457", "#573457", "#575774", "#747490", "#573434", "#905734", "#ce7434", "#ffac74", "#ffce90", "#ac5757", "#ce3434", "#905774", "#ce9074"]
+plane = ["#000000", "#343434", "#345734", "#577434", "#747457", "#90ac57", "#ceac74", "#573457", "#747474", "#acacac", "#ffce90", "#ffac74", "#905734", "#ce3434", "#573434"]
+
+[[picture]]
+name = "coast_things"
+kind = "pieces"
+palettes = ["coast"]
+folder = "tools/landing_art/painted"
+canvas = [256, 192]
+what = """The light is a low warm sun from the upper left: upper rims are pale peach (#ffce90, #ffac74), shadows are violet (#573457, #343434).
+Wood is warm brown (#573434, #905734, #ce9074), concrete is grey (#343434, #747474, #ac9090) with peach light on its upper edges."""
+pieces = [
+    { name = "bunker", at = [8, 8], size = [96, 56], what = "a concrete bunker with a thick level roof slab, a dark firing slit, sloping walls, a few chips and cracks, and rust below the slit. Its roof is walked on" },
+    { name = "crate", at = [120, 8], size = [32, 32], what = "a square wooden crate with a frame, a slanted board and iron corners" },
+    { name = "bags", at = [176, 8], size = [48, 24], what = "a heap of plump sandbags in three rows, each bag clearly outlined" },
+    { name = "pier", at = [120, 64], size = [48, 40], what = "a piece of a wooden pier: a thick deck of planks seen from its side, that goes on at its left and right end, a beam and a rope below it, and one short pole that hangs down on the left" },
+    { name = "drums", at = [192, 64], size = [40, 32], what = "three upright oil drums, dented and rusty" },
+    { name = "hedgehog", at = [8, 88], size = [32, 32], what = "an anti-tank obstacle of three crossed steel beams" },
+    { name = "wire", at = [8, 144], size = [64, 24], what = "coils of barbed wire between short stakes" },
+    { name = "stump", at = [64, 80], size = [32, 48], what = "the burnt splintered trunk of a palm, without leaves" },
+]
+
+[[picture]]
+name = "coast_tall"
+kind = "pieces"
+palettes = ["coast"]
+folder = "tools/landing_art/painted"
+canvas = [256, 192]
+what = """The light is a low warm sun from the upper left: upper rims are pale peach (#ffce90, #ffac74), shadows are violet (#573457, #343434)."""
+pieces = [
+    { name = "palm", at = [16, 16], size = [80, 104], what = "a tall palm with a slightly bent ringed trunk (#573434, #905734, #ce9074) and a full crown of long drooping feathered leaves in three greens (#345734, #577434, #90ac57), each leaf clearly to be seen" },
+    { name = "wreck", at = [112, 112], size = [128, 64], what = "a stranded landing craft of the army, tilted, with a small bridge at its stern on the left, a rusty steel hull (#747474, #343434, #905734) with plates and rivets, holes from shells, and its ramp down at the right, half sunk in sand" },
+]
+
+# The ground and what is far away have no template: the blotches of their renders were seen through the paint.
+[[picture]]
+name = "coast_sand"
+kind = "pieces"
+scratch = true
+palettes = ["coast"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/pixel_forge/sources/hard_landing/coast_things.png"]
+canvas = [256, 144]
+what = """The ground of a beach in a run and gun game, cut open from the side: ONE strip from the left edge of the canvas to its right edge. The upper 40 rows of the canvas are transparent, and below them all is solid down to the last row.
+Its upper edge is a perfectly level straight line. From above to below, as clear level layers:
+1. smooth bright sand, 9 pixels thick, a flat band of #ffce90 over #ffac74, whose lower side runs down over the rock in soft rounded tongues of different length;
+2. about 26 pixels of natural weathered sandstone, as in a sea cliff: two or three long level beds of rock that go on along the whole strip, each a little uneven, with a light upper rim (#ffac74), a broad even face (#ce9074)
+and a violet underside (#905774). A few slanted cracks (#573457) of different height break them into large angular blocks and shelves that stand out a little more or less;
+3. below, the same rock in the shade: large angular facets of #573457 with a few rims of #575774 and cracks of #343434, that get fewer downwards;
+4. the lowest 30 rows are plain #343434.
+It is rock that nature made: no masonry, no bricks, no upright joints one beside the other, no round boulders, no holes, no caves. Only a few short blades of beach grass (#577434, #90ac57) hang from the sand."""
+pieces = [
+    { name = "sand", at = [0, 0], size = [256, 80], repeats = 128, top = 7, what = "the strip of ground, from side to side" },
+]
+
+# It was painted 320 pixels wide. What is kept of it is cut to the canvas, so --paint needs another `take`.
+[[picture]]
+name = "coast_sea"
+kind = "pieces"
+scratch = true
+palettes = ["dusk"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/pixel_forge/sources/hard_landing/coast_things.png"]
+canvas = [256, 144]
+what = """Nothing but the open sea at sunset, that fills the whole canvas from edge to edge, seen from the side with the horizon exactly at the upper edge of the canvas. No sky, no land, no ship, no foam, no sun.
+Calm swell in level bands of long flat wave shapes with clean outlines. At the top a thin line of light (#ffce90, #ffac74), then close short glints (#ce9074, #577490) on #577490 and #345774;
+farther down the waves get longer, larger and darker: broad crests of #345774 with a thin edge of #577490 on #343457. The lower half is calm and dark, #343457 with a few long crests of #345774.
+It is even from left to right, as it is repeated: no single wave catches the eye."""
+pieces = [
+    { name = "sea", at = [0, 0], size = [256, 80], repeats = 128, what = "the sea, from side to side" },
+]
+
+[[picture]]
+name = "coast_clouds"
+kind = "pieces"
+scratch = true
+palettes = ["dusk"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/pixel_forge/sources/hard_landing/coast_things.png"]
+canvas = [256, 192]
+what = """Clouds of a sunset for the sky far behind a level, each alone with clear space around it. Stylised and graphic like in the best arcade games: long level banks with flat lower sides and rounded towers above,
+built of a few large clean shapes. The low sun lights them from the left: rims of #ffce90, faces of #ffac74 and #ce9074, then #ac7474, #905774, and undersides of #573457. No dithering, no wisps, no single pixels."""
+pieces = [
+    { name = "cloudbank", at = [8, 8], size = [176, 56], what = "a long bank of clouds with three towers, about 150 wide and 48 high" },
+    { name = "cloudlong", at = [8, 80], size = [136, 32], what = "a long flat cloud, about 120 wide and 26 high" },
+    { name = "cloudsmall", at = [152, 80], size = [88, 32], what = "a small cloud with one tower, about 72 wide and 26 high" },
+    { name = "cloudstreak", at = [8, 144], size = [104, 16], what = "a thin level streak of cloud, about 88 wide and 10 high" },
+]
+
+[[picture]]
+name = "coast_horizon"
+kind = "pieces"
+scratch = true
+palettes = ["dusk"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/pixel_forge/sources/hard_landing/coast_things.png"]
+canvas = [256, 192]
+what = """What stands on the horizon of the sea at sunset, far behind a level, each alone with clear space around it. All have a perfectly level lower edge, where the water begins, but no water is painted.
+It is far away in the haze: few colours that are near each other, large clean shapes, no small detail, so that people in front of it are easy to see."""
+pieces = [
+    { name = "island", at = [8, 0], size = [216, 48], what = "a mountainous island, about 200 wide and 52 high: jagged peaks that get lower towards both ends and end flat in the sea. Faces towards the light on the left #ac7474 and #905774, the others #745774 and #573457, in large facets like cut paper" },
+    { name = "isle", at = [8, 72], size = [120, 24], what = "a low distant island with two round hills, about 112 wide and 26 high, paler: only #905774 and #745774 with a rim of #ac7474" },
+    { name = "battleship", at = [8, 124], size = [120, 40], what = "a large battleship seen from its side, its bow to the left, about 120 wide and 42 high: the clear dark shape (#343457) of a long hull, gun turrets, a bridge like a tower, funnel and mast, with thin rims of #905774 on the left sides and two lit windows of #ffce90" },
+    { name = "destroyer", at = [168, 136], size = [64, 32], what = "a smaller warship in the same way, about 66 wide and 24 high" },
+]
+
+[[picture]]
+name = "gunship_hull"
+kind = "pieces"
+palettes = ["iron"]
+folder = "tools/landing_art/painted"
+canvas = [256, 256]
+what = """It is the same helicopter gunship twice, a heavy armoured machine of the enemy that flies to the left: above level, below with its nose down.
+Both have the same parts, colours and details. Olive drab plates (#575734, #747457, #acac74) with panel lines and rivets, a cockpit of dark teal glass (#345757, #74acac) with
+a white glint, a red rocket pod with hazard marks (#743434, #ce3434), steel (#343434, #575757, #747474, #acacac). The light comes from the upper left. The rotor blades are not in the picture: only their mast."""
+pieces = [
+    { name = "gunship", at = [36, 12], size = [184, 104], what = "the gunship, level, with its gun under the nose, a lit amber window in its side, skids below, and a red tail fin with a small round tail rotor" },
+    { name = "gunshiplean", at = [36, 136], size = [184, 104], what = "the same gunship, leaning forwards, exactly as its template leans" },
+]
+
+[[picture]]
+name = "gunship_rotor"
+kind = "pieces"
+palettes = ["iron"]
+folder = "tools/landing_art/painted"
+canvas = [256, 144]
+what = """Four pictures of the rotor of a helicopter, seen from its side: thin blades of steel (#343434, #575757, #747474, #acacac) with a light upper edge, amber tips (#ffce34) and a small hub.
+They stay as thin as in the template."""
+pieces = [
+    { name = "rotora", at = [36, 8], size = [184, 24], what = "the blades across, long and level" },
+    { name = "rotorb", at = [36, 40], size = [184, 24], what = "the blades turned away, so that they look short, level" },
+    { name = "rotorleana", at = [36, 72], size = [184, 24], what = "the long blades, slanted as in the template" },
+    { name = "rotorleanb", at = [36, 104], size = [184, 24], what = "the short blades, slanted as in the template" },
+]
+
+[[picture]]
+name = "crab_body"
+kind = "pieces"
+palettes = ["iron"]
+folder = "tools/landing_art/painted"
+canvas = [256, 192]
+what = """A huge walking tank of the enemy, and what is behind its door. Heavy cast armour in olive (#575734, #747457, #acac74) with panel lines, rivets and scratches,
+steel joints (#343434, #575757, #747474, #acacac), dark red legs (#743434, #ce3434), glowing amber and orange lamps (#ff7434, #ffce34). The light comes from the upper left. Menacing, like the boss of an arcade game."""
+pieces = [
+    { name = "crab", at = [24, 4], size = [208, 128], what = "a tank like a crab, seen from the front: a domed turret with antennas and two exhaust pipes, a wide hull with two slanted glowing eyes, a closed double door of steel with red bars in its middle, camouflage net along its lower edge, and bent legs with round joints and flat feet" },
+    { name = "crabheart", at = [104, 144], size = [48, 40], what = "the opened door: the same steel frame, and in it a round glowing reactor of amber and white in a dark red chamber with bolts and pipes" },
+]
+
+# Who fights: first a design without any template, then all poses of it over a chart that has no light.
+[[picture]]
+name = "hero_design"
+kind = "design"
+palettes = ["hero"]
+folder = "tools/pixel_forge/designs"
+canvas = [256, 144]
+what = """The DESIGN of the hero of the game, seen exactly from the side and looking to the RIGHT, twice: large, and at the small size of the game. It is one and the same character.
+A broad-shouldered commando with a bold, slightly exaggerated shape like the heroes of the best arcade run and gun games: big head, wide chest, strong bare arms, heavy boots.
+Wild brown hair (#905734, #343434) that stands up over a RED headband (#ac0000, #ff5700) whose two long tails blow behind the head; a determined face with a strong jaw.
+The SKIN is modelled like a muscular body in strong sunlight, never one flat colour: lit from the upper left in #ce9074, and about a third of it in the warm shade #905734, with #570000 in the deepest folds. The shade lies under the jaw and the headband, on the neck, below the shoulder, along the underside of the biceps and of the forearm, and between the muscles.
+A dark green sleeveless combat vest (#345734, light #749057) with a bandolier of brass rounds (#ffac00) across the chest, a small steel pack on the back, fingerless black gloves,
+loose green trousers with a knee pad and a belt with pouches, big black boots with a light sole edge (#747474). Both hands hold a steel assault rifle level at the chest, muzzle to the right (#acacac, #747474, a white glint).
+Light from the upper left, a dark outline, saturated colours, clean clusters."""
+pieces = [
+    { name = "hero_large", at = [16, 16], size = [120, 120], what = "the hero, 104 pixels high, standing with bent knees, ready to fire" },
+    { name = "hero_small", at = [168, 88], size = [64, 48], what = "the same hero in the same stance at the size of the game, 38 pixels high, with the detail left out that does not fit" },
+]
+
+[[picture]]
+name = "army_design"
+kind = "design"
+palettes = ["army"]
+folder = "tools/pixel_forge/designs"
+canvas = [256, 144]
+what = """The DESIGN of the enemy army of the game, seen exactly from the side and looking to the RIGHT. Everything of it wears the same menacing crimson (#ce3434, #740000, #340000) and cold violet steel (#747490, #575757), with glowing amber eyes (#ffac00).
+Bold exaggerated shapes like the enemies of the best arcade run and gun games, easy to tell from the hero, who is green and bare-headed.
+Light from the upper left, a dark outline, saturated colours, clean clusters."""
+pieces = [
+    { name = "soldier_large", at = [8, 16], size = [104, 120], what = "a trooper, 104 pixels high, standing with bent knees: a big rounded crimson helmet with a crest and a neck guard, a dark gas mask with ONE glowing amber visor and a filter, crimson shoulder plates and breastplate, tan uniform (#ac9074, #745757), crimson knee pads, black boots, a steel carbine held level in both hands, muzzle to the right" },
+    { name = "soldier_small", at = [120, 88], size = [56, 48], what = "the same trooper in the same stance at the size of the game, 36 pixels high, with the detail left out that does not fit" },
+    { name = "turret_design", at = [120, 16], size = [56, 56], what = "a gun turret: an armoured crimson dome with a steel brow and one amber eye, a twin barrel that points right, on a low steel base with an amber stripe, 44 wide and 44 high" },
+    { name = "drone_design", at = [192, 16], size = [56, 48], what = "a flying drone: a round crimson body with one big amber eye, steel fins, two small rotors above it, 44 wide and 32 high" },
+    { name = "pod_design", at = [184, 80], size = [64, 48], what = "a small flying supply capsule: a pale steel hull (#cecece, #acacac) with a big round amber window, crimson fins at its back on the left and a white flame behind them, 56 wide and 36 high" },
+]
+
+[[picture]]
+name = "hero_body"
+take = 3
+kind = "poses"
+palettes = ["hero"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/pixel_forge/designs/hero_design.png"]
+canvas = [256, 192]
+frame = [32, 32]
+columns = 6
+rows = 4
+what = """These are UPPER BODIES only, from the hair down to the belt: the legs are a picture of their own, so each is cut off level below the belt. All look to the right.
+The SKIN is modelled like a muscular body in strong sunlight, never one flat colour: lit from the upper left in #ce9074, and about a third of it in the warm shade #905734, with #570000 in the deepest folds. The shade lies under the jaw and the headband, on the neck, below the shoulder, along the underside of the biceps and of the forearm, and between the muscles.
+In each column the hero is the same in all four rows, and only the gun in their hands differs. The red headband is seen in each.
+Row 1: the assault rifle of the design, with a stock, a sight, a magazine below it, and a SLIM barrel only 2 squares thick that sticks out far beyond the front hand: not a tube and not a cannon, although the chart shows it as a block. Row 2: a fat steel gun with several barrels and a wide brass muzzle (#ffac00, #ffff74). Row 3: a flamethrower: a red fuel tank (#ac0000, #ff5700) on a steel tube with a small flame at its end. Row 4: a green rocket launcher (#345734, #749057) with a steel mouth and a red warhead in it."""
+poses = [
+    "rifle, aims straight ahead", "rifle, aims obliquely up", "rifle, aims straight up", "rifle, aims obliquely down", "rifle, aims straight down", "rifle, lies on the belly and aims ahead",
+    "fat gun, ahead", "fat gun, obliquely up", "fat gun, straight up", "fat gun, obliquely down", "fat gun, straight down", "fat gun, lies and aims ahead",
+    "flamethrower, ahead", "flamethrower, obliquely up", "flamethrower, straight up", "flamethrower, obliquely down", "flamethrower, straight down", "flamethrower, lies and aims ahead",
+    "rocket launcher, ahead", "rocket launcher, obliquely up", "rocket launcher, straight up", "rocket launcher, obliquely down", "rocket launcher, straight down", "rocket launcher, lies and aims ahead",
+]
+
+[[picture]]
+name = "hero_legs"
+kind = "poses"
+palettes = ["hero"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/pixel_forge/designs/hero_design.png"]
+canvas = [256, 192]
+frame = [32, 24]
+columns = 6
+rows = 2
+what = """These are LEGS only, from below the belt down to the soles: loose green trousers (#345734, light #749057, folds #343434) with a steel knee pad on the near leg, big black boots (#343434, #000000) with a light sole edge (#747474).
+The upper body is a picture of its own, so each is cut off level at the hips and has no belt, no body and no hands. All go to the right. Every boot is whole, with its heel, its toe and its sole. The far leg is one shade darker than the near one, so that the two are easily told apart."""
+poses = [
+    "run: the near heel strikes the ground far ahead, toes up, the far boot kicked up behind", "run: the weight sinks onto the bent near knee, the far heel is high up behind",
+    "run: stands on the near leg, the far knee drives forward", "run: the near toes push off behind, the far knee is high in front",
+    "as the first, with near and far leg swapped", "as the second, swapped", "as the third, swapped", "as the fourth, swapped",
+    "stands", "lies on the belly, the legs stretched out level to the left", "leaps up, knees bent", "falls, knees apart",
+]
+
+[[picture]]
+name = "hero_whole"
+take = 2
+kind = "poses"
+palettes = ["hero"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/pixel_forge/designs/hero_design.png"]
+canvas = [256, 192]
+frame = [40, 32]
+columns = 3
+rows = 2
+what = """The whole hero with the rifle, in poses in which body and legs are one picture. The sixth box, at the lower right, stays empty.
+The SKIN is modelled like a muscular body in strong sunlight, never one flat colour: lit from the upper left in #ce9074, and about a third of it in the warm shade #905734, with #570000 in the deepest folds. The shade lies under the jaw and the headband, on the neck, below the shoulder, along the underside of the biceps and of the forearm, and between the muscles."""
+poses = [
+    "rolled up into a ball in the middle of a somersault, head to the right", "rolled up in the same way, turned further by an eighth", "slides along the ground on the back, feet first to the right, the rifle pointing up",
+    "thrown back by a blow, in the air, feet to the right", "lies on the back on the ground, beaten, feet to the right",
+]
+
+[[picture]]
+name = "army_soldier"
+kind = "poses"
+palettes = ["army"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/pixel_forge/designs/army_design.png"]
+canvas = [256, 192]
+frame = [32, 40]
+columns = 5
+rows = 3
+what = "The trooper of the enemy army, whole, always looking to the right, with the amber visor seen in the dark mask."
+poses = [
+    "charges: the near boot lands ahead, the far one is kicked up behind", "charges: stands on the near leg, the far knee comes forward", "charges: pushes off, both boots in the air, a wide stride",
+    "as the first, with near and far leg swapped", "as the second, swapped", "as the third, swapped",
+    "stands and aims the carbine ahead", "stands and aims obliquely up", "stands and aims obliquely down", "kneels and aims ahead",
+    "stands and swings a grenade with an amber light behind the head", "has just thrown it, leaning ahead", "is hit and thrown back, the crimson helmet at the left, knees drawn up, feet to the right", "lies on the back, the crimson helmet at the left on the ground, one knee drawn up, feet to the right", "flies with a steel rocket pack on the back and aims down",
+]
+
+[[picture]]
+name = "army_machines"
+take = 2
+kind = "poses"
+palettes = ["army"]
+folder = "tools/landing_art/painted"
+# The trooper as it is in the game, and not the design: next to that the machines get finer pixels than the grid has.
+like = ["../../tools/landing_art/painted/army_soldier.png"]
+canvas = [256, 192]
+frame = [32, 24]
+columns = 3
+rows = 3
+what = """The other picture shows finished sprites of the same army: use exactly their size of pixels, their crimson and steel, their outline and their light, and do not paint soldiers.
+These are its machines. They are tiny, 24 pixels wide, so each is a few large shapes, like an icon: a dome of 14 x 14 squares has room for three shades of crimson, one steel brow and one amber eye of 2 x 2 squares, and no rivets, panels or thin lines.
+Turret: a round crimson dome (#ce3434, #740000, #340000), a steel brow (#747490), an amber eye (#ffac00), and a steel gun barrel 4 squares thick with a dark muzzle. The dome is the same in its five figures, and only the barrel turns.
+Drone: a round crimson body with one big amber eye that looks to the right, two short steel arms and light rotor blades one square thick above it."""
+poses = [
+    "turret without its base, barrels level to the right", "turret without base, barrels a little up", "turret without base, barrels half up",
+    "turret without base, barrels steeply up", "turret without base, barrels straight up", "only the low base of the turret: light violet steel (#747490, #acacac) with a bright amber stripe (#ffac00), without dome and barrels",
+    "drone hovering, rotor blades above it spread wide", "drone diving, its rotors folded close to the body",
+]
+
+[[picture]]
+name = "army_rocket"
+take = 2
+kind = "pieces"
+scratch = true
+palettes = ["army"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/landing_art/painted/army_soldier.png"]
+canvas = [80, 60]
+what = """The other picture shows finished sprites of the same army: use their size of pixels, their crimson and steel, their dark outline and their light from the upper left. Do not paint soldiers.
+This is the rocket that carries a new weapon, the prize that every player wants to shoot down. It must look like a splendid machine from the best arcade run and gun games, not like a toy or an icon."""
+pieces = [
+    { name = "pod", at = [16, 18], size = [48, 24], what = """a short stout cargo rocket, seen exactly from the side, that flies to the RIGHT. It is 46 squares long with its flame and 22 high with its fins, so it is small, and every square counts: a pointed crimson nose cone (#ce3434, #740000) with a steel tip and a glint;
+a riveted round steel hull shaded like a cylinder in five tones, from a pale glint near the top (#cecece, #acacac) through violet steel (#747490, #575757) to a dark belly (#343434), with panel lines and a crimson band;
+in the middle of it a cargo hatch framed in dark steel, with a glowing amber glass (#ffac00) behind which the dark shape of a gun is seen; swept crimson tail fins above and below at the left, with a lit front edge and a dark back;
+a dark ribbed engine nozzle at the left end, and out of it a pointed flame, 7 squares long, amber inside and crimson outside""" },
+]
+
+# The two pictures that are told before the stage. Each is a scene, and somebody or something that moves before it.
+[[picture]]
+name = "dropview"
+take = 7
+kind = "scene"
+palettes = ["dusk"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/landing_art/painted/island.png", "../../tools/landing_art/painted/cloudbank.png"]
+canvas = [368, 207]
+at = [8, 31]
+size = [352, 144]
+what = """High above a sea at sunset, seen from the side. The sky has calm level bands from dark blue violet (#343457) at the top through violet and rose to glowing peach (#ffac74, #ffce90) above the horizon.
+Great towering cumulus clouds with bright peach upper rims and violet undersides stand at the left and at the right, and leave the middle of the sky open: an aeroplane will fly there, but do not paint it.
+Far below, in the lowest quarter, lie the sea (#345774, #577490) with a glittering path of light and, small at the right on the horizon, a mountainous coast in violet, from which ONE thin dark column of smoke rises and leans to the left: something fell from the sky there.
+No aeroplane, no ships, no people, no birds, no sun disc cut by an edge."""
+
+# What is kept was painted when its box was smaller here: --paint asks for a new one.
+[[picture]]
+name = "plane"
+kind = "pieces"
+scratch = true
+palettes = ["plane"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/landing_art/painted/gunship.png"]
+canvas = [256, 192]
+what = """The other picture shows a finished machine of the same game: match its style and how rich in detail it is, but this one is not of the army.
+The light is a low warm sun from the upper left: upper edges are pale peach (#ffce90, #ffac74), undersides are dark violet and black."""
+pieces = [
+    { name = "plane", at = [4, 40], size = [248, 104], what = "a heavy military transport aeroplane with four propeller engines, flying to the RIGHT, seen from the side and a little from the front, 200 pixels long and 80 high: a stout olive fuselage (#345734, #577434, #747457) with panel lines, a nose with cockpit windows that glow, a high straight wing with four grey engines whose propellers are thin blurred discs, a tall tail fin with a crimson stripe at the left, and its loading ramp open below the tail" },
+]
+
+[[picture]]
+name = "cabinview"
+kind = "scene"
+palettes = ["hold", "dusk"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/landing_art/painted/island.png", "../../tools/landing_art/painted/cloudbank.png"]
+canvas = [368, 207]
+at = [8, 31]
+size = [352, 144]
+what = """Inside the dark hold of a military transport aeroplane, looking straight out through its wide OPEN LOADING RAMP at the back. The opening is a large shape with slanted upper corners in the middle, about 220 pixels wide and 95 high.
+Through it a coast at sunset is seen from high up: a sky in calm bands of violet, rose and peach with a few bright-rimmed clouds, a mountainous violet island, and a blue sea (#345774, #577490) with a path of light.
+Around it is the hold, almost black (#000000, #343434, #343457): strong curved ribs one behind the other that lead the eye to the opening, each with ONE thin warm rim of light (#ffac74, #ce7434) on the side of the opening; cargo nets and hanging straps at the sides,
+a crimson warning lamp (#ce3434) in each upper corner, and a steel floor with rollers that runs down to the ramp, with long reflections of the sunset.
+Nobody is there: no people and no weapons."""
+
+# What is kept was painted when its box was smaller here: --paint asks for a new one.
+[[picture]]
+name = "cabinhero"
+kind = "pieces"
+scratch = true
+palettes = ["hero"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/pixel_forge/designs/hero_design.png"]
+canvas = [256, 192]
+what = """The other picture shows the hero of the game. Paint the same person: the same wild brown hair, red headband with two long tails, dark green vest, bandolier, bare muscular arms, black gloves and steel rifle.
+The light comes from the right, from an open door at sunset: strong warm rims (#ffac00, #ff5700 and #ce9074) on the right edges, and deep shadow (#343434, #345734, #905734, #570000) on the left side. Clean clusters of pixels, no dithering."""
+pieces = [
+    { name = "cabinhero", at = [48, 24], size = [160, 160], what = "the hero from the head down to the thighs, large, 128 pixels high, cut off level at the lower edge: seen from behind at a slant, turned away to the right, the face in profile looking to the RIGHT with a determined look, the tails of the headband blown to the left by the wind, and the rifle held ready across the chest, its muzzle up to the right" },
+]
+
+# What is kept was painted when its box was smaller here: --paint asks for a new one.
+[[picture]]
+name = "hero_things"
+kind = "pieces"
+scratch = true
+palettes = ["hero"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/landing_art/painted/hero_body.png"]
+canvas = [128, 96]
+what = """The other picture shows finished sprites of the same game: match their size of pixels, their dark outline and their light from the upper left. Do not paint people."""
+pieces = [
+    { name = "chute", at = [40, 24], size = [48, 40], what = "an open military parachute seen from the side, without anybody: a wide domed canopy of green cloth (#345734, #749057) in six bulging panels with light upper sides, dark seams and a scalloped lower edge, 44 wide and 19 high, and below it thin lines (#343434, #747474) that run down from the edge and meet in the middle of the lowest row" },
+]
+
+[[picture]]
+name = "hero_cores"
+kind = "pieces"
+scratch = true
+palettes = ["hero"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/landing_art/painted/hero_body.png"]
+canvas = [64, 48]
+what = """The other picture shows finished sprites of the same game: match their size of pixels and their light from the upper left. Do not paint people.
+The four medals are made in the same way, and only their colours differ: a round metal rim 2 squares thick with a bright upper left and a dark lower right, a thin black outline, a dark glass middle of 10 x 10 squares with one small glint at its upper left, and nothing else in it, because a letter is set into it later. Each is a circle exactly 16 squares wide and 16 high, with its outline."""
+pieces = [
+    { name = "core_r", at = [8, 4], size = [16, 16], what = "a medal with a bright blue rim (#74ceff, #ffffff, #747474)" },
+    { name = "core_s", at = [40, 4], size = [16, 16], what = "a medal with a golden rim (#ffff74, #ffac00, #905734)" },
+    { name = "core_f", at = [8, 28], size = [16, 16], what = "a medal with a fiery red rim (#ff5700, #ac0000, #ffac00)" },
+    { name = "core_h", at = [40, 28], size = [16, 16], what = "a medal with a silver rim (#ffffff, #acacac, #747474)" },
+]

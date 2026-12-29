@@ -7,6 +7,8 @@ RULES = """Rules for the pixels, which matter more than anything else:
 - Use only these colours: {colors}.
 - No text, no numbers, no frames, no grid lines, no drop shadow."""
 
+# The kinds of pictures that have no clear pixels.
+FILLED = ("ground", "scene")
 CLEAR = "- Around each figure there is nothing at all: transparent, down to the last square."
 
 WALK = """The first attached picture is the TEMPLATE: one character of the game, enlarged so that each pixel is a square.
@@ -34,6 +36,42 @@ large single things, no light or dark side, no path, no border and no gap betwee
 Few colours for each, and calm, because people walk on it and have to be seen.
 {what}"""
 
+PIECES = """The attached picture is the TEMPLATE: pieces of a level that is seen exactly from the side, enlarged so that each pixel is a square.
+They are rough and muddy renders. Paint the same canvas of {wide} x {high} pixels again as the finished work of a master of 16-bit pixel art.
+Copy from the template exactly: the size of the canvas, and for each piece its place, its width, its height and its outline.
+Levels are built of these pieces and people walk on them, so nothing may move, grow or shrink, and level tops stay level.
+Change how they are painted: clear readable shapes, clean clusters of pixels, three to five shades from dark to light for each
+material, hue-shifted shadows, a bright upper rim where the light falls, and deliberate details instead of noise and dirt.
+{what}
+The pieces are:
+{parts}"""
+
+POSES = """The FIRST attached picture is a POSE CHART of {wide} x {high} pixels, enlarged so that each pixel is a square. It has {count} figures.
+It is no art: each part of a body has one flat colour, only to show where it is. The OTHER attached pictures are the finished DESIGN.
+Paint the canvas of the chart again, with the character of the design in each pose, as the finished sprites of a master of 16-bit pixel art.
+Copy from the chart: for each figure its place, its height, its pose, which way it looks, and where the head, the hands, the feet and the end of the gun are. Nothing may move, and nothing may leave its box.
+Its outline is that of a mannequin: hair, cloth, gear and muscles of the design may change it by a pixel or two.
+Take from the design, and not from the chart: clothes, face, gear, colours, light and shading. It is the same character every time.
+These are sprites that are seen at this small size, so simplify the design: big readable shapes, a clear face, chunky guns, strong contrast, two to four shades for each material with hard borders,
+a dark outline around the whole figure, light from the upper left, no dithering, no single stray pixels.
+{what}
+The figures are, row by row from the left:
+{poses}"""
+
+SCRATCH = """Paint a canvas of {wide} x {high} pixels for a level that is seen exactly from the side, as the finished work of a master of 16-bit pixel art:
+clear readable shapes, clean clusters of pixels, few shades for each material with hard borders between them, hue-shifted shadows, no dithering,
+no noise, no speckles and no blotches. Attached pictures, if there are any, are finished art of the same game: match their style and light, and do not paint what is in them.
+{what}
+On the canvas there is:
+{parts}"""
+
+SCENE = """Paint one full-screen SCENE of {wide} x {high} pixels, as an illustration between two levels by a master of 16-bit pixel art:
+a clear composition of few large shapes, clean clusters of pixels, few shades for each material with hard borders between them, hue-shifted shadows,
+no dithering, no noise, no speckles and no texture of single pixels. Large calm areas are of one flat colour. The picture fills the canvas to all four edges, without a frame and without gaps.
+What matters is between row {top} and row {bottom}: above and below it the picture only goes on.
+Attached pictures, if there are any, are finished art of the same game: match their style, light and colours, and do not paint what is in them.
+{what}"""
+
 QUARTERS = ("Upper left", "Upper right", "Lower left", "Lower right")
 
 
@@ -55,6 +93,17 @@ def written(wish, style):
         things = "\n".join(f"{number}. {what}" for number, what in enumerate(wish.what, 1))
         task = PROPS.format(count=len(wish.what), columns=wish.columns, rows=wish.rows, box_wide=wish.frame[0],
                             box_high=wish.frame[1], what=things)
+    elif wish.kind in ("pieces", "design"):
+        named = "\n".join(f"- At {part.at[0]}, {part.at[1]}, {part.size[0]} x {part.size[1]} pixels: {what}"
+                          for part, what in zip(wish.parts, wish.what[1:]))
+        task = (PIECES if wish.template else SCRATCH).format(wide=wide, high=high, what=wish.what[0], parts=named)
+    elif wish.kind == "poses":
+        named = "\n".join(f"{number}. In the box at {part.at[0]}, {part.at[1]}, {part.size[0]} x {part.size[1]} pixels: {what}"
+                          for number, (part, what) in enumerate(zip(wish.parts, wish.what[1:]), 1))
+        task = POSES.format(wide=wide, high=high, count=len(wish.parts), what=wish.what[0], poses=named)
+    elif wish.kind == "scene":
+        (_, top), (_, tall) = wish.parts[0].at, wish.parts[0].size
+        task = SCENE.format(wide=wide, high=high, top=top, bottom=top + tall, what=wish.what[0])
     else:
         task = GROUND.format(what="\n".join(f"{where}: {what}" for where, what in zip(QUARTERS, wish.what)))
-    return "\n\n".join([style, task, rules if wish.kind == "ground" else f"{rules}\n{CLEAR}"])
+    return "\n\n".join([style, task, rules if wish.kind in FILLED else f"{rules}\n{CLEAR}"])
