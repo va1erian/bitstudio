@@ -43,8 +43,8 @@ struct Veil {
     light_y: i16,
     leftward: bool,
     upward: bool,
-    // The last step: how many of its rows or columns are still to be drawn, whether it was to the side, and
-    // whether to the right or down.
+    // The last step: how many of its rows or columns are still to be drawn, whether it was to the
+    // side, and whether to the right or down.
     left: i16,
     across: bool,
     ahead: bool,

@@ -167,7 +167,7 @@ stand-in does has to be tested with a ROM, as `crates/rivet-project/tests` does.
 | `rivet-mir/src/hal.rs` | new operations, with `is_on` as for others |
 | `completions.rs` | knows for each word the machines, and not only 2D or 3D |
 | `rivet-pc`, `rivet-w65816`, `rivet-m68k` | the operations; `; if windows` and the like in the runtimes |
-| `bitstudio` | *done:* checks a file for a machine that has it, and the others after that; the same name for a sound in all versions. *Open:* go to definition finds one version and does not list all; "new file for a machine" |
+| `bitstudio` | *done:* checks a file for a machine that has it, and the others after that; the same name for a sound in all versions. go to definition looks in the file itself first. *Open:* elsewhere it finds one version and does not list all; "new file for a machine" |
 | `docs/language.md`, `docs/keywords.md` | *done:* a section on such files, and `draw_over`. *Open:* the other words |
 
 ## Emberfall
