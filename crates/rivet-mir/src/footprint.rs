@@ -214,7 +214,10 @@ pub fn tiles(assets: &Assets, target: Target, capacity: u32) -> Area {
     let canvas = 2 * u32::from(assets.canvas.tiles());
     let shared = target == Target::MegaDrive;
     let stages = assets.loaded_stages();
-    let most = stages.iter().enumerate().map(|(number, stage)| {
+    // A picture that fills the screen takes whatever is left.
+    let stages = stages.iter().enumerate();
+    let stages = stages.filter(|(_, stage)| stage.still.is_none());
+    let most = stages.map(|(number, stage)| {
         // Tile 0 is always there, and blank.
         let mut pictures = HashSet::from([0]);
         pictures.extend(stage.tiles.iter().flat_map(|l| range(l.to, l.count)));

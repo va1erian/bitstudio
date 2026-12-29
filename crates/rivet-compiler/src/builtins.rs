@@ -56,6 +56,8 @@ const SCREEN_METHODS: &[(&str, &str)] = &[
     ("spotlight_between", "__spotlight_between"),
     ("spotlight_off", "__spotlight_off"),
     ("stage", "__stage"),
+    ("picture", "__picture"),
+    ("end_picture", "__end_picture"),
     ("text", "__screen_text"),
     ("number", "__screen_number"),
     ("write", "__screen_write"),

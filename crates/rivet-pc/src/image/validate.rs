@@ -159,6 +159,10 @@ fn stage_fits(stage: &Stage, tiles: usize) -> bool {
     let end = |first: u16, count: u16| usize::from(first) + usize::from(count);
     stage.palette.len() <= Target::Pc.colors()
         && stage.sprite_tiles.is_empty()
+        && stage
+            .still
+            .as_ref()
+            .is_none_or(|still| still.is_valid(Target::Pc))
         && stage.tiles.iter().all(|load| {
             end(load.from, load.count) <= tiles && end(load.to, load.count) <= VIDEO_TILES
         })

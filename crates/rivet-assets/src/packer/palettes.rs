@@ -147,7 +147,8 @@ impl Packer {
         let has_stages = !self.stages.is_empty();
         for (i, sheet) in self.tile_sheets.iter().enumerate() {
             let id = TileSetId(i);
-            let unnamed = has_stages && !self.stages.iter().any(|s| s.tiles.contains(&id));
+            let named = |s: &Stage| s.tiles.contains(&id);
+            let unnamed = has_stages && !sheet.is_font && !self.stages.iter().any(named);
             for group in &sheet.groups.colors {
                 let colors = group
                     .iter()
@@ -260,7 +261,7 @@ impl Packer {
     }
 
     fn stage_names(&self, stages: Stages) -> String {
-        if stages == self.all_stages() {
+        if stages == self.all_stages() || stages == self.stages_where(|s| s.still.is_none()) {
             return "every stage".to_string();
         }
         let mut names = self.stages.iter().enumerate();

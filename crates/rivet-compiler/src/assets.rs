@@ -11,6 +11,7 @@ use rivet_syntax::{Site, Span};
 use crate::context::{Checked, Context, Symbol};
 use crate::declared::{self, Declared, Frames};
 use crate::letter_use::LetterUse;
+use crate::pictures::{self, Shown};
 use crate::rows::{Listed, Row};
 use crate::screens::Screens;
 use crate::types::Type;
@@ -57,6 +58,8 @@ pub struct Graphics {
     pub letters: u16,
     /// For each stage, how many of the tiles for letters it uses itself.
     pub letters_taken: Vec<u16>,
+    /// The pictures that fill the screen.
+    pub shown: Shown,
     /// The width of each letter in pixels.
     pub widths: Vec<u8>,
     /// The column of its tile where each of them begins, in a 3D project: its letters are
@@ -98,7 +101,8 @@ pub fn load<'a>(
     if let Some(wanted) = &options.canvas {
         let _ = about(cx, "`[canvas]`", |cx| canvas(cx, wanted, &mut packer));
     }
-    stages(cx, assets(), &pictures, &mut packer);
+    let count = stages(cx, assets(), &pictures, &mut packer);
+    let shown = pictures::declare(cx, files, options, &mut packer, count, assets());
     let packed = match packer.finish() {
         Ok(mut packed) => {
             let census = &mut packed.assets.census;
@@ -107,10 +111,11 @@ pub fn load<'a>(
             packed
         }
         Err(error) => {
-            // At the last declaration that takes video memory; without one,
-            // it is the canvas of the manifest.
-            let last = assets().rfind(|a| a.constructor.text != "map");
-            let span = last.map(|a| a.variable.name.span);
+            // At what it is about, or the last declaration that takes video memory;
+            // without one, it is the canvas of the manifest.
+            let named = assets().find(|a| error.asset() == Some(&a.variable.name.text));
+            let last = || assets().rfind(|a| a.constructor.text != "map");
+            let span = named.or_else(last).map(|a| a.variable.name.span);
             let _ = cx.error::<()>(span.unwrap_or(MANIFEST), error.to_string());
             rivet_assets::Packed {
                 assets: Assets::default(),
@@ -150,6 +155,7 @@ pub fn load<'a>(
         font: font.unwrap_or(0),
         letters: packed.letter_cell,
         letters_taken: packed.letters_taken,
+        shown,
         inks: packed.inks,
         assets: packed.assets,
         widths,
@@ -252,13 +258,13 @@ fn declare<'a>(
 }
 
 /// Declares the stages, in the order they are written, and tells the packer
-/// what is in them.
+/// what is in them. Returns how many there are.
 fn stages<'a>(
     cx: &mut Context<'a>,
     assets: impl Iterator<Item = Declared<'a>>,
     pictures: &Pictures<'a>,
     packer: &mut Packer,
-) {
+) -> usize {
     let stages: Vec<_> = assets
         .filter(|asset| asset.constructor.text == "stage")
         .collect();
@@ -288,6 +294,7 @@ fn stages<'a>(
         let _ = asset.typed(cx, Type::Stage);
         cx.declare(name, Symbol::number(Type::Stage, number as i32));
     }
+    stages.len()
 }
 
 /// What `load` reports is about `key` of the manifest.
@@ -316,6 +323,7 @@ fn font(
     let picture = font_picture(cx, wanted, files)?;
     let added = packer.tiles("the font", &picture);
     let id = asset_result(cx, MANIFEST, added)?;
+    packer.font(id);
     if let Some(tiles) = wanted.letters {
         cx.letter_tiles = letter_tiles(cx, MANIFEST, tiles)?;
         let added = packer.letters(id, &picture, cx.letter_tiles, uses.cells, !uses.back);
@@ -376,7 +384,7 @@ pub fn read(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<Vec
         .or_else(|reason| cx.error(path.span, format!("cannot read `{}`: {reason}", path.text)))
 }
 
-fn picture(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<Picture> {
+pub fn picture(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<Picture> {
     let bytes = read(cx, files, path)?;
     picture_result(cx, files, path, Picture::decode_png(&bytes))
 }

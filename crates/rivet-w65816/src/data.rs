@@ -1,6 +1,7 @@
 //! The ROM's data, as assembly blocks. Each block is placed whole in one bank.
 
 mod stages;
+mod stills;
 
 use std::fmt::Write as _;
 

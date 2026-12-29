@@ -11,6 +11,7 @@ use super::budget::{Budget, Size};
 use super::canvas;
 use super::lettering::{self, Room};
 use super::sprites::{Plan, place_sprites, stream};
+use super::stills;
 use super::tiles::{Tile, TilePlan};
 use super::{Packed, Packer, TileSet};
 use crate::AssetError;
@@ -183,6 +184,7 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
         };
         letter_cell = target.cell(assets.lettering.first, palette);
     }
+    stills::add(packer, packing, &area, &mut letter_room, &mut assets)?;
     Ok(Packed {
         assets,
         tile_sets,
@@ -250,6 +252,7 @@ fn store(
             palette: palette_words(packing, stage, packer.target),
             tiles,
             sprite_tiles,
+            still: None,
         })
         .collect();
     Ok(())
@@ -285,9 +288,7 @@ fn pool(parts: &[Part], stages: usize, target: Target) -> Result<Pool, AssetErro
                     next + i
                 }
             };
-            let from = u16::try_from(at).map_err(|_| {
-                AssetError::new("the graphics of all stages take more than 65536 tiles")
-            })?;
+            let from = u16::try_from(at).map_err(|_| too_many_tiles())?;
             let to = *to as u16;
             for (stage, loads) in loads.iter_mut().enumerate() {
                 if !part.stages.contains(stage) {
@@ -306,6 +307,10 @@ fn pool(parts: &[Part], stages: usize, target: Target) -> Result<Pool, AssetErro
         }
     }
     Ok((bytes, loads))
+}
+
+pub(super) fn too_many_tiles() -> AssetError {
+    AssetError::new("the graphics of all stages take more than 65536 tiles")
 }
 
 fn palette_words(packing: &Packing, stage: usize, target: Target) -> Vec<u16> {

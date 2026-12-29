@@ -47,6 +47,8 @@ pub enum HalOp {
     /// In 3D projects, it brings the meshes and textures of a stage, while the picture of
     /// the last frame stays. What was drawn since is gone, and no blank of that time
     /// counts for the next `EndFrame`.
+    ///
+    /// A stage with a [`Still`](crate::assets::Still) shows that instead.
     Stage,
     /// `(player U8) -> U16`: buttons held, sampled once a frame and handed over by
     /// `EndFrame`: up 1, down 2, left 4, right 8, A 16, B 32, C 64, Start 128.

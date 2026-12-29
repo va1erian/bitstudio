@@ -21,6 +21,7 @@ mod streams;
 
 use std::fmt;
 
+use rivet_mir::assets::SNES_STILL_MAP;
 use rivet_mir::footprint::{self, Footprint};
 use rivet_mir::{FuncId, Program, Stmt, Target};
 
@@ -164,10 +165,12 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
     init.push_str(&canvas::code(&program.assets));
     blocks.extend(image);
     let prelude = format!(
-        "{constants}LINE_RAM = {}\nSPAN_RAM = {}\nPACK_RAM = {}\nentry_point = {}\n",
+        "{constants}LINE_RAM = {}\nSPAN_RAM = {}\nPACK_RAM = {}\nSNES_STILL_MAP = {}\n\
+         entry_point = {}\n",
         alloc.lines,
         alloc.spans,
         alloc.pack,
+        SNES_STILL_MAP,
         codegen::label(program.entry)
     );
     let needs = link::Needs {
@@ -177,6 +180,7 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
         maps: maps::Readers::new(program),
         over: program.draws_over(),
         streams: !program.assets.streams.is_empty(),
+        pictures: program.assets.stills().next().is_some(),
         packed: program.assets.packed,
         letter_layer: program.assets.lettering.layer.is_some(),
     };

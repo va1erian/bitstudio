@@ -34,6 +34,7 @@ mod meshes;
 mod nearest;
 mod options;
 mod parts;
+mod pictures;
 mod program;
 mod prune;
 mod raster;

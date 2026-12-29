@@ -315,7 +315,7 @@ fn problems_of(count: usize) -> Vec<Vec<String>> {
 #[test]
 fn a_stage_too_many_is_one_error_where_it_is_declared() {
     // Two lines a stage, and the name after `let `.
-    let wanted = "src/main.rv:258:5: a program has at most 128 stages";
+    let wanted = "src/main.rv:258:5: a program has at most 128 stages and pictures";
     for count in [129, 132] {
         for lines in problems_of(count) {
             assert_eq!(lines, [wanted], "{count} stages");

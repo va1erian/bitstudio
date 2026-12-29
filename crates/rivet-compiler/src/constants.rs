@@ -27,6 +27,17 @@ pub fn prelude_constants(
     let taken: Vec<i32> = graphics.letters_taken.iter().map(|&n| n.into()).collect();
     let (stages, at_first) = (taken.len() as u16, taken[0]);
     let taken = cx.table("__LETTERS_TAKEN".into(), Ty::U16, taken);
+    // Of one at least, as no table is empty.
+    let mut rooms: Vec<i32> = graphics
+        .shown
+        .leaves_room
+        .iter()
+        .map(|&r| r.into())
+        .collect();
+    let pictures = rooms.len();
+    rooms.resize(pictures.max(1), 0);
+    let room_count = rooms.len() as u16;
+    let rooms = cx.table("__LEAVES_ROOM".into(), Ty::U8, rooms);
     let mut inks = vec![0];
     inks.extend(graphics.inks.iter().map(|&n| i32::from(n)));
     let ink_count = inks.len() as u16;
@@ -116,6 +127,18 @@ pub fn prelude_constants(
         (
             "__LETTERS_TAKEN_AT_FIRST",
             Symbol::number(Type::U16, at_first),
+        ),
+        (
+            "__HAS_PICTURES",
+            Symbol::number(Type::Bool, (pictures > 0).into()),
+        ),
+        (
+            "__FIRST_PICTURE",
+            Symbol::number(Type::U8, graphics.shown.first.into()),
+        ),
+        (
+            "__LEAVES_ROOM",
+            Symbol::table(Type::Bool, rooms, room_count),
         ),
         ("__TAILS", Symbol::table(Type::U8, tails, LETTERS as u16)),
         ("__HAS_TAILS", Symbol::number(Type::Bool, has_tails.into())),

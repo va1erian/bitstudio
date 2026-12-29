@@ -56,8 +56,9 @@ pub(crate) fn constants(lettering: &Lettering) -> Result<String, String> {
         None => 0,
     };
     let mut out = format!(
-        "LETTER_VRAM = {}\nLETTER_BYTES = {}\nLINE_CHANNELS = {}\n",
+        "LETTER_VRAM = {}\nLETTER_SIZE = {}\nLETTER_BYTES = {}\nLINE_CHANNELS = {}\n",
         start + first * tile / 2,
+        tile * u32::from(lettering.tiles),
         drawn_bytes(lettering),
         if lettering.layer.is_some() { 5 } else { 4 },
     );
