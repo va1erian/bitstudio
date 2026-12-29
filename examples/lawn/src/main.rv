@@ -56,10 +56,9 @@ fn race() {
     for n in 0..3 {
         hud.count = 3 - n as u8;
         play(READY);
-        wait(20);
-        // Too early is too early.
+        // Whoever holds the gas already was too early.
         let held = pad.a;
-        wait(25);
+        wait(45);
         if n == 2 { launch = pad.a && !held; }
     }
     hud.count = 0;
@@ -76,6 +75,8 @@ fn finish() {
     drift.side = 0.0;
     tell(Word::Finish);
     stop_music();
+    // Who is before whom is found out bit by bit, and somebody may have been passed just now.
+    for n in 0..CARS { sort_cars(); }
     play(if place_of(ADA) == 0 { WON } else { FINISH });
     wait(200);
     tell(Word::Nothing);

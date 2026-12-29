@@ -54,7 +54,7 @@ fn draw_count() {
 
 fn draw_race() {
     if hud.go > 0 {
-        hud.go -= 1;
+        if !paused { hud.go -= 1; }
         screen.draw(COUNT, 3, 128, 60, WHITE);
     }
     screen.draw(PLACES, place_of(ADA) as u8, 12, 12, WHITE);
@@ -70,7 +70,7 @@ fn draw_race() {
 
 fn draw_word() {
     if hud.word_left == 0 { return; }
-    hud.word_left -= 1;
+    if !paused { hud.word_left -= 1; }
     match hud.word {
         Word::Nothing => {}
         Word::LastLap => screen.draw(LAST, 0, 80, 56, WHITE),

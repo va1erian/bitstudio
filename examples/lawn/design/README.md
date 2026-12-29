@@ -44,7 +44,7 @@ the tool lines things up along them.
 
 | | Room | Speed |
 |---|---|---|
-| PlayStation | 39% of the memory, 37% of the room for textures | over a lap, 45% of the pictures are in time for 30 a second and 55% for 20 |
+| PlayStation | 39% of the memory, 37% of the room for textures | over a lap, half of the pictures are in time for 30 a second and the others for 20 |
 | Nintendo 64 | 55% of the memory | 30 pictures a second from the start to the barn, which is as far as it was measured |
 
 The race goes on as fast when a picture is late: what moves takes the steps that are missing (`go` in `main.rv`). Neither emulator counts

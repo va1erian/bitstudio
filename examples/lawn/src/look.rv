@@ -71,7 +71,7 @@ system draw_cars {
     detailed = 0;
     for i in 0..CARS {
         let far = (at[i] - camera.at).length();
-        if far < UNSEEN && far > IN_THE_WAY { draw_car(i, far); }
+        if far < UNSEEN && (far > IN_THE_WAY || i == eye.whom) { draw_car(i, far); }
     }
 }
 

@@ -52,6 +52,7 @@ fn put_car(i: u16, place: vec, yaw: u16) {
 
 // A frame of a car. Its walls and its ground are those of the level.
 fn go_on(i: u16) {
+    if spurt[i] > 0 { spurt[i] -= 1; }
     let way = ahead(course[i]) * speed[i] + shove[i];
     let pushed = shove[i].x.abs() + shove[i].z.abs() > 0.02;
     shove[i] = shove[i] * 0.8;

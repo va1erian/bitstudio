@@ -35,6 +35,7 @@ fn has_finished(i: u16) -> bool { done[i] != 0 }
 fn line_up() {
     clock = 0;
     arrived = 0;
+    put_up_loose();
     for place in 0..CARS {
         let i = GRID[place];
         // Two and two, a stop apart, with the first a little ahead.

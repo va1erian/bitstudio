@@ -124,12 +124,70 @@ test "a car that is stuck is put back on the road" {
     expect(beside_road(ADA).abs() < COUNTS);
 }
 
-test "a cone flies when it is hit" {
-    begin();
-    let one = cone(vec(at[ADA].x, 0.0, at[ADA].z) + ahead(course[ADA]) * 4.0);
+test "a cone flies when it is hit, also where the ground is high, and a new race puts it up" {
+    go_to(56);
+    let ground = at[ADA].y;
+    expect(ground > 1.0);
+    let place = at[ADA] + ahead(course[ADA]) * 4.0;
+    let one = cone(vec(place.x, space.floor(place + vec(0.0, 3.0, 0.0)), place.z));
     hold(a);
-    wait(90);
-    expect(one[Loose].lies);
+    while !one[Loose].flies { wait(1); }
+    release(a);
+    put_car(ADA, vec(STOP_X[90], 0.0, STOP_Z[90]), 0);
+    while one[Loose].flies { wait(1); }
+    wait(1);
+    // It lies on the ground, and whoever comes by can hit it again.
+    let below = space.floor(one[Pos].at + vec(0.0, 2.0, 0.0));
+    expect((one[Pos].at.y - below).abs() < 0.3 && one[Turn].pitch != 0);
+    expect(!one[Loose].is_hit);
+    line_up();
+    expect(one[Pos].at == one[Loose].home && one[Turn].pitch == 0);
+}
+
+test "a spurt ends, also after the finish" {
+    go_to(0);
+    give_spurt(ADA, WHOLE_SPURT);
+    mode = Mode::Done;
+    wait(100);
+    expect(spurt[ADA] == 0);
+}
+
+test "R alone does not brake, and a drift goes where the stick does" {
+    go_to(0);
+    speed[ADA] = FASTEST;
+    hold(a, r);
+    wait(30);
+    expect(speed[ADA] > FASTEST * 0.95 && drift.side == 0.0);
+    release(r);
+    hold(left);
+    wait(12);
+    release(left);
+    hold(right, b);
+    wait(2);
+    expect(drift.side == 1.0);
+}
+
+test "nothing moves in a pause" {
+    go_to(0);
+    hold(a);
+    eye.shake = 0.2;
+    raise_dust(at[ADA]);
+    press(start);
+    let high = puff_at[newest].y;
+    let there = camera.at;
+    wait(60);
+    expect(paused && puff_at[newest].y == high && (camera.at - there).length() < 0.05 && speed[ADA] < 0.1);
+    press(start);
+    wait(10);
+    expect(!paused && speed[ADA] > 0.0);
+}
+
+test "the camera sees the car with a wall behind it" {
+    go_to(0);
+    put_car(ADA, vec(0.0, 0.0, -70.0), 0);
+    jump_camera();
+    wait(20);
+    expect(eye.back < BACK - 1.0);
 }
 
 test "the first of two is who has passed more" {

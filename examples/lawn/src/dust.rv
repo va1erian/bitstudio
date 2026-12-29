@@ -39,8 +39,10 @@ system make_dust if is_moving() {
 system draw_dust {
     for n in 0..PUFFS {
         if puff_age[n] < GONE {
-            if !paused { puff_age[n] += 1; }
-            puff_at[n].y += 0.012;
+            if !paused {
+                puff_age[n] += 1;
+                puff_at[n].y += 0.012;
+            }
             let size = 0.45 + puff_age[n] as fix * 0.025;
             // One right before the camera would hide the road.
             if (puff_at[n] - camera.at).length() > 3.2 {

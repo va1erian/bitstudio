@@ -60,8 +60,9 @@ system follow {
 // sees all of it at once, and so less far.
 let FLOWERS: fix = 40.0;
 let LARGER: fix = 56.0;
-let FLOWERS_ACROSS: fix = 13.0;
-let LARGER_ACROSS: fix = 22.0;
+// Not less than half of a plot and ten units before the car: there is much on it that stops one.
+let FLOWERS_ACROSS: fix = 28.0;
+let LARGER_ACROSS: fix = 32.0;
 // An eighth of a full turn away from the road is across it.
 let ACROSS: i32 = 4500;
 
@@ -103,7 +104,7 @@ fn place_camera(i: u16) {
     if screen.ticks & 3 == 0 { eye.room = (space.slide(from, behind * BACK, 0.7, 1.4) - from).dot(behind); }
     eye.back += (eye.room - eye.back) * if eye.room < eye.back { 0.4 } else { 0.06 };
     let to = from + behind * eye.back;
-    let shaken = if screen.ticks & 2 == 0 { eye.shake } else { -eye.shake };
+    let shaken = if paused { 0.0 } else if screen.ticks & 2 == 0 { eye.shake } else { -eye.shake };
     camera.at = vec(to.x, eye.ground + ABOVE + shaken, to.z);
     let far = if mode == Mode::Race || mode == Mode::Grid { LOOKS_AHEAD } else { 0.5 };
     camera.look(vec(at[i].x, eye.ground + 0.7, at[i].z) + ahead(eye.yaw) * far);

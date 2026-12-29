@@ -21,6 +21,7 @@ fn driven(probe: &str) -> Unsaved {
         ),
         ("pad.stick.x", "hand_x"),
         ("pad.b || pad.r || pad.l", "hand_slides"),
+        ("pad.b", "hand_slides"),
         ("pad.a", "hand_gas"),
     ];
     let player = hands.iter().fold(source("player.rv"), |code, (from, to)| {
