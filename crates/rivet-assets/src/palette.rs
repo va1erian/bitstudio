@@ -1,4 +1,4 @@
-//! Sharing four palettes between the colour sets of all sheets.
+//! Sharing the palettes of a machine between the colour sets of all sheets.
 
 mod attempts;
 
@@ -8,8 +8,14 @@ pub(crate) use attempts::{packs_at_once, stuck};
 use crate::sheet::PALETTE_COLORS;
 use crate::stage_set::Stages;
 
-/// Palettes the hardware offers.
-pub(crate) const PALETTES: usize = 4;
+/// How much there is to fill.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Room {
+    /// The palettes that a stage has.
+    pub palettes: usize,
+    /// The stages, 1 in a program that has none.
+    pub stages: usize,
+}
 
 /// Colours that have to be in one palette, at most 15 different ones.
 #[derive(Clone, Copy, Debug)]
@@ -32,18 +38,18 @@ pub(crate) struct Place {
 }
 
 /// The colours after the transparent one.
-type Colors = [Option<u16>; PALETTE_COLORS];
+pub(crate) type Colors = [Option<u16>; PALETTE_COLORS];
 
 /// Which palette each need uses, and what is in the palettes.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Packing {
     /// In the order the needs were given.
     pub places: Vec<Place>,
-    /// The four palettes of each stage.
-    pub stages: Vec<[Colors; PALETTES]>,
+    /// The palettes of each stage.
+    pub stages: Vec<Vec<Colors>>,
 }
 
-/// One of the four palettes, in every stage.
+/// One of the palettes, in every stage.
 #[derive(Clone)]
 struct Palette(Vec<Colors>);
 
@@ -138,29 +144,29 @@ impl Palette {
     }
 }
 
-/// Puts every need wholly into one of the four palettes, or returns `None` if
+/// Puts every need wholly into one of the palettes, or returns `None` if
 /// no way to do so was found. Needs that no stage has in common do not
 /// compete.
-pub(crate) fn pack(needs: &[Need], stages: usize) -> Option<Packing> {
+pub(crate) fn pack(needs: &[Need], room: Room) -> Option<Packing> {
     // Copies get the same entries if a single pass can give them those;
     // otherwise they are placed like any other sets.
     let copies = needs.iter().any(|need| need.twins.is_some());
     let alike = copies.then(|| {
         let order = largest_first(needs);
-        let found = greedy(needs, &order, stages).ok();
-        found.or_else(|| widest_first(needs, stages))
+        let found = greedy(needs, &order, room).ok();
+        found.or_else(|| widest_first(needs, room))
     });
-    let found = alike.flatten().or_else(|| apart(needs, stages))?;
+    let found = alike.flatten().or_else(|| apart(needs, room))?;
     Some(Packing {
-        stages: (0..stages)
-            .map(|stage| std::array::from_fn(|p| found.palettes[p].0[stage]))
+        stages: (0..room.stages)
+            .map(|stage| found.palettes.iter().map(|p| p.0[stage]).collect())
             .collect(),
         places: found.places,
     })
 }
 
 /// Packs the needs without regard to which are copies.
-fn apart(needs: &[Need], stages: usize) -> Option<Found> {
+fn apart(needs: &[Need], room: Room) -> Option<Found> {
     let needs: Vec<Need> = needs
         .iter()
         .map(|&need| Need {
@@ -171,16 +177,24 @@ fn apart(needs: &[Need], stages: usize) -> Option<Found> {
     // The order matters: a later attempt only gets what every earlier one gave
     // up on, so improving one never moves the colours of a program that packed.
     let order = largest_first(&needs);
-    greedy(&needs, &order, stages)
+    greedy(&needs, &order, room)
         .ok()
-        .or_else(|| search(&needs, &order, stages))
-        .or_else(|| widest_first(&needs, stages))
+        .or_else(|| search(&needs, &order, room))
+        .or_else(|| widest_first(&needs, room))
 }
 
 #[cfg(test)]
 mod tests {
     use super::attempts::{greedy, largest_first, search};
     use super::*;
+
+    /// The room of a machine with four palettes.
+    fn four(stages: usize) -> Room {
+        Room {
+            palettes: 4,
+            stages,
+        }
+    }
 
     fn set(colors: std::ops::Range<u16>) -> Vec<u16> {
         colors.collect()
@@ -202,7 +216,7 @@ mod tests {
                 twins: None,
             })
             .collect();
-        let packing = pack(&needs, stages)?;
+        let packing = pack(&needs, four(stages))?;
         for (need, place) in needs.iter().zip(&packing.places) {
             for (&color, &entry) in need.colors.iter().zip(&place.entries) {
                 for (i, palettes) in packing.stages.iter().enumerate() {
@@ -279,7 +293,7 @@ mod tests {
                 twins: None,
             })
             .collect();
-        assert!(greedy(&needs, &largest_first(&needs), 1).is_err());
+        assert!(greedy(&needs, &largest_first(&needs), four(1)).is_err());
         assert!(pack_all(&sets).is_some());
     }
 
@@ -330,8 +344,8 @@ mod tests {
             })
             .collect();
         let order = largest_first(&needs);
-        assert!(greedy(&needs, &order, 6).is_err());
-        assert!(search(&needs, &order, 6).is_none());
+        assert!(greedy(&needs, &order, four(6)).is_err());
+        assert!(search(&needs, &order, four(6)).is_none());
         assert!(pack_stages(&sets, 6).is_some());
     }
 
@@ -345,7 +359,7 @@ mod tests {
                 twins: *twins,
             })
             .collect();
-        pack(&needs, stages).expect("it fits").places
+        pack(&needs, four(stages)).expect("it fits").places
     }
 
     #[test]

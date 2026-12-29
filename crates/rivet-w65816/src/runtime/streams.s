@@ -207,33 +207,33 @@ send_frames:
     sta $2115
     rep #$20
     .a16
-    lda.l $7E0000+STREAM_NEXT
+    lda.l WORK+STREAM_NEXT
     tax
 @next:
     txa
-    cmp.l $7E0000+STREAM_LOW
+    cmp.l WORK+STREAM_LOW
     bne @more
-    lda.l $7E0000+STREAM_HIGH
+    lda.l WORK+STREAM_HIGH
     tax
 @more:
     cpx #STREAM_QUEUE_END
     beq @all
     stx.b T3
-    lda.l $7E0000+Q_SOURCE,x
+    lda.l WORK+Q_SOURCE,x
     sta.b T1
-    lda.l $7E0000+Q_PLACE,x
+    lda.l WORK+Q_PLACE,x
     sta.b T2
-    lda.l $7E0000+Q_RECORD,x
+    lda.l WORK+Q_RECORD,x
     tax
     lda.b T5
     sec
     sbc.l stream_data+S_COST,x
     bcc @stop
     sta.b T5
-    lda.l $7E0000+STREAM_COST
+    lda.l WORK+STREAM_COST
     sec
     sbc.l stream_data+S_COST,x
-    sta.l $7E0000+STREAM_COST
+    sta.l WORK+STREAM_COST
     lda.l stream_data+S_HEIGHT,x
     sta.b T4
     lda.l stream_data+S_WIDTH,x
@@ -244,7 +244,7 @@ send_frames:
     lda.l stream_data+2,x
     sta $4304           ; the high byte is overwritten next
 ; if hdma
-    lda.l $7E0000+HDMA_ON
+    lda.l WORK+HDMA_ON
     tay                 ; STY $420B starts channel 0 and keeps HDMA on
 ; end if
 ; if no hdma
@@ -266,21 +266,21 @@ send_frames:
     bra @next
 @all:
     lda #STREAM_QUEUE
-    sta.l $7E0000+STREAM_NEXT
-    sta.l $7E0000+STREAM_LOW
+    sta.l WORK+STREAM_NEXT
+    sta.l WORK+STREAM_LOW
     lda #STREAM_QUEUE_END
-    sta.l $7E0000+STREAM_HIGH
+    sta.l WORK+STREAM_HIGH
     bra @sent
 @stop:
     lda.b T3
-    sta.l $7E0000+STREAM_NEXT
+    sta.l WORK+STREAM_NEXT
 @sent:
     lda.b T5
     cmp #CANVAS_PER_BLANK
     bcc @leaves
     lda #CANVAS_PER_BLANK
 @leaves:
-    sta.l $7E0000+STREAM_LEAVES
+    sta.l WORK+STREAM_LEAVES
     rts
 
 ; Before the blank of EndFrame: takes blanks more, as long as that one could not send
@@ -352,7 +352,7 @@ send_in_extra_blank:
     ; The pads are read after the frames are sent, and not in the interrupt, which
     ; would take that time from the blank.
     lda #1
-    sta.l $7E0000+PADS_MINE
+    sta.l WORK+PADS_MINE
     lda.b FRAME
 @wait:
     cmp.b FRAME
@@ -365,7 +365,7 @@ send_in_extra_blank:
     jsr.w send_frames
     jsr.w read_pads
     lda #0
-    sta.l $7E0000+PADS_MINE
+    sta.l WORK+PADS_MINE
     plb
     rts
 

@@ -35,7 +35,7 @@ pub struct SpriteImage {
     pub width: u8,
     /// Height in pixels, a multiple of 8, at most 64.
     pub height: u8,
-    /// The palette (0..=3).
+    /// The palette, of [`Target::sprite_palettes`](crate::Target::sprite_palettes).
     pub palette: u8,
     /// The pieces of each frame. All frames have the same number of pieces
     /// with the same offsets and sizes; only `tile` differs. An image with a
@@ -110,7 +110,7 @@ pub struct Load {
 /// The graphics that are in video memory together.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Stage {
-    /// Four palettes of 16 colours, as [`Assets::palette`] describes them.
+    /// The colours, as [`Assets::palette`] describes them.
     pub palette: Vec<u16>,
     /// What is loaded from [`Assets::tiles`]. Never tile 0, which stays blank.
     pub tiles: Vec<Load>,
@@ -138,7 +138,7 @@ pub const LETTER_LAYER_TILES: u16 = 256;
 
 /// The first palette of the pictures on a Super Nintendo whose letters have a layer of
 /// their own: that one can only use those before.
-pub const LETTER_LAYER_PALETTE: u16 = 4;
+pub const LETTER_LAYER_PALETTE: u16 = 1;
 
 /// What text with letters of their own width is drawn with. Empty in a program
 /// that has none.
@@ -149,6 +149,8 @@ pub struct Lettering {
     /// that have such a tail, at most as many again. The first, the space, is nothing but
     /// paper: the colour that letters stand on. With a `layer`, 16 bytes each: planar 2bpp.
     pub pictures: Vec<u8>,
+    /// The palette with their colours.
+    pub palette: u8,
     /// The first of the playfield tiles that letters are drawn into.
     pub first: u16,
     /// How many of those there are, at most [`MAX_LETTER_TILES`].
@@ -184,7 +186,7 @@ pub struct Canvas {
     /// The first playfield tile of the first set, which goes row by row; the
     /// second set follows.
     pub first: u16,
-    /// The palette (0..=3) of its colours.
+    /// The palette of its colours, of [`Target::cell_palettes`](crate::Target::cell_palettes).
     pub palette: u16,
 }
 
@@ -193,6 +195,8 @@ impl Canvas {
     pub const MAX_WIDTH: u16 = 32;
     /// The height of the screen, in tiles.
     pub const MAX_HEIGHT: u16 = 28;
+    /// The palettes of the machine that has the most.
+    const MOST_PALETTES: u16 = crate::Target::Pc.cell_palettes().end as u16;
 
     /// The tiles of one set.
     pub const fn tiles(self) -> u16 {
@@ -205,7 +209,7 @@ impl Canvas {
         self.width <= Canvas::MAX_WIDTH
             && self.height <= Canvas::MAX_HEIGHT
             && (self.width == 0) == (self.height == 0)
-            && self.palette < 4
+            && self.palette < Canvas::MOST_PALETTES
             && self.first as usize + 2 * self.tiles() as usize <= tiles
     }
 }
@@ -271,7 +275,8 @@ pub struct Assets {
     pub streamed: Vec<u8>,
     /// The images whose frames are sent when they are drawn, by rising number.
     pub streams: Vec<Stream>,
-    /// Four palettes of 16 colours, native encoding. Entry 0 of each palette
+    /// Palettes of 16 colours, native encoding: as many as
+    /// [`Target::colors`](crate::Target::colors) says. Entry 0 of each palette
     /// is transparent; entry 0 of the first is the backdrop.
     pub palette: Vec<u16>,
     /// The sprite images, in `HalOp::Sprite` numbering.

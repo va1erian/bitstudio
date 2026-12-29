@@ -199,6 +199,36 @@ fn pictures_can_be_packed() {
     check(HERO, &files(4, "pack_pictures = true"), &Target::FLAT);
 }
 
+/// Six tiles with 15 colours each, of which every machine shows the same parts as bright.
+fn many_colors() -> Vec<u8> {
+    let pixels = (0..48 * 8).flat_map(|i| {
+        let (tile, x, y) = (i % 48 / 8, i % 8, i / 48);
+        let shade = (y * 8 + x) % 15;
+        let part = |bright: bool, step: usize| if bright { 192 + 8 * step } else { 8 * step };
+        let color = [
+            part(shade % 2 == 1, shade / 2),
+            part(tile % 2 == 1, tile / 2),
+            part(tile / 2 == 1, 0),
+        ];
+        [color[0] as u8, color[1] as u8, color[2] as u8, 255]
+    });
+    encode_png(48, 8, &pixels.collect::<Vec<u8>>()).expect("a picture")
+}
+
+/// The palettes that only a PC and a Super Nintendo have are there around a picture, and it
+/// takes nothing from them.
+#[test]
+fn a_game_in_more_palettes_comes_back() {
+    let game = "let HERO = image(\"hero.png\", 16, 16);
+        let MANY = tiles(\"many.png\");
+        on start { for x in 0..60 { back.put(x, 20, MANY.at(x % 6)); } }";
+    for inks in [2, 4] {
+        let mut files = files(inks, "");
+        files.insert("many.png".into(), many_colors());
+        check(game, &files, &[Target::Snes]);
+    }
+}
+
 /// Frames that wait to be sent must not come into a picture.
 #[test]
 fn sprites_that_are_sent_stay_out_of_a_picture() {
@@ -324,7 +354,7 @@ fn nothing_is_seen_in_between() {
     }
 }
 
-/// Without `picture`, a Mega Drive has 61 colours, and so has a Super Nintendo for tiles.
+/// Without `picture`, a Mega Drive has 61 colours, and a Super Nintendo 106 for tiles.
 #[test]
 fn the_example_has_more_colours_than_a_game() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lake");

@@ -207,6 +207,7 @@ fn colours_go_on_while_letters_go_up() {
     program.assets.tiles.resize((first + 100) * 32, 0);
     program.assets.lettering = Lettering {
         pictures: vec![0; 32 * LETTERS],
+        palette: 0,
         first: first as u16,
         tiles: 100,
         layer: None,

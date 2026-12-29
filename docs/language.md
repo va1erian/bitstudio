@@ -743,6 +743,22 @@ Anything else in a version is its own business, as are its systems and its bodie
 use that no machine has beside the first version, such as a `dark.md.rv` that calls a helper of `veil.md.rv`. Tests and the debugger
 run on the PC, and so know only its version.
 
+**Pictures** can have versions too, as can the one of a font. The program and the maps go on naming the common one:
+
+| | |
+|---|---|
+| `gfx/village.png` | for all machines that have none of their own |
+| `gfx/village.snes.pc.png` | instead of it on a Super Nintendo and on the PC |
+
+These two show [more colours at a time](#assets) than a Mega Drive, so where that has to mix two colours in dots,
+their version can have the ones between. All versions of a picture are of the same size, with the same tile or
+frame in each place, as the program and the maps count them. Nothing else has to be the same. This is checked:
+
+```text
+gfx/village.snes.pc.png is 256x192 pixels, but gfx/village.png 256x200; versions of a picture are of the same size
+gfx/village.sness.png: there is no machine `sness`; between the dots are the machines that a file is for, of `pc`, `md`, `snes`
+```
+
 ## 3D projects
 
 3D projects run on a PC, a PlayStation and a Nintendo 64. [Your first 3D game](guide/first-3d-game.md) builds one step by step.
@@ -1244,8 +1260,16 @@ and blank lines: those above the header, above a row and after the last row, and
 a comment at the end of a row, which goes only if a resize removes the row.
 
 Paths are relative to the project. An image may use 15 colours and transparency.
-A tile sheet may use 60, but each of its 8x8 tiles only 15. Together, pictures
-must fit in 4 palettes of 15 colours, which the compiler arranges.
+A tile sheet may use more, but each of its 8x8 tiles only 15. Together, pictures
+must fit in the palettes of the machine, of 15 colours each, which the compiler arranges:
+
+| | for tiles | for images | colours that a sheet may use |
+|---|---|---|---|
+| Mega Drive | 4 for both together | | 60 |
+| Super Nintendo, PC | 7 | 4 others | 105 |
+
+So what fits on a Mega Drive fits everywhere. For the others there can be [versions of a
+picture](#files-for-a-machine) that use what they have.
 
 `BRICKS.at(n)` is tile `n` of a sheet, and `BRICKS.from(n)` the sheet without the tiles before that. A sheet with at most 15 colours and 256
 tiles is simple: its name is a `tile`, and `BRICKS + n` is the same as `BRICKS.at(n)`.
@@ -1265,7 +1289,7 @@ screen.fade(0);
 screen.stage(CASTLE);
 ```
 
-Each stage has video memory and the 4 palettes for itself. Whatever no stage names
+Each stage has video memory and all palettes for itself. Whatever no stage names
 is in all of them, and so is the font if it is used. A [picture that fills the screen](#a-picture-that-fills-the-screen) is a stage for itself. The first stage as written, in
 `main.rv` and then in the other files by name, is there from the start.
 `screen.stage` turns the picture off while it loads, which takes some frames.
@@ -1311,6 +1335,16 @@ anything else, they shrink to about half on a Mega Drive and to two thirds on a 
 Nintendo, and most stages load in 10 to 12 frames instead of 2 or 3. It takes about 2 KiB of
 work RAM. Frames that are sent while the game runs, as below, stay as they are. A 3D project
 has no such setting.
+
+A game that has to compute a lot can bring a processor with it, on its Super Nintendo cartridge:
+
+```toml
+snes_chip = "sa1"               # above [font] and [canvas]; there is none if left out
+```
+
+The game then runs on an SA-1, which is several times as fast as the console. Other machines
+do not care. This is a prototype: it has no saved games, no values for single lines, no
+spotlight and no images with a number of frames, and `rivet build` says so if a game needs one.
 
 All frames of an `image` are in video memory, although few of them are on the screen
 together. A 4th number says how many *different* ones are, at most, and only those get

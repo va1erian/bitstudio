@@ -3,7 +3,9 @@
 *.sfc
 *.smc
 *.md.bin
-/.claude
+# Settings of one person. The skills are for everybody.
+/.claude/*
+!/.claude/skills
 **/build/
 __pycache__/
 # Keys, and what Nano Banana 3 has painted.

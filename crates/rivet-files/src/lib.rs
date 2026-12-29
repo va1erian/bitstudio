@@ -12,6 +12,7 @@ use std::path::Path;
 mod replace;
 #[cfg(any(test, all(target_arch = "wasm32", target_os = "unknown")))]
 pub mod tree;
+pub mod versions;
 
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 pub use replace::{create_new, replace};

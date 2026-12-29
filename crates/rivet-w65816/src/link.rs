@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 use rivet_mir::footprint::{Area, Memory};
 
 use crate::asm::{self, Output};
+use crate::cartridge::{Cartridge, Header};
 use crate::data::{Block, Kind};
 use crate::maps::Readers;
 use crate::{BuildError, math};
@@ -17,17 +18,18 @@ const ROM_BASE: u32 = 0xC0_0000;
 const RUNTIME: u32 = 0xC0_8000;
 /// The extended header starts here.
 const RUNTIME_END: u32 = 0xC0_FFB0;
+/// Where the vectors of a cartridge with an SA-1 point, and its header follows: bank 0 shows the
+/// lower half of `$C0` there. `runtime/sa1.s` has the same number.
+const SA1_ENTRIES: u32 = 0xC0_7F80;
 const BANKS: u32 = 64;
 /// Files below 64 KiB are taken for LoROM; this leaves a margin.
 const MIN_SIZE: usize = 0x2_0000;
 
-/// The save memory in KiB, whose logarithm the header has.
-const SAVE_KIB: usize = rivet_mir::SAVE_BYTES / 1024;
-
-const PARTS: [&str; 17] = [
+const PARTS: [&str; 18] = [
     include_str!("runtime/vars.s"),
     include_str!("runtime/boot.s"),
     include_str!("runtime/frame.s"),
+    include_str!("runtime/pads.s"),
     include_str!("runtime/video.s"),
     include_str!("runtime/unpack.s"),
     include_str!("runtime/cells.s"),
@@ -56,6 +58,8 @@ pub(crate) struct Function {
 
 /// The parts of the runtime that only some programs need.
 pub(crate) struct Needs {
+    /// What the program is on.
+    pub cartridge: Cartridge,
     /// Lines of the picture with values of their own.
     pub lines: bool,
     /// A part of the picture that is seen while the rest is not.
@@ -99,6 +103,8 @@ fn select(text: &str, needs: &Needs) -> String {
             "; if hdma" => needs.has_hdma(),
             "; if no hdma" => !needs.has_hdma(),
             "; if saves" => needs.saves,
+            "; if sa1" => needs.cartridge.has_sa1(),
+            "; if no sa1" => !needs.cartridge.has_sa1(),
             "; if maps" => needs.maps.is_some(),
             "; if over" => needs.over,
             "; if streams" => needs.streams,
@@ -134,10 +140,18 @@ fn runtime(prelude: &str, init: &str, needs: &Needs) -> String {
     if needs.streams {
         out.push_str(&select(include_str!("runtime/streams.s"), needs));
     }
-    out.push_str(include_str!("runtime/math.s"));
-    out.push_str(include_str!("runtime/product.s"));
-    out.push_str(&math::products());
+    out.push_str(&select(include_str!("runtime/math.s"), needs));
+    if needs.cartridge.has_sa1() {
+        out.push_str(include_str!("runtime/sa1_math.s"));
+        out.push_str(include_str!("runtime/sa1.s"));
+    } else {
+        out.push_str(include_str!("runtime/product.s"));
+        out.push_str(&math::products());
+    }
     out.push_str(init);
+    if needs.cartridge.has_sa1() {
+        out.push_str(include_str!("runtime/sa1_entries.s"));
+    }
     out
 }
 
@@ -151,11 +165,21 @@ struct Space {
 }
 
 impl Space {
-    fn new(runtime_size: u32) -> Result<Space, BuildError> {
+    fn new(runtime_size: u32, cartridge: Cartridge) -> Result<Space, BuildError> {
         if RUNTIME + runtime_size > RUNTIME_END {
             return Err(BuildError::TooLarge("the runtime's bank is full".into()));
         }
-        let mut regions = vec![(ROM_BASE, RUNTIME), (RUNTIME + runtime_size, RUNTIME_END)];
+        let mut regions = vec![
+            (
+                ROM_BASE,
+                if cartridge.has_sa1() {
+                    SA1_ENTRIES
+                } else {
+                    RUNTIME
+                },
+            ),
+            (RUNTIME + runtime_size, RUNTIME_END),
+        ];
         regions.extend((1..BANKS).map(|b| {
             let start = ROM_BASE + (b << 16);
             (start, start + 0x1_0000)
@@ -210,7 +234,7 @@ pub(crate) fn link(
 ) -> Result<Linked, BuildError> {
     let runtime = runtime(prelude, init, needs);
     let library = measure(&runtime)?;
-    let mut space = Space::new(library)?;
+    let mut space = Space::new(library, needs.cartridge)?;
     let mut at = Vec::with_capacity(functions.len());
     for function in &functions {
         let size = measure(&function.text)?;
@@ -257,9 +281,8 @@ pub(crate) fn link(
     Ok(Linked { code, rom })
 }
 
-/// The ROM image with its header, vectors and checksum, for a cartridge that `saves`
-/// or not.
-pub(crate) fn image(code: &Output, title: &str, saves: bool) -> Result<Vec<u8>, BuildError> {
+/// The ROM image with its header, vectors and checksum.
+pub(crate) fn image(code: &Output, title: &str, needs: &Needs) -> Result<Vec<u8>, BuildError> {
     let end = code
         .segments
         .iter()
@@ -272,31 +295,35 @@ pub(crate) fn image(code: &Output, title: &str, saves: bool) -> Result<Vec<u8>, 
         let at = (at - ROM_BASE) as usize;
         rom[at..at + bytes.len()].copy_from_slice(bytes);
     }
-    header(&mut rom, title, saves);
+    let header = needs.cartridge.header(needs.saves);
+    write_header(&mut rom, title, &header);
+    let entries = needs.cartridge.entries();
     for (offset, symbol) in [
-        (0xFFE4, "crash_entry"), // COP
-        (0xFFE6, "crash_entry"), // BRK
-        (0xFFE8, "crash_entry"), // ABORT
-        (0xFFEA, "nmi_entry"),
-        (0xFFEE, "irq_entry"),
-        (0xFFF4, "crash_entry"), // the emulation-mode vectors
-        (0xFFF8, "crash_entry"),
-        (0xFFFA, "crash_entry"),
-        (0xFFFC, "reset"),
-        (0xFFFE, "crash_entry"),
+        (0x24, entries.crash), // COP
+        (0x26, entries.crash), // BRK
+        (0x28, entries.crash), // ABORT
+        (0x2A, entries.blank),
+        (0x2E, entries.interrupt),
+        (0x34, entries.crash), // the emulation-mode vectors
+        (0x38, entries.crash),
+        (0x3A, entries.crash),
+        (0x3C, entries.reset),
+        (0x3E, entries.crash),
     ] {
         let address = *code
             .symbols
             .get(symbol)
             .ok_or_else(|| BuildError::Internal(format!("no `{symbol}`")))?;
-        rom[offset..offset + 2].copy_from_slice(&(address as u16).to_le_bytes());
+        let offset = header.at + offset;
+        let address = needs.cartridge.in_bank_0(address);
+        rom[offset..offset + 2].copy_from_slice(&address.to_le_bytes());
     }
-    checksum(&mut rom);
+    checksum(&mut rom, header.at + 0x1C);
     Ok(rom)
 }
 
-/// The cartridge header at `$FFC0` (fullsnes, "SNES Cartridge ROM Header").
-fn header(rom: &mut [u8], title: &str, saves: bool) {
+/// The cartridge header (fullsnes, "SNES Cartridge ROM Header").
+fn write_header(rom: &mut [u8], title: &str, header: &Header) {
     let mut name = [b' '; 21];
     let printable = title
         .chars()
@@ -304,26 +331,24 @@ fn header(rom: &mut [u8], title: &str, saves: bool) {
     for (slot, c) in name.iter_mut().zip(printable) {
         *slot = c.to_ascii_uppercase() as u8;
     }
-    rom[0xFFC0..0xFFD5].copy_from_slice(&name);
-    rom[0xFFD5] = 0x31; // HiROM, FastROM
-    rom[0xFFD6] = if saves { 0x02 } else { 0x00 }; // ROM, RAM and battery, or ROM only
-    rom[0xFFD7] = (rom.len() / 1024).trailing_zeros() as u8;
-    rom[0xFFD8] = if saves {
-        SAVE_KIB.trailing_zeros() as u8
-    } else {
-        0x00
-    };
-    rom[0xFFD9] = 0x01; // North America: NTSC
-    rom[0xFFDA] = 0x00;
-    rom[0xFFDB] = 0x00;
+    let size = (rom.len() / 1024).trailing_zeros() as u8;
+    let rom = &mut rom[header.at..header.at + 0x20];
+    rom[..0x15].copy_from_slice(&name);
+    rom[0x15] = header.map_mode;
+    rom[0x16] = header.chipset;
+    rom[0x17] = size;
+    rom[0x18] = header.ram_kib.checked_ilog2().unwrap_or(0) as u8;
+    rom[0x19] = 0x01; // North America: NTSC
+    rom[0x1A] = 0x00;
+    rom[0x1B] = 0x00;
 }
 
-/// The sum of all bytes, with the checksum fields counted as `FFFF 0000`.
-fn checksum(rom: &mut [u8]) {
-    rom[0xFFDC..0xFFE0].copy_from_slice(&[0xFF, 0xFF, 0, 0]);
+/// The sum of all bytes, with the checksum fields from `at` on counted as `FFFF 0000`.
+fn checksum(rom: &mut [u8], at: usize) {
+    rom[at..at + 4].copy_from_slice(&[0xFF, 0xFF, 0, 0]);
     let sum = rom
         .iter()
         .fold(0u16, |sum, &b| sum.wrapping_add(u16::from(b)));
-    rom[0xFFDC..0xFFDE].copy_from_slice(&(!sum).to_le_bytes());
-    rom[0xFFDE..0xFFE0].copy_from_slice(&sum.to_le_bytes());
+    rom[at..at + 2].copy_from_slice(&(!sum).to_le_bytes());
+    rom[at + 2..at + 4].copy_from_slice(&sum.to_le_bytes());
 }

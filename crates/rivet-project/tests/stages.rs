@@ -402,16 +402,24 @@ fn a_stage_that_is_too_full_brings_no_other_errors() {
     let uses = "
         fn draw(sheet: tiles) { back.put(0, 0, sheet.at(1)); }
         on start { draw(RICH); }";
-    // Each of the two needs three of the four palettes.
+    // Each of the two needs three palettes, and a Mega Drive has four.
     let colors = format!(
         "let RICH = tiles(\"rich.png\"); let MORE = tiles(\"more.png\");
         let FULL = stage(RICH, MORE); {uses}"
     );
     let files = Unsaved::from([
+        ("src/main.rv".into(), colors.into()),
         ("rich.png".into(), picture(24, 8, 0)),
         ("more.png".into(), picture(24, 8, 36)),
     ]);
-    for found in problems(&colors, files) {
+    for target in Target::FLAT {
+        let checked = common::project(&files).check(target, &files);
+        if target != Target::MegaDrive {
+            assert!(checked.is_ok(), "{}", target.title());
+            continue;
+        }
+        let found = checked.expect_err("it has a problem");
+        let found: Vec<String> = found.iter().map(ToString::to_string).collect();
         assert!(
             found.len() == 1 && found[0].contains("stage `FULL` need more than 4 palettes"),
             "{found:#?}"
@@ -420,7 +428,7 @@ fn a_stage_that_is_too_full_brings_no_other_errors() {
 
     // A sheet that is too much by itself is left out, and no other error follows.
     let alone = format!("let RICH = tiles(\"rich.png\"); {uses}");
-    let files = Unsaved::from([("rich.png".into(), picture(48, 8, 0))]);
+    let files = Unsaved::from([("rich.png".into(), picture(96, 8, 0))]);
     for found in problems(&alone, files) {
         assert!(
             found.len() == 1 && found[0].contains("different colours"),

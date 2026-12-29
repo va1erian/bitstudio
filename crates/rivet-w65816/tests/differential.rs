@@ -11,11 +11,15 @@ mod r#gen;
 use common::{Bus, init_globals, read_global, run};
 use rivet_mir::interp::{Interp, NoHal};
 use rivet_mir::{FuncId, GlobalId, Program, Ty};
+use rivet_w65816::Chip;
+
+/// The console's own processor, and what else a program can run on.
+const CHIPS: [Option<Chip>; 2] = [None, Some(Chip::Sa1)];
 
 /// Runs `program` both ways and reports the first difference.
-fn check(program: &Program, test: FuncId) -> Result<(), String> {
-    let rom = rivet_w65816::build(program).map_err(|e| e.to_string())?;
-    let mut bus = Bus::new(&rom.bytes);
+fn check(program: &Program, test: FuncId, chip: Option<Chip>) -> Result<(), String> {
+    let rom = rivet_w65816::build_with(program, chip).map_err(|e| e.to_string())?;
+    let mut bus = Bus::with_chip(&rom.bytes, chip);
     init_globals(program, &rom, &mut bus);
     let mut interp = Interp::new(program, NoHal);
     let returned = interp.call(test, &[]).expect("not stopped");
@@ -46,8 +50,10 @@ fn random_programs_match_the_interpreter() {
         .unwrap_or(1500);
     for seed in 0..count {
         let (program, test, _) = r#gen::random(seed);
-        if let Err(why) = check(&program, test) {
-            panic!("seed {seed}: {why}\n{program}");
+        for chip in CHIPS {
+            if let Err(why) = check(&program, test, chip) {
+                panic!("seed {seed} on {chip:?}: {why}\n{program}");
+            }
         }
     }
 }
@@ -124,16 +130,18 @@ fn every_operator_on_edge_values() {
             let main = program::entry(vec![], vec![Stmt::Call(None, FuncId(0), vec![])]);
             globals.push(program::scalar("result", ty, 0));
             let program = program::program(globals, vec![], vec![test, main]);
-            if let Err(why) = check_void(&program) {
-                panic!("{ty:?} round {round} a={a} b={b} shift={shift}: {why}");
+            for chip in CHIPS {
+                if let Err(why) = check_void(&program, chip) {
+                    panic!("{ty:?} round {round} a={a} b={b} shift={shift} on {chip:?}: {why}");
+                }
             }
         }
     }
 }
 
-fn check_void(program: &Program) -> Result<(), String> {
-    let rom = rivet_w65816::build(program).map_err(|e| e.to_string())?;
-    let mut bus = Bus::new(&rom.bytes);
+fn check_void(program: &Program, chip: Option<Chip>) -> Result<(), String> {
+    let rom = rivet_w65816::build_with(program, chip).map_err(|e| e.to_string())?;
+    let mut bus = Bus::with_chip(&rom.bytes, chip);
     init_globals(program, &rom, &mut bus);
     let mut interp = Interp::new(program, NoHal);
     interp.call(FuncId(0), &[]).expect("not stopped");

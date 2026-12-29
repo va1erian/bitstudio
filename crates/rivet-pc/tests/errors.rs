@@ -145,7 +145,7 @@ fn hardware_arguments_out_of_range_are_errors() {
     let cases = [
         (hal(HalOp::SetCell, &[2, 0, 0, 0]), "there is no layer 2"),
         (hal(HalOp::Scroll, &[9, 0, 0]), "there is no layer 9"),
-        (hal(HalOp::SetColor, &[64, 0]), "there is no colour 64"),
+        (hal(HalOp::SetColor, &[176, 0]), "there is no colour 176"),
         (hal(HalOp::Pad, &[2]), "there is no player 2"),
         (hal(HalOp::Voice, &[6, 0, 0, 0]), "there is no voice 6"),
         (hal(HalOp::Voice, &[0, 5, 0, 1]), "there is no instrument 5"),

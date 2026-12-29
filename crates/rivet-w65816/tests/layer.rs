@@ -49,6 +49,7 @@ fn program_of(body: Vec<Stmt>) -> Program {
     let solid = |i: usize| tile(|_, _| 1 + (i % 3) as u8)[..16].to_vec();
     program.assets.lettering = Lettering {
         pictures: (0..LETTERS).flat_map(solid).collect(),
+        palette: 0,
         first: 1,
         tiles: LETTER_TILES as u16,
         layer: Some([WHITE, CYAN, RED]),

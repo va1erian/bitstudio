@@ -1,5 +1,6 @@
 //! What `runtime/letters.s` and `layer.s` need to know about the letters of a program.
 
+use rivet_mir::Target;
 use rivet_mir::assets::{LETTER_LAYER_TILES, Lettering, MAX_LETTER_TILES};
 
 use crate::canvas::CELL_TILES;
@@ -62,7 +63,10 @@ pub(crate) fn constants(lettering: &Lettering) -> Result<String, String> {
         if lettering.layer.is_some() { 5 } else { 4 },
     );
     if let Some(colors) = lettering.layer {
-        if colors.iter().any(|&entry| entry >= 64) {
+        if colors
+            .iter()
+            .any(|&entry| usize::from(entry) >= 16 * Target::Snes.cell_palettes().end)
+        {
             return Err("the colours of the letters are out of range".into());
         }
         let map = tile * u32::from(lettering.tiles);

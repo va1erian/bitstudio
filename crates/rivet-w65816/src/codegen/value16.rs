@@ -292,7 +292,7 @@ impl Gen<'_> {
             }
         }
         let (left, right) = self.pair16(a, b);
-        if self.is_byte(a) && self.is_byte(b) {
+        if self.is_byte(a) && self.is_byte(b) && !self.alloc.cartridge.has_sa1() {
             // Both factors fit the hardware multiplier: A = low, B = high.
             self.load(&right);
             self.out.op("xba");
@@ -329,6 +329,19 @@ impl Gen<'_> {
         self.out.op("nop");
         self.out.text.push_str("    lda.l $004216\n");
         self.out.forget_a();
+    }
+
+    /// Divides A by a byte. The SA-1 has no way to the divider of the console, and one of its
+    /// own that is best left to `runtime/sa1_math.s`.
+    fn divide_by_byte(&mut self, divisor: u16, remainder: bool) {
+        if !self.alloc.cartridge.has_sa1() {
+            self.hardware_divide(divisor, remainder);
+            return;
+        }
+        let load = format!("    ldx #${divisor:04X}\n");
+        self.out.text.push_str(&load);
+        self.out
+            .call(if remainder { "rt_urem16" } else { "rt_udiv16" });
     }
 
     /// Divides A by a byte on the hardware divider: dividend `$4204`, divisor
@@ -377,7 +390,7 @@ impl Gen<'_> {
         }
         if let Some(value) = constant.filter(|v| !ty.signed() && (1..256).contains(v)) {
             self.value16_into_a(a);
-            self.hardware_divide(value, op == BinOp::Rem);
+            self.divide_by_byte(value, op == BinOp::Rem);
             return;
         }
         let (left, right) = self.pair16(a, b);

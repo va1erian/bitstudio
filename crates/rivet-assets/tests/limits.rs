@@ -131,7 +131,7 @@ fn a_sprite_holds_fifteen_colours_after_conversion() {
 
 #[test]
 fn too_many_palettes_are_reported_with_the_sheets() {
-    let mut packer = Packer::new(Target::Pc);
+    let mut packer = Packer::new(Target::MegaDrive);
     for i in 0..5 {
         let sheet = picture(120, 8, |x, _| shade(i * 12 + x / 8));
         packer.tiles(&format!("zone{i}"), &sheet).unwrap();
@@ -139,6 +139,54 @@ fn too_many_palettes_are_reported_with_the_sheets() {
     let message = packer.finish().unwrap_err().to_string();
     assert!(message.contains("`zone0` (15 colours)"), "{message}");
     assert!(message.contains("`zone4`"), "{message}");
+}
+
+#[test]
+fn sprites_have_palettes_of_their_own_where_the_machine_has_them() {
+    // Different on every machine for `n` in 0..216.
+    let color = |n: u32| {
+        let level = |v: u32| (v % 6 * 51) as u8;
+        [level(n), level(n / 6), level(n / 36), 255]
+    };
+    // As many colours as `cells` and `sprites` palettes hold.
+    let pack = |target, cells: u32, sprites: u32| {
+        let mut packer = Packer::new(target);
+        for i in 0..cells + sprites {
+            let sheet = picture(120, 8, |x, _| color(i * 15 + x / 8));
+            if i < cells {
+                packer.tiles(&format!("zone{i}"), &sheet)?;
+            } else {
+                packer.sprite(&format!("hero{i}"), &sheet, 8, 8)?;
+            }
+        }
+        packer.finish()
+    };
+    for target in [Target::Pc, Target::Snes] {
+        let packed = pack(target, 7, 4).unwrap();
+        let palettes: Vec<u8> = packed.assets.sprites.iter().map(|s| s.palette).collect();
+        assert_eq!(palettes, [7, 8, 9, 10]);
+        assert_eq!(packed.assets.palette.len(), 176);
+        let used = packed.assets.palette.iter().filter(|&&c| c != 0).count();
+        assert!(used >= 11 * 15 - 1, "{used} colours"); // One of them may be black.
+        let message = pack(target, 8, 1).unwrap_err().to_string();
+        assert!(
+            message.starts_with("the tiles need more than 7 palettes"),
+            "{message}"
+        );
+        assert!(!message.contains("hero"), "{message}");
+        let message = pack(target, 1, 5).unwrap_err().to_string();
+        assert!(
+            message.starts_with("the sprites need more than 4 palettes"),
+            "{message}"
+        );
+        assert!(!message.contains("zone"), "{message}");
+    }
+    assert!(pack(Target::MegaDrive, 2, 2).is_ok());
+    let message = pack(Target::MegaDrive, 3, 2).unwrap_err().to_string();
+    assert!(
+        message.starts_with("the graphics need more than 4 palettes"),
+        "{message}"
+    );
 }
 
 #[test]
@@ -218,7 +266,7 @@ fn full_sheets(packer: &mut Packer, names: &[&str]) -> Vec<TileSetId> {
 
 #[test]
 fn a_stage_with_too_many_palettes_is_named_with_its_sheets_only() {
-    let mut packer = Packer::new(Target::Pc);
+    let mut packer = Packer::new(Target::MegaDrive);
     let sheets = full_sheets(&mut packer, &["a", "b", "c", "d", "e"]);
     packer.stage("MEADOW", &sheets[..1], &[]).unwrap();
     packer.stage("CAVE", &sheets, &[]).unwrap();
@@ -228,13 +276,13 @@ fn a_stage_with_too_many_palettes_is_named_with_its_sheets_only() {
         "{message}"
     );
     assert!(message.contains("`e` (15 colours)"), "{message}");
-    let mut packer = Packer::new(Target::Pc);
+    let mut packer = Packer::new(Target::MegaDrive);
     let sheets = full_sheets(&mut packer, &["a", "b", "c", "d", "loose"]);
     packer.stage("CAVE", &sheets[..4], &[]).unwrap();
     let message = packer.finish().unwrap_err().to_string();
     let loose = "`loose` (15 colours, in every stage as none names it)";
     assert!(message.contains(loose), "{message}");
-    let mut packer = Packer::new(Target::Pc);
+    let mut packer = Packer::new(Target::MegaDrive);
     let sheets = full_sheets(&mut packer, &["a", "b", "c", "d", "e", "other"]);
     packer.stage("CAVE", &sheets[..5], &[]).unwrap();
     packer.stage("MEADOW", &sheets[5..], &[]).unwrap();
@@ -246,7 +294,7 @@ fn a_stage_with_too_many_palettes_is_named_with_its_sheets_only() {
 fn a_shared_sheet_in_the_way_is_named_when_each_stage_fits() {
     // `d` gets the palette that is free next to `a`, `b` and `c`, and so does
     // `e`; then they meet.
-    let mut packer = Packer::new(Target::Pc);
+    let mut packer = Packer::new(Target::MegaDrive);
     let s = full_sheets(&mut packer, &["a", "b", "c", "d", "e"]);
     packer.stage("ONE", &[s[0], s[1], s[2], s[3]], &[]).unwrap();
     packer.stage("TWO", &[s[0], s[1], s[2], s[4]], &[]).unwrap();
@@ -259,13 +307,13 @@ fn a_shared_sheet_in_the_way_is_named_when_each_stage_fits() {
 
 #[test]
 fn many_sheets_that_do_not_fit_together_are_refused_soon() {
-    // 512 sheets, each in two of 128 stages: eight a stage, two to a palette. An
+    // 896 sheets, each in two of 128 stages: 14 a stage, two to a palette. An
     // editor asks for the problems again after every change, so the packer must
     // not try to do without each of the sheets in turn.
     const STAGES: usize = 128;
     let mut packer = Packer::new(Target::Pc);
     let mut stages = vec![Vec::new(); STAGES];
-    for sheet in 0..STAGES * 4 {
+    for sheet in 0..STAGES * 7 {
         let color = |x: u32| {
             let n = (sheet as u32 * 6 + x).wrapping_mul(2_654_435) % 32_749;
             [n, n >> 5, n >> 10].map(|part| (part % 32 * 8) as u8)
@@ -277,7 +325,7 @@ fn many_sheets_that_do_not_fit_together_are_refused_soon() {
         let id = packer.tiles("sheet", &picture).unwrap();
         let (n, turn) = (sheet % STAGES, sheet / STAGES);
         stages[n].push(id);
-        stages[(n * [5, 11, 37, 77][turn] + 9) % STAGES].push(id);
+        stages[(n * [5, 11, 37, 77, 101, 115, 23][turn] + 9) % STAGES].push(id);
     }
     for sheets in &stages {
         packer.stage("STAGE", sheets, &[]).unwrap();

@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Stands in for the program Blender where only its Python module `bpy` is installed, as in a cloud session.
+
+    python3.13 -m venv ~/bpy && ~/bpy/bin/pip install bpy==5.3.1 pillow numpy
+    export BPY_PYTHON=~/bpy/bin/python BLENDER=$PWD/.claude/skills/render-3d-art/scripts/blender
+
+It knows only what the art tools ask for: `[FILE.blend] --python SCRIPT -- ARGUMENTS`, without a window.
+"""
+
+import os
+import pathlib
+import runpy
+import sys
+
+# Options of Blender that change nothing here: there is no window, and an error always ends the script.
+IGNORED = {"-b", "--background", "--factory-startup"}
+
+
+def main() -> None:
+    python = os.environ.get("BPY_PYTHON")
+    if python and os.environ.get("BPY_STARTED") != python:
+        os.environ["BPY_STARTED"] = python
+        os.execv(python, [python, __file__, *sys.argv[1:]])
+    script = blend = None
+    words = iter(sys.argv[1:])
+    for word in words:
+        if word == "--":
+            break
+        if word in ("-P", "--python"):
+            script = next(words, None)
+        elif word == "--python-exit-code":
+            next(words, None)
+        elif word.endswith(".blend"):
+            blend = word
+        elif word not in IGNORED:
+            sys.exit(f"this stand-in for Blender does not know {word}")
+    if script is None:
+        sys.exit("nothing to run: name a script with --python")
+    import bpy
+
+    if blend:
+        bpy.ops.wm.open_mainfile(filepath=str(pathlib.Path(blend).resolve()))
+    # Scripts read what follows `--` from here, as in Blender.
+    runpy.run_path(script, run_name="__main__")
+
+
+if __name__ == "__main__":
+    main()

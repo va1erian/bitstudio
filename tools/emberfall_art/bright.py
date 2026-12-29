@@ -3,6 +3,7 @@
 
 import numpy as np
 
+import blends
 from core import ids, tiled
 from kit import Kit, Thing, Yard, repeated
 from palettes import GARDEN, GLAZED
@@ -35,8 +36,8 @@ def glass_way(kit):
     corner of the next colour that ends in a dither: a white streak would look stuck on."""
     y, x = np.indices((32, 32))
     down, bright = x % 16 + y % 16, (x // 16 + y // 16) % 2 == 1
-    lit = down + 4 * ((x + y) % 2) < np.where(bright, 24, 12)
-    picture = np.where(lit, *ids("q3 q2"))
+    lit = np.clip((np.where(bright, 24, 12) - down) / 4, 0, 1)
+    picture = blends.ramp("q2 q3", lit, np.where((x + y) % 2, -0.3, 0.3))
     picture[15::16] = ids("q1")
     picture[:, ::16] = ids("tan")
     return kit.dots.add(picture, np.ones((32, 32, 3)))

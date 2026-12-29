@@ -5,9 +5,10 @@ import pathlib
 import numpy as np
 from PIL import Image
 
+import blends
 import inks
 from colors import COLORS
-from core import INDEX, blank, ids, shift
+from core import INDEX, NUMBER, blank, ids, shift
 from looks import FINE, LOOKS, STEP
 from space import SAMPLES
 
@@ -100,16 +101,19 @@ def colored(best, level):
     out = blank(best.shape[1], best.shape[0])
     for n, (_, ramp, _) in enumerate(LOOKS.values()):
         here = best == n
-        out[here] = ids(ramp)[level[here]]
+        out[here] = blends.ramp(ramp, level[here])
     return contoured(out, best)
 
 
 def levels(value, mixed=MIXED):
-    """Which of its four colours a material shows in a light, dithered."""
+    """Which of its four colours a material shows in a light, dithered where nothing is between
+    two of them."""
     height, width = value.shape
     pattern = np.tile(inks.DITHER, (height // 4, width // 4))
     # A step lies halfway between two colours.
     exact = np.interp(value, (DARK, *STEPS, BRIGHT), (0, 0.5, 1.5, 2.5, 3))
+    if blends.opened():
+        return exact
     return np.clip(np.round(exact + pattern * mixed), 0, 3).astype(int)
 
 
@@ -134,7 +138,7 @@ class Dots:
         self._darker = DARKER.copy()
         for light, dark in (shades or {}).items():
             self._darker[INDEX[light]] = INDEX[dark]
-        self._inks = [np.zeros(1, np.int16)]
+        self._inks = [np.zeros(1, NUMBER)]
         self._lights = [np.zeros((1, 3))]
         self._count = 1
 
@@ -156,7 +160,7 @@ class Dots:
         """The colours of the game."""
         colors = np.concatenate(self._inks)[picture % SHADED]
         dark = picture >= SHADED
-        colors[dark] = self._darker[colors[dark]]
+        colors[dark] = blends.changed(colors[dark], self._darker, DIM)
         return colors
 
     def lights(self, picture):
@@ -169,6 +173,8 @@ class Dots:
 # Added to the numbers of dots in a shadow, and what part of the light those get.
 SHADED = 1 << 24
 SHADE = 0.42
+# How much less there is to see in a shadow.
+DIM = 0.5
 
 
 def smaller(name):
@@ -184,6 +190,9 @@ def drawn(name, palettes, dither):
     """A render in the colours of some palettes, and its light."""
     shown, cover = smaller(name)
     names = sorted(set(" ".join(palettes).split()), key=list(COLORS).index)
+    if blends.opened():
+        blend = blends.opened().near(inks.to_lab(shown), names)
+        return np.where(cover >= 0.5, blend, 0), shown
     wanted = inks.to_lab(inks.to_linear([COLORS[each] for each in names]))
     lab = inks.dithered(inks.to_lab(shown), dither)
     nearest = inks.distances(lab.reshape(-1, 3), wanted).argmin(1).reshape(cover.shape)

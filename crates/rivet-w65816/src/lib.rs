@@ -9,6 +9,7 @@
 mod alloc;
 mod asm;
 mod canvas;
+mod cartridge;
 mod codegen;
 mod data;
 mod letters;
@@ -25,6 +26,9 @@ use rivet_mir::assets::SNES_STILL_MAP;
 use rivet_mir::footprint::{self, Footprint};
 use rivet_mir::{FuncId, Program, Stmt, Target};
 
+use cartridge::Cartridge;
+pub use cartridge::Chip;
+
 /// A built cartridge.
 #[derive(Clone, Debug)]
 pub struct Rom {
@@ -38,7 +42,7 @@ pub struct Rom {
     pub rom_used: u32,
     /// What takes the console's memories.
     pub footprint: Footprint,
-    /// The work RAM address of every global, by [`rivet_mir::GlobalId`]. An
+    /// The address in the program's memory of every global, by [`rivet_mir::GlobalId`]. An
     /// `I32` array is a plane of low words followed by a plane of high words;
     /// every other element is a word.
     pub globals: Vec<u32>,
@@ -143,8 +147,19 @@ fn validate(program: &Program) -> Result<(), BuildError> {
 ///
 /// The MIR is assumed to be well typed, as the front end produces it.
 pub fn build(program: &Program) -> Result<Rom, BuildError> {
+    build_with(program, None)
+}
+
+/// The same for a cartridge with `chip` on it.
+///
+/// # Errors
+///
+/// Also when the program needs what there is not with that chip.
+pub fn build_with(program: &Program, chip: Option<Chip>) -> Result<Rom, BuildError> {
+    let cartridge = Cartridge { chip };
     validate(program)?;
-    let alloc = alloc::Allocation::new(program)?;
+    cartridge.validate(program)?;
+    let alloc = alloc::Allocation::new(program, cartridge)?;
     let functions = callers(program)
         .into_iter()
         .enumerate()
@@ -165,8 +180,9 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
     init.push_str(&canvas::code(&program.assets));
     blocks.extend(image);
     let prelude = format!(
-        "{constants}LINE_RAM = {}\nSPAN_RAM = {}\nPACK_RAM = {}\nSNES_STILL_MAP = {}\n\
+        "{}{constants}LINE_RAM = {}\nSPAN_RAM = {}\nPACK_RAM = {}\nSNES_STILL_MAP = {}\n\
          entry_point = {}\n",
+        cartridge.constants(),
         alloc.lines,
         alloc.spans,
         alloc.pack,
@@ -174,6 +190,7 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
         codegen::label(program.entry)
     );
     let needs = link::Needs {
+        cartridge,
         lines: program.sets_lines() && !program.assets.lines.is_empty(),
         spans: program.has_spotlight(),
         saves: program.saves(),
@@ -206,7 +223,7 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
         .map(|i| address(&codegen::label(FuncId(i as u16))))
         .collect();
     Ok(Rom {
-        bytes: link::image(&code, &program.title, needs.saves)?,
+        bytes: link::image(&code, &program.title, &needs)?,
         rom_used: code.len() as u32,
         footprint,
         listing: code.listing,

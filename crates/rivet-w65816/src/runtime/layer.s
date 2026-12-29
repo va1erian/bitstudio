@@ -15,8 +15,8 @@
 ; At LETTER_MAP in bank $7F is a copy of its map, in the order of MAP. What changed goes
 ; up in whole rows, those that wait longest first: ROW_QUEUE is a ring of rows, twice the
 ; number of each, and ROW_LISTED has a word for each row that is in it.
-FRONT_LETTERS = $7F0000+LETTER_MAP-$1000 ; by the offsets of the front layer in MAP
-ROW_LISTED = $7F0000+LETTER_MAP+$1000
+FRONT_LETTERS = FAR+LETTER_MAP-$1000 ; by the offsets of the front layer in MAP
+ROW_LISTED = FAR+LETTER_MAP+$1000
 ROW_QUEUE = ROW_LISTED+64
 QUEUE_FIRST = ROW_QUEUE+128 ; offsets in the ring: the first row,
 QUEUE_END = QUEUE_FIRST+2   ; and behind the last
@@ -26,9 +26,9 @@ QUEUE_LATE = QUEUE_FIRST+4  ; nonzero if the blank before had no time for all of
 ; letters if it is one, and leaves HAL3 as what the front layer has there.
 split_cell:
     lda.b HAL3
-    bit #$13FF          ; tile 0 is blank, also over sprites
+    bit #$1FFF          ; tile 0 is blank, also over sprites
     beq @other
-    bit #$1000
+    bit #$1C00
     bne @other
     cmp.l FRONT_LETTERS,x
     beq @known
@@ -55,7 +55,7 @@ uncover_cell:
     sta.l FRONT_LETTERS,x
     dec.w LETTER_CELLS
     bne list_row
-    lda #$1000
+    lda #$1C00
     sta.w LETTERS_NONE
 ; Puts row Y/2 into the queue. X and Y stay.
 list_row:
@@ -138,21 +138,21 @@ uncover_line:
 upload_letter_colours:
     .a8
     stz $2121
-    lda.l $7E0000+CGSHADOW
+    lda.l WORK+CGSHADOW
     sta $2122
-    lda.l $7E0000+CGSHADOW+1
+    lda.l WORK+CGSHADOW+1
     sta $2122
-    lda.l $7E0000+CGSHADOW+LETTER_COLOUR_1
+    lda.l WORK+CGSHADOW+LETTER_COLOUR_1
     sta $2122
-    lda.l $7E0000+CGSHADOW+LETTER_COLOUR_1+1
+    lda.l WORK+CGSHADOW+LETTER_COLOUR_1+1
     sta $2122
-    lda.l $7E0000+CGSHADOW+LETTER_COLOUR_2
+    lda.l WORK+CGSHADOW+LETTER_COLOUR_2
     sta $2122
-    lda.l $7E0000+CGSHADOW+LETTER_COLOUR_2+1
+    lda.l WORK+CGSHADOW+LETTER_COLOUR_2+1
     sta $2122
-    lda.l $7E0000+CGSHADOW+LETTER_COLOUR_3
+    lda.l WORK+CGSHADOW+LETTER_COLOUR_3
     sta $2122
-    lda.l $7E0000+CGSHADOW+LETTER_COLOUR_3+1
+    lda.l WORK+CGSHADOW+LETTER_COLOUR_3+1
     sta $2122
     rts
     .a16
@@ -190,7 +190,7 @@ upload_letter_rows:
     lda #$1801          ; two registers, to $2118
     sta $4300
 ; if hdma
-    lda.l $7E0000+HDMA_ON
+    lda.l WORK+HDMA_ON
     tay                 ; STY $420B starts channel 0 and keeps HDMA on
 ; end if
 ; if no hdma
@@ -210,7 +210,7 @@ upload_letter_rows:
     eor #$80
     asl
 @tested:
-    lda #$7F
+    lda #^FAR
     sta $4304
     rep #$20
     .a16

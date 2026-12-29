@@ -7,8 +7,7 @@ use rivet_mir::Target;
 
 use crate::Picture;
 use crate::groups::divide;
-use crate::palette::PALETTES;
-use crate::sheet::{Indexed, PALETTE_COLORS, SCREEN_COLORS};
+use crate::sheet::{Indexed, PALETTE_COLORS, screen_colors};
 
 /// A colour as a machine shows it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,7 +70,7 @@ fn shown_colors(picture: &Picture, target: Target) -> (usize, Vec<ShownColor>) {
         let native = target.color([r, g, b]);
         let next = position.len();
         let at = *position.entry(native).or_insert(next);
-        if at == colors.len() && at < SCREEN_COLORS {
+        if at == colors.len() && at < screen_colors(target) {
             colors.push(ShownColor {
                 rgb: target.shown(native),
                 sources: Vec::new(),
@@ -85,7 +84,7 @@ fn shown_colors(picture: &Picture, target: Target) -> (usize, Vec<ShownColor>) {
 }
 
 fn palettes(picture: &Picture, target: Target) -> Result<Vec<Vec<usize>>, String> {
-    let image = Indexed::new("the picture", picture, target, SCREEN_COLORS)
+    let image = Indexed::new("the picture", picture, target, screen_colors(target))
         .map_err(|error| error.to_string())?;
     let whole_tiles = picture.width.is_multiple_of(8) && picture.height.is_multiple_of(8);
     if image.colors.len() > PALETTE_COLORS && !whole_tiles {
@@ -95,10 +94,11 @@ fn palettes(picture: &Picture, target: Target) -> Result<Vec<Vec<usize>>, String
             image.colors.len()
         ));
     }
-    let groups = divide("the picture", &image).map_err(|error| error.to_string())?;
-    if groups.colors.len() > PALETTES {
+    let groups = divide("the picture", &image, target).map_err(|error| error.to_string())?;
+    let most = target.cell_palettes().len();
+    if groups.colors.len() > most {
         return Err(format!(
-            "the tiles need {} palettes; there are {PALETTES}",
+            "the tiles need {} palettes; there are {most}",
             groups.colors.len()
         ));
     }
@@ -161,9 +161,9 @@ mod tests {
 
     #[test]
     fn what_does_not_fit_is_a_problem_and_still_counted() {
-        let one_tile = Survey::new(&picture(8, (0..64).map(shade).collect()), Target::Pc);
+        let one_tile = Survey::new(&picture(8, (0..64).map(shade).collect()), Target::MegaDrive);
         assert_eq!(one_tile.count, 64);
-        assert_eq!(one_tile.colors.len(), SCREEN_COLORS);
+        assert_eq!(one_tile.colors.len(), 60);
         assert!(one_tile.problem.unwrap().contains("64 different colours"));
         let full = (0..64).map(|n| shade(n % 20)).collect();
         let crowded = Survey::new(&picture(8, full), Target::Pc);

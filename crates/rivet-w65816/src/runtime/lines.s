@@ -68,13 +68,13 @@ rt_lines:
     asl
     dec
     phb
-    mvn ^line_values,$7F
+    mvn ^line_values,^FAR
     plb
     rtl
 ; Lines of one value: with the data bank at the table, as a store is shorter then.
 @fill:
     phb
-    pea #$7F7F
+    pea #FAR_BANKS
     plb
     plb
     tyx
@@ -119,7 +119,7 @@ rt_lines:
     rtl
 @raise:
     phb
-    pea #$7F7F
+    pea #FAR_BANKS
     plb
     plb                 ; data bank $7F for the table
     lda.b HAL2
@@ -197,7 +197,7 @@ rt_lines:
 show_lines:
     ldx #4
 @kind:
-    lda.l $7E0000+LINES_WRITTEN
+    lda.l WORK+LINES_WRITTEN
     and.l line_enable,x
     beq @next
     txa
@@ -205,7 +205,7 @@ show_lines:
     asl
     asl
     tay                 ; the registers of a channel are 16 apart
-    lda.l $7E0000+LINE_TABLE,x
+    lda.l WORK+LINE_TABLE,x
     phx
     tax
     lda.l line_lists,x
@@ -217,21 +217,21 @@ show_lines:
 @no_letters:
 ; end if
     plx
-    lda.l $7E0000+LINE_TABLE,x
+    lda.l WORK+LINE_TABLE,x
     eor #$0002
-    sta.l $7E0000+LINE_TABLE,x
+    sta.l WORK+LINE_TABLE,x
 @next:
     dex
     dex
     bpl @kind
-    lda.l $7E0000+LINES_WRITTEN
-    ora.l $7E0000+HDMA_ON
-    sta.l $7E0000+HDMA_ON
+    lda.l WORK+LINES_WRITTEN
+    ora.l WORK+HDMA_ON
+    sta.l WORK+HDMA_ON
     lda #0
-    sta.l $7E0000+LINES_WRITTEN
+    sta.l WORK+LINES_WRITTEN
     sep #$20
     .a8
-    lda.l $7E0000+HDMA_ON+1
+    lda.l WORK+HDMA_ON+1
     sta $420C
     rep #$20
     .a16
@@ -251,14 +251,14 @@ line_enable:            ; HDMA channels of each kind, in the high byte
 line_channels:
     .byte $40, $21, zero_list & $FF, zero_list >> 8 & $FF, ^zero_list, 0, 0, ^line_zeros
     .res 8
-    .byte $42, $22, 0, 0, ^zero_list, 0, 0, $7F
+    .byte $42, $22, 0, 0, ^zero_list, 0, 0, ^FAR
     .res 8
-    .byte $42, $0F, 0, 0, ^zero_list, 0, 0, $7F
+    .byte $42, $0F, 0, 0, ^zero_list, 0, 0, ^FAR
     .res 8
-    .byte $42, $0D, 0, 0, ^zero_list, 0, 0, $7F
+    .byte $42, $0D, 0, 0, ^zero_list, 0, 0, ^FAR
     .res 8
 ; if letter layer
-    .byte $42, $11, 0, 0, ^zero_list, 0, 0, $7F
+    .byte $42, $11, 0, 0, ^zero_list, 0, 0, ^FAR
     .res 8
 ; end if
 

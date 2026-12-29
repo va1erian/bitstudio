@@ -6,8 +6,8 @@ mod rooms;
 mod spotlight;
 mod still;
 
-use rivet_mir::Target;
 use rivet_mir::assets::{Assets, Lettering, Piece, Still};
+use rivet_mir::{PC_LETTER_CELLS, Target};
 
 use crate::canvas::Bitmap;
 use crate::image::{TILE_BYTES, VIDEO_TILES};
@@ -67,7 +67,9 @@ pub(crate) struct Video {
     /// back and front layers.
     lines: [LineTable; CHANNELS],
     pub spotlight: Spotlight,
-    palette: [u16; 64],
+    palette: [u16; Target::Pc.colors()],
+    /// The palette of the cells with letters.
+    letter_palette: u8,
     /// Brightness, 0..=15.
     fade: u8,
     sprites: Vec<Placed>,
@@ -94,7 +96,8 @@ impl Video {
             scroll: [(0, 0); 2],
             lines: [const { LineTable::new() }; CHANNELS],
             spotlight: Spotlight::new(),
-            palette: [0; 64],
+            palette: [0; Target::Pc.colors()],
+            letter_palette: assets.lettering.palette,
             fade: 15,
             sprites: Vec::with_capacity(MAX_PIECES),
             rooms: Rooms::new(assets),
@@ -350,7 +353,7 @@ impl Video {
                 if (cell & over_bit != 0) != over_sprites {
                     continue;
                 }
-                match cell_pixel(&self.tiles, cell, mx % 8, my % 8) {
+                match cell_pixel(&self.tiles, self.letter_palette, cell, mx % 8, my % 8) {
                     0 => {}
                     color => *out = color,
                 }
@@ -404,17 +407,27 @@ impl Video {
 
 /// The tile a cell shows, as `Target::cell` puts it there.
 fn cell_tile(cell: u16) -> usize {
-    usize::from(cell & 0x3FF | (cell >> 2) & 0x400)
+    let is_letter = cell_palette(cell) == PC_LETTER_CELLS;
+    usize::from(cell & 0x3FF | u16::from(is_letter) << 10)
 }
 
-/// The palette entry at (`x`, `y`) of a cell, or 0 where it can be seen through.
-fn cell_pixel(tiles: &[u8], cell: u16, x: i32, y: i32) -> u8 {
+fn cell_palette(cell: u16) -> u16 {
+    cell >> CELL_PALETTE_SHIFT & 7
+}
+
+/// The palette entry at (`x`, `y`) of a cell, or 0 where it can be seen through. Letters
+/// have the palette `letters`.
+fn cell_pixel(tiles: &[u8], letters: u8, cell: u16, x: i32, y: i32) -> u8 {
     let flipped = |v: i32, bit: u16| if cell & bit != 0 { 7 - v } else { v };
     let x = flipped(x, Target::Pc.cell_flip_x());
     let y = flipped(y, Target::Pc.cell_flip_y());
+    let palette = match cell_palette(cell) {
+        PC_LETTER_CELLS => letters,
+        palette => palette as u8,
+    };
     match tile_pixel(tiles, cell_tile(cell), x, y) {
         0 => 0,
-        color => ((cell >> CELL_PALETTE_SHIFT) & 3) as u8 * 16 + color,
+        color => palette * 16 + color,
     }
 }
 

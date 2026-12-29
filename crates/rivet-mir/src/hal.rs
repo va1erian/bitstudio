@@ -34,7 +34,8 @@ pub enum HalOp {
     MapLine,
     /// `(layer U8, x I16, y I16)`: the map pixel shown at the screen's corner.
     Scroll,
-    /// `(index U8, color U16)`: sets palette entry 0..=63, native encoding.
+    /// `(index U8, color U16)`: sets one of the [`Target::colors`](crate::Target::colors),
+    /// native encoding.
     /// Entry 0 is the backdrop.
     SetColor,
     /// `(level U8)`: picture brightness, 0 (black) to 15 (full), and on to 30 (white) with
