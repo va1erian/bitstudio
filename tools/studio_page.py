@@ -222,8 +222,9 @@ RUNS = """async (shot) => {
 }"""
 
 
-def runs(page: Page) -> dict | None:
-    return page.evaluate(RUNS, base64.b64encode(page.screenshot()).decode())
+def runs(page: Page, shot: str = "") -> dict | None:
+    """`RUNS` of the page as it is, or of `shot`, a picture of it in base64."""
+    return page.evaluate(RUNS, shot or base64.b64encode(page.screenshot()).decode())
 
 
 def even(found: dict | None) -> bool:

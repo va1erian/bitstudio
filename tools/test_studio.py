@@ -339,6 +339,8 @@ def rescales(browser: Browser, url: str) -> None:
         page = studio.page
         studio.run()
         display = context.new_cdp_session(page)
+        # Playwright's own would set the scale back to the one it knows.
+        shot = lambda: display.send("Page.captureScreenshot", {"format": "png"})["data"]
         for scale in (2, 1.5, 3, 1):
             display.send("Emulation.setDeviceMetricsOverride",
                          {**SIZE, "deviceScaleFactor": scale, "mobile": False})
@@ -350,7 +352,7 @@ def rescales(browser: Browser, url: str) -> None:
                 && canvas.width === innerWidth * scale && canvas.height === Math.round(height * scale);
             }""", arg=scale, timeout=5000)
             page.wait_for_timeout(150)
-            studio.until(f"even pixels at {scale}", lambda _: even(runs(page)), 5)
+            studio.until(f"even pixels at {scale}", lambda _: even(runs(page, shot())), 5)
             # A click is where it was: on the start of the fifth line, then the ninth.
             for line in (5, 9):
                 page.mouse.click(256, 110 + 16 * (line - 1))
