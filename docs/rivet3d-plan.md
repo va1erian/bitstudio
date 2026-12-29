@@ -89,6 +89,7 @@ Checked in the licence, the README and the contributing notes of each, on 26 Dec
 | gopher64 | GPL-3.0 | **no pull requests written with AI agents** | reference; send nothing upstream that an agent wrote |
 
 - All of the programs fit BitStudio's GPL-3.0-or-later.
+- RustyN64 and ares were looked at on 29 December.
 - Terms change: whoever takes a new revision looks again, and `THIRD_PARTY.md` records it.
 - CoffeePSX, by the author of the jgenesis cores we use now, was read in its GitHub copy of August
   2026. It has since moved to Codeberg, which could not be reached from here.
@@ -503,8 +504,8 @@ The largest unknown of the whole plan was whether its pictures can be tested wit
 **They can**, in [RustyN64](https://github.com/doublegate/RustyN64), after a correction.
 
 A program of some 380 lines of C and assembly, compiled with clang and started by libdragon's IPL3, turns the points of a floor and three
-crates with floating point and writes the drawing chip's commands to memory. It has no microcode, and takes no code of
-an SDK but that start.
+crates with floating point and writes the drawing chip's commands to memory. It has no microcode and links nothing
+but that start; its modes and the arithmetic of its edges follow libdragon (Unlicense, `src/rdpq/rdpq_tri.c`).
 
 ![The same three crates on a chequered floor, twice](images/rivet3d-n64.png)
 
@@ -518,8 +519,9 @@ an SDK but that start.
   starts, for textures and light, and what changes at edges that lean outwards. parallel-rdp, which draws for ares, has both
   (`shaders/span_setup.comp`: `xfrac`, `do_offset`). With them, in a copy, **69 pixels differ, by at most 2 steps of 31**
   (*measured*). So we would pin a fork, as with `starpsx`.
-- It makes 26 pictures a second of this program on a cloud machine, or 37 in its faster mode (*measured*). That is
-  enough for tests, and **too slow to play in the IDE at 60**. Whether it is on a usual computer is *to check*.
+- On a cloud machine it runs at 43% of the console's speed while the program starts and at 30% once it draws; in its faster mode
+  at 62% and 43% (*measured*, with three pictures drawn). That is enough for tests, and **too slow to play in the IDE**. Whether
+  it is on a usual computer is *to check*.
 
 | The main processor's work, in cycles | RustyN64 | ares, interpreting |
 |---|---|---|
