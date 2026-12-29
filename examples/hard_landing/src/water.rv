@@ -1,0 +1,15 @@
+// Water that one can swim in. It carries the hero, who can leap out of it, and dive below whatever
+// comes; soldiers go down in it, as they wear too much.
+
+let RIPPLE = image("gfx/ripple.png", 24, 8, 1);
+// How deep the feet are below the waist that is seen, for whoever swims.
+let WADING: i16 = 8;
+
+fn in_water(x: i16, y: i16) -> bool { kind_at(x, y) == SEA }
+
+fn dives() -> bool { hero.wet && hero.prone }
+
+// Where the water closes around somebody, whose feet are at `y`.
+fn show_ripples(x: i16, y: i16) {
+    screen.draw(RIPPLE, screen.ticks as u8 >> 3 & 1, x - 12, y - WADING - 3, 0);
+}

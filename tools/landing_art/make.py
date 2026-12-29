@@ -41,7 +41,7 @@ def save(name: str, picture: np.ndarray) -> None:
 
 
 def sprites() -> None:
-    body = [develop.sprite(f"body{aim}_{i}") for aim in range(5) for i in range(8)]
+    body = [develop.sprite(f"body{aim}_{i}") for aim in range(len(casts.WAISTS)) for i in range(8)]
     save("body", develop.sheet(body, 8))
     for name, cast in casts.CASTS.items():
         if not cast.air and not name.startswith("body"):

@@ -21,9 +21,11 @@ pub struct Model {
     pub kind: ModelKind,
     /// How many faces it has.
     pub faces: usize,
-    /// How it is drawn, seen from all sides, and a figure in all of its poses. Nothing for one
-    /// that is too large to be seen as a whole, or that has no faces.
-    pub order: Option<Order>,
+    /// How it is drawn, seen from all sides, and a figure in all of its poses.
+    pub order: Order,
+    /// How many of its poses are too large to be seen as a whole, and not in `order`. A mesh
+    /// has one.
+    pub unseen: usize,
 }
 
 /// What a model is.
@@ -33,8 +35,8 @@ pub enum ModelKind {
     Mesh(Flaws),
     /// A figure.
     Figure {
-        /// The files of its parts.
-        parts: Vec<String>,
+        /// The files of the parts whose skin is not closed.
+        open: Vec<String>,
         /// How many poses it has that are not alike.
         poses: usize,
     },
@@ -59,7 +61,8 @@ impl Project {
             let mut shapes = Shapes::default();
             if is_figure(&path) {
                 let (figure, meshes) = shapes.load_figure(&read, &path)?;
-                self::figure(path, &figure, &meshes, &shapes.meshes)
+                let open = open_parts(&mut shapes, &read, &figure)?;
+                self::figure(path, &figure, open, &meshes, &shapes.meshes)
             } else {
                 let flaws = shapes.written(&read, &path)?.flaws();
                 shapes.load(&read, &path)?;
@@ -82,9 +85,12 @@ fn find(folder: &Path, name: &str, found: &mut Vec<String>) -> io::Result<()> {
         let Ok(file) = entry.file_name().into_string() else {
             continue;
         };
+        if file.starts_with('.') {
+            continue;
+        }
         let path = format!("{name}{file}");
         if entry.file_type()?.is_dir() {
-            if !file.starts_with('.') && path != "build" {
+            if path != "build" {
                 find(&entry.path(), &format!("{path}/"), found)?;
             }
         } else if path.ends_with(".mesh") || rivet_space::is_obj(&path) || is_figure(&path) {
@@ -92,6 +98,28 @@ fn find(folder: &Path, name: &str, found: &mut Vec<String>) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+/// The files of a figure's parts that have open edges, wherever they are.
+fn open_parts(
+    shapes: &mut Shapes,
+    files: rivet_space::Files<'_>,
+    figure: &Figure,
+) -> Result<Vec<String>, String> {
+    let mut paths: Vec<&String> = figure
+        .parts
+        .iter()
+        .filter_map(|p| p.mesh.as_ref())
+        .collect();
+    paths.sort();
+    paths.dedup();
+    let mut open = Vec::new();
+    for path in paths {
+        if !shapes.written(files, path)?.flaws().open.is_empty() {
+            open.push(path.clone());
+        }
+    }
+    Ok(open)
 }
 
 fn mesh(path: String, flaws: Flaws, meshes: &[Mesh]) -> Model {
@@ -103,17 +131,20 @@ fn mesh(path: String, flaws: Flaws, meshes: &[Mesh]) -> Model {
             at: [0.0; 3],
         })
         .collect();
+    let order = order(&parts);
     Model {
         path,
         kind: ModelKind::Mesh(flaws),
         faces: meshes.iter().map(|mesh| mesh.faces.len()).sum(),
-        order: order(&parts),
+        order: order.unwrap_or_default(),
+        unseen: usize::from(order.is_none()),
     }
 }
 
 fn figure(
     path: String,
     figure: &Figure,
+    open: Vec<String>,
     numbers: &[Option<usize>],
     meshes: &[Mesh],
 ) -> Result<Model, String> {
@@ -128,7 +159,8 @@ fn figure(
         .iter()
         .map(|number| meshes.get((*number)?))
         .collect();
-    let mut all: Option<Order> = None;
+    let mut all = Order::default();
+    let mut unseen = 0;
     for posed in &poses {
         let standing = posed.parts.iter().zip(&parts).filter_map(|(stance, mesh)| {
             let stance = stance.as_ref()?;
@@ -138,17 +170,19 @@ fn figure(
                 at: stance.at,
             })
         });
-        if let Some(one) = order(&standing.collect::<Vec<_>>()) {
-            *all.get_or_insert_default() += one;
+        match order(&standing.collect::<Vec<_>>()) {
+            Some(one) => all += one,
+            None => unseen += 1,
         }
     }
     Ok(Model {
         path,
         faces: parts.iter().flatten().map(|mesh| mesh.faces.len()).sum(),
         kind: ModelKind::Figure {
-            parts: figure.parts.iter().filter_map(|p| p.mesh.clone()).collect(),
+            open,
             poses: poses.len(),
         },
         order: all,
+        unseen,
     })
 }

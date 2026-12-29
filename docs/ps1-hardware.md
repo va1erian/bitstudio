@@ -99,7 +99,7 @@ All from spx `geometrytransformationenginegte.md`.
 - **The mean of three depths is not exact.** The factor of `AVSZ3` has 12 bits after the point, and for a table of 1,024 entries a third
   is 21.3 of them (spx: `ZSF3 = N/30h`). With 21, a triangle is 1.6% nearer than it is, more than an entry of the table from 16 units on, and
   hides faces of four corners that are in front of it. The runtime adds the depths itself and takes 341 of 65,536, which is 0.1% off.
-  For the example's keeper, 1.1% of the pixels are in the wrong order then and not 2.4% (*measured* with `rivet models`).
+  For the example's keeper, 0.3% of the pixels are in the wrong order then and not 1.7% (*measured* with `rivet models`).
 - **What is too near.** A point at half the distance to the screen or nearer (`SZ3 <= H/2`), or behind the
   camera, does not fail. Its place on the screen becomes wrong, and bit 17 of `FLAG` says so. A
   face with such a point has to be cut or dropped.

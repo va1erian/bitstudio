@@ -22,7 +22,7 @@ fn think_husk(e: Entity) {
     }
     if e[Foe].y as i16 > view.y + 260 { e.despawn(); return; }
     if !shows(e) { return; }
-    screen.draw(HUSK, shared(Crowd::Husk, e[Foe].frame), e[Foe].x as i16 - view.x - if left { 22 } else { 18 }, e[Foe].y as i16 - view.y - 46, turned(left));
+    screen.draw(HUSK, shared(Crowd::Husk, e[Foe].frame), e[Foe].x as i16 - view.x - if left { 18 } else { 14 }, e[Foe].y as i16 - view.y - 37, turned(left));
 }
 
 // Opens when somebody comes near, and lets out what is in it.
@@ -39,17 +39,17 @@ fn think_egg(e: Entity) {
     }
     if !shows(e) { return; }
     let shiver = if e[Foe].state == 1 && time & 2 != 0 { 1 } else { 0 };
-    screen.draw(EGG, shared(Crowd::Egg, e[Foe].state), e[Foe].x as i16 - view.x - 12 + shiver, e[Foe].y as i16 - view.y - 23, 0);
+    screen.draw(EGG, shared(Crowd::Egg, e[Foe].state), e[Foe].x as i16 - view.x - 12 + shiver, e[Foe].y as i16 - view.y - 22, 0);
 }
 
-@place(near, HUSK, 0, -18, -46)
+@place(near, HUSK, 0, -14, -37)
 fn husk(x: i16, y: i16) -> Entity { add_foe(Kind::Husk, x, y, 0) }
 
-@place(near, EGG, 0, -12, -23)
+@place(near, EGG, 0, -12, -22)
 fn egg(x: i16, y: i16, core: Core = Core::None) -> Entity { add_foe(Kind::Egg, x, y, core as i16) }
 
-@place(near, POLYP, 0, -16, -30)
+@place(near, POLYP, 0, -12, -22)
 fn polyp(x: i16, y: i16) -> Entity { add_foe(Kind::Polyp, x, y, 0) }
 
-@place(near, LEAPER, 0, -12, -16)
+@place(near, LEAPER, 0, -12, -14)
 fn leaper(x: i16, y: i16) -> Entity { add_foe(Kind::Leaper, x, y, 0) }

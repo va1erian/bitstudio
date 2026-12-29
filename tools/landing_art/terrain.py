@@ -12,7 +12,7 @@ import skies
 
 TILE = 8
 RENDERS = pathlib.Path(__file__).parents[2] / "target/landing_art"
-DITHER = 0.02
+DITHER = 0.0
 VIEW_DITHER = 0.03
 # How much stronger the colours of the ground are than in the render, whose light is soft.
 RICH = 1.25
@@ -22,7 +22,7 @@ WHOLE = 14.0
 # The darkest colours besides black and grey: next to those they look like dirt.
 MURKY = [i for i, color in enumerate(inks.GRID) if color.max() <= 52 and color.min() == 0 and color.max() > 0]
 # The kinds of cells: see `ground.rv`.
-AIR, SOLID, PLANK, DEADLY, UP, DOWN, BELT = -1, 1, 2, 3, 4, 6, 8
+AIR, SOLID, PLANK, DEADLY, UP, DOWN, BELT, SEA = -1, 1, 2, 3, 4, 6, 8, 9
 # How deep the ground of a slope is as its picture has it, in pixels.
 CRUST = 24
 # Where it gets dark below the surface, in pixels, and how dark.

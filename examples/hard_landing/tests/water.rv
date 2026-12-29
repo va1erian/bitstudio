@@ -1,0 +1,59 @@
+// Nobody is caught in water: whoever swims to the right end of any of it, and does nothing but leap
+// on, gets out, with nothing on the left that the camera may have left behind.
+
+fn water_ends_at(column: i16) -> i16 {
+    for row in 0..place.land.height {
+        if place.solid.at(column, row) == SEA && place.solid.at(column + 1, row) != SEA { return row * 8; }
+    }
+    -1
+}
+
+fn leaps_out(edge: i16, surface: i16) {
+    hero.x = (edge - 9) as fix;
+    hero.y = (surface - 4) as fix;
+    hero.dx = 0.0;
+    hero.dy = 0.0;
+    hero.air = 9;
+    view.at_x = (hero.x - 60.0).max(0.0);
+    let mut swam = false;
+    for i in 0..400 {
+        if i % 60 == 10 { hold(a); }
+        if i % 60 == 45 { release(a); }
+        for (e: Entity, Foe) { e.despawn(); }
+        raft.on = false;
+        // An ambush would hold the camera.
+        view.end = place.land.width * 8 - screen.width;
+        game.time = 0;
+        wait(1);
+        if hero.wet { swam = true; }
+        if hero.air == 0 && hero.x as i16 > edge { break; }
+    }
+    release(a);
+    if hero.x as i16 <= edge { log(edge as i32); }
+    expect(swam);
+    expect(hero.x as i16 > edge);
+}
+
+fn all_water_of(at: At, pools: u8) {
+    fresh_hero();
+    game.safe = true;
+    enter_place(at);
+    boss.on = false;
+    hold(right);
+    let mut found: u8 = 0;
+    for column in 0..place.land.width - 1 {
+        let surface = water_ends_at(column);
+        if surface < 0 { continue; }
+        found += 1;
+        leaps_out(column * 8 + 8, surface);
+    }
+    release(right);
+    expect(found == pools);
+}
+
+test "one gets out of all water of the beach" { all_water_of(At::Beach, 2); }
+test "and before the gunship" { all_water_of(At::Gunship, 1); }
+test "and of the sea wall" { all_water_of(At::Seawall, 3); }
+test "and of the swamp" { all_water_of(At::Swamp, 3); }
+test "and of the falls" { all_water_of(At::Falls, 8); }
+test "and where the worm lives" { all_water_of(At::Wurm, 2); }
