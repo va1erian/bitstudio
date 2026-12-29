@@ -1,5 +1,6 @@
 """Drives BitStudio in a headless browser, for tools/test_studio.py."""
 
+import base64
 import functools
 import http.server
 import json
@@ -9,7 +10,7 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
-from playwright.sync_api import Browser, BrowserContext, Route
+from playwright.sync_api import Browser, BrowserContext, Page, Route
 
 SITE = pathlib.Path(__file__).resolve().parent.parent / "target/site"
 FLAGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
@@ -193,3 +194,39 @@ def put(studio: Studio, name: str, files: dict[str, str]) -> None:
         while not studio.page.evaluate(STORED, [f"projects/{name}/{path}", text]):
             assert time.monotonic() < end, f"{path} of {name} is not stored"
             studio.page.wait_for_timeout(30)
+
+
+# How long each run of equal pixels is in the row of the screenshot `shot` that goes through
+# the middle of the game, without those at its ends. A row of enlarged pixels has multiples
+# of a factor. Nothing while the game's canvas is hidden.
+RUNS = """async (shot) => {
+  const canvas = document.querySelector("canvas[data-raw-handle]");
+  if (getComputedStyle(canvas).display === "none") return null;
+  const place = canvas.getBoundingClientRect(), scale = devicePixelRatio;
+  const image = new Image();
+  image.src = "data:image/png;base64," + shot;
+  await image.decode();
+  const [width, middle] = [place.width * scale, (place.top + place.height / 2) * scale];
+  const row = new OffscreenCanvas(Math.round(width), 1).getContext("2d");
+  row.drawImage(image, -Math.round(place.left * scale), -Math.round(middle));
+  const pixels = row.getImageData(0, 0, row.canvas.width, 1).data;
+  const runs = [];
+  let length = 1;
+  for (let x = 1; x < row.canvas.width; x++) {
+    const same = [0, 1, 2].every((i) => pixels[x * 4 + i] === pixels[x * 4 - 4 + i]);
+    if (same) length++;
+    else { runs.push(length); length = 1; }
+  }
+  // Without the frame around a game that is played.
+  return { runs: runs.slice(2, -1), pixels: canvas.width * canvas.height };
+}"""
+
+
+def runs(page: Page) -> dict | None:
+    return page.evaluate(RUNS, base64.b64encode(page.screenshot()).decode())
+
+
+def even(found: dict | None) -> bool:
+    """Whether all pixels of the game are as large as each other."""
+    return bool(found) and len(found["runs"]) > 8 and any(
+        all(run % n == 0 for run in found["runs"]) for n in range(2, 12))

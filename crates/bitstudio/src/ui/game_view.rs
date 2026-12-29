@@ -53,10 +53,10 @@ fn pad_key(code: Code) -> Option<Key> {
 
 /// Where a picture of `width` by `height` goes in `area`: enlarged by the
 /// largest whole factor that fits and centred. An area smaller than the
-/// picture shrinks it to fit instead.
+/// picture shrinks it to fit instead, and one without room has no picture.
 pub fn place(area: Rect, width: u32, height: u32) -> Rect {
     let (w, h) = (width.max(1) as i32, height.max(1) as i32);
-    let (space_w, space_h) = (area.right - area.left, area.bottom - area.top);
+    let (space_w, space_h) = (area.width().max(0), area.height().max(0));
     let factor = (space_w / w).min(space_h / h);
     let (out_w, out_h) = if factor >= 1 {
         (w * factor, h * factor)
@@ -270,12 +270,15 @@ impl GameView {
     fn on_canvas(&self, shown: &Shown) -> bool {
         use raw_window_handle::RawWindowHandle;
         if shown.canvas.get().is_none() {
-            let surface = self.ui.native_surface(self.control.id());
+            let (ui, id) = (self.ui.clone(), self.control.id());
+            let surface = ui.native_surface(id);
+            // The control paints the picture instead.
+            let lost = move || ui.invalidate(id);
             let handle = surface
                 .as_ref()
                 .and_then(|surface| surface.window_handle().ok());
             if let Some(RawWindowHandle::Web(handle)) = handle.map(|handle| handle.as_raw())
-                && let Some(canvas) = bitstudio_page::Canvas::find(handle.id)
+                && let Some(canvas) = bitstudio_page::Canvas::find(handle.id, lost)
             {
                 let _ = shown.canvas.set(canvas);
             }
@@ -337,6 +340,9 @@ mod tests {
         assert_eq!(place(area, 320, 224), Rect::new(30, 26, 670, 474));
         let small = place(Rect::new(0, 0, 160, 500), 320, 224);
         assert_eq!(small, Rect::new(0, 194, 160, 306));
+        // A panel that is lower than the line under the picture.
+        let none = place(picture_area(Rect::new(0, 0, 660, 15), 20, 1), 320, 224);
+        assert_eq!((none.width(), none.height()), (0, 0));
     }
 
     #[test]

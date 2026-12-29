@@ -1,9 +1,14 @@
 //! Pictures on a canvas of the page, which the browser enlarges.
 
 use std::cell::Cell;
+use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::{Clamped, JsCast};
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
+
+/// The size of the picture that is on a canvas, and that of its place then, in pixels of the
+/// display.
+type Held = [(u32, u32); 2];
 
 /// A canvas in the page that shows a small picture enlarged.
 ///
@@ -14,13 +19,22 @@ use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
 pub struct Canvas {
     element: HtmlCanvasElement,
     context: CanvasRenderingContext2d,
-    /// The size of the picture on it, and that of its place then, in pixels of the display.
-    held: Cell<Option<[(u32, u32); 2]>>,
+    held: Rc<Cell<Option<Held>>>,
+    /// Hears that the browser lost what is on it, as when the graphics driver starts anew.
+    _lost: Closure<dyn Fn()>,
+}
+
+/// Pixels of the display for each of the style sheet, within the limits of xui (`dom::scale` in
+/// xui-canvas), whose sizes in pixels they are to match.
+fn scale() -> f64 {
+    let scale = web_sys::window().map_or(1.0, |window| window.device_pixel_ratio());
+    scale.clamp(0.25, 8.0)
 }
 
 impl Canvas {
     /// The canvas that has the number `handle` as its `data-raw-handle`.
-    pub fn find(handle: u32) -> Option<Canvas> {
+    /// `lost` is called when the picture on it is gone without anyone here having done so.
+    pub fn find(handle: u32, lost: impl Fn() + 'static) -> Option<Canvas> {
         let document = web_sys::window()?.document()?;
         let selector = format!("canvas[data-raw-handle=\"{handle}\"]");
         let element = document.query_selector(&selector).ok()??;
@@ -28,10 +42,19 @@ impl Canvas {
         let context = element.get_context("2d").ok().flatten()?;
         let style = element.style();
         style.set_property("image-rendering", "pixelated").ok()?;
+        let held = Rc::new(Cell::new(None));
+        let forgotten = held.clone();
+        let on_lost = Closure::<dyn Fn()>::new(move || {
+            forgotten.set(None);
+            lost();
+        });
+        let hears = on_lost.as_ref().unchecked_ref();
+        (element.add_event_listener_with_callback("contextlost", hears)).ok()?;
         Some(Canvas {
             context: context.dyn_into().ok()?,
             element,
-            held: Cell::new(None),
+            held,
+            _lost: on_lost,
         })
     }
 
@@ -74,7 +97,7 @@ impl Canvas {
 
     /// Has the element fill `to`. The browser does nothing where that is what it does.
     fn stretch(&self, to: [i32; 4]) -> Result<(), JsValue> {
-        let scale = web_sys::window().map_or(1.0, |window| window.device_pixel_ratio());
+        let scale = scale();
         let [left, top, right, bottom] = to.map(f64::from);
         let lengths = [
             ("margin-left", left),
