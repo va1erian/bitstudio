@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use xui_core::app::{App, Ui};
-use xui_core::backend::PlatformSpec;
+use xui_core::backend::{PlatformSpec, WidgetId};
 
 use crate::EditorError;
 
@@ -19,19 +19,15 @@ pub struct EditorWindow {
     path: PathBuf,
     dirty: Rc<Cell<bool>>,
     is_open: Rc<dyn Fn() -> bool>,
-    request_close: Box<dyn Fn()>,
-    reload_assets: Box<dyn Fn()>,
-    show_line: Box<dyn Fn(usize)>,
+    ask: Box<dyn Fn(Ask)>,
 }
 
 impl EditorWindow {
-    pub(crate) fn new(
+    fn new(
         path: PathBuf,
         dirty: Rc<Cell<bool>>,
         is_open: impl Fn() -> bool + 'static,
-        request_close: impl Fn() + 'static,
-        reload_assets: impl Fn() + 'static,
-        show_line: impl Fn(usize) + 'static,
+        ask: impl Fn(Ask) + 'static,
     ) -> EditorWindow {
         let is_open: Rc<dyn Fn() -> bool> = Rc::new(is_open);
         #[cfg(target_arch = "wasm32")]
@@ -43,9 +39,7 @@ impl EditorWindow {
             path,
             dirty,
             is_open,
-            request_close: Box::new(request_close),
-            reload_assets: Box::new(reload_assets),
-            show_line: Box::new(show_line),
+            ask: Box::new(ask),
         }
     }
 
@@ -64,51 +58,96 @@ impl EditorWindow {
         self.is_open() && self.dirty.get()
     }
 
-    /// Tells a map window that pictures changed on disk, so that it reads its
-    /// tile set again (call it from a picture window's `on_saved`). A picture
-    /// window ignores it.
+    /// Tells the editor that other files of the project were written, so that it reads the
+    /// pictures, the meshes and the code again that it shows. That of a picture ignores it.
     pub fn reload_assets(&self) {
-        if self.is_open() {
-            (self.reload_assets)();
-        }
+        self.ask(Ask::Reload);
     }
 
-    /// Tells a map window to choose the thing on `line` of its file, counting
-    /// from 1, and to scroll to it. A picture window ignores it.
+    /// Shows what is on `line` of the file, counting from 1. The editor of a picture and what
+    /// shows a figure ignore it.
     pub fn show_line(&self, line: usize) {
-        if self.is_open() {
-            (self.show_line)(line);
-        }
+        self.ask(Ask::ShowLine(line));
     }
 
     /// Does what the window's close button does: it closes, first asking about
     /// unsaved changes.
     pub fn request_close(&self) {
+        self.ask(Ask::Close);
+    }
+
+    fn ask(&self, ask: Ask) {
         if self.is_open() {
-            (self.request_close)();
+            (self.ask)(ask);
         }
     }
 }
 
-/// An editor app that can run in a window of its own.
+/// What the host's menu can ask of an editor. An editor ignores what it does not have.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EditorCommand {
+    /// Undo the last change.
+    Undo,
+    /// Make the change undone last again.
+    Redo,
+    /// Cut what is selected.
+    Cut,
+    /// Copy what is selected.
+    Copy,
+    /// Paste what was copied.
+    Paste,
+    /// Select everything.
+    SelectAll,
+    /// Give the file up, to be shown in the other place: a window or a tab.
+    Move,
+}
+
+/// What the host asks of an editor.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Ask {
+    /// Close, asking its user about unsaved changes first.
+    Close,
+    /// Write the file.
+    Save,
+    /// Take up what is half done, such as a number being typed, as a change.
+    Settle,
+    /// Read the other files that it shows again.
+    Reload,
+    /// Show what is on this line of the file, counting from 1.
+    ShowLine(usize),
+    /// A command of the host's menu.
+    Do(EditorCommand),
+}
+
+/// Where an editor is that can move from a window to a tab and back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Spot {
+    /// A window of its own.
+    Window,
+    /// A widget of the host's window.
+    Tab,
+}
+
+/// Where an editor is, and what its host wants to know.
+pub(crate) struct Placement {
+    pub spot: Spot,
+    /// Told that the editor gave its file up, to be shown in the other place.
+    pub on_move: Box<dyn Fn()>,
+    /// Told when the file gets or loses unsaved changes.
+    pub on_dirty: Box<dyn Fn()>,
+}
+
+/// An editor app that can run in a window of its own or in a widget.
 pub(crate) trait Editor: App + 'static {
     /// Set while there are changes the file does not have.
     fn dirty_flag(&self) -> Rc<Cell<bool>>;
 
-    /// What the window's close button sends.
-    fn close_message() -> Self::Msg;
+    /// The node that has the keyboard while nothing else of the editor needs it.
+    fn canvas(&self) -> Option<WidgetId>;
 
-    /// What makes the editor read the pictures it shows again, if it shows any
-    /// other than the one it edits.
-    fn reload_message() -> Option<Self::Msg> {
-        None
-    }
-
-    /// What makes the editor show what is on a line of its file, if its file
-    /// has lines.
-    fn line_message(_line: usize) -> Option<Self::Msg> {
-        None
-    }
+    /// What makes the editor do what the host asks, one after the other. Nothing if it has
+    /// no use for that.
+    fn messages(ask: Ask) -> Vec<Self::Msg>;
 }
 
 /// The app of a window whose editor may have failed to build.
@@ -164,23 +203,13 @@ where
         .map_err(EditorError::other)?;
     match outcome {
         Ok(dirty) => {
-            let (open, close, reload) = (handle.clone(), handle.clone(), handle.clone());
-            Ok(EditorWindow::new(
-                path,
-                dirty,
-                move || open.is_open(),
-                move || close.send(A::close_message()),
-                move || {
-                    if let Some(message) = A::reload_message() {
-                        reload.send(message);
-                    }
-                },
-                move |line| {
-                    if let Some(message) = A::line_message(line) {
-                        handle.send(message);
-                    }
-                },
-            ))
+            let open = handle.clone();
+            let ask = move |ask| {
+                A::messages(ask)
+                    .into_iter()
+                    .for_each(|msg| handle.send(msg))
+            };
+            Ok(EditorWindow::new(path, dirty, move || open.is_open(), ask))
         }
         Err(error) => {
             handle.close();

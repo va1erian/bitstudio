@@ -6,7 +6,7 @@ use std::rc::Rc;
 use xui_core::app::Ui;
 use xui_core::arrange::{
     Align, Handle, Layout, LayoutExt, build as custom, button, checkbox, column, combo_box, label,
-    row, separator, spacer, split, stack, status_bar, toggle_button, vertical_separator,
+    separator, split, stack, status_bar, toggle_button, vertical_separator, wrap,
 };
 use xui_core::widget::{ComboBox, Lucide, PartWidth, Split, StatusBar, ToggleButton};
 use xui_core::{Dip, Insets};
@@ -17,7 +17,7 @@ use super::settings::{Settings, settings_panel};
 use super::state::State;
 use super::view::LevelMsg;
 use crate::level::Tool;
-use crate::widgets::{self, Part, Surface, part};
+use crate::widgets::{self, Part, Surface, first_bar, part};
 
 /// The width that the panel's fields need.
 const PANEL: Dip = Dip(280.0);
@@ -64,6 +64,7 @@ pub(super) type Lift<M> = widgets::Lift<M, LevelMsg>;
 pub(super) fn build<M: 'static>(
     state: &Rc<RefCell<State>>,
     handles: &Handles<M>,
+    corner: Option<Layout<M>>,
     lift: &Lift<M>,
 ) -> Layout<M> {
     let side = column().child(
@@ -79,8 +80,8 @@ pub(super) fn build<M: 'static>(
             .fill(1),
     );
     column()
-        .child(tool_bar(handles, lift))
-        .child(view_bar(handles, lift))
+        .child(tool_bar(handles, corner, lift))
+        .child(view_bar(&state.borrow(), handles, lift))
         .child(separator())
         .child(
             split(side, column().child(canvas(state, handles, lift).fill(1)))
@@ -111,11 +112,12 @@ fn icon(tool: Tool) -> Lucide {
     }
 }
 
-fn tool_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
-    let mut bar = row()
-        .padding(Insets::new(Dip(8.0), Dip(8.0), Dip(8.0), Dip(2.0)))
-        .gap(4)
-        .align(Align::Center);
+fn tool_bar<M: 'static>(
+    handles: &Handles<M>,
+    corner: Option<Layout<M>>,
+    lift: &Lift<M>,
+) -> Layout<M> {
+    let mut bar = wrap().gap(4).align(Align::Center);
     for (tool, handle) in Tool::ALL.into_iter().zip(&handles.tools) {
         let lift = Rc::clone(lift);
         let button = toggle_button(tool.label())
@@ -125,30 +127,31 @@ fn tool_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
         bar = bar.child(button);
     }
     let command = |text, icon, msg| button(text).icon(icon).on_click_with(on(lift, msg));
-    bar.child(vertical_separator().height(24))
+    let bar = bar
+        .child(vertical_separator().height(24))
         .child(command("Undo", Lucide::Undo2, LevelMsg::Undo))
-        .child(command("Redo", Lucide::Redo2, LevelMsg::Redo))
-        .child(spacer())
-        .child(command("Save", Lucide::Save, LevelMsg::Save).primary())
+        .child(command("Redo", Lucide::Redo2, LevelMsg::Redo));
+    let save = command("Save", Lucide::Save, LevelMsg::Save).primary();
+    first_bar(bar, save, corner)
 }
 
 /// How the level is shown, and where things snap to.
-fn view_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
-    let tick = |text: &str, msg: fn(bool) -> LevelMsg| {
+fn view_bar<M: 'static>(state: &State, handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
+    let tick = |text: &str, on: bool, msg: fn(bool) -> LevelMsg| {
         let lift = Rc::clone(lift);
         checkbox(text)
-            .checked(true)
+            .checked(on)
             .on_toggle(move |shown| lift(msg(shown)))
     };
     let snap = Rc::clone(lift);
     let snaps = ["Snap: 2", "Snap: 1", "Snap: 0.5", "Snap: 0.25", "No snap"];
-    row()
+    wrap()
         .padding(Insets::new(Dip(8.0), Dip(2.0), Dip(8.0), Dip(8.0)))
         .gap(8)
         .align(Align::Center)
-        .child(tick("Fog", LevelMsg::Fog))
-        .child(tick("Grid", LevelMsg::Grid))
-        .child(tick("Screen", LevelMsg::Frame))
+        .child(tick("Fog", state.fog, LevelMsg::Fog))
+        .child(tick("Grid", state.grid, LevelMsg::Grid))
+        .child(tick("Screen", state.frame, LevelMsg::Frame))
         .child(
             combo_box(&snaps)
                 .on_select(move |index| snap(LevelMsg::Snap(index)))
@@ -166,7 +169,6 @@ fn view_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
                 .icon(Lucide::Grid3x3)
                 .on_click_with(on(lift, LevelMsg::LookDown)),
         )
-        .child(spacer())
         .child(label("Right button: look round. W A S D Q E: walk").caption())
 }
 

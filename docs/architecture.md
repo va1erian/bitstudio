@@ -718,14 +718,12 @@ be in a game.
   a `Snapshot` waits, and the window takes the newest (`game/debug.rs` has both
   types). What the panel says is built from a snapshot in `model/debugger`, and a
   widget is only touched when that changed.
-- **Pictures** open in tabs. The picture editor is a whole xui app of its own,
-  run inside the tab with `Ui::embed`. A widget cannot change windows, so moving
-  a picture to a window and back closes the editor in one place and builds it in
-  the other: a `Picture` carries the file and the session (the layers, the undo
-  history, the palette, the view) across, and nothing has to be saved for it.
-- **Maps**, levels, meshes, and pictures moved out of their tab, have windows of their own
-  behind the `AssetEditors` trait. A saved file is read again by the check and
-  by open maps and levels.
+- **Pictures, maps, levels, meshes and figures** open in tabs. Each editor is a whole xui
+  app of its own, run inside the tab with `Ui::embed`. A widget cannot change windows, so
+  moving one to a window and back closes the editor in one place and builds it in the other:
+  an `Asset` carries the file and the work on it (the undo history, what is chosen, the
+  view) across, and nothing has to be saved for it. The windows are behind the
+  `AssetEditors` trait. A saved file is read again by the check and by open maps and levels.
 - **Things in a map** are only words to `rivet-assets`: a kind, a place, values.
   The compiler (`things.rs`) checks them against the functions with `@place` and turns
   them into tables sorted by x, which `prelude/things.rv` walks as the camera
@@ -746,7 +744,7 @@ be in a game.
   functions that `rivet models` has (`open_edges`, `crossings`, `refused`), not while something is dragged. What one can choose is what one sees
   (`mesh/sight.rs`): a point that a face hides is not taken.
 - **Figures are only shown** (`figureview/`, over `figure/`), with the same `Shot` as levels and the poses that the compiler works out
-  (`Figure::posed`). The window keeps the time and the length of every file that the figure was read from, looks at them each second, and
+  (`Figure::posed`). The editor keeps the time and the length of every file that the figure was read from, looks at them each second, and
   reads all again if one is not as it was. A program that writes ten files is seen in between, so the last figure that
   could be read stays until the next one can.
 

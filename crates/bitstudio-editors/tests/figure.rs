@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
 
-use bitstudio_editors::{FigureMsg, FigureWindow, Pointer, open_figure};
+use bitstudio_editors::{Asset, FigureMsg, FigureWindow, Pointer};
 use common::{Scratch, child, snapshot_path, with_host};
 use xui_canvas::snapshot::{Snapshot, SnapshotError, Stage, render_with};
 use xui_core::app::{App, Ui};
@@ -154,7 +154,7 @@ fn the_arrow_keys_go_on_from_where_the_slider_was_let_go() {
     drive(&keeper.0, |d| {
         d.send(FigureMsg::Movement(1));
         // The middle of the slider.
-        d.stage.click(690, 633);
+        d.stage.click(562, 633);
         let (name, pose) = d.pose();
         assert!(name == "walk" && (3..=4).contains(&pose), "{pose}");
         d.key(Key::RIGHT);
@@ -201,7 +201,7 @@ fn the_space_bar_plays_after_a_click_on_a_button() {
     drive(&keeper.0, |d| {
         d.send(FigureMsg::Movement(1));
         d.send(FigureMsg::Place(0.0));
-        for [x, y] in [[468, 633], [272, 21], [468, 21]] {
+        for [x, y] in [[213, 633], [16, 21], [213, 21]] {
             d.stage.click(x, y);
             let halted = d.pose().1;
             assert_eq!(halted, 1);
@@ -390,13 +390,14 @@ fn a_figure_opens_in_a_window_of_its_own() {
     let keeper = keeper("figure-open");
     let root = keeper.0.clone();
     with_host(Theme::light(), move |backend, ui| {
-        let window = open_figure(ui, &root, root.join(PATH)).unwrap();
+        let figure = Asset::figure(&root, root.join(PATH)).unwrap();
+        let window = figure.in_window(ui, Rc::new(|_| {})).unwrap();
         assert_eq!(window.path(), root.join(PATH));
         assert!(window.is_open() && !window.has_unsaved_changes());
         common::capture(backend, child(), "figure-light.png");
         window.request_close();
         backend.pump(child());
         assert!(!window.is_open());
-        assert!(open_figure(ui, &root, "/elsewhere/a.figure").is_err());
+        assert!(Asset::figure(&root, "/elsewhere/a.figure").is_err());
     });
 }

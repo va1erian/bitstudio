@@ -2,7 +2,9 @@
 
 use rivet_files::{fs, versions};
 use rivet_mir::Kind;
+use std::cell::{Cell, RefCell};
 use std::path::{Component, Path, PathBuf};
+use std::rc::Rc;
 
 use crate::EditorError;
 
@@ -102,18 +104,20 @@ fn search(folder: &Path, prefix: &str, depth: usize, ending: &str, found: &mut V
     }
 }
 
-/// The hook told about each save.
-type OnSaved = Box<dyn Fn(&Path)>;
-
 /// A text file that is edited, and what is known of it on the disk, so that nothing is
-/// destroyed that another program wrote in the meantime.
-pub(crate) struct OpenFile {
+/// destroyed that another program wrote in the meantime. Its clones are the same file, for
+/// the editors that show it one after the other.
+#[derive(Clone)]
+pub(crate) struct OpenFile(Rc<Known>);
+
+struct Known {
     path: PathBuf,
     /// The file as last read or written here.
-    disk: Vec<u8>,
+    disk: RefCell<Vec<u8>>,
     /// Set when a save was refused because the file had changed.
-    conflict: bool,
-    on_saved: OnSaved,
+    conflict: Cell<bool>,
+    /// The hook told about each save.
+    on_saved: Box<dyn Fn(&Path)>,
 }
 
 impl OpenFile {
@@ -123,55 +127,55 @@ impl OpenFile {
         disk: Vec<u8>,
         on_saved: impl Fn(&Path) + 'static,
     ) -> OpenFile {
-        OpenFile {
+        OpenFile(Rc::new(Known {
             path,
-            disk,
-            conflict: false,
+            disk: RefCell::new(disk),
+            conflict: Cell::new(false),
             on_saved: Box::new(on_saved),
-        }
+        }))
     }
 
     pub(crate) fn path(&self) -> &Path {
-        &self.path
+        &self.0.path
     }
 
     /// Whether the file was last read or written here as `disk`.
     pub(crate) fn is(&self, disk: &[u8]) -> bool {
-        self.disk == disk
+        *self.0.disk.borrow() == disk
     }
 
     /// Records what the file was read as.
-    pub(crate) fn read_as(&mut self, disk: Vec<u8>) {
-        self.disk = disk;
+    pub(crate) fn read_as(&self, disk: Vec<u8>) {
+        *self.0.disk.borrow_mut() = disk;
     }
 
     /// Refuses a save over a file that changed, and remembers that for
     /// [`take_conflict`](OpenFile::take_conflict).
-    pub(crate) fn check(&mut self) -> Result<(), EditorError> {
-        if changed_on_disk(&self.path, &self.disk)? {
-            self.conflict = true;
+    pub(crate) fn check(&self) -> Result<(), EditorError> {
+        if changed_on_disk(self.path(), &self.0.disk.borrow())? {
+            self.0.conflict.set(true);
             let what = "another program changed the file; it was not overwritten";
-            return Err(EditorError::file(&self.path, what));
+            return Err(EditorError::file(self.path(), what));
         }
         Ok(())
     }
 
     /// Writes the file whatever it holds now.
-    pub(crate) fn write(&mut self, text: String) -> Result<(), EditorError> {
+    pub(crate) fn write(&self, text: String) -> Result<(), EditorError> {
         let text = text.into_bytes();
-        write_atomic(&self.path, &text)?;
-        self.disk = text;
+        write_atomic(self.path(), &text)?;
+        self.read_as(text);
         Ok(())
     }
 
     /// Tells the hook that the file was written.
     pub(crate) fn tell_saved(&self) {
-        (self.on_saved)(&self.path);
+        (self.0.on_saved)(self.path());
     }
 
     /// Whether a save was refused since the last call because the file had changed.
-    pub(crate) fn take_conflict(&mut self) -> bool {
-        std::mem::take(&mut self.conflict)
+    pub(crate) fn take_conflict(&self) -> bool {
+        self.0.conflict.take()
     }
 }
 

@@ -8,7 +8,7 @@ use xui_core::app::Ui;
 use xui_core::arrange::{
     Align, Handle, Layout, LayoutExt, build as custom, button, checkbox, column, combo_box, label,
     number_field, row, separator, spacer, split, stack, status_bar, toggle_button,
-    vertical_separator,
+    vertical_separator, wrap,
 };
 use xui_core::backend::Painter;
 use xui_core::widget::{ComboBox, Label, Lucide, NumberField, Split, StatusBar, ToggleButton};
@@ -21,7 +21,7 @@ use super::paint::{map_painter, palette_painter};
 use super::state::{Guide, State};
 use super::view::MapMsg;
 use crate::map::Tool;
-use crate::widgets::{Part, Pointer, Surface, part};
+use crate::widgets::{Part, Pointer, Surface, first_bar, part};
 
 /// The width the tile panel's fields need.
 const PANEL: Dip = Dip(248.0);
@@ -75,11 +75,12 @@ pub(super) fn build<M: 'static>(
     state: &Rc<RefCell<State>>,
     handles: &Handles<M>,
     pictures: &[String],
+    corner: Option<Layout<M>>,
     lift: Lift<M>,
 ) -> Layout<M> {
     column()
-        .child(tool_bar(handles, &lift))
-        .child(view_bar(handles, &lift))
+        .child(tool_bar(handles, corner, &lift))
+        .child(view_bar(&state.borrow(), handles, &lift))
         .child(separator())
         .child(
             split(
@@ -115,11 +116,12 @@ fn icon(tool: Tool) -> Lucide {
     }
 }
 
-fn tool_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
-    let mut bar = row()
-        .padding(Insets::new(Dip(8.0), Dip(8.0), Dip(8.0), Dip(2.0)))
-        .gap(4)
-        .align(Align::Center);
+fn tool_bar<M: 'static>(
+    handles: &Handles<M>,
+    corner: Option<Layout<M>>,
+    lift: &Lift<M>,
+) -> Layout<M> {
+    let mut bar = wrap().gap(4).align(Align::Center);
     for (tool, handle) in Tool::ALL.into_iter().zip(&handles.tools) {
         let lift = Rc::clone(lift);
         let button = toggle_button(tool.label())
@@ -128,7 +130,8 @@ fn tool_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
             .bind(handle);
         bar = bar.child(button);
     }
-    bar.child(vertical_separator().height(24))
+    let bar = bar
+        .child(vertical_separator().height(24))
         .child(
             button("Undo")
                 .icon(Lucide::Undo2)
@@ -138,19 +141,19 @@ fn tool_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
             button("Redo")
                 .icon(Lucide::Redo2)
                 .on_click_with(on(lift, MapMsg::Redo)),
-        )
-        .child(spacer())
-        .child(
-            button("Save")
-                .icon(Lucide::Save)
-                .on_click_with(on(lift, MapMsg::Save))
-                .primary(),
-        )
+        );
+    let save = button("Save")
+        .icon(Lucide::Save)
+        .on_click_with(on(lift, MapMsg::Save))
+        .primary();
+    first_bar(bar, save, corner)
 }
 
 /// How the map is shown: grid, screen outline and zoom.
-fn view_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
+fn view_bar<M: 'static>(state: &State, handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
     let guides = Guide::ALL.map(Guide::label);
+    let chosen = Guide::ALL.iter().position(|guide| *guide == state.guide);
+    let chosen = chosen.unwrap_or(0);
     let (guide, grid, zoom) = (Rc::clone(lift), Rc::clone(lift), handles.zoom.clone());
     row()
         .padding(Insets::new(Dip(8.0), Dip(2.0), Dip(8.0), Dip(8.0)))
@@ -158,12 +161,16 @@ fn view_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
         .align(Align::Center)
         .child(
             checkbox("Grid")
-                .checked(true)
+                .checked(state.grid)
                 .on_toggle(move |shown| grid(MapMsg::Grid(shown))),
         )
         .child(
             combo_box(&guides)
                 .on_select(move |index| guide(MapMsg::Guide(index)))
+                .then(move |guides| {
+                    guides.select(chosen);
+                    guides
+                })
                 .width(230),
         )
         .child(

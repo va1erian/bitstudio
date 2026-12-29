@@ -114,7 +114,24 @@ pub fn mesh_shortcut(key: Key, modifiers: Modifiers) -> Option<MeshMsg> {
     })
 }
 
-/// The mesh editor in its window.
+/// A mesh file while it is edited, for one [`MeshView`] after the other. The clones share it.
+#[derive(Clone)]
+pub struct MeshWork {
+    state: Rc<RefCell<State>>,
+    file: OpenFile,
+}
+
+impl MeshWork {
+    /// Begins to edit `file`. `on_saved` is told the path after each save.
+    pub(super) fn new(file: MeshFile, on_saved: impl Fn(&Path) + 'static) -> MeshWork {
+        MeshWork {
+            state: Rc::new(RefCell::new(State::new(&file))),
+            file: OpenFile::new(file.path, file.disk, on_saved),
+        }
+    }
+}
+
+/// The widgets of the mesh editor.
 pub struct MeshView {
     pub(super) state: Rc<RefCell<State>>,
     pub(super) handles: Handles,
@@ -124,18 +141,20 @@ pub struct MeshView {
 }
 
 impl MeshView {
+    /// A view that goes on with `work`, and its layout with `corner` at the end of its first
+    /// bar.
     pub(super) fn new(
-        file: MeshFile,
-        on_saved: impl Fn(&Path) + 'static,
+        work: MeshWork,
+        corner: Option<Layout<MeshWindowMsg>>,
     ) -> (MeshView, Layout<MeshWindowMsg>) {
-        let state = Rc::new(RefCell::new(State::new(&file)));
+        let MeshWork { state, file } = work;
         let handles = Handles::default();
         let lift: Lift = Rc::new(MeshWindowMsg::View);
-        let layout = layout::build(&state, &handles, &lift);
+        let layout = layout::build(&state, &handles, corner, &lift);
         let view = MeshView {
             state,
             handles,
-            file: OpenFile::new(file.path, file.disk, on_saved),
+            file,
             shown_fields: Cell::new(0),
         };
         (view, layout)

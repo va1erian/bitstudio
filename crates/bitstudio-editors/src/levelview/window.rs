@@ -1,40 +1,51 @@
-//! The level editor in a window of its own.
+//! The level editor in a window of its own or in a tab.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use xui_core::app::Ui;
 use xui_core::arrange::Layout;
+use xui_core::backend::WidgetId;
 use xui_core::message::{Key, Modifiers};
 
 use super::file::LevelFile;
-use super::view::{LevelMsg, LevelView, level_shortcut};
-use crate::file_window::{FileView, FileWindow, WindowMsg, open_file};
-use crate::{EditorError, EditorWindow};
+use super::view::{LevelMsg, LevelView, LevelWork, level_shortcut};
+use crate::file_window::{FileView, FileWindow, WindowMsg};
+use crate::{EditorCommand, EditorError};
 
 /// The messages of a level editor window.
 pub type LevelWindowMsg = WindowMsg<LevelMsg>;
 
-/// The app of a level editor window. [`open_level`] makes one in a secondary window;
+/// The app of a level editor. An [`Asset`](crate::Asset) makes one in a window or in a tab;
 /// [`build`](FileWindow::build) makes one for a window the host already has.
 pub type LevelWindow = FileWindow<LevelView<LevelWindowMsg>>;
 
 impl FileView for LevelView<LevelWindowMsg> {
     type File = LevelFile;
+    type Work = LevelWork;
     type Msg = LevelMsg;
 
     const KIND: &'static str = "Level";
     const RELOAD: LevelMsg = LevelMsg::Reload;
+    const SAVE: LevelMsg = LevelMsg::Save;
 
-    fn path(file: &LevelFile) -> &Path {
-        &file.path
+    fn begin(file: LevelFile, on_saved: impl Fn(&Path) + 'static) -> LevelWork {
+        LevelWork::new(file, on_saved)
     }
 
     fn open(
-        file: LevelFile,
+        work: LevelWork,
         _dpi: u32,
-        on_saved: impl Fn(&Path) + 'static,
+        corner: Option<Layout<LevelWindowMsg>>,
     ) -> (Self, Layout<LevelWindowMsg>) {
-        LevelView::new(file, on_saved, WindowMsg::View)
+        LevelView::new(work, corner, WindowMsg::View)
+    }
+
+    fn path(&self) -> &Path {
+        self.file.path()
+    }
+
+    fn canvas(&self) -> Option<WidgetId> {
+        Some(self.handles.canvas.try_get()?.id())
     }
 
     fn shortcut(key: Key, modifiers: Modifiers) -> Option<LevelMsg> {
@@ -43,6 +54,14 @@ impl FileView for LevelView<LevelWindowMsg> {
 
     fn takes_key(&self, msg: LevelMsg, ui: &Ui<LevelWindowMsg>) -> bool {
         LevelView::takes_key(self, msg, ui)
+    }
+
+    fn command(command: EditorCommand) -> Option<LevelMsg> {
+        match command {
+            EditorCommand::Undo => Some(LevelMsg::Undo),
+            EditorCommand::Redo => Some(LevelMsg::Redo),
+            _ => None,
+        }
     }
 
     fn show_line(line: usize) -> LevelMsg {
@@ -65,6 +84,10 @@ impl FileView for LevelView<LevelWindowMsg> {
         LevelView::finish_typing(self, ui);
     }
 
+    fn let_go(&self) {
+        self.state.borrow_mut().rest();
+    }
+
     fn save(&mut self) -> Result<(), EditorError> {
         LevelView::save(self)
     }
@@ -84,20 +107,4 @@ impl FileView for LevelView<LevelWindowMsg> {
     fn check_file(&mut self, ui: &Ui<LevelWindowMsg>) {
         LevelView::check_file(self, ui);
     }
-}
-
-/// Opens the level at `path` of the project at `project_root` in a window of its own. After
-/// each save `on_saved` is told the path.
-///
-/// # Errors
-///
-/// The file cannot be read, or is not a level, or there can be no window.
-pub fn open_level<M: 'static>(
-    ui: &Ui<M>,
-    project_root: impl Into<PathBuf>,
-    path: impl Into<PathBuf>,
-    on_saved: impl Fn(&Path) + 'static,
-) -> Result<EditorWindow, EditorError> {
-    let file = LevelFile::load(project_root, path)?;
-    open_file::<_, LevelView<LevelWindowMsg>>(ui, file, on_saved)
 }

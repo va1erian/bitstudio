@@ -15,5 +15,5 @@ mod window;
 pub use fields::PlacedMsg;
 pub use file::LevelFile;
 pub use settings::SettingMsg;
-pub use view::{LevelMsg, LevelView, level_shortcut};
-pub use window::{LevelWindow, LevelWindowMsg, open_level};
+pub use view::{LevelMsg, LevelView, LevelWork, level_shortcut};
+pub use window::{LevelWindow, LevelWindowMsg};

@@ -178,6 +178,18 @@ impl State {
         self.editor.let_go();
     }
 
+    /// Ends what the pointer is doing on the canvas, as it is not over it any more.
+    pub(super) fn rest(&mut self) {
+        self.let_go();
+        self.hover = None;
+        self.touch();
+    }
+
+    /// Whether the floor is shown.
+    pub(super) fn has_floor(&self) -> bool {
+        self.floor.is_some()
+    }
+
     /// Does something to the mesh, and says what is in its way.
     pub(super) fn does(&mut self, change: impl FnOnce(&mut Editor) -> Result<(), String>) {
         self.let_go();

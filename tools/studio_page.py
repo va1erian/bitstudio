@@ -19,6 +19,8 @@ SIZE = {"width": 1280, "height": 800}
 FILE, PROJECT, BUILD, RUN = (22, 14), (136, 14), (203, 14), (259, 14)
 TARGET, NEW = (1200, 49), (20, 49)
 EDITOR = (400, 550)
+# The button of a map in its tab.
+DETACH = (425, 187)
 CONSOLES = {"Mega Drive": 1, "Super Nintendo": 2}
 
 

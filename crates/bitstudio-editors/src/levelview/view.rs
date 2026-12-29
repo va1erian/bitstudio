@@ -108,7 +108,26 @@ pub fn level_shortcut(key: Key, modifiers: Modifiers) -> Option<LevelMsg> {
     })
 }
 
-/// The level editor inside a host's window.
+/// A level file while it is edited, for one [`LevelView`] after the other. The clones share it.
+#[derive(Clone)]
+pub struct LevelWork {
+    state: Rc<RefCell<State>>,
+    file: OpenFile,
+}
+
+impl LevelWork {
+    /// Begins to edit `file`. `on_saved` is told the path after each save.
+    pub(super) fn new(file: LevelFile, on_saved: impl Fn(&Path) + 'static) -> LevelWork {
+        let mut state = State::new(&file);
+        state.show();
+        LevelWork {
+            state: Rc::new(RefCell::new(state)),
+            file: OpenFile::new(file.path, file.disk, on_saved),
+        }
+    }
+}
+
+/// The widgets of the level editor.
 ///
 /// Make one with [`LevelView::new`], mount the layout it returns, call
 /// [`sync`](LevelView::sync), then hand every [`LevelMsg`] to [`update`](LevelView::update).
@@ -123,23 +142,21 @@ pub struct LevelView<M: 'static> {
 }
 
 impl<M: 'static> LevelView<M> {
-    /// A view of `file`, and its layout. `lift` turns the view's messages into the host's;
-    /// `on_saved` is told the path after each save.
-    pub fn new(
-        file: LevelFile,
-        on_saved: impl Fn(&Path) + 'static,
+    /// A view that goes on with `work`, and its layout with `corner` at the end of its first
+    /// bar. `lift` turns the view's messages into the host's.
+    pub(super) fn new(
+        work: LevelWork,
+        corner: Option<Layout<M>>,
         lift: impl Fn(LevelMsg) -> M + 'static,
     ) -> (LevelView<M>, Layout<M>) {
-        let mut state = State::new(&file);
-        state.show();
-        let state = Rc::new(RefCell::new(state));
+        let LevelWork { state, file } = work;
         let handles = Handles::default();
         let lift: layout::Lift<M> = Rc::new(lift);
-        let layout = layout::build(&state, &handles, &lift);
+        let layout = layout::build(&state, &handles, corner, &lift);
         let view = LevelView {
             state,
             handles,
-            file: OpenFile::new(file.path, file.disk, on_saved),
+            file,
             counted: Cell::new(0),
             shown_fields: Cell::new(0),
         };

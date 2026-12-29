@@ -1,5 +1,6 @@
 //! The window: its widgets, its state and what each message does.
 
+mod asset_tabs;
 mod breakpoints;
 mod center;
 mod chrome;
@@ -20,7 +21,6 @@ mod msg;
 #[cfg_attr(not(target_arch = "wasm32"), path = "outside/desktop.rs")]
 mod outside;
 mod panels;
-mod pictures;
 mod pointing;
 mod problems;
 mod projects;
@@ -72,9 +72,9 @@ impl App for Studio {
             Msg::SymbolClicked(id, offset) => self.follow_name(id, offset),
             Msg::SymbolMenu(id, offset, at) => self.offer_name(id, offset, at),
             Msg::SymbolMenuChosen => self.follow_pointed(),
-            Msg::PictureChanged(id) => self.picture_changed(id),
-            Msg::PictureClosed(id) => self.picture_closed(id),
-            Msg::PicturesMoved => self.pictures_moved(ui),
+            Msg::AssetChanged(id) => self.asset_changed(id),
+            Msg::AssetClosed(id) => self.asset_closed(id),
+            Msg::AssetsMoved => self.assets_moved(ui),
             Msg::Tick => self.tick(),
             Msg::Debugger(message) => self.debugger_message(message),
             Msg::Checked(result) => self.checked(*result),

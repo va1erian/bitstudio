@@ -18,7 +18,7 @@ from contextlib import contextmanager
 from playwright.sync_api import Browser, BrowserContext, Route, sync_playwright
 
 import studio_trouble
-from studio_page import (BUILD, CONSOLES, EDITOR, FILE, FLAGS, PROJECT, RUN, SIZE, TARGET,
+from studio_page import (BUILD, CONSOLES, DETACH, EDITOR, FILE, FLAGS, PROJECT, RUN, SIZE, TARGET,
                          Studio, even, put, runs, served, speed, visitor, watch_turns)
 
 
@@ -360,8 +360,16 @@ def rescales(browser: Browser, url: str) -> None:
         studio.fine()
 
 
+def open_map(studio: Studio) -> None:
+    """Opens the first map of Brick Storm in a tab."""
+    studio.page.mouse.dblclick(110, 408)
+    studio.until("the map is open", lambda s: s["current"] == "maps/level1.map")
+    # Its buttons are in their places a frame later.
+    studio.page.wait_for_timeout(300)
+
+
 def keeps(browser: Browser, url: str) -> None:
-    """The browser asks before unsaved changes are lost, also those in a map's window."""
+    """The browser asks before changes are lost, also those of a map in its tab or window."""
     with visitor(browser) as context:
         studio = Studio(context, url, "bricks")
         page, asked = studio.page, []
@@ -373,13 +381,15 @@ def keeps(browser: Browser, url: str) -> None:
             page.wait_for_timeout(300)
             return list(asked)
 
-        page.mouse.dblclick(110, 408)
-        page.wait_for_timeout(300)
+        open_map(studio)
         # Another tile than the one that is there.
-        page.mouse.click(110, 306)
-        page.mouse.click(700, 500)
-        page.wait_for_timeout(100)
+        page.mouse.click(270, 352)
+        page.mouse.click(500, 380)
+        studio.until("the map is changed", lambda s: s["tabs"][-1] == ["maps/level1.map", True], 3)
         assert leave() == ["beforeunload"], "a changed map is lost"
+        page.mouse.click(*DETACH)
+        page.wait_for_selector(".xui-float")
+        assert leave() == ["beforeunload"], "it is lost in its window"
         studio.keys("Control+s")
         page.wait_for_timeout(200)
         # Now it goes without a word, which the browser says by closing it.
@@ -420,7 +430,8 @@ def closes(browser: Browser, url: str) -> None:
     with visitor(browser) as context:
         studio = Studio(context, url, "bricks")
         page = studio.page
-        page.mouse.dblclick(110, 408)
+        open_map(studio)
+        page.mouse.click(*DETACH)
         page.wait_for_selector(".xui-float")
         # Down, so that some of the code is to be seen.
         page.mouse.move(600, 98)

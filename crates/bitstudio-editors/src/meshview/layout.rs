@@ -6,7 +6,7 @@ use std::rc::Rc;
 use xui_core::app::Ui;
 use xui_core::arrange::{
     Align, Build, Handle, Layout, LayoutExt, build as custom, button, checkbox, column, combo_box,
-    label, row, separator, spacer, split, status_bar, toggle_button, vertical_separator,
+    label, row, scroll, separator, split, status_bar, toggle_button, vertical_separator, wrap,
 };
 use xui_core::widget::{Button, ComboBox, Lucide, PartWidth, StatusBar, ToggleButton};
 use xui_core::{Dip, Insets};
@@ -17,10 +17,13 @@ use super::view::MeshMsg;
 use super::window::MeshWindowMsg;
 use super::{paint, sheet};
 use crate::mesh::{Kind, Solid};
-use crate::widgets::{self, Surface};
+use crate::widgets::{self, Surface, first_bar};
 
 /// The width that the panel's fields need.
 const PANEL: Dip = Dip(280.0);
+
+/// The height that shows the panel's textures too.
+const LEAST: Dip = Dip(540.0);
 
 /// The widgets that change after they were made.
 #[derive(Default)]
@@ -45,20 +48,24 @@ pub(super) type Lift = widgets::Lift<MeshWindowMsg, MeshMsg>;
 pub(super) fn build(
     state: &Rc<RefCell<State>>,
     handles: &Handles,
+    corner: Option<Layout<MeshWindowMsg>>,
     lift: &Lift,
 ) -> Layout<MeshWindowMsg> {
     let sheet = surface(state, lift, sheet::painter, |pointer| {
         MeshMsg::Panel(PanelMsg::Sheet(pointer))
     });
+    // It gets the height that there is, but in a low tab it scrolls: its lists would have none.
+    let panel = panel(&handles.fields, lift, sheet, state);
+    let panel = scroll(row().child(panel.fill(1)).child(label("").size(0, LEAST)));
     let canvas = surface(state, lift, paint::painter, MeshMsg::Canvas);
     let canvas = column().child(canvas.bind(&handles.canvas).fill(1));
     column()
-        .child(tool_bar(handles, lift))
+        .child(tool_bar(handles, corner, lift))
         .child(change_bar(lift))
-        .child(view_bar(handles, lift))
+        .child(view_bar(&state.borrow(), handles, lift))
         .child(separator())
         .child(
-            split(panel(&handles.fields, lift, sheet, state), canvas)
+            split(column().child(panel.fill(1)), canvas)
                 .position(PANEL)
                 .min(PANEL, Dip(200.0))
                 .fill(1),
@@ -98,8 +105,12 @@ fn command(
 }
 
 /// What a click chooses, what a new body is, and the file.
-fn tool_bar(handles: &Handles, lift: &Lift) -> Layout<MeshWindowMsg> {
-    let mut bar = bar(8.0, 2.0);
+fn tool_bar(
+    handles: &Handles,
+    corner: Option<Layout<MeshWindowMsg>>,
+    lift: &Lift,
+) -> Layout<MeshWindowMsg> {
+    let mut bar = wrap().gap(6).align(Align::Center);
     let keys = ["1", "2", "3"];
     for ((kind, handle), key) in Kind::ALL.into_iter().zip(&handles.kinds).zip(keys) {
         let lift = Rc::clone(lift);
@@ -119,11 +130,11 @@ fn tool_bar(handles: &Handles, lift: &Lift) -> Layout<MeshWindowMsg> {
     let undo = command(lift, "Undo", "Take the last change back", MeshMsg::Undo);
     let redo = command(lift, "Redo", "Do it again", MeshMsg::Redo);
     let save = command(lift, "Save", "Write the file (Ctrl+S)", MeshMsg::Save);
-    bar.child(vertical_separator().height(24))
+    let bar = bar
+        .child(vertical_separator().height(24))
         .child(undo.icon(Lucide::Undo2))
-        .child(redo.icon(Lucide::Redo2))
-        .child(spacer())
-        .child(save.icon(Lucide::Save).primary())
+        .child(redo.icon(Lucide::Redo2));
+    first_bar(bar, save.icon(Lucide::Save).primary(), corner)
 }
 
 /// What one does to what is chosen.
@@ -164,7 +175,7 @@ fn change_bar(lift: &Lift) -> Layout<MeshWindowMsg> {
 }
 
 /// How the mesh is shown, and where points snap to.
-fn view_bar(handles: &Handles, lift: &Lift) -> Layout<MeshWindowMsg> {
+fn view_bar(state: &State, handles: &Handles, lift: &Lift) -> Layout<MeshWindowMsg> {
     let tick = |text: &str, on: bool, msg: fn(bool) -> MeshMsg| {
         let lift = Rc::clone(lift);
         checkbox(text)
@@ -184,8 +195,8 @@ fn view_bar(handles: &Handles, lift: &Lift) -> Layout<MeshWindowMsg> {
     let tip = "Look along the nearest axis (V)";
     let straight = command(lift, "Straight", tip, MeshMsg::Straight);
     bar(2.0, 8.0)
-        .child(tick("Floor", true, MeshMsg::Floor))
-        .child(tick("See through", false, MeshMsg::Through))
+        .child(tick("Floor", state.has_floor(), MeshMsg::Floor))
+        .child(tick("See through", state.through, MeshMsg::Through))
         .child(
             combo_box(&snaps)
                 .on_select(move |index| snap(MeshMsg::Snap(index)))
@@ -195,12 +206,11 @@ fn view_bar(handles: &Handles, lift: &Lift) -> Layout<MeshWindowMsg> {
         .child(vertical_separator().height(24))
         .child(show.icon(Lucide::Eye))
         .child(straight)
-        .child(spacer())
         .child(label("Right button: turn. Middle: move. Shift: choose more").caption())
 }
 
 fn bar(above: f32, below: f32) -> Layout<MeshWindowMsg> {
-    row()
+    wrap()
         .padding(Insets::new(Dip(8.0), Dip(above), Dip(8.0), Dip(below)))
         .gap(6)
         .align(Align::Center)

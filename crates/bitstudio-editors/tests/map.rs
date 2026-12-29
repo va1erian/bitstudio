@@ -5,9 +5,9 @@ mod common;
 use std::fs;
 
 use bitstudio_editors::map::Tool;
-use bitstudio_editors::{MapMsg, MapWindowMsg, open_map};
+use bitstudio_editors::{MapMsg, MapWindowMsg};
 use common::driver::{Driver, drive, drive_in, saved_map};
-use common::{capture, child, level, project, tile_pixel, with_host, write_picture};
+use common::{capture, child, level, open_map, project, tile_pixel, with_host, write_picture};
 use rivet_assets::Map;
 use xui_core::Theme;
 use xui_core::backend::Event;
@@ -286,9 +286,9 @@ fn the_window_opener_reports_its_state() {
     let scratch = project("opener");
     let root = scratch.0.clone();
     with_host(Theme::light(), move |backend, ui| {
-        let missing = open_map(ui, &root, root.join("maps/none.map"), |_| {});
+        let missing = open_map(ui, &root, "maps/none.map");
         assert!(missing.is_err());
-        let window = open_map(ui, &root, root.join("maps/level.map"), |_| {}).unwrap();
+        let window = open_map(ui, &root, "maps/level.map").unwrap();
         backend.pump(child());
         capture(backend, child(), "map-window.png");
         assert!(window.is_open() && !window.has_unsaved_changes());

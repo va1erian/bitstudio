@@ -18,6 +18,7 @@ mod jumping;
 mod levels;
 mod maps;
 mod memory;
+mod moving;
 mod opening;
 mod pictures;
 mod pointing;

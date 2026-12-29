@@ -6,9 +6,9 @@ use std::fs;
 use std::path::Path;
 
 use bitstudio_editors::map::Tool;
-use bitstudio_editors::{MapMsg, ThingMsg, open_map};
+use bitstudio_editors::{MapMsg, ThingMsg};
 use common::driver::{drive, saved_map};
-use common::{Scratch, child, project, with_host};
+use common::{Scratch, child, open_map, project, with_host};
 use xui_core::Theme;
 use xui_core::backend::Event;
 use xui_core::message::{Key, Modifiers};
@@ -67,7 +67,7 @@ fn an_editor_window_takes_the_line() {
     let (scratch, line) = with_things("reveal-window");
     let root = scratch.0.clone();
     with_host(Theme::light(), move |backend, ui| {
-        let window = open_map(ui, &root, root.join("maps/level.map"), |_| {}).unwrap();
+        let window = open_map(ui, &root, "maps/level.map").unwrap();
         let child = child();
         backend.pump(child);
         window.show_line(line);

@@ -17,12 +17,15 @@ game float.
 
 ## Tabs
 
-- A double click in the explorer opens a file in a tab.
+- A double click in the explorer opens a file in a tab: code as text, and pictures, maps,
+  levels, meshes and figures in the editor for them. **File > Open as text** shows the text
+  of the last four instead.
 - **Close a tab** with a click of the middle mouse button on it, or the current one with
   Ctrl+W. You are asked first if it has unsaved changes.
-- Drag the tab of a picture or of this guide out of the row, or choose **View > Detach
-  tab**, to give it a window of its own. The guide has a button for it too, and one in its
-  window to come back. That is handy with a second screen.
+- **Detach** gives such an editor, or this guide, a window of its own, which is handy with a
+  second screen. So does dragging its tab out of the row, and **View > Detach tab**. **As a
+  tab** in the window brings it back; for a picture that is in the window's **View** menu.
+  Nothing has to be saved for it, and what you did can still be undone.
 
 ## Keys
 

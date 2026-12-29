@@ -6,7 +6,7 @@ use std::rc::Rc;
 use xui_core::app::Ui;
 use xui_core::arrange::{
     Align, Build, Handle, Layout, LayoutExt, build as custom, button, checkbox, column, combo_box,
-    label, list, row, separator, slider, spacer, split, status_bar, vertical_separator,
+    label, list, row, separator, slider, split, status_bar, vertical_separator, wrap,
 };
 use xui_core::widget::{
     Button, CheckBox, ComboBox, Fill, ListView, Lucide, PartWidth, Slider, StatusBar,
@@ -47,7 +47,11 @@ pub(super) struct Handles {
     pub status: Handle<StatusBar<FigureMsg>>,
 }
 
-pub(super) fn build(state: &Rc<RefCell<State>>, handles: &Handles) -> Layout<FigureMsg> {
+pub(super) fn build(
+    state: &Rc<RefCell<State>>,
+    handles: &Handles,
+    corner: Option<Layout<FigureMsg>>,
+) -> Layout<FigureMsg> {
     let movements = list()
         .column("Movement", Fill)
         .column_right("Poses", 54)
@@ -55,19 +59,20 @@ pub(super) fn build(state: &Rc<RefCell<State>>, handles: &Handles) -> Layout<Fig
         .on_select(FigureMsg::Movement)
         .on_activate(FigureMsg::Movement)
         .bind(&handles.movements);
-    let figure = column()
-        .child(view_bar(handles))
-        .child(separator())
-        .child(canvas(state).bind(&handles.canvas).fill(1))
-        .child(separator())
-        .child(play_bar(handles));
     column()
+        .child(view_bar(&state.borrow(), handles, corner))
+        .child(separator())
         .child(
-            split(column().child(movements.fill(1)), figure)
-                .position(LIST)
-                .min(Dip(160.0), Dip(420.0))
-                .fill(1),
+            split(
+                column().child(movements.fill(1)),
+                column().child(canvas(state).bind(&handles.canvas).fill(1)),
+            )
+            .position(LIST)
+            .min(Dip(160.0), Dip(200.0))
+            .fill(1),
         )
+        .child(separator())
+        .child(play_bar(&state.borrow(), handles))
         .child(
             status_bar(&["", "", ""])
                 .widths(&STATUS)
@@ -76,10 +81,18 @@ pub(super) fn build(state: &Rc<RefCell<State>>, handles: &Handles) -> Layout<Fig
 }
 
 /// How the figure is shown.
-fn view_bar(handles: &Handles) -> Layout<FigureMsg> {
-    bar()
+fn view_bar(
+    state: &State,
+    handles: &Handles,
+    corner: Option<Layout<FigureMsg>>,
+) -> Layout<FigureMsg> {
+    let bar = wrap()
+        .padding(Insets::all(Dip(8.0)))
+        .gap(6)
+        .align(Align::Center)
         .child(
             checkbox("Names of the parts")
+                .checked(state.names)
                 .on_toggle(FigureMsg::Names)
                 .bind(&handles.names),
         )
@@ -91,17 +104,26 @@ fn view_bar(handles: &Handles) -> Layout<FigureMsg> {
                 .on_click(FigureMsg::Show)
                 .bind(&handles.look),
         )
-        .child(spacer())
-        .child(label("Drag: turn it. Wheel: nearer").caption())
+        .child(label("Drag: turn it. Wheel: nearer").caption());
+    match corner {
+        Some(corner) => bar.child(corner),
+        None => bar,
+    }
 }
 
 /// What plays a movement.
-fn play_bar(handles: &Handles) -> Layout<FigureMsg> {
+fn play_bar(state: &State, handles: &Handles) -> Layout<FigureMsg> {
     let speeds = SPEEDS.map(|(name, _)| name);
+    let speed = state.player.speed;
+    let chosen = SPEEDS.iter().position(|(_, one)| *one == speed);
+    let chosen = chosen.unwrap_or(0);
     let command = |text, icon, tip, msg| button(text).icon(icon).tooltip(tip).on_click(msg);
     let back = "The pose before (Left)";
     let next = "The next pose (Right)";
-    bar()
+    row()
+        .padding(Insets::all(Dip(8.0)))
+        .gap(6)
+        .align(Align::Center)
         .child(command("Back", Lucide::SkipBack, back, FigureMsg::Step(-1)).bind(&handles.back))
         .child(
             command(
@@ -123,16 +145,13 @@ fn play_bar(handles: &Handles) -> Layout<FigureMsg> {
         .child(
             combo_box(&speeds)
                 .on_select(FigureMsg::Speed)
+                .then(move |speeds| {
+                    speeds.select(chosen);
+                    speeds
+                })
                 .bind(&handles.speed)
                 .width(120),
         )
-}
-
-fn bar() -> Layout<FigureMsg> {
-    row()
-        .padding(Insets::all(Dip(8.0)))
-        .gap(6)
-        .align(Align::Center)
 }
 
 fn canvas(state: &Rc<RefCell<State>>) -> Build<Surface<FigureMsg>, FigureMsg> {

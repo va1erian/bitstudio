@@ -8,6 +8,9 @@ use super::pane::{CellEvent, Pane};
 use crate::map::{Camera, Cell, Editor, Stamp, TileSet, Tool};
 use crate::widgets::Pointer;
 
+/// The zoom of a map and its tiles at 96 dpi, before they are fitted to their place.
+const ZOOM: i32 = 3;
+
 /// A screen size, drawn as an outline over the map.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Guide {
@@ -57,8 +60,8 @@ pub(super) struct State {
     pub tile_sets_loaded: u64,
     pub map: Pane,
     pub palette: Pane,
-    /// Whether the map has had its opening zoom.
-    pub map_fitted: bool,
+    /// What the map was seen through once its zoom was fitted to its place.
+    fitted: Option<Camera>,
     /// Whether the user has zoomed the palette; until then it fits its width.
     pub palette_zoomed: bool,
     /// The palette's selection: the cells where the drag began and ended.
@@ -74,8 +77,7 @@ pub(super) struct State {
 }
 
 impl State {
-    pub(super) fn new(file: &MapFile, dpi: u32) -> State {
-        let zoom = (3 * dpi.max(96) / 96) as i32;
+    pub(super) fn new(file: &MapFile) -> State {
         let cells = (u32::from(file.map.width), u32::from(file.map.height));
         let mut state = State {
             root: file.root.clone(),
@@ -84,9 +86,9 @@ impl State {
             tiles: None,
             tiles_from: (None, file.map.block),
             tile_sets_loaded: 0,
-            map: Pane::new(Camera::new(zoom, file.map.block, true), cells),
-            palette: Pane::new(Camera::new(zoom, file.map.block, false), (0, 0)),
-            map_fitted: false,
+            map: Pane::new(Camera::new(ZOOM, file.map.block, true), cells),
+            palette: Pane::new(Camera::new(ZOOM, file.map.block, false), (0, 0)),
+            fitted: None,
             palette_zoomed: false,
             chosen: None,
             choosing: false,
@@ -101,6 +103,29 @@ impl State {
             state.chosen = Some(((0, 0), (0, 0)));
         }
         state
+    }
+
+    /// Before the map is shown in another place, takes a zoom that suits a screen of this
+    /// `dpi`, unless its user already chose what to see of the map.
+    pub(super) fn open_at(&mut self, dpi: u32) {
+        let zoom = ZOOM * dpi.max(96) as i32 / 96;
+        match self.fitted {
+            None => self.palette.zoom_by(zoom - self.palette.camera.zoom()),
+            Some(fitted) if fitted != self.map.camera => return,
+            Some(_) => {}
+        }
+        let map = self.editor.document.map();
+        let cells = (u32::from(map.width), u32::from(map.height));
+        self.map = Pane::new(Camera::new(zoom, map.block, true), cells);
+        self.fitted = None;
+    }
+
+    /// Ends what the pointer is doing on the grids, as it is not over them any more.
+    pub(super) fn rest(&mut self) {
+        for pointer in [Pointer::Cancel, Pointer::Leave] {
+            self.canvas_pointer(pointer);
+            self.palette_pointer(pointer);
+        }
     }
 
     /// Reads the tile set the map names now.
@@ -139,7 +164,7 @@ impl State {
     /// On the first paint, lowers the zoom until a whole screen outline fits
     /// in `size`.
     pub(super) fn fit_screen(&mut self, size: (i32, i32)) {
-        if std::mem::replace(&mut self.map_fitted, true) {
+        if self.fitted.is_some() {
             return;
         }
         if let Some((width, height)) = self.guide.pixels() {
@@ -147,6 +172,7 @@ impl State {
             let steps = fits.min(self.map.camera.zoom()) - self.map.camera.zoom();
             self.map.zoom_by(steps);
         }
+        self.fitted = Some(self.map.camera);
     }
 
     pub(super) fn set_tool(&mut self, tool: Tool) {
@@ -274,5 +300,38 @@ impl State {
             }
             self.revision += 1;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TAB: (i32, i32) = (330, 300);
+    const WINDOW: (i32, i32) = (900, 700);
+
+    /// Shows the map in a place of this `size`, and says how large its pixels are there.
+    fn shown_in(state: &mut State, size: (i32, i32)) -> i32 {
+        state.open_at(96);
+        state.map.resize(size, 96);
+        state.fit_screen(size);
+        state.map.camera.zoom()
+    }
+
+    #[test]
+    fn a_map_fits_each_place_until_its_user_zooms() {
+        let file = MapFile {
+            root: PathBuf::new(),
+            path: PathBuf::new(),
+            disk: Vec::new(),
+            map: rivet_assets::Map::parse("map 2 2\n. .\n. .\n").unwrap(),
+            pictures: Vec::new(),
+        };
+        let mut state = State::new(&file);
+        assert_eq!(shown_in(&mut state, TAB), 1);
+        assert_eq!(shown_in(&mut state, WINDOW), 2);
+        assert_eq!(shown_in(&mut state, TAB), 1);
+        state.map.zoom_by(4);
+        assert_eq!(shown_in(&mut state, WINDOW), 5);
     }
 }

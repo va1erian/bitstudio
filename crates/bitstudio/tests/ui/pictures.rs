@@ -1,9 +1,9 @@
 //! Pictures in the tabs, and moved out of them and back.
 
 use crate::common::{Driver, Fixture, drive, save};
-use bitstudio::assets::{AssetEditors, AssetFile};
+use bitstudio::assets::AssetEditors;
 use bitstudio::ui::{Cmd, Msg};
-use bitstudio_editors::{OnMove, Picture};
+use bitstudio_editors::{Asset, OnMove};
 use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
@@ -145,13 +145,13 @@ fn a_renamed_or_deleted_file_does_not_leave_its_picture_behind() {
 
 /// Keeps the pictures it should show, or refuses them.
 #[derive(Clone, Default)]
-struct Shelf {
-    shown: Rc<RefCell<Vec<(Picture, OnMove)>>>,
-    refuses: bool,
+pub struct Shelf {
+    pub shown: Rc<RefCell<Vec<(Asset, OnMove)>>>,
+    pub refuses: bool,
 }
 
 impl AssetEditors for Shelf {
-    fn show_picture(&mut self, _: &Ui<Msg>, picture: &Picture, back: OnMove) -> Result<(), String> {
+    fn show(&mut self, _: &Ui<Msg>, picture: &Asset, back: OnMove) -> Result<(), String> {
         if self.refuses {
             return Err("no window".to_owned());
         }
@@ -159,9 +159,7 @@ impl AssetEditors for Shelf {
         Ok(())
     }
 
-    fn open_window(&mut self, _: &Ui<Msg>, _: AssetFile) -> Result<(), String> {
-        Ok(())
-    }
+    fn show_line(&self, _: &Path, _: usize) {}
 
     fn close_unsaved(&mut self) -> bool {
         false
@@ -221,7 +219,7 @@ fn a_picture_that_cannot_be_detached_stays_in_its_tab() {
         draw(d);
         // Dragged out of the strip.
         d.send(Msg::TabPulled(1));
-        assert_eq!(d.state().form.as_deref(), Some("Cannot move the picture"));
+        assert_eq!(d.state().form.as_deref(), Some("Cannot move the editor"));
         assert_eq!(ship(d), Some(true), "with its changes");
         d.send(Msg::FormButton(0));
         // A source file stays where it is.

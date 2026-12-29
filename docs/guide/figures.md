@@ -68,7 +68,7 @@ Blender shows warnings at the bottom of its window, and all of them in its Info 
 
 ## Seeing it move
 
-In BitStudio, a double click on the `.figure` file shows the figure, as the PC draws it. **Leave that window open beside Blender:** a second after each export
+In BitStudio, a double click on the `.figure` file shows the figure, as the PC draws it. **Detach** its tab, and leave the window open beside Blender: a second after each export
 it shows the new one, in the same movement and from the same side.
 
 - The list at the left has all movements, with those of other files. Click one to play it.
