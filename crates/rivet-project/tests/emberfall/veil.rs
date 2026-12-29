@@ -31,12 +31,15 @@ fn steps(machine: &mut dyn Machine, frames: usize) {
     }
 }
 
-/// Where a picture does not have the colour of the dark, which is not quite black on a PC. Nothing
-/// here has light in the upper left corner.
+/// The most that a part of the colour of the dark has, which is not quite black on a PC.
+const DARK: u8 = 24;
+
+/// Where a picture does not have the colour of the dark.
 fn lit(machine: &dyn Machine) -> Vec<bool> {
-    let picture = machine.picture();
-    let pixels = picture.as_chunks::<4>().0.iter();
-    pixels.map(|pixel| pixel[..] != picture[..4]).collect()
+    let pixels = machine.picture().as_chunks::<4>().0.iter();
+    let is_lit =
+        |[red, green, blue, _]: &[u8; 4]| [red, green, blue].iter().any(|&&part| part > DARK);
+    pixels.map(is_lit).collect()
 }
 
 /// How wide and high the part is that is not black.

@@ -10,6 +10,7 @@ mod image;
 pub mod keys;
 pub mod pace;
 mod pad;
+mod panorama;
 mod players;
 mod rate;
 pub mod record;
@@ -21,6 +22,7 @@ pub mod window;
 
 pub use image::{encode_png, picture_png};
 pub use pad::{Button, Pad, Stick};
+pub use panorama::Panorama;
 pub use players::Players;
 pub use rate::Resampler;
 pub use saved::{Found, SaveFile};

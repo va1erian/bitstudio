@@ -163,6 +163,8 @@ same size and the same things in the same places, so maps and numbers of tiles f
 
 - put a colour between two others where the first has a pattern of dots;
 - keep to 15 colours in each square of 8 by 8 pixels, and in each `image`;
+- see that nothing gets flat: where dots go and no colour takes their place, light and shade go too. Then the
+  picture has too many hues for its 15 colours, and needs dots again or a palette with fewer others;
 - let tiles that are the same in the one be the same in the other, or it takes more video memory.
 
 Look at the other machine with the choice of machines at the top of the app; a picture that you

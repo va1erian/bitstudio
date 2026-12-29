@@ -15,6 +15,7 @@ sys.path[:0] = [str(TOOLS / "clay"), str(TOOLS / "emberfall_art")]
 
 import blends  # noqa: E402
 import check  # noqa: E402
+import fine  # noqa: E402
 import quantize  # noqa: E402
 from core import INDEX, ids  # noqa: E402
 
@@ -62,9 +63,31 @@ class Blends(unittest.TestCase):
         with blends.book() as book:
             ink, white = ids("ink white")
             pictures = np.array([[ink, white], [ink, ink], [ink, white], [ink, white]])
-            mean = book.lab(book.mean(pictures))
+            mean = book.lab(book.mean(pictures, [1, 1, 1, 1]))
             self.assertTrue(np.allclose(mean[0], blends.INKS_LAB[ink]))
             self.assertAlmostEqual(mean[1, 0], blends.INKS_LAB[[ink, white, white, white], 0].mean())
+            often = book.lab(book.mean(pictures[:2], [3, 1]))
+            self.assertAlmostEqual(often[1, 0], blends.INKS_LAB[[ink, white, white, white], 0].mean())
+
+    def test_a_plain_tile_stays_plain(self):
+        ink, white = ids("ink white")
+        edge = np.full((8, 8), white)
+        edge[:, 0] = ink
+        looks = np.stack([edge, edge[:, ::-1], np.full((8, 8), white)])
+        with blends.book() as book:
+            plain = book.lab(fine.common(book, np.full((8, 8), white), looks, [1, 1, 2]))
+            self.assertEqual(len(np.unique(plain.reshape(-1, 3), axis=0)), 1)
+            other = book.lab(fine.common(book, edge, looks, [1, 1, 2]))
+            self.assertGreater(len(np.unique(other.reshape(-1, 3), axis=0)), 1)
+
+    def test_a_rare_look_is_not_seen_everywhere(self):
+        ink, white = ids("ink white")
+        now, stroke = np.full((8, 8), white), np.full((8, 8), white)
+        stroke[:, 6] = ink
+        looks = np.stack([now] * 20 + [stroke])
+        with blends.book() as book:
+            got = fine.usual(book, now, looks, np.array([1.0] * 20 + [0.0]))
+        self.assertTrue((got == now).all())
 
 
 class Palettes(unittest.TestCase):
@@ -86,7 +109,35 @@ class Palettes(unittest.TestCase):
         self.assertEqual(len({tuple(levels) for levels in quantize.apart(dark).tolist()}), 9)
 
 
+def shaded(steps):
+    """The kinds of tiles of a sheet with so many shades from dark to light, as `(kind, light, 8, 8, 3)`."""
+    shade = np.linspace(0.3, 0.8, steps)[np.arange(64).reshape(1, 1, 8, 8) * steps // 64]
+    return np.stack([shade, np.zeros_like(shade), np.zeros_like(shade)], -1)
+
+
+class Sheets(unittest.TestCase):
+    def test_a_flat_sheet_is_told(self):
+        wanted, coarse = shaded(8), ids("ink white")
+        kinds = np.tile(coarse, 32).reshape(1, 1, 8, 8)
+        kinds[0, 0, 1::2] = kinds[0, 0, 1::2, ::-1]
+        sheet = fine.Sheet("chest", (8, 8), np.zeros(1, int), np.zeros(1, int), kinds)
+        mean = np.broadcast_to(blends.INKS_LAB[coarse].mean(0), wanted[:, 0].shape)
+        flat = np.broadcast_to(blends.INKS_LAB[coarse[0]], mean.shape)
+        self.assertTrue(fine.is_flat(sheet, mean, flat))
+        self.assertFalse(fine.is_flat(sheet, mean, mean))
+
+
 class Pictures(unittest.TestCase):
+    def test_a_chest_has_light_and_shade(self):
+        # Gold and wood, not one colour for each of them, and what is dark in it and around it.
+        self.assertGreaterEqual(len(set(check.pixels("things.snes.pc").ravel().tolist()) - {0}), 7)
+
+    def test_a_crown_is_not_the_colour_of_skin(self):
+        gold = fine.read("castle_folk") == INDEX["gold"]
+        shown = np.array(check.Image.open(check.GFX / "castle_folk.snes.pc.png").convert("RGB"))[gold].astype(float)
+        _, _, yellow = np.median(blends.inks.to_lab(blends.inks.to_linear(shown)), 0)
+        self.assertGreater(yellow, 0.11)
+
     def test_the_finer_pictures_go_with_the_others(self):
         self.assertEqual(list(check.fine_ones()), [])
 

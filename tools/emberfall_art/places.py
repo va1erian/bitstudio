@@ -8,23 +8,24 @@ import glassroad
 import green
 import haven
 import hearthrow
-import house
 import lamphouse
 import low
 import mountains
 import oster
-import parlour
 import pit
 import saloons
 import snow
 import village
+from house import House
 from palettes import (ASHEN, BELOW, FORGED, FROST, GARDEN, GEARS, GILDED, GLAZED, HALL, HARBOUR, HULLS, LAND, PEOPLE,
                       PIT, ROOM, SLAG, SPIRE, STONE, TOWN)
+from parlour import Parlour
+from plans_rooms import CABINS, HOUSES, PARLOURS
 
 # The areas in the order of `Area` in `world.rv`: what paints each, and its palettes.
 AREAS = {
     "village": (village, LAND, TOWN),
-    "house": (house, ROOM, LAND),
+    "house": (House("house"), ROOM, LAND),
     "cave": (cave, STONE),
     "mountains": (mountains, LAND, TOWN),
     "castle": (castle, HALL, ROOM),
@@ -40,7 +41,7 @@ AREAS = {
     "watchtower": (snow.WATCHTOWER, FROST, HARBOUR),
     "cellar": (snow.CELLAR, FROST, HARBOUR),
     "brightholm": (bright, GLAZED, GARDEN),
-    "parlour": (parlour, GLAZED, GARDEN),
+    "parlour": (Parlour("parlour"), GLAZED, GARDEN),
     "glass_road": (glassroad, LAND, GLAZED, PEOPLE),
     "lamp_house": (lamphouse, GLAZED, GARDEN),
     "deck": (deck, FROST, HARBOUR),
@@ -48,16 +49,24 @@ AREAS = {
     "oster": (oster.TOWN, SLAG, FORGED),
     "mine": (pit, PIT, GEARS),
     "low_harbour": (low, HULLS, BELOW),
-    "cabin": (saloons.CABIN, HULLS, BELOW),
+    "cabin": (saloons.Cabin("cabin"), HULLS, BELOW),
     "saloon": (saloons.SALOON, HULLS, BELOW),
     "hearthrow": (hearthrow.HEARTHROW, SPIRE, GILDED),
     "tower": (hearthrow.TOWER, SPIRE, GILDED),
     "tower_gallery": (hearthrow.GALLERY, SPIRE, GILDED),
     "tower_top": (hearthrow.TOP, SPIRE, ASHEN),
 }
+# The other rooms of the houses, which have maps of their own and no `Area`: see `ROOM_MAPS` in
+# `rooms.rv`.
+ROOMS = {
+    **{name: (House(name), ROOM, LAND) for name in HOUSES if name not in AREAS},
+    **{name: (Parlour(name), GLAZED, GARDEN) for name in PARLOURS if name not in AREAS},
+    **{name: (saloons.Cabin(name), HULLS, BELOW) for name in CABINS if name not in AREAS},
+}
 # Areas that share a sheet, by its name. All others have one of their own.
 SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_low"),
-          "frozen": ("frozen_pier", "lake", "cellar"), "spire": ("tower", "tower_gallery")}
+          "frozen": ("frozen_pier", "lake", "cellar"), "spire": ("tower", "tower_gallery"),
+          "house": tuple(HOUSES), "parlour": tuple(PARLOURS), "cabin": tuple(CABINS)}
 # The sheets that are there a second time, without any fire: see `moonlight.py`.
 NIGHTS = ("village", "gate_road", "shore", "mountains", "meadow")
 # How many tiles the ground of an area, or a scene, may take, where it would take more than there

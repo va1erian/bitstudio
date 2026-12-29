@@ -30,12 +30,12 @@ let SHOWN_HIGH: i16 = 768;
 fn map_at(x: i16, y: i16) -> i16 {
     let mut row = y;
     if here == Area::Brightholm && y >= LOWER_TOP && y < LOWER_END && is(Flag::LightLower) { row += TO_THE_LIGHT; }
-    AREA_MAPS[here].at(x, row)
+    map_here.at(x, row)
 }
 
 // How many pixels of an area can be seen from its top on.
 fn height_of_area() -> i16 {
-    if here == Area::Brightholm { SHOWN_HIGH } else { AREA_MAPS[here].height * 8 }
+    if here == Area::Brightholm { SHOWN_HIGH } else { map_here.height * 8 }
 }
 
 // ---- Coming and going ----

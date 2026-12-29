@@ -33,7 +33,7 @@ pub use debugger::{Debugger, Go, Outcome, Reason};
 pub use image::{DebugImage, build_debug};
 pub use inspect::Frame;
 pub use path::{Path, Subscript};
-pub use testing::{Failure, Note, Report, TestImage, TestOptions, build_tests};
+pub use testing::{Failure, Note, Report, Shot, TestImage, TestOptions, build_tests};
 pub use value::Variable;
 pub use watch::Watch;
 pub use watched::Watched;

@@ -13,7 +13,7 @@ import space
 import strait
 from areas import OPEN
 from core import MAPS
-from places import AREAS, sheets
+from places import AREAS, ROOMS, sheets
 
 
 def cut(picture):
@@ -39,7 +39,7 @@ def of_map(name, picture):
 
 def area(name, tops_behind):
     """The same of an area: its ground, and what goes over people, which is so many tiles behind."""
-    stage, grounds = AREAS[name][0].paint()
+    stage, grounds = (AREAS | ROOMS)[name][0].paint()
     ground, tops = stage.layers(np.isin(grounds, OPEN))
     # A model may end a dot earlier than the one the sheet was made from, and then its ground is seen.
     tops = np.where(tops > 0, tops, stage.inks(stage.picture))

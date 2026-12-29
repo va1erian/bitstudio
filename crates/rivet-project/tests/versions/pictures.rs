@@ -33,7 +33,8 @@ fn plain(color: [u8; 3]) -> Vec<u8> {
     picture(8, 8, |_, _| color)
 }
 
-const SHOWS_A_TILE: &str = "let ROOFS = tiles(\"gfx/roofs.png\");\non start { back.fill(ROOFS); }";
+const SHOWS_A_TILE: &str =
+    "let ROOFS = tiles(\"gfx/roofs.png\");\non start { back.fill(0, 0, 64, 32, ROOFS); }";
 
 /// The machine of `folder` after a second.
 fn shown(folder: &Folder, target: Target) -> Box<dyn Machine> {
@@ -80,7 +81,7 @@ fn wrong_versions_of_a_picture_are_told_where_it_is_named() {
         (
             &["roofs.png", "roofs.sness.png"][..],
             "gfx/roofs.sness.png: there is no machine `sness`; between the dots are the \
-             machines that a file is for, of `pc`, `md` and `snes`",
+             machines that a file is for, of `pc`, `md`, `snes`",
         ),
         (
             &["roofs.md.png", "roofs.snes.md.png"],

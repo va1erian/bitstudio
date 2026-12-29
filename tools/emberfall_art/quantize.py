@@ -14,6 +14,8 @@ import inks
 ENTRIES = 15
 # How much more the hue of two colours counts than their lightness.
 HUE = np.array([1, 1.8, 1.8])
+# The same where one palette is for all of many hues: gold must not become one with skin.
+CROWDED = np.array([1, 4, 4])
 # How much worse a tile is that is off in the same direction everywhere: its edge shows.
 DRIFT = 3
 # Below this distance two palettes share a colour, so that no seam is seen between their tiles.
@@ -30,11 +32,15 @@ DOTS, STEPS = 5000, 8
 @dataclasses.dataclass
 class Tiles:
     """The colours of the solid dots of all tiles in Oklab, `(dot, light, 3)`, the tile that each
-    is of, and how often each tile is seen."""
+    is of, how often each tile is seen, and how much their hue counts."""
 
     dots: np.ndarray
     tile: np.ndarray
     seen: np.ndarray
+    hue: np.ndarray = dataclasses.field(default_factory=HUE.copy)
+
+    def points(self):
+        return spread(self.dots, self.hue)
 
 
 @dataclasses.dataclass
@@ -64,16 +70,16 @@ def to_lab(levels):
     return inks.to_lab(inks.to_linear(shown(levels)))
 
 
-def spread(lab):
+def spread(lab, hue):
     """Colours in all lights as points, whose distance is how different they look."""
     counts = np.array([1] + [OTHER_LIGHT] * (lab.shape[-2] - 1))[:, None]
-    return (lab * HUE * counts).reshape(*lab.shape[:-2], -1)
+    return (lab * hue * counts).reshape(*lab.shape[:-2], -1)
 
 
-def gathered(points, lights):
+def gathered(points, lights, hue):
     """The colours of the points that `spread` gives."""
     counts = np.array([1] + [OTHER_LIGHT] * (lights - 1))[:, None]
-    return points.reshape(-1, lights, 3) / HUE / counts
+    return points.reshape(-1, lights, 3) / hue / counts
 
 
 def nearest(points, colors):
@@ -108,9 +114,9 @@ def centres(points, weights, colors):
     return colors
 
 
-def rounded(points, lights):
+def rounded(points, lights, hue):
     """Points at the nearest colours that a console has."""
-    return spread(to_lab(to_levels(gathered(points, lights))))
+    return spread(to_lab(to_levels(gathered(points, lights, hue))), hue)
 
 
 def costs(tiles, points, weights, palettes, lights):
@@ -119,7 +125,7 @@ def costs(tiles, points, weights, palettes, lights):
     size = np.maximum(np.bincount(tiles.tile, minlength=count), 1)
     out = np.zeros((count, len(palettes)))
     for number, palette in enumerate(palettes):
-        colors = rounded(palette, lights)
+        colors = rounded(palette, lights, tiles.hue)
         at, far = nearest(points, colors)
         off = colors[at] - points
         drift = sum(np.bincount(tiles.tile, each, count) ** 2 for each in off.T) / size
@@ -193,21 +199,21 @@ def apart(lab):
 
 def palettes_for(tiles, count, tries=10, rounds=14):
     """The best that was found of so many palettes."""
-    points = spread(tiles.dots)
+    points = tiles.points()
     _, found, of_tile = min((shared_out(tiles, points, count, seed, rounds) for seed in range(tries)), key=lambda each: each[0])
     lights = tiles.dots.shape[1]
     every = np.concatenate(found)
     group = joined(every, np.repeat(np.arange(count), ENTRIES))
     first, number = np.unique(group, return_inverse=True)
-    middle = gathered(np.stack([every[group == each].mean(0) for each in first]), lights)
+    middle = gathered(np.stack([every[group == each].mean(0) for each in first]), lights, tiles.hue)
     colors = np.stack([apart(middle[:, light]) for light in range(lights)], 1)
     return Palettes(colors, np.split(number, count), of_tile)
 
 
 def painted(tiles, palettes):
     """The number of the colour of each solid dot."""
-    points, out = spread(tiles.dots), np.zeros(len(tiles.dots), int)
-    looks = spread(to_lab(palettes.colors))
+    points, out = tiles.points(), np.zeros(len(tiles.dots), int)
+    looks = spread(to_lab(palettes.colors), tiles.hue)
     for number, entries in enumerate(palettes.entries):
         own = palettes.of_tile[tiles.tile] == number
         out[own] = entries[nearest(points[own], looks[entries])[0]]

@@ -31,7 +31,7 @@ use crate::{PRELUDE_FILE, Source, collect, debug, declared};
 
 /// The words that mean something in files of tests only. `wait` and `start`, which are part
 /// of the language, are reserved everywhere.
-const WORDS: [&str; 5] = ["expect", "press", "hold", "mash", "release"];
+const WORDS: [&str; 6] = ["expect", "press", "hold", "mash", "release", "shot"];
 
 /// What the lowering knows of the tests of a program.
 pub struct Testing {

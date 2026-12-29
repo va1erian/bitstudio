@@ -79,6 +79,16 @@ the city fewest: still enough for a full message box with a question. So call
 `screen.stage` before writing, and add no larger windows to an area. Lines are two tiles apart (`LINE` in `src/ui.rv`), as letters like `g`
 hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.py`.
 
+## Maps of the areas
+
+```bash
+rivet map examples/emberfall                  # all of them, in build/maps
+rivet map examples/emberfall --filter tower   # only some
+```
+
+This makes a picture of each area as a whole, as a PC draws it, with the people and chests in it.
+[`tours/areas.rv`](tours/areas.rv) says which there are, and at what time of the story. A new area needs a line there.
+
 ## The way through the story
 
 | Area | Cells | |
@@ -223,6 +233,8 @@ hand. It needs Blender 5; the environment variable `BLENDER` names the program i
 is not on the path. `make.py knight-front tree` renders only these again, and
 `make.py --reduce` uses the renders there are, which are in `target/emberfall_art`, and says so
 when a ground was rendered for an older plan of its area.
+The rooms of the houses are plans in `plans_rooms.py`, and `src/rooms.rv` says which house has which.
+They share the tiles of one sheet for each country, so a new room may need few that are not there yet.
 `atlas.py` draws the map of the world, dot by dot. `check.py` looks for tiles that fit no palette, and for colours that a Mega Drive
 cannot tell apart.
 
@@ -282,6 +294,9 @@ shares its palettes.
 - **The layout is that of the other picture**, tile for tile. So maps and the program are the same, and the
   finer pictures take no more video memory. `check.py` makes sure of it.
 - **The night has the dots of the day**, only in other palettes, so a cartridge has these tiles once.
+- **Finer must not mean flatter.** A palette that is shared by too many hues has one colour left for each, and
+  without dots that is flat. `fine.py` says so: it names each sheet that shows less of its render than the
+  picture of the Mega Drive. Such a sheet belongs with others of its hues, or alone if its stages have a palette left.
 - A new sheet goes into `finecast.py`. One that is not there looks the same everywhere, and needs a palette
   among those of its stage, or `rivet` says that there are too many. The letters, windows and dice are such sheets,
   as is the water that falls down cliffs.

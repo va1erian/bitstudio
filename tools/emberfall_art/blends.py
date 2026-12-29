@@ -119,15 +119,15 @@ class Book:
         names, weights = np.take_along_axis(names, kept, 1), np.take_along_axis(weights, kept, 1)
         return self.add(names, weights, detail * (1 - part) + more[2] * part).reshape(numbers.shape)
 
-
-    def mean(self, pictures):
-        """What pictures of the same size are together, one behind the other in `pictures`."""
+    def mean(self, pictures, often):
+        """What pictures of the same size are together, one behind the other in `pictures`, each of
+        which counts as much as it is seen `often`."""
         names, weights, detail = self._rows(pictures.ravel())
         dots = pictures[0].size
         at = np.tile(np.arange(dots), len(pictures))[:, None] * len(INKS_LAB) + names
-        whole = np.bincount(at.ravel(), weights.ravel(), dots * len(INKS_LAB)).reshape(dots, -1)
+        whole = np.bincount(at.ravel(), (weights * np.repeat(often, dots)[:, None]).ravel(), dots * len(INKS_LAB)).reshape(dots, -1)
         most = np.argsort(-whole, 1, kind="stable")[:, :MOST]
-        detail = detail.reshape(len(pictures), dots, 3).mean(0)
+        detail = np.average(detail.reshape(len(pictures), dots, 3), 0, often)
         return self.add(most, np.take_along_axis(whole, most, 1), detail).reshape(pictures.shape[1:])
 
 

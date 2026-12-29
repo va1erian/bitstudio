@@ -49,8 +49,10 @@ from develop import RENDERS
 from homes import HOMES, fires, moved
 from palettes import LAND, ROOM, TOWN, fit
 from pallor import pale
-from places import AREAS, MOST, NIGHTS, sheets
+from places import AREAS, MOST, NIGHTS, ROOMS, sheets
+from plans_rooms import HOUSES
 from thrift import saved
+
 
 def render(names):
     """Has Blender make the renders of these names, or all of them."""
@@ -62,7 +64,7 @@ def render(names):
 
 def painted(name):
     """The ground, the tops and the kinds of the cells of an area."""
-    area, *colors = AREAS[name]
+    area, *colors = (AREAS | ROOMS)[name]
     stage, grounds = area.paint()
     ground, tops = stage.layers(np.isin(grounds, OPEN))
     ground, tops = fit(ground, *colors), fit(tops, *colors)
@@ -73,7 +75,7 @@ def save_areas():
     """The tiles and maps of the areas, and what the game has to know of them."""
     # Each area is painted by a process of its own.
     with concurrent.futures.ProcessPoolExecutor(4) as pool:
-        areas = dict(zip(AREAS, pool.map(painted, AREAS)))
+        areas = dict(zip([*AREAS, *ROOMS], pool.map(painted, [*AREAS, *ROOMS])))
     known = {}
     for sheet, on_it in sheets().items():
         known |= dict.fromkeys(on_it, cut(sheet, {name: areas[name] for name in on_it}))
@@ -113,7 +115,7 @@ def save_other_lights(known):
     save_relit(wake(relit("hearthrow", "sunny"), "hearthrow", known["hearthrow"][1]), "hearthrow_thawed")
     save(pale(numbers_of("village", f"{LAND} {TOWN}"), INDEX), "pale_village.png")
     save(candlelight(numbers_of("village", f"{LAND} {TOWN}"), known["village"][1]), "candle_square.png")
-    burning = fires((GFX.parent / "maps/house.map").read_text())
+    burning = set().union(*(fires((GFX.parent / f"maps/{name}.map").read_text()) for name in HOUSES))
     for place in HOMES:
         save(moved(numbers_of("house", f"{ROOM} {LAND}"), INDEX, place, burning), f"{place}_house.png")
     # In Oster the fires go on shining.

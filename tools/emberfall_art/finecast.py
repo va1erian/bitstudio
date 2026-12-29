@@ -7,7 +7,7 @@ sprites has only one, so all sheets of a stage must be from few enough groups.
 
 import dataclasses
 
-from places import AREAS, SHARED
+from places import sheets
 from space import SCENES
 
 # The end of the name of a picture for a Super Nintendo and a PC, which have such colours.
@@ -57,8 +57,7 @@ SPECIAL = [
 def families():
     """All families of tiles."""
     known = {sheet for family in SPECIAL for sheet in family.sheets}
-    shared = {name for names in SHARED.values() for name in names}
-    alone = [name for name in (*AREAS, *SHARED, *SCENES) if name not in known | shared]
+    alone = [name for name in (*sheets(), *SCENES) if name not in known]
     return [*SPECIAL, *(Family((name,)) for name in alone)]
 
 
@@ -67,13 +66,19 @@ SPRITES = [
     # Whoever is played looks the same everywhere.
     ("heroes", "heroes_marn", "fighters", "fighters_marn", "fighters_ysra", "campers", "campers_marn"),
     # What shines, and all marks of a fight.
-    ("effects", "slash", "embers", "digits", "glimmer", "candle", "fire", "campfire", "pins", "ring", "foam", "tracks", "ash"),
-    ("things", "crystal", "crystal_foot", "glint", "gate", "valve", "ice_door"),
+    ("effects", "slash", "embers", "digits", "glimmer", "candle", "fire", "campfire", "pins", "ring", "foam", "tracks", "ash",
+     "casting"),
+    # The gold and wood of chests, and the blue of the crystals: with more in here, each hue would be
+    # one flat colour.
+    ("things", "crystal", "crystal_foot", "glint"),
+    ("gate", "valve", "ice_door"),
     # Who lives where.
-    ("village_folk", "captain", "ysra"),
+    ("village_folk",),
+    ("captain", "ysra"),
     ("castle_folk", "draped"),
     ("halvard", "bandit", "chief", "bandit_armed", "chief_armed"),
-    ("house_folk", "eira_eats"),
+    ("house_folk",),
+    ("eira_eats",),
     ("den_folk",),
     ("road_folk",),
     ("haven_folk",),
@@ -83,7 +88,7 @@ SPRITES = [
     ("low_folk", "keeper_harbourmaster"),
     ("low_hosts",),
     ("ball_guests",),
-    ("oster_folk", "keeper_grell", "casting"),
+    ("oster_folk", "keeper_grell"),
     ("oster_hosts",),
     ("infirmary",),
     ("street_folk", "keepers", "bell_frame"),

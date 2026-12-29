@@ -1,6 +1,7 @@
 //! Rivet projects: a folder with a `rivet.toml`, the sources in `src` (code in
 //! `.rv` files, sounds in `.snd` files), and whatever pictures and maps they
-//! name. A folder `tests` can have tests of the game, which its builds leave out.
+//! name. A folder `tests` can have tests of the game, and a folder `tours`
+//! what makes maps of it; its builds leave out both.
 //!
 //! ```no_run
 //! use rivet_project::{Project, Target};
@@ -37,7 +38,7 @@ pub use rivet_mir::footprint::{Footprint, Memory, size};
 pub use rivet_mir::{Kind, Target};
 pub use targets::Targets;
 pub use template::{TEMPLATES, Template};
-pub use testing::{TESTS, run_tests};
+pub use testing::{TESTS, TOURS, run_tests, run_tours};
 pub use web::{WEB_PLAYER, export_page};
 
 /// The name of the manifest.
@@ -106,7 +107,12 @@ impl Project {
     /// Where builds for `target` go.
     pub fn output(&self, target: Target) -> PathBuf {
         let name = format!("{}.{}", self.manifest.file_name(), target.extension());
-        self.root.join("build").join(target.id()).join(name)
+        self.output_folder(target.id()).join(name)
+    }
+
+    /// The folder `name` among those of what is made from the project.
+    pub fn output_folder(&self, name: &str) -> PathBuf {
+        self.root.join("build").join(name)
     }
 
     /// Where what the game for `target` saved is kept while it is developed: beside

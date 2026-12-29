@@ -85,6 +85,31 @@ def soft(lab):
 # From how many looks on a tile of the game is what they have in common: a grain that is only in one
 # of them would be seen again and again, like scales.
 VARIED = 4
+# A look does not count that is seen this many times less often than the most common one.
+RARE = 8
+# What is less off than this only has its colours rounded, and how much worse than the coarse one a
+# sheet is before that is seen.
+FLAT, SEEN = 0.012, 1.1
+
+
+def common(book, now, different, often):
+    """What looks on a tile have in common. A plain one stays plain: the bright edge that some of
+    its places have would be a stroke in the middle of the others."""
+    if (now == now[0, 0]).all():
+        different, often = different.reshape(-1, 1, 1), np.repeat(often, now.size)
+    return book.mean(different, often)
+
+
+def usual(book, now, looks, far):
+    """The one of the looks on the tile `now` that is most like it, by how `far` each is, or what many
+    of them have in common."""
+    different, first, often = np.unique(looks, axis=0, return_index=True, return_counts=True)
+    # What is only seen in a few places, at the edge of something, is wrong in all others.
+    kept = often * RARE >= often.max()
+    different, first, often = different[kept], first[kept], often[kept]
+    if len(different) >= VARIED:
+        return common(book, now, different, often)
+    return different[np.argmin(far[first])]
 
 
 def chosen(book, sheet, places, tiles):
@@ -101,14 +126,13 @@ def chosen(book, sheet, places, tiles):
     for at in range(0, len(turned), 4096):
         part = slice(at, at + 4096)
         far[part] = ((soft(book.lab(turned[part])) - aim[kind[part]]) ** 2).sum((1, 2, 3))
-    order = np.lexsort((far, kind))
-    first = order[np.unique(kind[order], return_index=True)[1]]
-    out[kind[first]] = turned[first]
+    order = np.argsort(kind, kind="stable")
     ends = np.searchsorted(kind[order], np.arange(len(now) + 1))
     for number, (one, end) in enumerate(zip(ends, ends[1:])):
-        different = np.unique(turned[order[one:end]], axis=0)
-        if len(different) >= VARIED:
-            out[number] = np.where(now[number] > 0, book.mean(different), 0)
+        if one < end:
+            own = order[one:end]
+            look = usual(book, now[number], turned[own], far[own])
+            out[number] = np.where(now[number] > 0, look, 0)
     return out, np.maximum(np.bincount(kind, minlength=len(now)), 1)
 
 
@@ -158,14 +182,35 @@ def make_family(family):
     counts = [len(sheet.kinds) for sheet in sheets]
     # All but the first are small: `rivet` has one palette for a sheet of few colours.
     alone = np.concatenate([np.arange(counts[0]), *(np.full(count, counts[0] + at) for at, count in enumerate(counts[1:]))])
-    levels, numbers = quantized(np.concatenate(colors), solid, np.concatenate(seen), alone, family.palettes)
+    seen = np.concatenate(seen)
+    if family.palettes == 1:
+        # Each sheet is a whole then, and counts the same: its most common tile is often empty.
+        alone, seen = np.repeat(np.arange(len(sheets)), counts), np.ones(len(solid))
+    levels, numbers = quantized(np.concatenate(colors), solid, seen, alone, family.palettes)
     ends = np.cumsum(counts)[:-1]
-    for sheet, own in zip(sheets, np.split(numbers, ends)):
+    shown = np.vstack([np.zeros(3), quantize.to_lab(levels[:, 0])])
+    flat = []
+    for sheet, wanted, own in zip(sheets, colors, np.split(numbers, ends)):
+        if is_flat(sheet, wanted[:, 0], shown[own]):
+            flat.append(sheet.name)
         save(sheet, own, levels[:, 0], sheet.name)
         for at, others in enumerate(family.lights.values(), 1):
             if sheet.name in others:
                 save(sheet, own, levels[:, at], others[sheet.name])
-    return f"{' '.join(family.sheets)}: {len(numbers)} tiles, {len(levels)} colours"
+    lost = f", and detail is lost in {' '.join(flat)}" if flat else ""
+    return f"{' '.join(family.sheets)}: {len(numbers)} tiles, {len(levels)} colours{lost}"
+
+
+def off(sheet, wanted, shown):
+    """How far kinds of tiles are from the colours wanted, seen from afar."""
+    solid = sheet.kinds[:, 0] > 0
+    return np.sqrt((soft(np.where(solid[..., None], shown - wanted, 0)) ** 2).sum(3)[solid].mean())
+
+
+def is_flat(sheet, wanted, shown):
+    """Whether a sheet has lost what the coarse one shows with its dithers: its palette then has too
+    few colours for it, and it needs another one in `finecast.py`."""
+    return off(sheet, wanted, shown) > max(FLAT, SEEN * off(sheet, wanted, blends.INKS_LAB[sheet.kinds[:, 0]]))
 
 
 def quantized(colors, solid, seen, alone, count):
@@ -175,7 +220,7 @@ def quantized(colors, solid, seen, alone, count):
     dots = colors.swapaxes(1, 2).swapaxes(2, 3)[at]
     of_all = np.zeros(alone.max() + 1)
     np.maximum.at(of_all, alone, seen)
-    tiles = quantize.Tiles(dots, alone[at[0]], of_all)
+    tiles = quantize.Tiles(dots, alone[at[0]], of_all, quantize.CROWDED if count == 1 else quantize.HUE)
     palettes = quantize.palettes_for(tiles, count)
     numbers = np.zeros(solid.shape, int)
     numbers[at] = quantize.painted(tiles, palettes) + 1

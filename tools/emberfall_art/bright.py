@@ -3,6 +3,7 @@
 
 import numpy as np
 
+import blends
 from core import ids, tiled
 from kit import Kit, Thing, Yard, repeated
 from palettes import GARDEN, GLAZED
@@ -30,6 +31,18 @@ LAMP, LAMP_FOOT = 20 * 16, 10 * 16 + 15
 HEWN = ("glass_house", "glass_wing", "lamp_tower", "glass_rail", "newel", "sundial", "prism_lamp", "heliostat", "glass_bench")
 
 
+def glass_way(kit):
+    """The floor of a bridge of glass, two panes by two. On each lies the light of the sky, as a
+    corner of the next colour that ends in a dither: a white streak would look stuck on."""
+    y, x = np.indices((32, 32))
+    down, bright = x % 16 + y % 16, (x // 16 + y // 16) % 2 == 1
+    lit = np.clip((np.where(bright, 24, 12) - down) / 4, 0, 1)
+    picture = blends.ramp("q2 q3", lit, np.where((x + y) % 2, -0.3, 0.3))
+    picture[15::16] = ids("q1")
+    picture[:, ::16] = ids("tan")
+    return kit.dots.add(picture, np.ones((32, 32, 3)))
+
+
 def glass_house(piece):
     """A house whose roof and walls repeat a cell or two of themselves."""
     left = 16
@@ -43,7 +56,7 @@ def terrace(kit, plan, floor="flagstones", back=BACK):
     above the row `back` have the sky behind them."""
     picture = np.zeros((plan.shape[0] * 16, plan.shape[1] * 16), np.int32)
     slabs = tiled(kit.piece(floor, GLAZED, dither=0.0)[32:64, 32:64], picture.shape[1], picture.shape[0])
-    steps, way = kit.piece("glass_steps", GLAZED, dither=0.0), kit.piece("glass_way", GLAZED, dither=0.0)
+    steps, way = kit.piece("glass_steps", GLAZED, dither=0.0), glass_way(kit)
     wall = kit.piece("terrace_wall", GLAZED, dither=0.02)
     curb = kit.dots.add(ids(CURB), np.ones((6, 3)))
     for (y, x), letter in np.ndenumerate(plan):
@@ -51,7 +64,7 @@ def terrace(kit, plan, floor="flagstones", back=BACK):
         if letter == "=":
             picture[here] = steps[16:32, 16:32]
         elif letter == "_":
-            picture[here] = way[(y % 2 + 1) * 16 :, (x % 2 + 1) * 16 :][:16, :16]
+            picture[here] = way[y % 2 * 16 :, x % 2 * 16 :][:16, :16]
         elif letter in "#O":
             row = next(n for n in range(4) if y == n or plan[y - n - 1, x] not in "#O")
             picture[here] = wall[row * 16 :, (x % 2 + 1) * 16 :][:16, :16]
