@@ -85,7 +85,7 @@ struct Shown {
 
 /// What it says of a picture that lacks something, in the order of [`lacking`].
 const WARNINGS: [&str; 3] = [
-    "The list of faces was full: some were left out",
+    "More faces than a console draws: it leaves some out",
     "More than four lamps: the others were left out",
     "A figure lacks what it is to play: it does its first movement",
 ];
@@ -355,7 +355,7 @@ mod tests {
                     faces: true,
                     ..Lacks::default()
                 },
-                "list of faces was full",
+                "faces than a console draws",
             ),
             (
                 Lacks {

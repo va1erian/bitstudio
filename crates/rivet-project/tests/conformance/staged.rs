@@ -6,10 +6,10 @@ use std::fmt::Write as _;
 use rivet_machine::{Machine, Pad, encode_png};
 use rivet_project::{Game, Target, Unsaved};
 
-use crate::ALIKE;
 use crate::common::{game, machine, project};
 use crate::levels;
 use crate::nintendo::looks_like;
+use crate::{ALIKE, alike};
 
 /// The points along each side of a hill.
 const SIDE: usize = 30;
@@ -110,7 +110,7 @@ fn each_stage_shows_what_it_has() {
     let files = files();
     let source = format!("{NAMES}\n{TOUR}");
     let [pc, console] = ALIKE.map(|target| {
-        let mut machine = machine(&source, &files, target);
+        let mut machine = alike(&source, &files, target);
         shown(machine.as_mut(), 4)
     });
     let (red, blue) = (0, 2);

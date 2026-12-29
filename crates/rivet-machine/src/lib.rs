@@ -47,7 +47,8 @@ impl std::error::Error for MachineError {}
 /// program goes on as if nothing were missing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Lacks {
-    /// Faces, letters or pictures for which the frame had no room.
+    /// Faces, letters or pictures for which a frame of a console has no room. The PC may still
+    /// show them, as it has room for four times as many.
     pub faces: bool,
     /// Lamps beyond the most that shine at once.
     pub lamps: bool,

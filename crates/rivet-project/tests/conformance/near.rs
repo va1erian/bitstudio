@@ -99,9 +99,13 @@ fn apart(a: f64, b: f64, period: f64) -> f64 {
     there.min(period - there)
 }
 
-/// By how much a texture may bend, and what is not known about it: a colour tells which texel
+/// By how much a texture may bend on a console that knows nothing of depth, and what is not known about it: a colour tells which texel
 /// it is and not where on it, and the console's shades are a quarter of a step off.
-const MOST: f64 = 2.0 + 0.5 + 0.25;
+const BENT: f64 = 2.0 + 0.5 + 0.25;
+/// The same where it does not bend: half a texel, since the first and the last of a face are
+/// only half as wide as the others, what a colour does not tell, and as much for corners on
+/// whole pixels.
+const STRAIGHT: f64 = 0.5 + 0.5 + 0.5;
 
 #[test]
 fn no_texel_is_far_from_where_it_belongs() {
@@ -110,7 +114,11 @@ fn no_texel_is_far_from_where_it_belongs() {
             let (worst, count) = worst(target, beside);
             let what = format!("{} and a wall at {beside}", target.title());
             assert!(count > 15_000, "{what}: only {count} pixels");
-            assert!(worst <= MOST, "{what}: {worst:.2} texels");
+            let most = match target {
+                Target::Pc3d => STRAIGHT,
+                _ => BENT,
+            };
+            assert!(worst <= most, "{what}: {worst:.2} texels");
         }
     }
 }

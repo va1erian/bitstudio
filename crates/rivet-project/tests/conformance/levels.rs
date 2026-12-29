@@ -3,11 +3,11 @@
 
 use std::path::Path;
 
-use crate::common::machine;
+use crate::all;
 use crate::meshes::difference;
 use crate::nintendo::looks_like;
 use rivet_machine::Pad;
-use rivet_project::{MANIFEST, Target, Unsaved};
+use rivet_project::{MANIFEST, Unsaved};
 
 /// Lines of the level `yard.level`.
 const LEVEL: &str = "light 0.5 -0.8 0.4 #ffd6aa #605c80
@@ -74,8 +74,8 @@ pub fn files() -> Unsaved {
 #[test]
 fn one_walks_through_a_level_as_on_the_other_machine() {
     let files = files();
-    let mut machines = Target::SPACE.map(|target| machine(WALK, &files, target));
-    let mut logs = [const { Vec::new() }; 3];
+    let mut machines = all(WALK, &files);
+    let mut logs = [const { Vec::new() }; 4];
     for frame in 0..900 {
         for (machine, log) in machines.iter_mut().zip(&mut logs) {
             machine.step([Pad(0); 2]).expect("it runs");
@@ -83,15 +83,16 @@ fn one_walks_through_a_level_as_on_the_other_machine() {
             log.extend(lines.map(|line| line.parse::<i32>().expect("a number")));
         }
         if frame % 128 == 120 {
-            let [pc, console, nintendo] =
+            let [pc, console, nintendo, own] =
                 machines.each_ref().map(|m| m.picture().as_chunks::<4>().0);
-            looks_like(pc, nintendo, 15, &format!("{frame} levels"));
+            looks_like(own, nintendo, 15, &format!("{frame} levels"));
             let wrong = difference(pc, console).len();
             // As many as in the fog of `meshes.rs`.
             assert!(wrong <= 700, "{wrong} pixels differ at {frame}");
         }
     }
-    let [pc, console, nintendo] = logs;
+    let [pc, console, nintendo, own] = logs;
+    assert_eq!(pc, own);
     let long = pc.len().min(console.len()).min(nintendo.len());
     assert_eq!(pc[..long], console[..long]);
     assert_eq!(pc[..long], nintendo[..long]);

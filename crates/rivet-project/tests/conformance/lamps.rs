@@ -1,11 +1,10 @@
 //! Lamps in rooms: the same on both machines, for faces of every kind.
 
-use crate::common::machine;
+use crate::all;
 use crate::levels;
 use crate::meshes::difference;
 use crate::nintendo::looks_like;
 use rivet_machine::Pad;
-use rivet_project::Target;
 
 /// A room whose faces are of all kinds: with and without a texture, with one colour and
 /// with one for each corner, of four corners and of three.
@@ -64,17 +63,17 @@ fn compared(pixels: usize, source: &str) -> Vec<Vec<[u8; 4]>> {
     let mut files = levels::files();
     let texts = [("cell.mesh", CELL), ("cell.level", LEVEL)];
     files.extend(texts.map(|(name, text)| (name.into(), text.into())));
-    let mut machines = Target::SPACE.map(|target| machine(source, &files, target));
+    let mut machines = all(source, &files);
     let mut stops = Vec::new();
     for frame in 0..6 * 32 {
         for machine in &mut machines {
             machine.step([Pad(0); 2]).expect("it runs");
         }
         if frame % 32 == 28 {
-            let [pc, console, nintendo] =
+            let [pc, console, nintendo, own] =
                 machines.each_ref().map(|m| m.picture().as_chunks::<4>().0);
             // Faces that reach into each other: the PC draws one of them last.
-            looks_like(pc, nintendo, 200, &format!("{frame} {source}"));
+            looks_like(own, nintendo, 200, &format!("{frame} {source}"));
             let wrong = difference(pc, console).len();
             assert!(wrong <= pixels, "{wrong} differ at {frame}: {source}");
             stops.push(pc.to_vec());

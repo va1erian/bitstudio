@@ -3,10 +3,10 @@
 
 use std::path::Path;
 
-use crate::ALIKE;
 use crate::common::machine;
 use crate::nintendo::looks_like;
-use rivet_machine::{Button, Pad};
+use crate::{ALIKE, alike};
+use rivet_machine::{Button, Machine, Pad};
 use rivet_project::{MANIFEST, Target, Unsaved};
 
 const MANIFEST_3D: &str = "title = \"Test\"\nkind = \"3d\"\nrate = 30\n";
@@ -92,7 +92,10 @@ fn scene(setup: &str, draw: &str) -> String {
 type Pixels = Vec<[u8; 4]>;
 
 fn picture(source: &str, target: Target) -> Pixels {
-    let mut machine = machine(source, &files(), target);
+    shown(machine(source, &files(), target).as_mut())
+}
+
+fn shown(machine: &mut dyn Machine) -> Pixels {
     for _ in 0..24 {
         machine.step([Pad(0); 2]).expect("it runs");
     }
@@ -110,17 +113,13 @@ fn same_but_for(pixels: usize, setup: &str, draw: &str) -> Pixels {
 
 /// The same for a whole program.
 fn compared(pixels: usize, source: &str) -> Pixels {
-    let [pc, console] = ALIKE.map(|target| picture(source, target));
+    let [pc, console] = ALIKE.map(|target| shown(alike(source, &files(), target).as_mut()));
     let wrong = difference(&pc, &console);
     let first = wrong.first().map(|at| (at % 320, at / 320));
     let count = wrong.len();
-    // The walls of a room bend their textures on a PC where they are near.
-    let most = if source.contains("draw(ROOM") {
-        300
-    } else {
-        10
-    };
-    looks_like(&pc, &picture(source, Target::Nintendo64), most, source);
+    let straight = [Target::Pc3d, Target::Nintendo64].map(|target| picture(source, target));
+    // One texel may be larger than a square, and its edge a pixel beside the other's.
+    looks_like(&straight[0], &straight[1], 20, source);
     assert!(
         count <= pixels,
         "{count} differ, the first {first:?}: {source}"

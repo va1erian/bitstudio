@@ -3,6 +3,7 @@
 use rivet_mir::space::{Mix, Texture};
 
 use crate::Picture;
+use crate::sheet::Cover;
 
 /// A corner on the screen.
 #[derive(Clone, Copy, Debug)]
@@ -65,7 +66,7 @@ pub(crate) fn draw(
     corners: [Corner; 3],
     style: Style,
     mix: Option<Mix>,
-    texture: Option<&Texture>,
+    cover: Option<Cover<'_>>,
 ) {
     let [a, b, c] = corners;
     let area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
@@ -77,14 +78,18 @@ pub(crate) fn draw(
     let places = [0, 1].map(|axis| slope(&|corner| corner.place[axis]));
     fill(picture, corners, |x, y, behind| {
         let color = colors.map(|slope| slope.at(x, y).clamp(0, 255));
-        let Some(texture) = texture else {
+        let Some(Cover { texture, sheet }) = cover else {
             let own = match style {
                 Style::Flat => pack(color),
                 Style::Shaded | Style::White => dithered(color, x, y),
             };
             return Some(mixed(mix, behind, own));
         };
-        let texel = texel(texture, places.map(|slope| slope.at(x, y)))?;
+        let place = match sheet {
+            Some(sheet) => sheet.at(x, y),
+            None => places.map(|slope| slope.at(x, y)),
+        };
+        let texel = texel(texture, place)?;
         let tinted = |texel: u16| {
             let parts = parts(texel);
             dithered([0, 1, 2].map(|n| (parts[n] * color[n]) >> 4), x, y)
@@ -313,6 +318,11 @@ mod tests {
         assert_eq!(from([1, 2, 1]), Some(0));
     }
 
+    fn even(texture: &Texture) -> Option<Cover<'_>> {
+        let sheet = None;
+        Some(Cover { texture, sheet })
+    }
+
     #[test]
     fn the_first_colour_of_a_texture_is_a_hole() {
         let texture = Texture {
@@ -329,7 +339,7 @@ mod tests {
             (Style::Shaded, Some(Mix::Half)),
             (Style::White, Some(Mix::Add)),
         ] {
-            draw(&mut picture, corners, style, mix, Some(&texture));
+            draw(&mut picture, corners, style, mix, even(&texture));
             assert!(picture.pixels().iter().all(|pixel| *pixel == 9));
         }
     }
@@ -351,7 +361,7 @@ mod tests {
             corners,
             Style::White,
             Some(Mix::Add),
-            Some(&texture),
+            even(&texture),
         );
         // As red as it can be, and half as green. Dithering takes one off some.
         let found = picture.pixels().iter();

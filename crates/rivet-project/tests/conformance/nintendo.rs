@@ -16,7 +16,7 @@ const LATE: &str = "\"LATE\"";
 
 /// Checks that all but `most` of the 1200 squares are alike.
 ///
-/// The console has room for more than the PC, so a frame that is full there shows other things.
+/// All three have room for more or less, so a frame that is full on one shows other things.
 /// Of such a scene, only that much is seen of it is checked.
 pub fn looks_like(pc: &[[u8; 4]], console: &[[u8; 4]], most: usize, scene: &str) {
     if scene.contains(LATE) {

@@ -1,11 +1,10 @@
 //! Figures and models of another size: the same on both machines, and lit as others are.
 
-use crate::common::machine;
+use crate::all;
 use crate::levels;
 use crate::meshes::difference;
 use crate::nintendo::looks_like;
 use rivet_machine::Pad;
-use rivet_project::Target;
 
 type Picture = Vec<[u8; 4]>;
 
@@ -45,16 +44,16 @@ fn compared(source: &str, most: usize) -> [Picture; 2] {
         ("dancer.figure", DANCER),
     ];
     files.extend(texts.map(|(name, text)| (name.into(), text.into())));
-    let mut machines = Target::SPACE.map(|target| machine(source, &files, target));
+    let mut machines = all(source, &files);
     // The console shows a picture three frames later, and no pose begins in those.
     [12, 30].map(|frames| {
-        let [pc, console, nintendo] = machines.each_mut().map(|machine| {
+        let [pc, console, nintendo, own] = machines.each_mut().map(|machine| {
             for _ in 0..frames {
                 machine.step([Pad(0); 2]).expect("it runs");
             }
             machine.picture().as_chunks::<4>().0.to_vec()
         });
-        looks_like(&pc, &nintendo, 30, source);
+        looks_like(&own, &nintendo, 30, source);
         let wrong = difference(&pc, &console).len();
         assert!(wrong <= most, "{wrong} differ after {frames}: {source}");
         assert!(pc.iter().any(|pixel| *pixel != pc[0]), "nothing is there");

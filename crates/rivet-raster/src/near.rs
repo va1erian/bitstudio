@@ -18,6 +18,8 @@ pub(crate) struct At {
     pub seen: Seen,
     pub color: [u8; 3],
     pub place: [u8; 2],
+    /// The same in parts of a texel, as [`crate::sheet::fine`] has them, for a PC.
+    pub exact: [i32; 2],
 }
 
 /// Three or four corners, in the order in which they go around.
@@ -116,6 +118,7 @@ fn middle(a: &At, b: &At, view: &View, fog: &Fog) -> At {
         seen,
         color: [0, 1, 2].map(|n| byte(a.color[n], b.color[n])),
         place: [0, 1].map(|n| byte(a.place[n], b.place[n])),
+        exact: [0, 1].map(|n| (a.exact[n] + b.exact[n]) >> 1),
     }
 }
 
@@ -139,6 +142,7 @@ pub(crate) fn looks_here(piece: &[At], view: &View) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sheet::fine;
 
     /// A camera that is one unit above the ground.
     fn view() -> View {
@@ -155,6 +159,7 @@ mod tests {
             seen: view.see(view.place(point), &Fog::NONE),
             color: [place[0], 0, 200],
             place,
+            exact: fine(place),
         }
     }
 

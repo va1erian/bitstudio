@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use rivet_machine::{Lacks, Machine, MachineError, Pad, SAMPLE_RATE};
 use rivet_mir::Kind;
+use rivet_raster::Look;
 
 use crate::audio::Synth;
 use crate::image::Image;
@@ -40,6 +41,8 @@ pub(crate) enum Output {
 pub struct PcMachine {
     image: Arc<Image>,
     budget: u32,
+    /// How a 3D project is drawn.
+    look: Look,
     state: State,
 }
 
@@ -52,10 +55,10 @@ enum Display {
 }
 
 impl Display {
-    fn new(image: &Image) -> Display {
+    fn new(image: &Image, look: Look) -> Display {
         match image.target.kind() {
             Kind::Flat => Display::Flat(Box::new(Video::new(&image.assets))),
-            Kind::Space => Display::Space(Box::new(Scene::new(&image.assets.space))),
+            Kind::Space => Display::Space(Box::new(Scene::new(&image.assets.space, look))),
         }
     }
 
@@ -105,10 +108,10 @@ struct State {
 }
 
 impl State {
-    fn new(image: &Image, saved: Saved) -> State {
+    fn new(image: &Image, look: Look, saved: Saved) -> State {
         State {
             vm: Vm::new(image),
-            display: Display::new(image),
+            display: Display::new(image, look),
             synth: Synth::new(&image.assets.instruments, image.target.kind()),
             pads: [Pad::default(); 2],
             audio: VecDeque::new(),
@@ -123,10 +126,20 @@ impl State {
 impl PcMachine {
     /// A machine about to start `image`.
     pub fn new(image: impl Into<Arc<Image>>) -> PcMachine {
-        let image = image.into();
+        PcMachine::looking(image.into(), Look::Pc)
+    }
+
+    /// The same, but a 3D project looks as on a PlayStation: textures bend,
+    /// and a frame has room for fewer faces.
+    pub fn like_playstation(image: impl Into<Arc<Image>>) -> PcMachine {
+        PcMachine::looking(image.into(), Look::Console)
+    }
+
+    fn looking(image: Arc<Image>, look: Look) -> PcMachine {
         PcMachine {
-            state: State::new(&image, Saved::default()),
+            state: State::new(&image, look, Saved::default()),
             budget: DEFAULT_BUDGET,
+            look,
             image,
         }
     }
@@ -302,11 +315,11 @@ impl Machine for PcMachine {
 
     fn reset(&mut self) {
         let saved = std::mem::take(&mut self.state.saved);
-        self.state = State::new(&self.image, saved);
+        self.state = State::new(&self.image, self.look, saved);
     }
 
     fn insert_save(&mut self, bytes: &[u8]) {
-        self.state = State::new(&self.image, Saved::holding(bytes));
+        self.state = State::new(&self.image, self.look, Saved::holding(bytes));
     }
 
     fn take_save(&mut self) -> Option<Vec<u8>> {

@@ -112,6 +112,24 @@ impl View {
         })
     }
 
+    /// The same without rounding it to a part of a unit.
+    pub fn place_finely(&self, point: [i16; 3]) -> [f64; 3] {
+        [0, 1, 2].map(|row| {
+            let turned = self.turn[row].iter().zip(point);
+            let turned: i64 = turned.map(|(t, p)| i64::from(*t) * i64::from(p)).sum();
+            f64::from(self.middle_at[row]) + turned as f64 / 4096.0
+        })
+    }
+
+    /// How far each pixel goes along a way: by how much more with each to the right and down,
+    /// and how far in the middle of the first. It is counted for a depth of 1.
+    pub fn over_screen(&self, [x, y, z]: [f64; 3]) -> [f64; 3] {
+        let lens = f64::from(self.lens);
+        let [left, top] = self.middle.map(|middle| 0.5 - f64::from(middle));
+        let (right, down) = (x / lens, y / lens);
+        [right, down, z + right * left + down * top]
+    }
+
     /// `RTPS`, of a place before the camera.
     pub fn see(&self, [x, y, z]: [i32; 3], fog: &Fog) -> Seen {
         let depth = z.clamp(0, 0xFFFF);

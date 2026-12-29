@@ -849,8 +849,9 @@ of a face. [`rivet models`](guide/checking.md#models) tells how well the models 
 | `space.lens(distance)` | how strongly far things shrink: how many pixels something one unit wide has at a distance of one unit, 64 to 1024. 256 at the start |
 
 They stay until they are changed, but for lamps. **Nothing is seen** that is nearer than half of `distance / 256` units, so a player
-should not come closer to a wall than 0.7, or farther than 256 units. If a frame is full, which is after 630 to 3,276
-faces, the rest is left out: faces with a texture, a colour for each corner and fog take the most.
+should not come closer to a wall than 0.7, or farther than 256 units. If a frame is full, which on a PlayStation is after
+630 to 3,276 faces, the rest is left out: faces with a texture, a colour for each corner and fog take the most. A PC has
+room for four times as many, and says when a PlayStation has not.
 
 Things can also be drawn without an entity, for one frame:
 
@@ -926,7 +927,8 @@ A last value says how a picture is [mixed](#water-glow-and-shadows) with what is
 `texture("gfx/fire.png", 16, 32, add)`, `texture("gfx/web.png", half)`.
 
 **Textures bend** a little on faces that go away from the camera, because a PlayStation knows nothing of their depth
-while it draws. The PC does the same, and a Nintendo 64 does not. Faces with a texture that are nearer than 12 units are cut into pieces while
+while it draws. The PC and a Nintendo 64 do know it, and theirs stay straight. The editors draw like the
+PlayStation, so that they show how much a texture will bend there. Faces with a texture that are nearer than 12 units are cut into pieces while
 the game runs, so that a wall may be made of large faces. Textures do not repeat on a face: 3 or 4 units
 with one picture of 32x32 is a good size.
 

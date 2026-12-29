@@ -1,12 +1,12 @@
 //! Rooms that are open at once, mirrored and turned, with a door between them that falls
 //! shut and pictures over them: the same on both machines.
 
-use crate::common::machine;
+use crate::all;
 use crate::levels;
 use crate::meshes::difference;
 use crate::nintendo::looks_like;
 use rivet_machine::Pad;
-use rivet_project::{Target, Unsaved};
+use rivet_project::Unsaved;
 
 /// A room of 8 by 8 units whose far side is open in the middle, seen from inside. The right
 /// wall has another texture than the left one.
@@ -93,8 +93,8 @@ fn files() -> Unsaved {
 #[test]
 fn one_goes_through_a_door_into_a_mirrored_room_as_on_the_other_machine() {
     let files = files();
-    let mut machines = Target::SPACE.map(|target| machine(WALK, &files, target));
-    let mut logs = [const { Vec::new() }; 3];
+    let mut machines = all(WALK, &files);
+    let mut logs = [const { Vec::new() }; 4];
     for frame in 0..500 {
         for (machine, log) in machines.iter_mut().zip(&mut logs) {
             machine.step([Pad(0); 2]).expect("it runs");
@@ -102,15 +102,16 @@ fn one_goes_through_a_door_into_a_mirrored_room_as_on_the_other_machine() {
             log.extend(lines.map(|line| line.parse::<i32>().expect("a number")));
         }
         if frame % 64 == 60 {
-            let [pc, console, nintendo] =
+            let [pc, console, nintendo, own] =
                 machines.each_ref().map(|m| m.picture().as_chunks::<4>().0);
-            looks_like(pc, nintendo, 40, &format!("{frame} rooms"));
+            looks_like(own, nintendo, 40, &format!("{frame} rooms"));
             let wrong = difference(pc, console).len();
             // As many as in the fog of `meshes.rs`.
             assert!(wrong <= 700, "{wrong} pixels differ at {frame}");
         }
     }
-    let [pc, console, nintendo] = logs;
+    let [pc, console, nintendo, own] = logs;
+    assert_eq!(pc, own);
     let long = pc.len().min(console.len()).min(nintendo.len());
     assert_eq!(pc[..long], console[..long]);
     assert_eq!(pc[..long], nintendo[..long]);

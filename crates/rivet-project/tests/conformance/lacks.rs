@@ -1,10 +1,10 @@
 //! What a program asks for beyond what there is: both machines leave the same out, and the
 //! PC says so.
 
-use crate::common::machine;
 use crate::figures::{BOX, LIMB};
 use crate::levels;
 use crate::meshes::difference;
+use crate::{ALIKE, alike};
 use rivet_machine::{Lacks, Pad};
 use rivet_project::Unsaved;
 
@@ -40,8 +40,8 @@ fn shown(each: &str, rate: u16) -> (Vec<[u8; 4]>, Lacks) {
     let mut files = files();
     let manifest = format!("title = \"Test\"\nkind = \"3d\"\nrate = {rate}\n");
     files.insert("rivet.toml".into(), manifest.into());
-    let [pc, console] = crate::ALIKE.map(|target| {
-        let mut machine = machine(&source, &files, target);
+    let [pc, console] = ALIKE.map(|target| {
+        let mut machine = alike(&source, &files, target);
         for _ in 0..20 {
             machine.step([Pad(0); 2]).expect("it runs");
         }

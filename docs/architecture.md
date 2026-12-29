@@ -33,7 +33,7 @@ an IDE around them.
 | `rivet-ps1` | PlayStation runtime, textures and meshes in its formats, and the program file or the image of a disc |
 | `rivet-n64` | Nintendo 64 runtime, the microcode and its assembler, textures and meshes in its formats, and the cartridge |
 | `rivet-space` | Reads `.mesh`, OBJ and `.level` files, and makes of them and of boards what programs hold; the floors and walls of a level |
-| `rivet-raster` | Turns, lights, sorts and draws faces as a PlayStation does, for the PC |
+| `rivet-raster` | Turns, lights, sorts and draws faces as a PlayStation does, for the PC and the editors. Textures bend only in the editors |
 | `rivet-machine` | The `Machine` trait; scripted headless runs, and recording scripts; a desktop window with sound |
 | `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx, a Nintendo 64 on RustyN64 |
 | `rivet-project` | `rivet.toml`, templates, which versions of its sources a machine gets, and `build(project, target)` |
@@ -104,7 +104,7 @@ index in all of them ([why](rivet3d-plan.md#what-emberfall-undergrounds-asks-for
 
 **What a picture lacks is told by the PC alone.** The prelude leaves out a fifth lamp and plays the first movement for one that a figure lacks, on every
 machine. Only the PC has `HalOp::Lack`, with which the prelude says so (`__TELLS_LACKS`), so a console's program has none of it. The machine adds
-what its list of faces had no room for, and hands `Lacks` on with each picture, up to the game view. Where the compiler knows both the figure and the movement, it warns
+whether the list of faces of a PlayStation has no room for all, though its own has four times as much, and hands `Lacks` on with each picture, up to the game view. Where the compiler knows both the figure and the movement, it warns
 (`Names::check` in `rivet-compiler/src/figures.rs`).
 
 **Smooth light is worked out for points.** A mesh has a normal for each point or none
@@ -734,7 +734,7 @@ be in a game.
   and works out their pictures from constants. Its camera tool decides who is there
   by the rule of the prelude, for things that have not moved.
 - **The level editor** draws with `rivet-raster`, the same code that draws the PC's
-  games, and gives it what the prelude would: faces of `rivet-space`, boards, light and
+  games but for textures, which bend here as on a PlayStation. It gives it what the prelude would: faces of `rivet-space`, boards, light and
   fog. So its count of the list of faces is that of a game (`level/budget.rs`). Where lamps are only the game knows. So it
   counts a second time as if they reached all with a mesh that a level of the program puts, and says how full the list is then and how long that takes a
   PlayStation. `level/` is the editor without
