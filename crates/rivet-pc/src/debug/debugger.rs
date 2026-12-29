@@ -1,6 +1,6 @@
 //! The machine under a debugger.
 
-use rivet_machine::{Machine, MachineError, Pad};
+use rivet_machine::{Lacks, Machine, MachineError, Pad};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -225,9 +225,9 @@ impl Debugger {
         self.machine.picture()
     }
 
-    /// Whether it lacks something for which there was no room.
-    pub fn left_out(&self) -> bool {
-        self.machine.left_out()
+    /// What it lacks of what the program asked for.
+    pub fn lacks(&self) -> Lacks {
+        self.machine.lacks()
     }
 
     /// Moves out the sound produced since the last call.

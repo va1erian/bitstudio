@@ -3,7 +3,7 @@
 use super::debug::{DebugCommand, Snapshot};
 use super::runner::{Engine, Ran};
 use super::shared::Shared;
-use rivet_machine::Machine;
+use rivet_machine::{Lacks, Machine};
 
 /// A machine that runs a built game.
 pub(super) struct Plain {
@@ -66,8 +66,8 @@ impl Engine for Plain {
         self.machine.picture()
     }
 
-    fn left_out(&self) -> bool {
-        self.machine.left_out()
+    fn lacks(&self) -> Lacks {
+        self.machine.lacks()
     }
 
     fn take_log(&mut self) -> Vec<String> {

@@ -840,7 +840,7 @@ system lantern {
 }
 ```
 
-- There are up to four in a frame. The rest is left out.
+- There are up to four in a frame. The rest is left out, and the game view of BitStudio says so while it happens.
 - **A mesh that a level puts** gets the light at each of its corners, which the machine blends in between. So a floor
   needs corners: with one every 4 units, a reach of 8 or more looks round. On a floor that is one large face
   whose corners are out of reach, a lamp in the middle is not seen at all.
@@ -991,6 +991,8 @@ moves models/people.figure
   with the same names. So all people can share a walk. Those that the other one takes itself are not among them.
 - A figure has at most 16 parts and 64 movements, and a movement 128 poses. No part is more than 63 units from the place of
   the figure. A program has at most 255 names of movements, and as many of parts.
+- All poses of a program that differ have at most 65,535 parts together, those that are off not counted. That is 9,362 poses in seven parts. On a
+  PlayStation the memory ends first: a pose in seven parts, all of them different, [takes 230 bytes](rivet3d-plan.md#what-emberfall-undergrounds-asks-for).
 
 ```text
 let HERO = figure("models/hero.figure");
@@ -1008,7 +1010,7 @@ system walk {
 
 | | |
 |---|---|
-| `movement("walk")` | the movement with this name, of whatever figure plays it. One that has none does its first. A name that no figure has is a mistake |
+| `movement("walk")` | the movement with this name, of whatever figure plays it. One that has none [does its first](#a-movement-that-is-lacking). A name that no figure has is a mistake |
 | `figure.plays` | what it does. Another one begins at its first pose; the same one goes on |
 | `figure.tick` | how far it is, in 60ths of a second. Set it to 0 to begin again, or give a new figure another number, so that a crowd does not walk in step |
 | `figure.still` | while it is true, the figure is held as it is |
@@ -1027,6 +1029,15 @@ system walk {
   its parts would as models, whatever they are on.
 - Parts are meshes of their own, so their faces are sorted among each other. A part that reaches into another shows through it,
   so let a leg end where the coat does, and close both.
+
+#### A movement that is lacking
+
+Figures that share code need not have the same movements: `movement("guard")` is right if any figure has it. One that does not
+does its first movement instead, and `space.over` is true for it at once. It is told in two places:
+
+- **As a warning**, in BitStudio and in [`rivet check`](guide/checking.md), where a `Figure { figure: RAT, plays: movement("guard") }` is given to
+  `spawn` or `add` and both values are constants.
+- **In the game view** of BitStudio, below the picture, for as long as a figure plays such a movement, however it came to it. It says so also for one that is not seen.
 
 ### Levels
 

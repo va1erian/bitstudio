@@ -96,6 +96,13 @@ are close together and stay where they are, and those of a figure are not worth 
 **A figure is a table of turns.** The compiler works out how each part of each pose is turned and where it is, with all
 that it is on (`rivet-space/src/figure/posed.rs`, `rivet-compiler/src/figures.rs`). So the library only looks up which
 pose it is, and multiplies two turns for each part (`prelude/space/figures.rv`). Machines know meshes and nothing of figures.
+Each of the nine numbers of a turn has a table of its own, and each of the three of a place, so that the number of a turn is the
+index in all of them ([why](rivet3d-plan.md#what-emberfall-undergrounds-asks-for)).
+
+**What a picture lacks is told by the PC alone.** The prelude leaves out a fifth lamp and plays the first movement for one that a figure lacks, on every
+machine. Only the PC has `HalOp::Lack`, with which the prelude says so (`__TELLS_LACKS`), so a console's program has none of it. The machine adds
+what its list of faces had no room for, and hands `Lacks` on with each picture, up to the game view. Where the compiler knows both the figure and the movement, it warns
+(`Names::check` in `rivet-compiler/src/figures.rs`).
 
 **Smooth light is worked out for points.** A mesh has a normal for each point or none
 (`rivet_mir::space::Mesh::normals`), and faces between points that have one have none themselves. A point that belongs to
@@ -187,25 +194,26 @@ deploys to GitHub Pages whenever `main` changes.
 
 A table of a program has at most 32 KiB, so that every machine can index it. In 3D projects, whose machines have 32-bit
 addresses, it has 65,535 numbers instead, as many as a `u16` counts (`table_entries` in `program.rs`). What
-outgrows one goes on in one of three ways:
+outgrows one goes on in one of four ways:
 
 | | How | Where |
 |---|---|---|
 | Places of blocks, blocks, cells of paintings | up to four tables each, cut anywhere; the prelude chooses by a chain of `if`, and is told how many there are | `spill.rs` |
 | Texts | the first table by the byte, four more in steps of 4 bytes; no text is in two | `texts.rs` |
 | Steps of sounds and songs | one table of bytes, beside the 16-bit numbers of the notes | `sound.rs` |
+| Turns and places of figures | one table for each of their numbers, so that what is counted are turns and not numbers | `figures.rs` |
 
-**Decided: the three stay as they are**, and neither one kind of pool for all of them
+**Decided: they stay as they are**, and neither one kind of pool for all of them
 nor code shared by `spill.rs` and `texts.rs` replaces them. They differ because the data
 does. A pool of numbers can be cut anywhere, and its positions are plain numbers. A text
 has to stay whole, and a `text` 16 bits, so its value says two things. Steps only had to
-be smaller. What the two files could share is little more than a list of tables. The
+be smaller, and turns are all of one length. What the two files could share is little more than a list of tables. The
 alternative, pools that are found through a table of pointers, would be new work for
 every backend, and no program needs it: the largest one there is, Emberfall, fits.
 
 This is to be looked at again when another table is too small, or when a pool needs more
 than its numbers can count (65,536 places, cells of blocks or of paintings, 160 KiB of
-texts, 32,767 steps). Then pools in the backends should replace all three.
+texts, 32,767 steps, 65,535 turns or parts of poses). Then pools in the backends should replace them all.
 
 `rivet-project/tests/together.rs` runs one program that is beyond a single table in all
 of these, and beyond 32 stages, on every machine.

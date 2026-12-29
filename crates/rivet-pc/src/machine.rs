@@ -7,7 +7,7 @@ mod threads;
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-use rivet_machine::{Machine, MachineError, Pad, SAMPLE_RATE};
+use rivet_machine::{Lacks, Machine, MachineError, Pad, SAMPLE_RATE};
 use rivet_mir::Kind;
 
 use crate::audio::Synth;
@@ -79,8 +79,11 @@ impl Display {
         }
     }
 
-    fn left_out(&self) -> bool {
-        matches!(self, Display::Space(scene) if scene.left_out())
+    fn lacks(&self) -> Lacks {
+        match self {
+            Display::Flat(_) => Lacks::default(),
+            Display::Space(scene) => scene.lacks(),
+        }
     }
 }
 
@@ -284,8 +287,8 @@ impl Machine for PcMachine {
         self.state.display.picture()
     }
 
-    fn left_out(&self) -> bool {
-        self.state.display.left_out()
+    fn lacks(&self) -> Lacks {
+        self.state.display.lacks()
     }
 
     fn take_audio(&mut self, out: &mut Vec<[f32; 2]>) {

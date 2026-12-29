@@ -2,7 +2,7 @@
 //! gets the newest picture, and is signalled once until it takes it.
 
 use super::debug::Snapshot;
-use rivet_machine::Pad;
+use rivet_machine::{Lacks, Pad};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
@@ -20,8 +20,8 @@ pub struct Frame {
     pub height: u32,
     /// `width * height` RGBA pixels.
     pub rgba: Vec<u8>,
-    /// Whether it lacks something for which the machine had no room.
-    pub left_out: bool,
+    /// What it lacks of what the program asked for.
+    pub lacks: Lacks,
 }
 
 /// News from the game thread.
@@ -185,7 +185,7 @@ mod tests {
             width,
             height: 0,
             rgba: Vec::new(),
-            left_out: false,
+            lacks: Lacks::default(),
         };
         assert!(shared.put_frame(frame(1)));
         assert!(!shared.put_frame(frame(2)));

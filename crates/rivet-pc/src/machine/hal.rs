@@ -1,6 +1,6 @@
 //! The hardware operations.
 
-use rivet_mir::space::Mix;
+use rivet_mir::space::{Lack, Mix};
 use rivet_mir::{HalOp, Kind};
 use rivet_raster::Part;
 
@@ -190,6 +190,11 @@ impl State {
                 if !self.scene()?.paint(a as usize, [b as u16, c as u16]) {
                     return Err(format!("texture {a} that moves has no frame {b}, {c}"));
                 }
+                None
+            }
+            H::Lack => {
+                let what = Lack::numbered(a as u8).ok_or("there is nothing such to lack")?;
+                self.scene()?.lack(what);
                 None
             }
             H::DrawLetter => {

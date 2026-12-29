@@ -92,10 +92,13 @@ Found when milestone 8 was reviewed, at commit `57775ca`:
 
 - **Joints must not reach into each other.** What does so shows through: [the numbers](#faces-in-the-right-order).
 - **A figure that lacks a movement plays its first.** `space.over` never became true then, and foes that share code would have waited for ever. **Mended:** one that is `once` for others is over as soon as it begins.
-  Nothing says that it is lacking, so a test asks each foe for each movement that shared code names.
-- **The table of turns is full at 7,281** different ones in a program (65,535 numbers, 9 for each). *Tried* with 22 figures and 1,760 poses in seven parts, of which none were alike: the compiler refused.
-  One region fits. All of the game in one program may not, also on the PC, so it needs stages there too, or a larger table.
-- **A fifth lamp is left out without a word.** The game [counts its lamps](production.md#lamps-in-a-room).
+  Nothing said that it is lacking. **Mended:** the compiler warns [where it can know](../language.md#a-movement-that-is-lacking), and the game view says it for all others while it happens.
+  Only who plays sees that, so a test still asks each foe for each movement that shared code names.
+- **The table of turns was full at 7,281** different ones in a program (65,535 numbers, 9 for each). *Tried* with 22 figures and 1,760 poses in seven parts, of which none were alike: the compiler refused.
+  **Mended:** a program holds [65,535 different turns](../rivet3d-plan.md#what-emberfall-undergrounds-asks-for), and as many parts in all of its poses: 9,362 poses in seven parts. The 22 figures compile for both machines and
+  take 390 KB of the PlayStation's memory (*measured*). So the PC needs no stages for them. There it is the memory that ends first,
+  as the poses of all regions [are always in it](../rivet3d-plan.md#what-a-stage-costs).
+- **A fifth lamp was left out without a word.** **Mended:** the game view says so. The game still [counts its lamps](production.md#lamps-in-a-room), as it is the last ones that are left out.
 
 ### Lamps
 

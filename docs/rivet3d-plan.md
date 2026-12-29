@@ -312,7 +312,7 @@ for twenty things. These are the answers for those that touch the order of work:
 | 5. Rooms put anywhere | **4c, done** | `space.add`. See below |
 | 4. Flat pictures on the screen | **4c, done** | `screen.draw`. It needed nothing of levels, but a new operation on both machines. A picture of 320x240 is two, as one has at most 256x256 |
 | 7. How full the list is | **4b, done** | The level editor says it for where its camera is, and the game view says when the machine left something out |
-| 2. Lamps | **4d, done** | `space.lamp`, up to four. The trial says that they cost less than the design feared. See below |
+| 2. Lamps | **4d, done** | `space.lamp`, up to four; the game view says when a fifth is left out. The trial says that they cost less than the design feared. See below |
 | 19. Sounds that have a place | **6, done** | `space.play` and `space.play_from`: side and loudness follow the camera while a sound plays |
 | 20. Songs with layers | **6, done** | A track has a `layer`, and `set_layer_volume` turns it down and up. It never loses its place |
 | 3. Models in parts, with 1 and 9 | **8, done**, before 5 | `Figure`, `smooth 60` and `size`. See below |
@@ -330,13 +330,37 @@ of poses. What was decided on the way:
   finished turn, so that a game does not. Poses and turns that are alike are kept once. A figure of 11 parts with 15 poses takes some 3 KiB.
 - *Poses do not glide.* That would need such work for each part and frame, and the games of the time did without. With 15 poses a second,
   as the design asks for, it looks right.
-- *A part costs 2,700 cycles* before its points and faces, 1,250 of them as any mesh (*measured*). For a figure of seven parts that is 19,000 of the
+- *A part costs 2,650 cycles* before its points and faces, 1,250 of them as any mesh (*measured*). For a figure of seven parts that is 19,000 of the
   1.14 million that a picture has at 30 a second; its 300 faces take more.
 - *Movements can be shared:* `moves models/people.figure` takes those of another figure, for the parts with the same names.
 - *What a hand holds* asks `space.part(who, "hand")`. When a blow lands is told by `figure.tick`, and a stop in the middle of one is `figure.still`.
 - *Smooth light* costs 26 cycles for a point and 60 for a face more, and as much room in the list as a colour for each corner. It is worth it on heads and bodies,
   less on crates.
 - *Of another size* is a model or a whole figure, by each axis from 0.25 to 4: a slime that is squashed, a child, a giant. Light stays as it was.
+
+**More poses.** The turns were in one table, nine numbers for each, so 7,281 different ones filled it: some 1,000 poses in seven parts. Now each of the nine numbers has a table, and
+each of the three of a place, and the number of a turn is the index in all of them. A program holds 65,535 different turns and as many parts in all of its poses.
+`rivet-project/tests/conformance/poses.rs` runs 22 figures with 1,760 poses in seven parts, none alike, on both machines. *Measured* in PSoXide, with parts of two faces,
+in cycles for one picture:
+
+| | One table | A table for each number |
+|---|---|---|
+| One figure in seven parts | 29,600 | 29,100 |
+| Nine of them | 222,400 | 219,200 |
+| Nine out of 22 figures with 1,760 poses | refused | 216,900 |
+| Memory of a program with a small figure; with the 22 figures | 230 KB; refused | 230 KB; 620 KB |
+
+- *It is a little faster,* 50 cycles for each part, as nothing is multiplied by nine, and takes no more memory.
+- *A pose in seven parts takes some 230 bytes* if no part is alike: 18 for a turn, 12 for a place and 4 for which of them it is. All 1,760 take 390 KB, a fifth of the
+  PlayStation's memory.
+- *Not a wider index:* arrays are indexed with 16 bits everywhere, so each backend would change, and each part of a pose would take 2 bytes more.
+- *Not a table for each figure:* that needs tables that are found through a pointer, which no backend knows. Figures could no longer share turns.
+- *Not tables that go with a stage:* they would save memory on the PlayStation, but a program for the PC would be as limited as before. That can be added
+  when a game runs out of memory there.
+
+**What a picture lacks.** The list of faces that is full, a fifth lamp, and a figure that is to play a movement which it lacks: below the picture, the game view has a
+line for each. The PC tells it, and a program for the PlayStation is the same to the byte as without. The compiler warns of a movement if `spawn` or `add` is given a constant figure
+that lacks it.
 
 **Figures from Blender (21).** `tools/blender/rivet_figure` is an add-on, and runs without a window too, for many figures at once:
 
@@ -393,7 +417,7 @@ a way 12 units wide, which is three cells. The golem and the sweeper, 6.5 and 6.
 At 30 pictures a second a game goes two steps for each, so somebody who slides with a `reach` of 6 takes 7% of a picture. One or two at a time are
 fine, and a crowd is not.
 
-**Lamps, in 4d.** `space.lamp(at, reach, color)` is light around a place, for one frame, up to four of them. The design estimated
+**Lamps, in 4d.** `space.lamp(at, reach, color)` is light around a place, for one frame, up to four of them; the game view says when there are more. The design estimated
 80,000 cycles for 500 corners and four lamps, 7% of a picture. **The trial says 48,000, or 4%, and 21,000 for up to three.** So nothing
 had to be left out, and every corner gets its light in every picture.
 
