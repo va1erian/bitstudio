@@ -89,6 +89,22 @@ class Blends(unittest.TestCase):
             got = fine.usual(book, now, looks, np.array([1.0] * 20 + [0.0]))
         self.assertTrue((got == now).all())
 
+    def test_a_plain_tile_keeps_its_grain(self):
+        now = np.full((8, 8), ids("white")[0])
+        with blends.book() as book:
+            ripples = [book.between(["white", "ink"], np.tile(np.arange(8) / 150 + at / 900, (8, 1))) for at in range(4)]
+            got = book.lab(fine.common(book, now, np.stack(ripples), [1, 1, 1, 1]))
+        self.assertGreater(len(np.unique(np.round(got.reshape(-1, 3), 4), axis=0)), 4)
+
+    def test_looks_of_the_same_colours_are_one(self):
+        ink, white = ids("ink white")
+        now = np.full((8, 8), white)
+        with blends.book() as book:
+            # Five places of one look, whose numbers are all others.
+            shaded = [book.between(["white", "ink"], np.full((8, 8), 0.1)) for _ in range(5)]
+            got = fine.usual(book, now, np.stack([now] * 15 + shaded), np.array([1.0] * 15 + [0.0] * 5))
+            self.assertTrue(np.allclose(book.lab(got), book.lab(shaded[0])))
+
 
 class Palettes(unittest.TestCase):
     def test_every_tile_has_the_colours_of_its_palette(self):
@@ -133,9 +149,12 @@ class Pictures(unittest.TestCase):
         self.assertGreaterEqual(len(set(check.pixels("things.snes.pc").ravel().tolist()) - {0}), 7)
 
     def test_a_crown_is_not_the_colour_of_skin(self):
-        gold = fine.read("castle_folk") == INDEX["gold"]
-        shown = np.array(check.Image.open(check.GFX / "castle_folk.snes.pc.png").convert("RGB"))[gold].astype(float)
-        _, _, yellow = np.median(blends.inks.to_lab(blends.inks.to_linear(shown)), 0)
+        # The first in the sheet is the king, of whom the crown is the upper part.
+        crown = np.s_[:14, :24]
+        gold = fine.read("castle_folk")[crown] == INDEX["gold"]
+        shown = np.array(check.Image.open(check.GFX / "castle_folk.snes.pc.png").convert("RGB"))[crown][gold]
+        # Some of it shines, and is pale.
+        _, _, yellow = np.quantile(blends.inks.to_lab(blends.inks.to_linear(shown.astype(float))), 0.75, axis=0)
         self.assertGreater(yellow, 0.11)
 
     def test_the_finer_pictures_go_with_the_others(self):

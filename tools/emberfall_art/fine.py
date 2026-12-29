@@ -87,29 +87,37 @@ def soft(lab):
 VARIED = 4
 # A look does not count that is seen this many times less often than the most common one.
 RARE = 8
+# How much lightness the grain of a plain tile spans at most.
+GRAIN = 0.06
 # What is less off than this only has its colours rounded, and how much worse than the coarse one a
 # sheet is before that is seen.
 FLAT, SEEN = 0.012, 1.1
+# How much more the dots of a small sheet count than those of a large one with the same palette: with
+# 2 all sheets would count the same, and the large one be flat.
+SMALL = 1.0
 
 
 def common(book, now, different, often):
-    """What looks on a tile have in common. A plain one stays plain: the bright edge that some of
-    its places have would be a stroke in the middle of the others."""
-    if (now == now[0, 0]).all():
-        different, often = different.reshape(-1, 1, 1), np.repeat(often, now.size)
-    return book.mean(different, often)
+    """What looks on a tile have in common. A plain one keeps a grain as that of sand, but the bright
+    edge that some of its places have would be a stroke in the middle of the others."""
+    mean = book.mean(different, often)
+    if (now == now[0, 0]).all() and np.ptp(book.lab(mean)[..., 0]) > GRAIN:
+        return np.broadcast_to(book.mean(different.reshape(-1, 1, 1), np.repeat(often, now.size)), now.shape)
+    return mean
 
 
 def usual(book, now, looks, far):
     """The one of the looks on the tile `now` that is most like it, by how `far` each is, or what many
     of them have in common."""
-    different, first, often = np.unique(looks, axis=0, return_index=True, return_counts=True)
+    # Each place has numbers of its own for the same blends.
+    seen = np.round(book.lab(looks), 3).reshape(len(looks), -1)
+    _, first, often = np.unique(seen, axis=0, return_index=True, return_counts=True)
     # What is only seen in a few places, at the edge of something, is wrong in all others.
     kept = often * RARE >= often.max()
-    different, first, often = different[kept], first[kept], often[kept]
-    if len(different) >= VARIED:
-        return common(book, now, different, often)
-    return different[np.argmin(far[first])]
+    first, often = first[kept], often[kept]
+    if len(first) >= VARIED:
+        return common(book, now, looks[first], often)
+    return looks[first[np.argmin(far[first])]]
 
 
 def chosen(book, sheet, places, tiles):
@@ -184,8 +192,9 @@ def make_family(family):
     alone = np.concatenate([np.arange(counts[0]), *(np.full(count, counts[0] + at) for at, count in enumerate(counts[1:]))])
     seen = np.concatenate(seen)
     if family.palettes == 1:
-        # Each sheet is a whole then, and counts the same: its most common tile is often empty.
-        alone, seen = np.repeat(np.arange(len(sheets)), counts), np.ones(len(solid))
+        # Each sheet is a whole then. The dots of a small one count more, or it would get no colour.
+        dots = np.array([each.sum() for each in np.split(solid, np.cumsum(counts)[:-1])])
+        alone, seen = np.repeat(np.arange(len(sheets)), counts), np.repeat((dots.max() / dots) ** SMALL, counts)
     levels, numbers = quantized(np.concatenate(colors), solid, seen, alone, family.palettes)
     ends = np.cumsum(counts)[:-1]
     shown = np.vstack([np.zeros(3), quantize.to_lab(levels[:, 0])])
