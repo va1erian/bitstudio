@@ -9,7 +9,7 @@ use rivet_machine::{Button, Machine, Pad, Stick};
 /// Then it writes what the first pad says into the first two pixels, for ever.
 ///
 /// Assembled with `clang -target mips-none-elf -march=mips2`. The registers are those of
-/// libdragon: `src/vi.c`, `src/audio.c`, `src/joybus.c`, and `src/debug.c` for the text.
+/// libdragon: `src/vi.h`, `src/audio.c`, `src/joybus/joybus.c`, and `src/debug.c` for the text.
 const PROGRAM: [u32; 64] = [
     // The picture: 16 bits, where it is, its width, and its half lines.
     0x3C08_A440, // lui  t0, $A440
@@ -156,6 +156,21 @@ fn the_program_sees_the_buttons_and_the_stick() {
     run(&mut machine, pushed, 2);
     // 90 to the right and 90 down.
     assert_eq!(machine.picture()[4..8], colour(0x5AA6));
+}
+
+#[test]
+fn a_picture_that_is_switched_off_is_black() {
+    let mut code = PROGRAM;
+    // The picture is where the samples are, and the pad's bits say how it is shown: 2 in the
+    // lowest two, from the stick, is on.
+    code[3] = 0x3C0A_0020; // lui  t2, $0020
+    code[39] = 0x3C0E_A440; // lui  t6, $A440
+    let mut machine = console(&code);
+    let pushed = Pad::default().with_stick(Stick { x: 0, up: 3 });
+    run(&mut machine, pushed, 2);
+    assert_eq!(machine.picture()[..4], colour(0x4000));
+    run(&mut machine, Pad::default(), 2);
+    assert_eq!(machine.picture(), [0, 0, 0, 255].repeat(320 * 240));
 }
 
 #[test]

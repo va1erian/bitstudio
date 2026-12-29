@@ -148,11 +148,17 @@ fn pad_word(pad: Pad) -> u32 {
 
 /// Copies the picture that the video part shows, if it is one of ours: 320 pixels wide, with
 /// 16 bits for each. The lines are taken as they are in memory, without the filters of the
-/// real console, so that every machine is compared by the pixels that its program drew.
+/// real console, so that every machine is compared by the pixels that its program drew. One
+/// that is switched off is black.
 fn show(system: &System, rgba: &mut [u8]) {
+    const OFF: u32 = 0;
     const DEPTH_16: u32 = 2;
     let bus = &system.bus;
-    if bus.vi.read(vi::VI_CTRL) & 3 != DEPTH_16 || bus.vi.read(vi::VI_WIDTH) != WIDTH as u32 {
+    let mode = bus.vi.read(vi::VI_CTRL) & 3;
+    if mode == OFF {
+        rgba.copy_from_slice(&black());
+    }
+    if mode != DEPTH_16 || bus.vi.read(vi::VI_WIDTH) != WIDTH as u32 {
         return;
     }
     let from = bus.vi.read(vi::VI_ORIGIN) as usize & 0xFF_FFFF;
