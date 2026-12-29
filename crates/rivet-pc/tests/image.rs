@@ -233,9 +233,9 @@ fn damaged_files_are_rejected() {
     let mut magic = bytes.clone();
     magic[0] = b'X';
     assert!(Image::from_bytes(&magic).is_err());
-    // In 19 and 20 the operations behind `Lines` had other numbers, and in 21 stages had no
+    // In 19 and 20 the operations behind `Lines` had other numbers, and in 22 stages had no
     // pictures.
-    for format in [19, 20, 21, 99] {
+    for format in [19, 20, 22, 99] {
         let mut version = bytes.clone();
         version[4] = format;
         let error = Image::from_bytes(&version).expect_err("unknown version");
