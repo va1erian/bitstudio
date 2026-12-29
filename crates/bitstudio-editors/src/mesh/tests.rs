@@ -6,6 +6,7 @@ use super::chosen::{edge, edges};
 use super::*;
 use crate::level::{Eye, Ray, View};
 
+mod careful;
 mod hand;
 
 const SIZE: [u16; 2] = [32, 32];
@@ -92,7 +93,7 @@ fn a_new_mesh_begins_with_a_body_that_is_whole() {
     for (solid, faces) in [(Solid::Box, 6), (Solid::Cylinder, 14)] {
         let editor = with(solid);
         is_whole(&editor);
-        assert_eq!(editor.chosen.len(), faces);
+        assert_eq!(editor.chosen().len(), faces);
         assert_eq!(editor.bounds().map(|[low, _]| low[1]), Some(0));
     }
     let square = with(Solid::Square);
@@ -120,7 +121,7 @@ fn an_extruded_face_stays_closed_all_around() {
     let top = choose_face(&mut editor, [0.0, 1.0, 0.0]);
     let right = facing(editor.mesh(), [1.0, 0.0, 0.0]);
     editor.choose(Some(One::Face(right)), true);
-    assert_eq!(editor.chosen, Chosen::Faces([top, right].into()));
+    assert_eq!(*editor.chosen(), Chosen::Faces([top, right].into()));
     editor.extrude().expect("there is room");
     is_whole(&editor);
     assert_eq!(editor.mesh().faces.len(), 12);
@@ -143,7 +144,7 @@ fn an_extruded_edge_goes_on_with_its_face() {
         }
     }
     editor.set_kind(Kind::Edges);
-    assert_eq!(editor.chosen.len(), 1);
+    assert_eq!(editor.chosen().len(), 1);
     editor.extrude().expect("there is room");
     draws(&editor);
     let mesh = editor.mesh();
@@ -194,7 +195,7 @@ fn cuts_that_cross_leave_no_edge_within_another() {
     for edge in at_corner {
         editor.choose(Some(One::Edge(edge)), true);
     }
-    assert_eq!(editor.chosen.len(), 3);
+    assert_eq!(editor.chosen().len(), 3);
     editor.cut().expect("there is room");
     is_whole(&editor);
     assert_eq!(
@@ -223,7 +224,7 @@ fn faces_of_three_corners_are_cut_too() {
             let one = |number: usize| all.iter().nth(number).copied().map(One::Edge);
             both.choose(one(number), false);
             both.choose(one(other), true);
-            if both.chosen.is_empty() {
+            if both.chosen().is_empty() {
                 continue;
             }
             both.cut().expect("there is room");
@@ -255,12 +256,14 @@ fn a_hole_is_filled_as_the_faces_around_it_look() {
         let square = [[0, 0, 0], [256, 256, 0], [256, 0, 0], [0, 256, 0]];
         draft.add_points(&square).expect("there is room");
     });
-    editor.chosen = Chosen::all(Kind::Points, editor.mesh());
+    editor
+        .document
+        .choose(Chosen::all(Kind::Points, editor.mesh()));
     editor.fill(&Eye::new()).expect("there are four");
     assert!(shape::looks(editor.mesh(), 0)[2] < 0.0);
     draws(&editor);
     let count = editor.mesh().faces.len();
-    editor.chosen = Chosen::Points([0, 1].into());
+    editor.document.choose(Chosen::Points([0, 1].into()));
     assert!(editor.fill(&Eye::new()).is_err());
     assert_eq!(editor.mesh().faces.len(), count);
 }
@@ -281,7 +284,7 @@ fn half_a_body_is_made_whole_by_the_mirror() {
         points.all(|point| editor.mesh().points[point].at[0] == 0)
     };
     let inner = walls.filter(|(_, face)| is_in_mirror(face)).map(|(n, _)| n);
-    editor.chosen = Chosen::Faces(inner.collect());
+    editor.document.choose(Chosen::Faces(inner.collect()));
     editor.remove();
     editor.choose(None, false);
     let count = editor.mesh().faces.len();
@@ -290,7 +293,7 @@ fn half_a_body_is_made_whole_by_the_mirror() {
     assert_eq!(editor.mesh().faces.len(), 2 * count);
     assert_eq!(volume(editor.mesh()), 2.5);
     // The other side is there now.
-    editor.chosen = Chosen::none(Kind::Faces);
+    editor.document.choose(Chosen::none(Kind::Faces));
     assert!(editor.mirror().is_err());
 }
 

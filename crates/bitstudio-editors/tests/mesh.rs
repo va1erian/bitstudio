@@ -271,3 +271,42 @@ fn open_edges_and_faces_through_each_other_are_shown() {
         );
     });
 }
+
+#[test]
+fn a_jump_to_a_face_shows_its_texture() {
+    let text = "texture t gfx/brick.png\npoint a 0 0 0\npoint b 0 1 0\npoint c 1 1 0\n\
+                face a:0,0 b:0,8 c:8,8 texture=t\n";
+    let scratch = project("jump", text);
+    drive_mesh(&scratch.0, PATH, None, |d| {
+        let is_shown = || d.view(|view| view.sheet_point(d.stage.ui(), [0.0; 2]).is_some());
+        assert!(!is_shown());
+        d.send(MeshMsg::ShowLine(5));
+        assert_eq!(count(d), 1);
+        assert!(is_shown());
+    });
+}
+
+#[test]
+fn it_says_when_light_cannot_be_smooth() {
+    // Roofs with a round ridge. All their corners count twice, as the gables are flat.
+    let mut text = String::new();
+    for n in 0..120 {
+        for (names, end) in [("abc", "1"), ("def", "8")] {
+            for (name, at) in names.chars().zip(["-1 0", "0 0.5", "1 0"]) {
+                text += &format!("point {name}{n} {at} {n}.{end}\n");
+            }
+        }
+        text += &format!("face a{n} d{n} e{n} b{n}\nface b{n} e{n} f{n} c{n}\n");
+        text += &format!("face a{n} b{n} c{n}\nface f{n} e{n} d{n}\n");
+    }
+    let scratch = project("sharp", &text);
+    drive_mesh(&scratch.0, PATH, None, |d| {
+        assert!(!problem(d).contains("smooth"), "{}", problem(d));
+        d.send(MeshMsg::Panel(PanelMsg::HasSmooth(true)));
+        assert!(
+            problem(d).starts_with("with smooth light"),
+            "{}",
+            problem(d)
+        );
+    });
+}

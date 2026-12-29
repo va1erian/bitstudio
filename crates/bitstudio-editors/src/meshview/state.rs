@@ -25,6 +25,8 @@ pub(super) struct Flaws {
     pub crossing: Vec<[usize; 2]>,
     /// Faces that cannot be drawn, and why.
     pub refused: Vec<(usize, String)>,
+    /// Why there is no smooth light although the mesh asks for it.
+    pub flat: Option<String>,
 }
 
 pub(super) struct State {
@@ -140,14 +142,15 @@ impl State {
         let skins = self.skins.iter().map(|skin| skin.as_ref().ok().copied());
         let skins: Vec<Option<Skin>> = skins.collect();
         let mesh = self.editor.mesh();
-        let (shown, refused) = look(mesh, &skins);
-        self.shown = shown;
+        let look = look(mesh, &skins);
+        self.shown = look.mesh;
         // Each face is held against each other, which takes too long to do with every pixel.
         if !self.is_held() {
             self.flaws.open = mesh.open_edges();
             self.flaws.crossing = mesh.crossings();
         }
-        self.flaws.refused = refused;
+        self.flaws.refused = look.refused;
+        self.flaws.flat = look.flat;
         self.follow_sheet();
         self.revision += 1;
     }
@@ -238,6 +241,9 @@ impl State {
         let of_face = |(face, why): &(usize, String)| format!("face {}: {why}", face + 1);
         if let Some(problem) = self.flaws.refused.first() {
             return of_face(problem);
+        }
+        if let Some(problem) = &self.flaws.flat {
+            return problem.clone();
         }
         let count = |count: usize, one: &str, many: &str| match count {
             0 => None,

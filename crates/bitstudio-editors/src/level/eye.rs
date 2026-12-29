@@ -162,18 +162,27 @@ impl View {
 
     /// Where a line is on the picture, or the part of it that is before the camera.
     pub fn line(&self, ends: [Spot; 2]) -> Option<[[f64; 2]; 2]> {
-        let [a, b] = ends.map(|end| self.eye.seen(end));
-        if a[2] < NEAR && b[2] < NEAR {
+        let ends = self.cut(ends)?;
+        Some(ends.map(|end| self.on_picture(self.eye.seen(end))))
+    }
+
+    /// The part of a line that is before the camera.
+    pub fn cut(&self, [a, b]: [Spot; 2]) -> Option<[Spot; 2]> {
+        let [near_a, near_b] = [a, b].map(|end| self.eye.seen(end)[2]);
+        if near_a < NEAR && near_b < NEAR {
             return None;
         }
-        let cut = |behind: Spot, before: Spot| {
-            if behind[2] >= NEAR {
+        let cut = |(behind, far): (Spot, f64), (before, other): (Spot, f64)| {
+            if far >= NEAR {
                 return behind;
             }
-            let part = (NEAR - behind[2]) / (before[2] - behind[2]);
-            sum(behind, times(difference(before, behind), part))
+            sum(
+                behind,
+                times(difference(before, behind), (NEAR - far) / (other - far)),
+            )
         };
-        Some([cut(a, b), cut(b, a)].map(|end| self.on_picture(end)))
+        let (a, b) = ((a, near_a), (b, near_b));
+        Some([cut(a, b), cut(b, a)])
     }
 
     fn on_picture(&self, [x, y, z]: Spot) -> [f64; 2] {

@@ -94,10 +94,10 @@ fn colours_go_to_the_corners_that_are_chosen() {
         corners.filter(|corner| corner.color == [1, 2, 3]).count()
     };
     assert_eq!(painted(editor.mesh()), 3);
+    editor.back(false);
     editor.set_kind(Kind::Edges);
     let one = edges(editor.mesh()).first().copied();
     editor.choose(one.map(One::Edge), false);
-    editor.back(false);
     editor.set_paint([1, 2, 3]);
     // Both corners of both faces at the edge.
     assert_eq!(painted(editor.mesh()), 4);
@@ -201,8 +201,8 @@ fn faces_that_cannot_be_drawn_do_not_hide_the_others() {
     editor
         .put_texture("gfx/none.png", SIZE)
         .expect("one is chosen");
-    let (shown, refused) = look(editor.mesh(), &[None]);
-    assert_eq!(shown.faces.len(), 6);
+    let Look { mesh, refused, .. } = look(editor.mesh(), &[None]);
+    assert_eq!(mesh.faces.len(), 6);
     assert_eq!(refused.len(), 1);
     assert_eq!(refused[0].0, 6);
     assert!(refused[0].1.contains("no area"));

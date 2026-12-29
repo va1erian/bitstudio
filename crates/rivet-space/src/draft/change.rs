@@ -88,11 +88,17 @@ impl Draft {
     }
 
     /// Makes one of several points, which is at `at` then. Faces with several of them have
-    /// fewer corners after that, and are gone if they have less than three. Gives its number.
+    /// fewer corners after that, and are gone if they have less than three, or if opposite
+    /// corners meet: such a face lies on itself. Gives the number of the point.
     pub fn join(&mut self, points: &Numbers, at: [i16; 3]) -> Option<usize> {
         let first = *points.first()?;
         let mut flat = Numbers::new();
         for (number, face) in self.mesh.faces.iter_mut().enumerate() {
+            let joins = |corner: usize| {
+                let corner = face.corners.get(corner);
+                corner.is_some_and(|corner| points.contains(&corner.point))
+            };
+            let is_folded = joins(0) && joins(2) || joins(1) && joins(3);
             let mut is_there = false;
             face.corners.retain_mut(|corner| {
                 if !points.contains(&corner.point) {
@@ -101,7 +107,7 @@ impl Draft {
                 corner.point = first;
                 !std::mem::replace(&mut is_there, true)
             });
-            if face.corners.len() < 3 {
+            if face.corners.len() < 3 || is_folded {
                 flat.insert(number);
             }
         }
@@ -114,12 +120,23 @@ impl Draft {
         Some(first - gone.range(..first).count())
     }
 
-    /// Which of the mesh's textures the picture at `path` is without frames. It gets a name if
-    /// it is not there yet.
-    pub fn texture(&mut self, path: &str) -> usize {
-        let mut known = self.mesh.textures.iter();
-        let found = known.position(|texture| texture.path == path && texture.frames.is_none());
-        found.unwrap_or_else(|| {
+    /// Which of the mesh's textures the picture at `path` is: the one without frames if there
+    /// are several. It gets a name if it is not there yet.
+    ///
+    /// # Errors
+    ///
+    /// The path has a space, which a line of the file cannot have in it.
+    pub fn texture(&mut self, path: &str) -> Result<usize, String> {
+        if path.contains(char::is_whitespace) {
+            return Err(format!(
+                "`{path}` has a space in its name; rename the picture to use it in a mesh"
+            ));
+        }
+        let known = self.mesh.textures.iter().enumerate();
+        let known = known.filter(|(_, texture)| texture.path == path);
+        let found = known.min_by_key(|(_, texture)| texture.frames.is_some());
+        let found = found.map(|(number, _)| number);
+        Ok(found.unwrap_or_else(|| {
             let textures = &self.mesh.textures;
             let is_free = |name: &str| textures.iter().all(|texture| texture.name != name);
             let name = free_name(path, "picture", is_free);
@@ -131,7 +148,27 @@ impl Draft {
             });
             self.textures.push(Note::default());
             self.mesh.textures.len() - 1
-        })
+        }))
+    }
+
+    /// Takes the textures away that [`texture`](Draft::texture) added and no face has. Those
+    /// that somebody wrote into the file stay.
+    pub fn drop_new_textures(&mut self) {
+        let faces = self.mesh.faces.iter();
+        let used: Numbers = faces.filter_map(|face| face.texture).collect();
+        let notes = self.textures.iter().enumerate();
+        let new = notes.filter(|(number, note)| note.number == 0 && !used.contains(number));
+        let gone: Numbers = new.map(|(number, _)| number).collect();
+        drop(&mut self.mesh.textures, &gone);
+        drop(&mut self.textures, &gone);
+        for texture in self
+            .mesh
+            .faces
+            .iter_mut()
+            .filter_map(|f| f.texture.as_mut())
+        {
+            *texture -= gone.range(..*texture).count();
+        }
     }
 
     /// By how many degrees faces may be turned against each other for light to be smooth.

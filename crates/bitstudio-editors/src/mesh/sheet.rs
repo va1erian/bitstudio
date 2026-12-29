@@ -19,14 +19,14 @@ impl Editor {
     /// them if they are on several.
     pub fn sheet(&self) -> Option<usize> {
         let mesh = self.mesh();
-        let faces = self.chosen.faces(mesh).into_iter();
+        let faces = self.chosen().faces(mesh).into_iter();
         faces.into_iter().find_map(|face| mesh.faces[face].texture)
     }
 
     /// The faces that are chosen and on that texture, each with where its corners are there.
     pub fn on_sheet(&self) -> Vec<(usize, Vec<Pixel>)> {
         let (mesh, sheet) = (self.mesh(), self.sheet());
-        let faces = self.chosen.faces(mesh).into_iter();
+        let faces = self.chosen().faces(mesh).into_iter();
         let there = faces.filter(|face| sheet.is_some() && mesh.faces[*face].texture == sheet);
         let places = |face: usize| mesh.faces[face].corners.iter().map(|c| c.place).collect();
         there.map(|face| (face, places(face))).collect()

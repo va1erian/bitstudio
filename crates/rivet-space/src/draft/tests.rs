@@ -114,8 +114,8 @@ fn what_is_new_comes_behind_its_kind_and_is_above_what_names_it() {
     assert_eq!(faces, Ok(numbers([3])));
     // The wall gets a new corner, whose line was behind it.
     house.face_mut(0).corners[1].point = 5;
-    let brick = house.texture("gfx/brick-red.png");
-    assert_eq!((brick, house.texture("gfx/wood.png")), (1, 0));
+    let brick = house.texture("gfx/brick-red.png").unwrap();
+    assert_eq!((brick, house.texture("gfx/wood.png")), (1, Ok(0)));
     house.face_mut(3).texture = Some(brick);
     let text = text(&house);
     let at = |line: &str| text.find(line).unwrap_or_else(|| panic!("{line}: {text}"));
@@ -218,4 +218,34 @@ fn a_mesh_stays_as_large_as_it_may_be() {
         (MAX_POINTS, MAX_FACES)
     );
     text(&one);
+}
+
+#[test]
+fn a_face_that_folds_onto_itself_is_gone() {
+    let mut mesh = "point a 0 1 0\npoint b 0 1 1\npoint c 1 1 1\npoint d 1 1 0\n".to_owned();
+    mesh += "point e 0 0 0\npoint f 0 0 1\npoint g 1 0 1\npoint h 1 0 0\nface a b c d\n";
+    mesh += "face e a d h\nface f b a e\nface g c b f\nface h d c g\nface f e h g\n";
+    let mut cube = draft(&mesh);
+    assert_eq!(cube.mesh().open_edges(), [[0; 2]; 0]);
+    // Opposite corners of the lid.
+    cube.join(&numbers([0, 2]), [128, 256, 128]);
+    assert_eq!(cube.mesh().faces.len(), 5);
+    assert_eq!(cube.mesh().open_edges(), [[0; 2]; 0]);
+    text(&cube);
+}
+
+#[test]
+fn textures_that_were_only_tried_are_not_kept() {
+    let mut house = draft(HOUSE);
+    let count = house.mesh().textures.len();
+    house.texture("gfx/one.png").unwrap();
+    let two = house.texture("gfx/two.png").unwrap();
+    house.face_mut(0).texture = Some(two);
+    house.drop_new_textures();
+    let mesh = house.mesh();
+    assert_eq!(mesh.textures.len(), count + 1);
+    assert_eq!(mesh.faces[0].texture, Some(count));
+    assert_eq!(mesh.textures[count].path, "gfx/two.png");
+    text(&house);
+    assert!(house.texture("gfx/a wall.png").is_err());
 }

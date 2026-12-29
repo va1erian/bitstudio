@@ -244,14 +244,7 @@ impl MeshView {
                 }
             }
             PanelMsg::Texture(at) => put_texture(state, at),
-            PanelMsg::Lay => {
-                let sheet = state.editor.sheet();
-                let texture = sheet.and_then(|sheet| state.editor.mesh().textures.get(sheet));
-                match texture.map(|texture| texture.path.clone()) {
-                    Some(path) => lay(state, &path),
-                    None => state.message = Some("Choose faces with a texture first".to_owned()),
-                }
-            }
+            PanelMsg::Lay => state.does(|editor| editor.lay_anew()),
             PanelMsg::Sheet(pointer) => return state.sheet_pointer(pointer),
             PanelMsg::HasSmooth(on) => state.editor.set_smooth(on.then_some(SMOOTH)),
             PanelMsg::Smooth => {
@@ -282,7 +275,7 @@ impl MeshView {
             paint.set_text(&hex(state.editor.paint));
         }
         let mesh = state.editor.mesh();
-        let first = state.editor.chosen.faces(mesh).first().copied();
+        let first = state.editor.chosen().faces(mesh).first().copied();
         let face = first.map(|face| &mesh.faces[face]);
         if let Some(mix) = fields.mix.try_get() {
             let now = face.and_then(|face| face.mix);

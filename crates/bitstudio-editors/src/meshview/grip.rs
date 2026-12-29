@@ -84,7 +84,7 @@ impl State {
     /// What is under a pixel of the canvas, and where that is.
     pub(super) fn under(&self, at: [i32; 2]) -> Option<(One, [f64; 3])> {
         let reach = REACH / f64::from(self.screen.zoom());
-        let kind = self.editor.chosen.kind();
+        let kind = self.editor.chosen().kind();
         self.sight().pick(kind, self.screen.pixel(at), reach)
     }
 
@@ -98,7 +98,7 @@ impl State {
             return Does::Rest;
         }
         // All that is chosen moves when one takes hold of a part of it.
-        if !self.editor.chosen.has(one) {
+        if !self.editor.chosen().has(one) {
             self.editor.choose(Some(one), false);
             self.touch();
         }
@@ -159,15 +159,12 @@ impl State {
             Does::Move { one, .. } if !grip.moved => self.editor.choose(Some(one), false),
             Does::Box { more } => {
                 let frame = [grip.from, grip.last].map(|at| self.screen.pixel(at));
-                let kind = self.editor.chosen.kind();
+                let kind = self.editor.chosen().kind();
                 let there = match grip.moved {
                     true => self.sight().within(kind, frame),
                     false => Chosen::none(kind),
                 };
-                if !more {
-                    self.editor.choose(None, false);
-                }
-                self.editor.chosen.add(there);
+                self.editor.choose_all(there, more);
             }
             _ => {}
         }

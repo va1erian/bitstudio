@@ -148,7 +148,7 @@ impl MeshView {
 
     /// What is chosen of it.
     pub fn chosen(&self) -> Chosen {
-        self.state.borrow().editor.chosen.clone()
+        self.state.borrow().editor.chosen().clone()
     }
 
     /// What the status bar says about the mesh.
@@ -294,7 +294,7 @@ impl MeshView {
             }
             MeshMsg::Add(solid) => {
                 state.does(|editor| editor.add(solid));
-                if state.editor.chosen.len() == state.editor.mesh().faces.len() {
+                if state.editor.chosen().len() == state.editor.mesh().faces.len() {
                     // The first one of an empty file.
                     state.show();
                 }
@@ -318,11 +318,12 @@ impl MeshView {
             }
             MeshMsg::All | MeshMsg::Deselect => {
                 state.let_go();
-                let kind = state.editor.chosen.kind();
-                state.editor.choose(None, false);
-                if msg == MeshMsg::All {
-                    state.editor.chosen = Chosen::all(kind, state.editor.mesh());
-                }
+                let kind = state.editor.chosen().kind();
+                let there = match msg {
+                    MeshMsg::All => Chosen::all(kind, state.editor.mesh()),
+                    _ => Chosen::none(kind),
+                };
+                state.editor.choose_all(there, false);
             }
             MeshMsg::Nudge(steps) => return state.nudge(steps),
             MeshMsg::Floor(shown) => return state.show_floor(shown),
@@ -347,7 +348,7 @@ impl MeshView {
         let handles = &self.handles;
         for (kind, button) in Kind::ALL.into_iter().zip(&handles.kinds) {
             if let Some(button) = button.try_get() {
-                ToggleButton::set_checked(&button, kind == state.editor.chosen.kind());
+                ToggleButton::set_checked(&button, kind == state.editor.chosen().kind());
             }
         }
         if let Some(snap) = handles.snap.try_get() {
@@ -373,7 +374,7 @@ fn write_status(status: &StatusBar<MeshWindowMsg>, state: &State) {
     let mesh = state.editor.mesh();
     let (points, faces) = (mesh.points.len(), mesh.faces.len());
     status.set_text(0, &format!("Points: {points}, faces: {faces}"));
-    let chosen = &state.editor.chosen;
+    let chosen = state.editor.chosen();
     let name = chosen.kind().label().to_lowercase();
     status.set_text(1, &format!("Chosen {name}: {}", chosen.len()));
     status.set_text(2, &state.problem());

@@ -645,7 +645,7 @@ be in a game.
   has the widgets. A level that cannot be read opens as text, at the line that is wrong.
 - **The mesh editor** is split in the same way: `mesh/` does things to a `rivet_space::Draft`, which is a mesh together with
   the lines of its file, so that comments, names and what was not touched stay as they are; `meshview/` has the widgets. Each change is a
-  copy of the draft (`history.rs`, which levels use too), and a drag is one step to undo. What is wrong with a mesh is found by the
+  copy of the draft (`history.rs`, which levels use too), with what was chosen then, and a drag is one step to undo. What is wrong with a mesh is found by the
   functions that `rivet models` has (`open_edges`, `crossings`, `refused`), not while something is dragged. What one can choose is what one sees
   (`mesh/sight.rs`): a point that a face hides is not taken.
 - **Figures are only shown** (`figureview/`, over `figure/`), with the same `Shot` as levels and the poses that the compiler works out

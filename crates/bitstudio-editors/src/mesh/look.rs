@@ -3,10 +3,20 @@
 use rivet_mir::space;
 use rivet_space::{Mesh, Skin};
 
-/// `mesh` as the machines draw it, and the numbers of the faces that they could not, each with
-/// the reason. `skins` are its textures as far as they can be read; faces on others have only
-/// their colours.
-pub fn look(mesh: &Mesh, skins: &[Option<Skin>]) -> (space::Mesh, Vec<(usize, String)>) {
+/// A mesh as the machines draw it, and what they could not.
+#[derive(Clone, Debug, Default)]
+pub struct Look {
+    /// What can be drawn.
+    pub mesh: space::Mesh,
+    /// The numbers of the faces that cannot, each with the reason.
+    pub refused: Vec<(usize, String)>,
+    /// Why there is no smooth light although the mesh asks for it.
+    pub flat: Option<String>,
+}
+
+/// What `mesh` looks like. `skins` are its textures as far as they can be read; faces on others
+/// have only their colours.
+pub fn look(mesh: &Mesh, skins: &[Option<Skin>]) -> Look {
     let none = Skin {
         number: 0,
         size: [0; 2],
@@ -21,10 +31,16 @@ pub fn look(mesh: &Mesh, skins: &[Option<Skin>]) -> (space::Mesh, Vec<(usize, St
     for (face, _) in refused.iter().rev() {
         shown.faces.remove(*face);
     }
-    let built = shown.build(&skins).or_else(|_| {
+    let mut flat = None;
+    let built = shown.build(&skins).or_else(|problem| {
         // Smooth light may need more points than there can be.
+        flat = Some(problem.message);
         shown.smooth = None;
         shown.build(&skins)
     });
-    (built.unwrap_or_default(), refused)
+    Look {
+        mesh: built.unwrap_or_default(),
+        refused,
+        flat,
+    }
 }

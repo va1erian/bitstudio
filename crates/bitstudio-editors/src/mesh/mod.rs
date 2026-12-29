@@ -12,7 +12,7 @@ mod tests;
 
 pub use chosen::{Chosen, Edge, Kind, One, edge_after};
 pub use editor::{Editor, SNAPS};
-pub use look::look;
+pub use look::{Look, look};
 pub use shape::Solid;
 pub use sight::Sight;
 

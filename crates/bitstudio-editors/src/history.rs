@@ -25,25 +25,27 @@ impl Written for Draft {
     }
 }
 
-/// A level or a mesh being edited.
+/// A level or a mesh being edited, and what of it is chosen, if that goes back with a step.
 #[derive(Debug)]
-pub struct Document<T> {
+pub struct Document<T, C = ()> {
     now: T,
+    chosen: C,
     /// The text of its file, but for how lines end.
     saved: String,
     /// What it was before each step.
-    undo: VecDeque<T>,
-    redo: Vec<T>,
+    undo: VecDeque<(T, C)>,
+    redo: Vec<(T, C)>,
     /// What the last step did, while more of the same joins it.
     run: Option<String>,
 }
 
-impl<T: Written> Document<T> {
+impl<T: Written, C: Clone + Default> Document<T, C> {
     /// A document that matches its file.
-    pub fn new(now: T) -> Document<T> {
+    pub fn new(now: T) -> Document<T, C> {
         Document {
             saved: now.to_text(),
             now,
+            chosen: C::default(),
             undo: VecDeque::new(),
             redo: Vec::new(),
             run: None,
@@ -53,6 +55,17 @@ impl<T: Written> Document<T> {
     /// It as it is now.
     pub fn now(&self) -> &T {
         &self.now
+    }
+
+    /// What of it is chosen.
+    pub fn chosen(&self) -> &C {
+        &self.chosen
+    }
+
+    /// Chooses something else. What is done to that is a step of its own.
+    pub fn choose(&mut self, chosen: C) {
+        self.chosen = chosen;
+        self.end_run();
     }
 
     /// Whether it differs from what was last saved.
@@ -81,12 +94,16 @@ impl<T: Written> Document<T> {
         }
         self.redo.clear();
         if run.is_none() || self.run.as_deref() != run {
-            self.undo.push_back(before);
+            self.undo.push_back((before, self.chosen.clone()));
             self.run = run.map(str::to_owned);
             if self.undo.len() > MAX_STEPS {
                 self.undo.pop_front();
             }
-        } else if self.undo.back() == Some(&self.now) {
+        } else if self
+            .undo
+            .back()
+            .is_some_and(|(before, _)| *before == self.now)
+        {
             // Back where it began, there is nothing left to undo.
             self.undo.pop_back();
             self.end_run();
@@ -97,7 +114,8 @@ impl<T: Written> Document<T> {
     pub fn undo(&mut self) {
         self.end_run();
         if let Some(before) = self.undo.pop_back() {
-            self.redo.push(std::mem::replace(&mut self.now, before));
+            let after = self.put(before);
+            self.redo.push(after);
         }
     }
 
@@ -105,7 +123,14 @@ impl<T: Written> Document<T> {
     pub fn redo(&mut self) {
         self.end_run();
         if let Some(after) = self.redo.pop() {
-            self.undo.push_back(std::mem::replace(&mut self.now, after));
+            let before = self.put(after);
+            self.undo.push_back(before);
         }
+    }
+
+    /// Puts another state in the place of this one, and gives this one.
+    fn put(&mut self, (now, chosen): (T, C)) -> (T, C) {
+        let was = std::mem::replace(&mut self.now, now);
+        (was, std::mem::replace(&mut self.chosen, chosen))
     }
 }

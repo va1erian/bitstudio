@@ -3,6 +3,7 @@
 use rivet_space::Mesh;
 
 use super::chosen::{Edge, edges};
+use super::shape::normal;
 use super::{Chosen, Kind, One, corners, spot};
 use crate::level::{Ray, Spot, View};
 
@@ -98,7 +99,8 @@ impl<'a> Sight<'a> {
 
     /// How far an edge is from a pixel, and the place on it that is nearest there.
     fn nearest_on(&self, [a, b]: Edge, at: [f64; 2]) -> Option<(f64, Spot)> {
-        let (a, b) = (self.at(a), self.at(b));
+        // One that goes on behind the camera ends where it leaves the picture.
+        let [a, b] = self.view.cut([self.at(a), self.at(b)])?;
         let [from, to] = self.view.line([a, b])?;
         let way = [to[0] - from[0], to[1] - from[1]];
         let long = way[0] * way[0] + way[1] * way[1];
@@ -139,11 +141,17 @@ impl<'a> Sight<'a> {
     /// Whether one sees a face, and that not from behind.
     fn shows(&self, face: usize) -> bool {
         let corners = &self.faces[face];
-        let count = corners.len() as f64;
-        let middle = [0, 1, 2].map(|axis| corners.iter().map(|at| at[axis]).sum::<f64>() / count);
+        // One of four may be bent. This is on the line where it is cut in two.
+        let on_it = match corners[..] {
+            [_, b, _, d] => vec![b, d],
+            _ => corners.clone(),
+        };
+        let count = on_it.len() as f64;
+        let middle = [0, 1, 2].map(|axis| on_it.iter().map(|at| at[axis]).sum::<f64>() / count);
+        let look = normal(corners);
         let from = self.view.eye.at;
-        let way = [0, 1, 2].map(|axis| middle[axis] - from[axis]);
-        self.through || self.is_seen(middle) && Ray { from, way }.meets_face(corners).is_some()
+        let is_to_us = (0..3).map(|axis| (from[axis] - middle[axis]) * look[axis]);
+        self.through || is_to_us.sum::<f64>() > 0.0 && self.is_seen(middle)
     }
 
     /// Where the corners of a face are.

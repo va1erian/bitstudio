@@ -108,6 +108,7 @@ impl MeshView {
             state.editor.set_kind(Kind::Faces);
             state.editor.choose(Some(One::Face(number)), false);
             state.show();
+            state.touch();
         }
     }
 }

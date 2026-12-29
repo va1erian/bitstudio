@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use rivet_space::{Corner, Draft, Face, Mesh};
 
 use super::super::{Chosen, Numbers, Place, spot, ways};
-use super::{difference, dot, normal};
+use super::{difference, dot, normal, turn_over};
 use crate::level::Spot;
 
 /// Makes a face of three or four points. It looks as the faces beside it do, or else to where
@@ -106,10 +106,14 @@ pub(in super::super) fn mirror(draft: &mut Draft, faces: &Numbers) -> Result<Cho
         .collect();
     let mut to: BTreeMap<usize, usize> = BTreeMap::new();
     let mut lacks = Vec::new();
+    // Two points of a face may be at one place. They must not become one.
+    let mut taken = Numbers::new();
     for point in theirs {
         if mesh.points[point].at[0] == 0 {
             to.insert(point, point);
-        } else if let Some(other) = known.get(&place(point)) {
+        } else if let Some(other) = known.get(&place(point))
+            && taken.insert(*other)
+        {
             to.insert(point, *other);
         } else {
             lacks.push((point, place(point)));
@@ -120,7 +124,7 @@ pub(in super::super) fn mirror(draft: &mut Draft, faces: &Numbers) -> Result<Cho
     to.extend(lacks.into_iter().map(|(point, _)| point).zip(points));
     let mirrored = new.into_iter().map(|mut face| {
         // What goes clockwise goes the other way in a mirror.
-        face.corners.reverse();
+        turn_over(&mut face);
         for corner in &mut face.corners {
             corner.point = to[&corner.point];
             corner.normal = corner.normal.map(|[x, y, z]| [-x, y, z]);

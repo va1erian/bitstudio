@@ -1,5 +1,7 @@
 //! What one does to what is chosen: each is one step of the history.
 
+use std::collections::BTreeMap;
+
 use rivet_mir::space::Mix;
 use rivet_space::Draft;
 
@@ -24,9 +26,18 @@ impl Editor {
     ) -> Result<(), String> {
         self.let_go();
         let mut draft = self.document.now().clone();
-        self.chosen = does(&mut draft, &self.chosen)?;
-        self.document.change(None, |now| *now = draft);
+        let chosen = does(&mut draft, self.chosen())?;
+        self.change(None, |now| *now = draft);
+        self.document.choose(chosen);
         Ok(())
+    }
+
+    /// Changes the mesh. A texture that somebody tried and that no face has any more is gone.
+    pub(super) fn change(&mut self, run: Option<&str>, change: impl FnOnce(&mut Draft)) {
+        self.document.change(run, |draft| {
+            change(draft);
+            draft.drop_new_textures();
+        });
     }
 
     /// Adds a body in the middle, which stands on the ground.
@@ -128,7 +139,7 @@ impl Editor {
     pub fn flip(&mut self) -> Result<(), String> {
         self.on_faces(None, |draft, face| {
             let face = draft.face_mut(face);
-            face.corners.reverse();
+            shape::turn_over(face);
             for corner in &mut face.corners {
                 corner.normal = corner.normal.map(|way| way.map(|part| -part));
             }
@@ -138,9 +149,9 @@ impl Editor {
     /// Takes away what is chosen, and the faces that need it.
     pub fn remove(&mut self) {
         self.let_go();
-        let none = Chosen::none(self.chosen.kind());
-        let chosen = std::mem::replace(&mut self.chosen, none);
-        self.document.change(None, |draft| match chosen {
+        let chosen = self.chosen().clone();
+        let none = Chosen::none(chosen.kind());
+        self.change(None, |draft| match chosen {
             Chosen::Points(points) => draft.remove_points(&points),
             Chosen::Faces(faces) => draft.remove_faces(&faces),
             Chosen::Edges(edges) => {
@@ -151,6 +162,7 @@ impl Editor {
                 draft.remove_faces(&gone);
             }
         });
+        self.document.choose(none);
     }
 
     /// Changes each face that is chosen. Changes in a row with the same name are one step.
@@ -160,11 +172,11 @@ impl Editor {
         does: impl Fn(&mut Draft, usize),
     ) -> Result<(), String> {
         self.let_go();
-        let faces = self.chosen.faces(self.mesh());
+        let faces = self.chosen().faces(self.mesh());
         if faces.is_empty() {
             return Err("choose a face first".to_owned());
         }
-        self.document.change(run, |draft| {
+        self.change(run, |draft| {
             for face in faces {
                 does(draft, face);
             }
@@ -176,7 +188,7 @@ impl Editor {
     pub fn set_paint(&mut self, paint: [u8; 3]) {
         self.let_go();
         self.paint = paint;
-        let corners = self.chosen.corners(self.mesh());
+        let corners = self.chosen().corners(self.mesh());
         self.document.change(Some("paint"), |draft| {
             for [face, corner] in corners {
                 draft.face_mut(face).corners[corner].color = paint;
@@ -212,14 +224,17 @@ impl Editor {
     ///
     /// # Errors
     ///
-    /// None are chosen.
+    /// None are chosen, or a file cannot name the picture.
     pub fn put_texture(&mut self, path: &str, size: [u16; 2]) -> Result<(), String> {
-        let faces = self.chosen.faces(self.mesh());
+        let faces = self.chosen().faces(self.mesh());
         if faces.is_empty() {
             return Err("choose a face for the texture first".to_owned());
         }
+        let sizes = self.sizes.clone();
         self.step(|draft, chosen| {
-            let texture = draft.texture(path);
+            let texture = draft.texture(path)?;
+            // A frame of one that moves is smaller than its picture.
+            let size = sizes.get(texture).copied().flatten().unwrap_or(size);
             for face in &faces {
                 let face = draft.face_mut(*face);
                 // Colours tint a picture. One that was not on a texture starts as it is.
@@ -229,6 +244,33 @@ impl Editor {
                 face.texture = Some(texture);
             }
             shape::lay(draft, &faces, size, None);
+            Ok(chosen.clone())
+        })
+    }
+
+    /// Lays the faces that are chosen anew on the textures that they have.
+    ///
+    /// # Errors
+    ///
+    /// None with a texture that can be read are chosen.
+    pub fn lay_anew(&mut self) -> Result<(), String> {
+        let sizes = self.sizes.clone();
+        self.step(|draft, chosen| {
+            let mut sheets: BTreeMap<usize, Numbers> = BTreeMap::new();
+            for face in chosen.faces(draft.mesh()) {
+                if let Some(texture) = draft.mesh().faces[face].texture {
+                    sheets.entry(texture).or_default().insert(face);
+                }
+            }
+            let size = |texture: usize| sizes.get(texture).copied().flatten();
+            let sheets = sheets.into_iter();
+            let sheets: Vec<_> = sheets.filter_map(|(n, f)| Some((size(n)?, f))).collect();
+            if sheets.is_empty() {
+                return Err("choose faces with a texture first".to_owned());
+            }
+            for (size, faces) in sheets {
+                shape::lay(draft, &faces, size, None);
+            }
             Ok(chosen.clone())
         })
     }

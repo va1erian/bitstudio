@@ -4,6 +4,10 @@ use rivet_mir::space::{Mesh, UNIT};
 
 use super::{Spot, cross, difference, dot, sum, times};
 
+/// How far beside a triangle a ray still meets it, for a side of 1. Rounding must not let one go
+/// through between two that lie beside each other.
+const CRACK: f64 = 1e-9;
+
 /// A way through the level from one place on.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ray {
@@ -76,6 +80,7 @@ impl Ray {
         let side = cross(from, self.way);
         let (u, v) = (dot(down, side) / facing, -dot(right, side) / facing);
         let far = dot(normal, from) / facing;
-        (u >= 0.0 && v >= 0.0 && u + v <= 1.0 && far > 0.0).then_some(far)
+        let is_in = u >= -CRACK && v >= -CRACK && u + v <= 1.0 + CRACK;
+        (is_in && far > 0.0).then_some(far)
     }
 }

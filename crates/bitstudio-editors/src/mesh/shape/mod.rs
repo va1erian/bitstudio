@@ -15,7 +15,7 @@ pub use solid::Solid;
 
 use std::collections::HashMap;
 
-use rivet_space::Mesh;
+use rivet_space::{Face, Mesh};
 
 use super::{Numbers, Place, ways};
 use crate::level::Spot;
@@ -92,6 +92,12 @@ fn islands(mesh: &Mesh, faces: &Numbers, is_one: impl Fn(usize, usize) -> bool) 
         islands.push(island);
     }
     islands
+}
+
+/// Lets a face look the other way. Its first corner stays: a face of four is cut in two between
+/// its second and its last, and so along the same line as before.
+pub(super) fn turn_over(face: &mut Face) {
+    face.corners[1..].reverse();
 }
 
 /// The way that a face of a mesh looks.

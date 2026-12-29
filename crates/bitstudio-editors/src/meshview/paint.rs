@@ -107,7 +107,7 @@ impl Marks<'_> {
         if let Some((one, _)) = hover.and_then(|at| self.state.under(at)) {
             self.one(one, ink(self.accent, 0.7), 0.15);
         }
-        if self.state.editor.chosen.kind() == Kind::Points {
+        if self.state.editor.chosen().kind() == Kind::Points {
             for point in &self.shot.points {
                 self.point(*point, WHITE, 2.5);
             }
@@ -158,7 +158,7 @@ impl Marks<'_> {
     /// What is chosen, also where something hides it.
     fn chosen(&mut self) {
         let color = ink(self.accent, 1.0);
-        match &self.state.editor.chosen {
+        match self.state.editor.chosen() {
             Chosen::Points(points) => {
                 for point in points {
                     self.point(*point, self.accent, 4.0);

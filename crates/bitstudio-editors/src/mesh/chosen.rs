@@ -1,6 +1,6 @@
 //! What of a mesh is chosen: points, edges or faces.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use rivet_space::{Face, Mesh};
 
@@ -206,14 +206,36 @@ impl Chosen {
         corners
     }
 
-    /// Leaves out what a mesh does not have.
-    pub fn keep_in(&mut self, mesh: &Mesh) {
+    /// The same of another mesh, `to`, by the names of the points, as far as that has it.
+    pub fn followed(&self, from: &Mesh, to: &Mesh) -> Chosen {
+        let names = to.points.iter().map(|point| point.name.as_str());
+        let numbers: HashMap<&str, usize> = names.zip(0..).collect();
+        let point = |point: &usize| {
+            let name = from.points[*point].name.as_str();
+            numbers.get(name).copied()
+        };
         match self {
-            Chosen::Points(some) => some.retain(|point| *point < mesh.points.len()),
-            Chosen::Faces(some) => some.retain(|face| *face < mesh.faces.len()),
+            Chosen::Points(some) => Chosen::Points(some.iter().filter_map(point).collect()),
             Chosen::Edges(some) => {
-                let there = edges(mesh);
-                some.retain(|edge| there.contains(edge));
+                let there = edges(to);
+                let some = some
+                    .iter()
+                    .filter_map(|[a, b]| Some(edge([point(a)?, point(b)?])));
+                Chosen::Edges(some.filter(|edge| there.contains(edge)).collect())
+            }
+            Chosen::Faces(some) => {
+                let own = |face: &usize| -> Option<Vec<usize>> {
+                    let corners = from.faces[*face].corners.iter();
+                    corners.map(|corner| point(&corner.point)).collect()
+                };
+                let own: HashSet<Vec<usize>> = some.iter().filter_map(own).collect();
+                let is_one = |face: &Face| {
+                    let corners = face.corners.iter().map(|corner| corner.point);
+                    own.contains(&corners.collect::<Vec<usize>>())
+                };
+                let faces = to.faces.iter().enumerate();
+                let faces = faces.filter(|(_, face)| is_one(face));
+                Chosen::Faces(faces.map(|(number, _)| number).collect())
             }
         }
     }

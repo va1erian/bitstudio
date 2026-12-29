@@ -174,6 +174,7 @@ drawn around things chooses all that one sees in it, or those behind as well wit
   machine blends in between. A dark colour below and a light one above is most of what a small model needs.
 - **Textures** are the pictures of the project. Choose faces, then the picture: it is laid over them as they look from their
   own side. Drag the corners on the picture below to lay them elsewhere, or a face to move all of them. **Lay it anew** begins again.
+  A picture whose name has a space cannot be named in a mesh: rename it.
 
 To **look around**, drag with the right button, move with the middle one and go nearer with the wheel. **Look at it** (F)
 goes to what is chosen, and **Straight** (V) looks along the nearest axis, where dragging keeps to a plane.

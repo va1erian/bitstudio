@@ -31,10 +31,8 @@ struct Grip {
 
 /// A mesh, and what of it is chosen.
 pub struct Editor {
-    /// The mesh with its history.
-    pub document: Document<Draft>,
-    /// What the next step is about.
-    pub chosen: Chosen,
+    /// The mesh with its history, and what of it the next step is about.
+    pub document: Document<Draft, Chosen>,
     /// How far the places are from each other that points snap to, one of [`SNAPS`].
     pub snap: i16,
     /// The colour of what is new, and of what is painted.
@@ -50,7 +48,6 @@ impl Editor {
     pub fn new(draft: Draft) -> Editor {
         Editor {
             document: Document::new(draft),
-            chosen: Chosen::default(),
             snap: 64,
             paint: [0xC0; 3],
             sizes: Vec::new(),
@@ -62,8 +59,9 @@ impl Editor {
     /// Edits another mesh from now on, without a way back to this one.
     pub fn adopt(&mut self, draft: Draft) {
         self.let_go();
+        let chosen = self.chosen().followed(self.mesh(), draft.mesh());
         self.document = Document::new(draft);
-        self.chosen.keep_in(self.document.now().mesh());
+        self.document.choose(chosen);
     }
 
     /// The mesh as it is now.
@@ -71,22 +69,41 @@ impl Editor {
         self.document.now().mesh()
     }
 
+    /// What of it is chosen.
+    pub fn chosen(&self) -> &Chosen {
+        self.document.chosen()
+    }
+
     /// Lets a click choose this kind. What is chosen is so as that kind.
     pub fn set_kind(&mut self, kind: Kind) {
         self.let_go();
-        self.chosen = self.chosen.turned(kind, self.mesh());
+        let chosen = self.chosen().turned(kind, self.mesh());
+        self.document.choose(chosen);
     }
 
     /// Chooses what is under the pointer, or nothing. With `more`, it is chosen or no longer
     /// chosen beside the others.
     pub fn choose(&mut self, one: Option<One>, more: bool) {
-        if !more {
-            self.chosen = Chosen::none(self.chosen.kind());
-        }
+        let mut chosen = self.begun(more);
         if let Some(one) = one {
-            self.chosen.switch(one);
+            chosen.switch(one);
         }
-        self.document.end_run();
+        self.document.choose(chosen);
+    }
+
+    /// Chooses all of these, with `more` beside what is chosen already.
+    pub fn choose_all(&mut self, there: Chosen, more: bool) {
+        let mut chosen = self.begun(more);
+        chosen.add(there);
+        self.document.choose(chosen);
+    }
+
+    /// What is chosen, or with `more` false nothing.
+    fn begun(&self, more: bool) -> Chosen {
+        match more {
+            true => self.chosen().clone(),
+            false => Chosen::none(self.chosen().kind()),
+        }
     }
 
     /// Takes hold of what is chosen at a place of it, or at what the pointer has beside that, to
@@ -98,7 +115,7 @@ impl Editor {
         };
         self.document.end_run();
         let mesh = self.mesh();
-        let points = self.chosen.points(mesh).into_iter();
+        let points = self.chosen().points(mesh).into_iter();
         let points: BTreeMap<_, _> = points.map(|n| (n, mesh.points[n].at)).collect();
         let far = |place: &&Place| {
             let place = spot(**place);
@@ -166,7 +183,7 @@ impl Editor {
 
     fn places(&self) -> BTreeMap<usize, Place> {
         let mesh = self.mesh();
-        let points = self.chosen.points(mesh).into_iter();
+        let points = self.chosen().points(mesh).into_iter();
         points.map(|n| (n, mesh.points[n].at)).collect()
     }
 
@@ -230,7 +247,6 @@ impl Editor {
         } else {
             self.document.undo();
         }
-        self.chosen.keep_in(self.document.now().mesh());
     }
 }
 
