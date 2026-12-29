@@ -44,19 +44,23 @@ impl Ray {
             let Some(corners) = corners.collect::<Option<Vec<Spot>>>() else {
                 continue;
             };
-            // As the machines cut a face of four corners in two.
-            let halves = match corners.as_slice() {
-                [a, b, c] => [Some([*a, *b, *c]), None],
-                [a, b, c, d] => [Some([*a, *b, *d]), Some([*b, *c, *d])],
-                _ => [None, None],
-            };
-            let met = halves
-                .into_iter()
-                .flatten()
-                .filter_map(|half| self.corner(half));
-            nearest = met.chain(nearest).min_by(f64::total_cmp);
+            let met = self.meets_face(&corners);
+            nearest = met.into_iter().chain(nearest).min_by(f64::total_cmp);
         }
         nearest
+    }
+
+    /// How far it is to a face, if that looks towards where the ray comes from.
+    pub(crate) fn meets_face(&self, corners: &[Spot]) -> Option<f64> {
+        // As the machines cut a face of four corners in two.
+        let halves = match corners {
+            [a, b, c] => [Some([*a, *b, *c]), None],
+            [a, b, c, d] => [Some([*a, *b, *d]), Some([*b, *c, *d])],
+            _ => [None, None],
+        };
+        let met = halves.into_iter().flatten();
+        met.filter_map(|half| self.corner(half))
+            .min_by(f64::total_cmp)
     }
 
     /// How far it is to a triangle whose corners go clockwise for whoever looks along it

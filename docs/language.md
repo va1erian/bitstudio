@@ -833,7 +833,7 @@ with one picture of 32x32 is a good size.
 
 ### Meshes
 
-`let CRATE = mesh("models/crate.mesh");` is a solid shape from a text file:
+`let CRATE = mesh("models/crate.mesh");` is a solid shape from a text file, which [the mesh editor](guide/ide.md#a-mesh-of-your-own) writes too:
 
 ```text
 # A box without most of its sides.

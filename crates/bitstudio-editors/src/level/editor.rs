@@ -8,7 +8,8 @@ use rivet_space::level::{MAX_PLACE, PARTS, Piece, Place, What};
 
 use super::ray::Ray;
 use super::scene::Body;
-use super::{Document, Spot, difference, place, spot, sum};
+use super::{Spot, difference, place, spot, sum};
+use crate::history::Document;
 
 /// The tools of the level editor.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -84,7 +85,7 @@ struct Drag {
 #[derive(Debug)]
 pub struct Editor {
     /// The level and its history.
-    pub document: Document,
+    pub document: Document<Level>,
     /// The tool that the primary button uses.
     pub tool: Tool,
     /// One of [`SNAPS`].
@@ -112,7 +113,7 @@ impl Editor {
     pub fn adopt(&mut self, level: Level) {
         let chosen = self
             .selected()
-            .and_then(|n| self.document.level().placed.get(n));
+            .and_then(|n| self.document.now().placed.get(n));
         let same = |chosen: &_| level.placed.iter().position(|line| line.what == *chosen);
         let kept = chosen.and_then(|line| same(&line.what));
         self.document = Document::new(level);
@@ -121,7 +122,7 @@ impl Editor {
 
     /// What is chosen, by its position in the level.
     pub fn selected(&self) -> Option<usize> {
-        let there = self.document.level().placed.len();
+        let there = self.document.now().placed.len();
         self.selected.filter(|index| *index < there)
     }
 
@@ -190,12 +191,12 @@ impl Editor {
     /// it come or go.
     pub fn step(&mut self, redo: bool) {
         self.let_go();
-        let before = self.document.level().clone();
+        let before = self.document.now().clone();
         match redo {
             true => self.document.redo(),
             false => self.document.undo(),
         }
-        let after = self.document.level();
+        let after = self.document.now();
         self.selected = self
             .selected
             .and_then(|index| after_step(&before, after, index));
@@ -226,7 +227,7 @@ impl Editor {
             Stock::Mesh { path, piece } => (What::Piece(piece), Some(path)),
             Stock::Thing(spec) => (What::Thing(spec), None),
         };
-        if !self.document.level().has_room_for(&what) {
+        if !self.document.now().has_room_for(&what) {
             return Err("The level is full: it has 512 of them".into());
         }
         self.document.change(None, |level| {
@@ -244,7 +245,7 @@ impl Editor {
 
     /// Makes the next thing one like that at `index`, as high over the ground.
     pub fn pick(&mut self, index: usize, bodies: &[Body<'_>]) {
-        let level = self.document.level();
+        let level = self.document.now();
         let Some(line) = level.placed.get(index) else {
             return;
         };
@@ -306,7 +307,7 @@ impl Editor {
                 Stock::Thing(_) => None,
             };
         }
-        let level = self.document.level();
+        let level = self.document.now();
         match &level.placed.get(self.selected()?)?.what.what {
             What::Piece(piece) => Some((&level.meshes.get(piece.mesh)?.what.path, piece)),
             What::Thing(_) => None,
@@ -321,7 +322,7 @@ impl Editor {
                 Stock::Mesh { .. } => None,
             };
         }
-        let level = self.document.level();
+        let level = self.document.now();
         match &level.placed.get(self.selected()?)?.what.what {
             What::Thing(spec) => Some(spec),
             What::Piece(_) => None,

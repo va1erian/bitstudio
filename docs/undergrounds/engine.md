@@ -33,7 +33,7 @@ Nearly every feature that Rivet3D has or plans has a place in the game, and a mi
 | `.level`, `thing` | 4 | all 84 patterns and their marks | |
 | Floors and walls to touch | 4 | walking, pits, throws against walls | walking through corners |
 | Level editor | 4 | patterns are drawn in it. 84 are a long test | |
-| Mesh editor | 5 | the finds for the shelf and the things to throw are made in it, as far as they come after it. Figures are not: they come before | |
+| Mesh editor | 5, done | the finds for the shelf and the things to throw are made in it, as far as they come after it. Figures are not: they come before | |
 | Sound, songs | 6 | the Warden's steps, by their side and distance | |
 | Memory card | 6 | the story, the shelf, the lamps on the stair; the number of a mission that is not finished | |
 | Discs, [stages](../language.md#stages-in-space) | 7, done | a region is a stage; the desk covers the loading, which is two seconds and more for 600 KiB | |
@@ -244,7 +244,7 @@ Rivet3D follows this order. All up to 6 is done but for the small ones:
 | **Small ones** | the buttons that were left (8), a way to make poses (21), mixed faces (10), places on the screen (11), textures that move (12), a check for models (13), letters as wide as they are (15), the stick (16), a series of random numbers (14) and parts that a game changes (22), all **done** | steps 2 and 6 |
 | **6. Sound and saves** | with a side and a loudness (19), and songs in layers (20) | step 8 |
 | **7. Discs** | **done**, but for a real console | more than two regions, step 7 |
-| **5. Mesh editor** | with the check for closed skins (13) | nothing waits for it: Blender does until then |
+| **5. Mesh editor** | **done**, with the check for closed skins (13) | nothing waits for it: Blender does until then |
 | **9. Nintendo 64** | | |
 
 ## What was answered

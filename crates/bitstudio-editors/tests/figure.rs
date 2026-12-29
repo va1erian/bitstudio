@@ -230,6 +230,7 @@ fn the_pointer_goes_around_the_figure() {
             x: 200,
             y: 100,
             button: MouseButton::Left,
+            modifiers: Modifiers::default(),
         }));
         d.send(at(300, 100));
         let turned = d.picture();

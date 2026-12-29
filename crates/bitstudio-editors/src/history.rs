@@ -1,50 +1,68 @@
-//! A level with its history: every change is one undoable step.
+//! What is edited, with its history: every change is one undoable step.
 
 use std::collections::VecDeque;
 
-use rivet_space::Level;
+use rivet_space::{Draft, Level};
 
 /// The most steps kept for undo.
 const MAX_STEPS: usize = 100;
 
-/// A level being edited.
+/// What a text file can hold.
+pub trait Written: Clone + PartialEq {
+    /// The text of its file.
+    fn to_text(&self) -> String;
+}
+
+impl Written for Level {
+    fn to_text(&self) -> String {
+        Level::to_text(self)
+    }
+}
+
+impl Written for Draft {
+    fn to_text(&self) -> String {
+        Draft::to_text(self)
+    }
+}
+
+/// A level or a mesh being edited.
 #[derive(Debug)]
-pub struct Document {
-    level: Level,
+pub struct Document<T> {
+    now: T,
     /// The text of its file, but for how lines end.
     saved: String,
-    /// The level before each step.
-    undo: VecDeque<Level>,
-    redo: Vec<Level>,
+    /// What it was before each step.
+    undo: VecDeque<T>,
+    redo: Vec<T>,
     /// What the last step did, while more of the same joins it.
     run: Option<String>,
 }
 
-impl Document {
+impl<T: Written> Document<T> {
     /// A document that matches its file.
-    pub fn new(level: Level) -> Document {
+    pub fn new(now: T) -> Document<T> {
         Document {
-            saved: level.to_text(),
-            level,
+            saved: now.to_text(),
+            now,
             undo: VecDeque::new(),
             redo: Vec::new(),
             run: None,
         }
     }
 
-    /// The level as it is now.
-    pub fn level(&self) -> &Level {
-        &self.level
+    /// It as it is now.
+    pub fn now(&self) -> &T {
+        &self.now
     }
 
-    /// Whether the level differs from the one last saved.
+    /// Whether it differs from what was last saved.
     pub fn is_dirty(&self) -> bool {
-        self.level.to_text() != self.saved
+        self.now.to_text() != self.saved
     }
 
-    /// Records that the level is now in its file.
+    /// Records that it is now in its file.
     pub fn mark_saved(&mut self) {
-        self.saved = self.level.to_text();
+        self.saved = self.now.to_text();
         self.end_run();
     }
 
@@ -53,12 +71,12 @@ impl Document {
         self.run = None;
     }
 
-    /// Changes the level. Changes in a row with the same name are one step, so that typing
+    /// Changes it. Changes in a row with the same name are one step, so that typing
     /// is not undone letter by letter, nor a drag pixel by pixel.
-    pub fn change(&mut self, run: Option<&str>, change: impl FnOnce(&mut Level)) {
-        let before = self.level.clone();
-        change(&mut self.level);
-        if self.level == before {
+    pub fn change(&mut self, run: Option<&str>, change: impl FnOnce(&mut T)) {
+        let before = self.now.clone();
+        change(&mut self.now);
+        if self.now == before {
             return;
         }
         self.redo.clear();
@@ -68,7 +86,7 @@ impl Document {
             if self.undo.len() > MAX_STEPS {
                 self.undo.pop_front();
             }
-        } else if self.undo.back() == Some(&self.level) {
+        } else if self.undo.back() == Some(&self.now) {
             // Back where it began, there is nothing left to undo.
             self.undo.pop_back();
             self.end_run();
@@ -79,7 +97,7 @@ impl Document {
     pub fn undo(&mut self) {
         self.end_run();
         if let Some(before) = self.undo.pop_back() {
-            self.redo.push(std::mem::replace(&mut self.level, before));
+            self.redo.push(std::mem::replace(&mut self.now, before));
         }
     }
 
@@ -87,8 +105,7 @@ impl Document {
     pub fn redo(&mut self) {
         self.end_run();
         if let Some(after) = self.redo.pop() {
-            self.undo
-                .push_back(std::mem::replace(&mut self.level, after));
+            self.undo.push_back(std::mem::replace(&mut self.now, after));
         }
     }
 }

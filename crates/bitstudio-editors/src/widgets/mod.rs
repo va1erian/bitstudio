@@ -1,10 +1,12 @@
-//! What the editors of maps and levels share of their windows.
+//! What the editors share of their windows.
 
+mod number;
 mod part;
 mod screen;
 mod spec_fields;
 mod surface;
 
+pub(crate) use number::{Lift, Number, color, find, hex, three};
 pub(crate) use part::{Part, part};
 pub(crate) use screen::{Over, Screen, image};
 pub(crate) use spec_fields::{SpecFields, life, set_value};

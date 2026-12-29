@@ -149,10 +149,14 @@ impl Studio {
     }
 
     /// Opens what a problem or a line of output names: code at the place, a
-    /// map or a level with what is on that line chosen.
+    /// map, a level or a mesh with what is on that line chosen.
     fn go_to_place(&mut self, file: &str, line: usize, column: usize, ui: &Ui<Msg>) {
         let is_text = self.tabs.iter().any(|tab| tab.name() == file);
-        if matches!(FileKind::of(file), FileKind::Map | FileKind::Level) && !is_text {
+        let has_places = matches!(
+            FileKind::of(file),
+            FileKind::Map | FileKind::Level | FileKind::Mesh
+        );
+        if has_places && !is_text {
             let root = self.project.as_ref().map(|project| project.root());
             let open = root.is_some_and(|root| self.asset_editors.is_open(&root.join(file)));
             self.open_file_at(file, Some(line), ui);

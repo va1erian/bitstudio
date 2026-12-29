@@ -122,12 +122,14 @@ entities, use the debugger: see [Debugging](debugging.md).
   over them to see which are there.
 - **Levels** (`.level`) of 3D projects: put meshes and things into a place in space, and see it
   as the console draws it; see [below](#a-level-in-space).
+- **Meshes** (`.mesh`) of 3D projects: make a model of points, edges and faces, paint it and lay it on
+  textures; see [below](#a-mesh-of-your-own).
 - **Figures** (`.figure`) of 3D projects: see how each movement looks, and go through its poses; see
   [Figures from Blender](figures.md#seeing-it-move).
 - **Sounds** (`.snd`): the second face of a sound file; see [Sound and music](sound.md).
 
 They all write plain files that other programs can read, so you can use your own tools too.
-**File > Open as text** opens the selected map, level or figure in the code editor.
+**File > Open as text** opens the selected map, level, mesh or figure in the code editor.
 
 ## A level in space
 
@@ -152,3 +154,33 @@ What is drawn is what the PC and the PlayStation draw, pixel by pixel, and the t
 their screen. The status bar says **how full the list of faces is** from where the camera is. Go to
 where a player will be and look: over 100% the machine leaves something out, and the
 game's panel says so too when it happens there.
+
+## A mesh of your own
+
+**File > New mesh** makes an empty one, and a double click opens it. **Add** a box, a cylinder or a square, and go
+on from there. **Points** (1), **Edges** (2) and **Faces** (3) say what a click chooses; Shift adds to it, and a box
+drawn around things chooses all that one sees in it, or those behind as well with **See through**.
+
+- **Drag** what is chosen to move it, straight across what you see. The arrow keys, Page Up and Page Down move it by a step
+  of **Snap**. The fields say where its middle is and how large it is, in units.
+- **Extrude** (E) pulls faces out by a unit, or by a step of Snap if that is less, with new faces at their sides. Edges at which
+  the skin ends get a new face each.
+- **Cut** (C) with an edge cuts through its middle and on around the mesh, from face to face. With two points of one face it
+  cuts from one to the other.
+- **Join** (J) makes one point of several. **New face** (N) closes a hole between three or four points.
+- **Mirror** (M) adds the other half: make the half on one side of `x` 0, and points there are joined.
+- **Turn over** (T) lets faces look the other way. A face is only there from the side it looks to.
+- **Colours** go to the corners that are chosen: those of a whole face, or with a point chosen all that meet there, which the
+  machine blends in between. A dark colour below and a light one above is most of what a small model needs.
+- **Textures** are the pictures of the project. Choose faces, then the picture: it is laid over them as they look from their
+  own side. Drag the corners on the picture below to lay them elsewhere, or a face to move all of them. **Lay it anew** begins again.
+
+To **look around**, drag with the right button, move with the middle one and go nearer with the wheel. **Look at it** (F)
+goes to what is chosen, and **Straight** (V) looks along the nearest axis, where dragging keeps to a plane.
+
+What the machines would draw is what you see, and what [`rivet models`](checking.md#models) finds is shown where it is:
+**orange edges** are open, and **red faces** go through another or cannot be drawn. The status bar says how many or why.
+A floor may well be open.
+
+The file keeps its comments and the names of its points, so you can go on in the code editor and come back. Models of OBJ files are not
+opened here: change them where they came from.

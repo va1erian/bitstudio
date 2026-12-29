@@ -291,6 +291,13 @@ impl Studio {
                 self.created(&name, ui);
                 Ok(())
             }
+            Purpose::NewMesh => {
+                let Some(root) = root else { return Ok(()) };
+                let name = files::clean_name(form.value(0))?;
+                new_files::mesh(root, &name)?;
+                self.created(&name, ui);
+                Ok(())
+            }
             Purpose::NewPicture | Purpose::NewMap => {
                 let Some(root) = root else { return Ok(()) };
                 let name = files::clean_name(form.value(0))?;

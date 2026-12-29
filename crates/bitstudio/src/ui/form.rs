@@ -34,6 +34,8 @@ pub enum Purpose {
     NewMap,
     /// Create a level from a name.
     NewLevel,
+    /// Create a mesh from a name.
+    NewMesh,
     /// Rename this file.
     Rename(String),
     /// Give a song, an effect or an instrument another name.

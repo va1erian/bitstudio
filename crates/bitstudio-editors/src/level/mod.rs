@@ -1,7 +1,6 @@
 //! The level editor's model: no widgets, no windows.
 
 mod budget;
-mod document;
 mod editor;
 mod eye;
 mod looks;
@@ -11,7 +10,6 @@ mod scene;
 mod tests;
 
 pub use budget::{Budget, Lamps};
-pub use document::Document;
 pub use editor::{Editor, Next, SNAPS, Stock, Tool, hits};
 pub use eye::{Eye, View, angles, direction};
 pub use looks::Looks;
