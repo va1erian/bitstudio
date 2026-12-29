@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use rivet_mir::space::Mix;
-use rivet_space::Draft;
+use rivet_space::{Draft, Mesh};
 
 use super::chosen::edge;
 use super::editor::middle;
@@ -232,9 +232,10 @@ impl Editor {
         }
         let sizes = self.sizes.clone();
         self.step(|draft, chosen| {
-            let texture = draft.texture(path)?;
-            // A frame of one that moves is smaller than its picture.
-            let size = sizes.get(texture).copied().flatten().unwrap_or(size);
+            let (texture, size) = match moving(draft.mesh(), path, &sizes) {
+                Some(moving) => moving,
+                None => (draft.texture(path)?, size),
+            };
             for face in &faces {
                 let face = draft.face_mut(*face);
                 // Colours tint a picture. One that was not on a texture starts as it is.
@@ -281,4 +282,15 @@ impl Editor {
         self.document
             .change(Some("smooth"), |draft| draft.set_smooth(degrees));
     }
+}
+
+/// The texture of a mesh that has the picture at `path` with frames, and the size of one, if
+/// there is no other with that picture.
+fn moving(mesh: &Mesh, path: &str, sizes: &[Option<[u16; 2]>]) -> Option<(usize, [u16; 2])> {
+    let textures = mesh.textures.iter().enumerate();
+    let mut there = textures.filter(|(_, texture)| texture.path == path);
+    if there.clone().any(|(_, texture)| texture.frames.is_none()) {
+        return None;
+    }
+    there.find_map(|(number, _)| Some((number, (*sizes.get(number)?)?)))
 }

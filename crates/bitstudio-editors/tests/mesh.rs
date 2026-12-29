@@ -310,3 +310,19 @@ fn it_says_when_light_cannot_be_smooth() {
         );
     });
 }
+
+#[test]
+fn a_picture_that_was_made_smaller_is_laid_as_it_is() {
+    let scratch = project("smaller", "");
+    let picture = scratch.0.join("gfx/brick.png");
+    drive_mesh(&scratch.0, PATH, None, move |d| {
+        d.send(MeshMsg::Add(Solid::Square));
+        d.send(MeshMsg::Panel(PanelMsg::Texture(1)));
+        write_picture(&picture, 16, 16, |_, _| [1, 2, 3, 255]);
+        d.send(MeshMsg::Panel(PanelMsg::Lay));
+        assert!(!problem(d).contains("texture"), "{}", problem(d));
+        let mesh = d.view(|view| view.mesh());
+        let far = mesh.faces[0].corners.iter().map(|c| c.place[0]).max();
+        assert_eq!(far, Some(16));
+    });
+}

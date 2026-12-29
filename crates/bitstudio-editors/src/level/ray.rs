@@ -8,6 +8,15 @@ use super::{Spot, cross, difference, dot, sum, times};
 /// through between two that lie beside each other.
 const CRACK: f64 = 1e-9;
 
+/// The triangles of a face, as the machines cut one of four corners in two.
+pub(crate) fn halves(corners: &[Spot]) -> Vec<[Spot; 3]> {
+    match *corners {
+        [a, b, c] => vec![[a, b, c]],
+        [a, b, c, d] => vec![[a, b, d], [b, c, d]],
+        _ => Vec::new(),
+    }
+}
+
 /// A way through the level from one place on.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ray {
@@ -56,13 +65,7 @@ impl Ray {
 
     /// How far it is to a face, if that looks towards where the ray comes from.
     pub(crate) fn meets_face(&self, corners: &[Spot]) -> Option<f64> {
-        // As the machines cut a face of four corners in two.
-        let halves = match corners {
-            [a, b, c] => [Some([*a, *b, *c]), None],
-            [a, b, c, d] => [Some([*a, *b, *d]), Some([*b, *c, *d])],
-            _ => [None, None],
-        };
-        let met = halves.into_iter().flatten();
+        let met = halves(corners).into_iter();
         met.filter_map(|half| self.corner(half))
             .min_by(f64::total_cmp)
     }

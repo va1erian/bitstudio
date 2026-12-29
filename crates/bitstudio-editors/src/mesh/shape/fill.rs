@@ -84,9 +84,9 @@ pub(in super::super) fn mirror(draft: &mut Draft, faces: &Numbers) -> Result<Cho
         let [x, y, z] = mesh.points[point].at;
         [-x, y, z]
     };
-    let mut known: HashMap<Place, usize> = HashMap::new();
+    let mut known: HashMap<Place, Vec<usize>> = HashMap::new();
     for (number, point) in mesh.points.iter().enumerate() {
-        known.entry(point.at).or_insert(number);
+        known.entry(point.at).or_default().push(number);
     }
     let places = |face: &Face| -> BTreeSet<Place> {
         let corners = face.corners.iter();
@@ -108,13 +108,16 @@ pub(in super::super) fn mirror(draft: &mut Draft, faces: &Numbers) -> Result<Cho
     let mut lacks = Vec::new();
     // Two points of a face may be at one place. They must not become one.
     let mut taken = Numbers::new();
+    let free = |place: Place, taken: &Numbers| {
+        let there = known.get(&place)?.iter();
+        there.copied().find(|other| !taken.contains(other))
+    };
     for point in theirs {
         if mesh.points[point].at[0] == 0 {
             to.insert(point, point);
-        } else if let Some(other) = known.get(&place(point))
-            && taken.insert(*other)
-        {
-            to.insert(point, *other);
+        } else if let Some(other) = free(place(point), &taken) {
+            taken.insert(other);
+            to.insert(point, other);
         } else {
             lacks.push((point, place(point)));
         }

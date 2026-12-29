@@ -120,8 +120,8 @@ impl Draft {
         Some(first - gone.range(..first).count())
     }
 
-    /// Which of the mesh's textures the picture at `path` is: the one without frames if there
-    /// are several. It gets a name if it is not there yet.
+    /// Which of the mesh's textures the picture at `path` is without frames. It gets a name if
+    /// it is not there yet.
     ///
     /// # Errors
     ///
@@ -132,10 +132,8 @@ impl Draft {
                 "`{path}` has a space in its name; rename the picture to use it in a mesh"
             ));
         }
-        let known = self.mesh.textures.iter().enumerate();
-        let known = known.filter(|(_, texture)| texture.path == path);
-        let found = known.min_by_key(|(_, texture)| texture.frames.is_some());
-        let found = found.map(|(number, _)| number);
+        let mut known = self.mesh.textures.iter();
+        let found = known.position(|texture| texture.path == path && texture.frames.is_none());
         Ok(found.unwrap_or_else(|| {
             let textures = &self.mesh.textures;
             let is_free = |name: &str| textures.iter().all(|texture| texture.name != name);

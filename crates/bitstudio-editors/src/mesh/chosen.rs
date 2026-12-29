@@ -1,6 +1,6 @@
 //! What of a mesh is chosen: points, edges or faces.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 
 use rivet_space::{Face, Mesh};
 
@@ -224,18 +224,23 @@ impl Chosen {
                 Chosen::Edges(some.filter(|edge| there.contains(edge)).collect())
             }
             Chosen::Faces(some) => {
-                let own = |face: &usize| -> Option<Vec<usize>> {
-                    let corners = from.faces[*face].corners.iter();
-                    corners.map(|corner| point(&corner.point)).collect()
-                };
-                let own: HashSet<Vec<usize>> = some.iter().filter_map(own).collect();
-                let is_one = |face: &Face| {
+                // Several may have the same corners. They follow each other in both.
+                let mut there: HashMap<Vec<usize>, VecDeque<usize>> = HashMap::new();
+                for (number, face) in to.faces.iter().enumerate() {
                     let corners = face.corners.iter().map(|corner| corner.point);
-                    own.contains(&corners.collect::<Vec<usize>>())
-                };
-                let faces = to.faces.iter().enumerate();
-                let faces = faces.filter(|(_, face)| is_one(face));
-                Chosen::Faces(faces.map(|(number, _)| number).collect())
+                    there
+                        .entry(corners.collect())
+                        .or_default()
+                        .push_back(number);
+                }
+                let mut own = Numbers::new();
+                for (number, face) in from.faces.iter().enumerate() {
+                    let corners = face.corners.iter().map(|corner| point(&corner.point));
+                    let corners = corners.collect::<Option<Vec<usize>>>();
+                    let same = corners.and_then(|corners| there.get_mut(&corners)?.pop_front());
+                    own.extend(same.filter(|_| some.contains(&number)));
+                }
+                Chosen::Faces(own)
             }
         }
     }

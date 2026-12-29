@@ -102,7 +102,8 @@ impl State {
         self.touch();
     }
 
-    fn read_textures(&mut self) {
+    /// Reads the pictures that the mesh names, which another program may have changed.
+    pub(super) fn read_textures(&mut self) {
         let root = self.root.clone();
         let read = move |path: &str| read_inside(&root, path);
         let mesh = self.editor.mesh();

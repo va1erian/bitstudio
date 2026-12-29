@@ -244,7 +244,10 @@ impl MeshView {
                 }
             }
             PanelMsg::Texture(at) => put_texture(state, at),
-            PanelMsg::Lay => state.does(|editor| editor.lay_anew()),
+            PanelMsg::Lay => {
+                state.read_textures();
+                state.does(|editor| editor.lay_anew());
+            }
             PanelMsg::Sheet(pointer) => return state.sheet_pointer(pointer),
             PanelMsg::HasSmooth(on) => state.editor.set_smooth(on.then_some(SMOOTH)),
             PanelMsg::Smooth => {
@@ -330,6 +333,7 @@ fn put_texture(state: &mut State, row: usize) {
 }
 
 fn lay(state: &mut State, path: &str) {
+    state.read_textures();
     match state.size_of(path) {
         Ok(size) => state.does(|editor| editor.put_texture(path, size)),
         Err(problem) => state.message = Some(format!("`{path}`: {problem}")),

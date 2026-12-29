@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::figure::Orbit;
+use crate::level::halves;
 
 /// A mesh of its text, with nothing chosen.
 fn of(text: &str) -> Editor {
@@ -55,6 +56,24 @@ fn what_is_chosen_is_the_same_after_another_program_wrote_the_file() {
         editor.adopt(Draft::parse(&after).expect("it is right"));
         assert_eq!(*editor.chosen(), now, "{one:?}");
     }
+    // Two on the same points, of which one shines.
+    let two = format!("{points}face a b c\nface a b c mix=add\n");
+    let mut editor = of(&two);
+    editor.choose(Some(One::Face(1)), false);
+    editor.adopt(Draft::parse(&two).expect("it is right"));
+    assert_eq!(*editor.chosen(), Chosen::Faces([1].into()));
+}
+
+#[test]
+fn a_box_takes_a_face_of_which_one_sees_a_half() {
+    let editor =
+        of("point a -1 0 0\npoint b 0 1 0\npoint c -1.5 0 -2\npoint d 0 -1 0\nface a b c d\n");
+    let mut eye = Eye::new();
+    eye.look(0, -0x1000);
+    eye.at = [0.0, 0.0, -10.0];
+    let sight = Sight::new(editor.mesh(), View::new(eye, 320, 240), false);
+    let there = sight.within(Kind::Faces, [[0.0; 2], [320.0, 240.0]]);
+    assert_eq!(there, Chosen::Faces([0].into()));
 }
 
 #[test]
@@ -108,6 +127,13 @@ fn a_mirror_keeps_points_apart_that_are_at_one_place() {
     assert!(points.contains(&4), "that is there already");
     let text = editor.document.now().to_text();
     Mesh::parse(&text).expect("it can be read again");
+    // With two points at the place there, each gets one of them.
+    let text = "point a 1 0 0\npoint b 1 1 0\npoint c 2 1 0\npoint d 2 1 0\npoint e -2 1 0\n\
+                point f -2 1 0\npoint g -3 0 0\nface a b c d\nface e f g\n";
+    let mut editor = of(text);
+    editor.choose(Some(One::Face(0)), false);
+    editor.mirror().expect("there is room");
+    assert_eq!(editor.mesh().points.len(), 9);
 }
 
 #[test]
@@ -128,8 +154,7 @@ fn a_box_chooses_every_face_that_one_sees() {
         let from = orbit.eye().at;
         let is_to_us = |face: &usize| {
             let corners = corners(mesh, &mesh.faces[*face]);
-            let halves = [[0, 1, 3], [1, 2, 3]].map(|half| half.map(|corner| corners[corner]));
-            halves.iter().all(|half| {
+            halves(&corners).iter().all(|half| {
                 let look = shape::normal(half);
                 let far = (0..3).map(|axis| (from[axis] - half[0][axis]) * look[axis]);
                 far.sum::<f64>() > 0.0
@@ -181,6 +206,15 @@ fn faces_are_laid_anew_on_the_texture_that_they_have() {
     assert!(editor.lay_anew().is_err());
     // A person wrote that line.
     assert_eq!(editor.mesh().textures.len(), 1);
+    // Frames that do not fit the picture are of no use.
+    editor.sizes = vec![None];
+    editor.put_texture("w.png", [32, 16]).expect("it is chosen");
+    assert_eq!(editor.mesh().faces[0].texture, Some(1));
+    // What the picture is now counts, and not what it was.
+    editor.sizes = vec![None, Some([64, 64])];
+    editor.put_texture("w.png", SIZE).expect("it is chosen");
+    let corners = editor.mesh().faces[0].corners.iter();
+    assert_eq!(corners.map(|c| c.place[0]).max(), Some(32));
 }
 
 #[test]

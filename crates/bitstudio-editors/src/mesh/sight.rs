@@ -5,7 +5,7 @@ use rivet_space::Mesh;
 use super::chosen::{Edge, edges};
 use super::shape::normal;
 use super::{Chosen, Kind, One, corners, spot};
-use crate::level::{Ray, Spot, View};
+use crate::level::{Ray, Spot, View, halves};
 
 /// How much nearer something has to be to hide what is behind it, for each unit that this is
 /// away. The faces at a point meet there, and hide nothing.
@@ -138,20 +138,17 @@ impl<'a> Sight<'a> {
         }
     }
 
-    /// Whether one sees a face, and that not from behind.
+    /// Whether one sees a face, and that not from behind. One of four may be bent, so that one
+    /// sees only a half of it.
     fn shows(&self, face: usize) -> bool {
-        let corners = &self.faces[face];
-        // One of four may be bent. This is on the line where it is cut in two.
-        let on_it = match corners[..] {
-            [_, b, _, d] => vec![b, d],
-            _ => corners.clone(),
-        };
-        let count = on_it.len() as f64;
-        let middle = [0, 1, 2].map(|axis| on_it.iter().map(|at| at[axis]).sum::<f64>() / count);
-        let look = normal(corners);
         let from = self.view.eye.at;
-        let is_to_us = (0..3).map(|axis| (from[axis] - middle[axis]) * look[axis]);
-        self.through || is_to_us.sum::<f64>() > 0.0 && self.is_seen(middle)
+        let is_shown = |half: &[Spot; 3]| {
+            let middle = [0, 1, 2].map(|axis| half.iter().map(|at| at[axis]).sum::<f64>() / 3.0);
+            let look = normal(half);
+            let is_to_us = (0..3).map(|axis| (from[axis] - middle[axis]) * look[axis]);
+            is_to_us.sum::<f64>() > 0.0 && self.is_seen(middle)
+        };
+        self.through || halves(&self.faces[face]).iter().any(is_shown)
     }
 
     /// Where the corners of a face are.
