@@ -6,6 +6,7 @@ import os
 import pathlib
 import queue
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -48,6 +49,7 @@ class Turn:
     tokens: int = 0
     problem: str = ""
     cut: bool = False  # the last answer reached the limit of the model
+    seconds: float = 0.0  # at work, without the wait for a free place
     full: bool = False  # the session can take no more, and somebody new has to go on
 
 
@@ -72,11 +74,10 @@ class OpenCode:
         self._furnish(job)
         turn = Turn(session=job.session)
         prompt = job.prompt
-        until = time.monotonic() + self.settings.limits.turn_minutes * 60
         for _ in range(RESUMES + 1):
             turn.problem, turn.cut = "", False
             try:
-                self._run(job, prompt, turn, until, heard)
+                self._run(job, prompt, turn, heard)
                 if not turn.cut:
                     return turn
                 turn.problem = "the model thought beyond its limit"
@@ -96,7 +97,7 @@ class OpenCode:
         shutil.rmtree(folder / "skills", ignore_errors=True)
         for skill in role.skills:
             shutil.copytree(SKILLS / skill, folder / "skills" / skill)
-        server = [sys.executable, "-I", str(settings.HERE / "tools.py"), str(self.rivet),
+        server = [sys.executable, "-P", str(settings.HERE / "tools.py"), str(self.rivet),
                   str(job.folder)]
         config = json.dumps(roles.config(role, job.edits, server, self.settings.unlisted), indent=1)
         (folder / "opencode.json").write_text(config, "utf-8")
@@ -112,18 +113,22 @@ class OpenCode:
 
     def _start(self, job: Job, session: str, errors):
         env = processes.environment(job.home)
-        with self._starting:  # or two would take the same free place
-            while processes.agents() >= self.settings.limits.all_agents:
-                if job.stop.wait(5):
-                    return None
-            return processes.start(self._command(job, session), job.folder, env, errors)
+        while True:
+            with self._starting:  # or two would take the same free place
+                if processes.agents() < self.settings.limits.all_agents:
+                    return processes.start(self._command(job, session), job.folder, env, errors)
+            # Without the lock, so that whoever is stopped hears it.
+            if job.stop.wait(5):
+                return None
 
-    def _run(self, job: Job, prompt: str, turn: Turn, until: float, heard) -> None:
+    def _run(self, job: Job, prompt: str, turn: Turn, heard) -> None:
         with open(job.home / "errors.txt", "wb") as errors:
             process = self._start(job, turn.session, errors)
             if process is None:
                 turn.problem = "stopped"
                 return
+            began = time.monotonic()
+            until = began + self.settings.limits.turn_minutes * 60 - turn.seconds
             try:
                 # The prompt goes in by the back door: as an argument, a wish that begins
                 # with -- would be an option, and a long one too long for Windows.
@@ -131,10 +136,11 @@ class OpenCode:
                 process.stdin.close()
                 self._listen(job, process, turn, until, heard)
                 code = process.wait(timeout=30)
-            except OSError as error:
-                turn.problem = f"OpenCode ended at once: {error}"
+            except (OSError, subprocess.TimeoutExpired) as error:
+                turn.problem = f"OpenCode did not end well: {error}"
                 return
             finally:
+                turn.seconds += time.monotonic() - began
                 processes.end(process)
                 process.stdout.close()
         if code != 0 and not turn.problem:

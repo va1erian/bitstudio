@@ -46,6 +46,22 @@ class Skills(unittest.TestCase):
             self.assertEqual(report.problems, [])
             self.assertEqual(report.notes, ["md: 0 of 120 frames late", "snes: 0 of 120 frames late"])
 
+    def test_a_game_that_stands_still_on_a_console_is_too_slow(self):
+        burn = """
+            let mut burnt: fix = 0.0;
+            let mut played: u16 = 0;
+            system burn if mode == Mode::Play {
+                played += 1;
+                if played > 60 { for i in 0..30000 { burnt = burnt / 1.5 + 2.0; } }
+            }"""
+        with tempfile.TemporaryDirectory() as name:
+            folder = pathlib.Path(name) / "game"
+            shutil.copytree(repo.START, folder)
+            fakes.write(folder, {"src/burn.rv": burn})
+            problems = rivet.Rivet().check(folder, folder / "shots").problems
+            self.assertEqual([line[:20] for line in problems],
+                             ["md: 120 of 120 frame", "snes: 120 of 120 fra"])
+
     def test_the_example_game_passes_all_checks(self):
         with tempfile.TemporaryDirectory() as name:
             folder = pathlib.Path(name) / "game"
@@ -73,7 +89,7 @@ class Skills(unittest.TestCase):
                     on start { back.map(0, 0, LEVEL, LAND); things.open(LEVEL); play_music(WALK); }
                     system s { things.look(0, 0); if pad.a { play(JUMP); play(HURT); } }""",
             })
-            px = subprocess.run([sys.executable, "-I", str(settings.HERE / "art" / "px.py")],
+            px = subprocess.run([sys.executable, "-P", str(settings.HERE / "art" / "px.py")],
                                 cwd=folder, capture_output=True, text=True, check=False)
             self.assertEqual(px.returncode, 0, px.stdout + px.stderr)
             code, said = rivet.Rivet().run(folder, "check", ".")

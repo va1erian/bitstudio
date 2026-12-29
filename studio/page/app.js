@@ -122,7 +122,9 @@ async function gamePage(name) {
   part("steps", [stage, busy, doing, problem, game.cost, game.tokens, quiet], () => steps(game, quiet));
   part("next", [stage, busy, game.pages.includes("brief.md")], () => next(game));
   part("chat", [game.chat, busy && stage], () => chat(game));
-  part("play", [game.release, game.sizes, game.notes, game.tasks.filter((task) => task.status === "done").length], () => play(game));
+  // Never under the hands of somebody who plays: checks end every few minutes.
+  if (!parts.play.node.querySelector("iframe")) part("play", [game.release, stage === "done"], () => play(game));
+  part("facts", [...game.sizes, ...(game.notes ?? [])], () => facts(game));
   part("tasks", game.tasks, () => tasks(game));
   part("shots", [game.shots, game.tasks.map((task) => task.glimpse)], () => shots(game));
   part("design", [game.pages, stage, busy], () => design(game));
@@ -164,17 +166,26 @@ function chat(game) {
 function play(game) {
   if (!game.release.length) return make("section");
   const base = `/games/${game.name}/release/`;
+  parts.facts = { key: "", node: make("ul") };
   const holder = make("div", { className: "screen" });
   const start = make("button", { className: "main" }, game.stage === "done" ? "Play" : "Play it as it is now");
-  start.onclick = () => holder.replaceChildren(make("iframe", {
-    src: `${base}play.html`, title: game.title, allow: "gamepad; fullscreen; autoplay",
-  }));
+  const again = make("button", { hidden: true }, "Start again with the newest version");
+  start.onclick = again.onclick = () => {
+    again.hidden = false;
+    holder.replaceChildren(make("iframe", {
+      src: `${base}play.html`, title: game.title, allow: "gamepad; fullscreen; autoplay",
+    }));
+  };
   if (game.release.includes("play.html")) holder.append(start);
   const kinds = { md: "Mega Drive", sfc: "Super Nintendo", rvx: "PC" };
-  return make("section", { className: "play" }, make("h2", {}, "The game"), holder,
+  return make("section", { className: "play" }, make("h2", {}, "The game"), holder, again,
     make("p", { className: "files" }, ...game.release.filter((file) => file !== "play.html").map((file) =>
       make("a", { href: base + file, download: file }, kinds[file.split(".").pop()] ?? file))),
-    make("ul", { className: "facts" }, ...[...game.sizes, ...(game.notes ?? [])].map((line) => make("li", {}, line))));
+    parts.facts.node);
+}
+
+function facts(game) {
+  return make("ul", { className: "facts" }, ...[...game.sizes, ...(game.notes ?? [])].map((line) => make("li", {}, line)));
 }
 
 function tasks(game) {

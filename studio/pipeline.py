@@ -189,7 +189,10 @@ class Studio:
         report = team.check(game.repo, "The finished game")
         if report.problems:
             raise Blocked(f"The finished game fails a check: {report.problems[0]}")
-        team.publish()
+        try:
+            team.publish(game.repo)
+        except ValueError as error:
+            raise Blocked(f"The finished game does not build: {error}") from error
         team.dismiss("designer")
         with game.change() as state:
             state["stage"] = "done"

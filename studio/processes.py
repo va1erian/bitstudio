@@ -3,6 +3,7 @@
 import os
 import pathlib
 import signal
+import site
 import subprocess
 
 # What a worker's program gets to see of this computer's environment.
@@ -24,7 +25,8 @@ def environment(home: pathlib.Path) -> dict:
         "PATH": os.environ.get("PATH", ""), "HOME": str(user), "USERPROFILE": str(user),
         "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"),
         "XDG_STATE_HOME": str(home / "state"), "XDG_CACHE_HOME": str(home / "cache"),
-        "PYTHONUTF8": "1",
+        # Where `pip install` puts Pillow if it may not write elsewhere. The tools need it.
+        "PYTHONUTF8": "1", "PYTHONUSERBASE": site.getuserbase(),
     }
 
 

@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from studio import repo, settings, tools
 from studio.tests import fakes
@@ -44,7 +45,7 @@ class Asking(unittest.TestCase):
         wrong = [
             {"command": "new"}, {}, {"command": ["check"]},
             {"command": "build", "target": "../x"},
-            {"command": "test", "filter": "--target"}, {"command": "test", "watch": ["--shot"]},
+            {"command": "test", "filter": "--target"}, {"command": "test", "filter": "a\0"}, {"command": "test", "watch": ["--shot"]},
             {"command": "test", "watch": "score"},
             {"command": "play", "script": "../../secret"}, {"command": "play", "shots": ["1:C:/x"]},
             {"command": "play", "shots": [-1]}, {"command": "play", "frames": True},
@@ -76,6 +77,13 @@ class Asking(unittest.TestCase):
         left = {path.name for path in self.folder.rglob("*.*")}
         self.assertEqual(left, {"b.md", "c.px"})
 
+    def test_whatever_goes_wrong_is_answered_to_whoever_asked(self):
+        with mock.patch.object(self.tools, "call", side_effect=ValueError("embedded null")):
+            self.assertTrue(self.ask("rivet", command="check")["isError"])
+        with mock.patch.object(self.tools, "call", side_effect=TypeError("odd")):
+            line = '{"id": 7, "method": "tools/call", "params": {"name": "px"}}'
+            self.assertEqual(tools.answer(self.tools, line)["id"], 7)
+
     def test_a_missing_program_is_an_answer(self):
         self.assertTrue(self.ask("rivet", command="check")["isError"])
 
@@ -85,7 +93,7 @@ class Asking(unittest.TestCase):
                  '{"id": 4, "method": "tools/call", "params": []}',
                  '{"id": 5, "method": "tools/list"}']
         done = subprocess.run(
-            [sys.executable, "-I", str(settings.HERE / "tools.py"), "rivet", str(self.folder)],
+            [sys.executable, "-P", str(settings.HERE / "tools.py"), "rivet", str(self.folder)],
             input="\n".join(lines).encode(), capture_output=True, check=True, timeout=60)
         said = [json.loads(line) for line in done.stdout.splitlines()]
         self.assertEqual(said[-1]["id"], 5)

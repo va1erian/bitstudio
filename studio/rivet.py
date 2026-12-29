@@ -69,7 +69,7 @@ class Rivet:
     def _art(self, folder, report, _pictures) -> None:
         if not (folder / "art").is_dir():
             return
-        code, said = _run([sys.executable, "-I", str(settings.HERE / "art" / "px.py")], folder)
+        code, said = _run([sys.executable, "-P", str(settings.HERE / "art" / "px.py")], folder)
         if code:
             report.problems += [line for line in said.splitlines() if line.startswith("art/")]
             report.problems = report.problems or [f"px failed: {said[-600:]}"]
@@ -150,14 +150,21 @@ class Rivet:
             paths = [copy / f"{number}.png" for number in range(WINDOW + 1)]
             options = [word for number, path in enumerate(paths)
                        for word in ("--shot", f"{last - WINDOW + number}:{path}")]
-            code, _ = self.run(copy, "test", ".", "--target", target, "--script",
-                               "play/smoke.keys", "--frames", str(last + 1), *options)
-            if code:
+
+            def same(machine: str) -> int | None:
+                code, _ = self.run(copy, "test", ".", "--target", machine, "--script",
+                                   "play/smoke.keys", "--frames", str(last + 1), *options)
+                if code:
+                    return None
+                pictures = [path.read_bytes() for path in paths]
+                return sum(one == two for one, two in zip(pictures, pictures[1:]))
+
+            found = same(target)
+            if found == WINDOW and same("pc") in (None, WINDOW):
+                # Nothing moves on a PC either: the letter is hidden, by the dark or by a
+                # scrolled playfield. If it moves there, the console stands still.
                 return None
-            pictures = [path.read_bytes() for path in paths]
-        same = sum(one == two for one, two in zip(pictures, pictures[1:]))
-        # Nothing at all moves: the letter is hidden, by the dark or by a scrolled playfield.
-        return None if same == WINDOW else same
+            return found
 
     def release(self, folder: pathlib.Path, to: pathlib.Path) -> tuple[list[str], list[str]]:
         """Builds everything that can be played into `to`: the files, and their sizes in

@@ -26,8 +26,10 @@ def serve(port: int) -> int:
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        for game in server.studio.store.games():
+        games = server.studio.store.games()
+        for game in games:  # all of them first, as one may wait for the place of another
             game.stop.set()
+        for game in games:
             server.studio.wait(game.get("name"))
     return 0
 

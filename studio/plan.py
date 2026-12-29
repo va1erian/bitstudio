@@ -10,6 +10,8 @@ ROLES = ("code", "art", "sound", "level")
 # What a task may own. The folders gfx and maps are drawn from art, by px.
 FILES = re.compile(r"(rivet\.toml|(src|tests|art|play)/[a-z0-9_*]+\.(rv|snd|px|pal|lay|keys))")
 FIRST = "core"
+# A task is a branch beside `main`, and has its home beside those of the others who work here.
+TAKEN = re.compile(r"main|designer|planner|(rules|play)-reviewer|playtest-\d+")
 
 
 class PlanError(Exception):
@@ -46,6 +48,8 @@ def _shape(number: int, task) -> list[str]:
     name = task.get("id")
     if not isinstance(name, str) or not ID.fullmatch(name):
         return [f"task {number + 1}: `id` is small letters, digits, - and _"]
+    if TAKEN.fullmatch(name):
+        return [f"task {number + 1}: the `id` {name} is taken; choose another"]
     wrong = []
     if task.get("role") not in ROLES:
         wrong.append(f"{name}: `role` is one of {', '.join(ROLES)}")
@@ -106,10 +110,10 @@ def owned(files: list[str], path: str) -> bool:
     name = pathlib.PurePosixPath(path)
     sources = [path]
     if name.parts[0] == "gfx":
-        sources = [f"art/{name.stem}.px"]
+        sources.append(f"art/{name.stem}.px")
     elif name.parts[0] == "maps":
         # Of a layout by that name, or a painting: maps/sky_by_night.map is `by_night` of art/sky.px.
         words = name.stem.split("_")
-        sources = [f"art/{name.stem}.lay"] + [
-            f"art/{'_'.join(words[:count])}.px" for count in range(1, len(words))]
+        sources.append(f"art/{name.stem}.lay")
+        sources += [f"art/{'_'.join(words[:count])}.px" for count in range(1, len(words))]
     return any(fnmatch.fnmatchcase(source, file) for source in sources for file in files)

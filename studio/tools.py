@@ -3,7 +3,7 @@
 Workers have no shell. Rules about what a shell may run compare texts, mean something else in
 every shell, and miss cases; here nothing but a value that fits its pattern gets anywhere.
 
-OpenCode starts this as `python -I tools.py RIVET PROJECT` and talks to it in lines of JSON:
+OpenCode starts this as `python -P tools.py RIVET PROJECT` and talks to it in lines of JSON:
 https://modelcontextprotocol.io/specification
 """
 
@@ -118,7 +118,7 @@ class Tools:
     def _px(self, given: dict) -> list[dict]:
         names = [_fits(name, r"[A-Za-z0-9][A-Za-z0-9_-]{0,39}", "a name")
                  for name in _list(given, "names")]
-        said = self._run([sys.executable, "-I", str(PX), *names])
+        said = self._run([sys.executable, "-P", str(PX), *names])
         previews = [self.project / "art" / "preview" / f"{name}.png" for name in names]
         return [said, *(_picture(path) for path in previews if path.is_file())]
 
@@ -134,7 +134,7 @@ class Tools:
             for value in _list(given, "watch"):
                 words += ["--watch", _fits(value, r"[A-Za-z_][\w.\[\]]{0,60}", "a value to watch")]
         if command == "test" and given.get("filter"):
-            words += ["--filter", _fits(given["filter"], r"[^\-][^\n]{0,80}", "a filter")]
+            words += ["--filter", _fits(given["filter"], r"[^\-\x00-\x1f][^\x00-\x1f]{0,80}", "a filter")]
         if command == "play":
             more, shots = self._play(given)
             words += more
@@ -231,6 +231,7 @@ def _number(value) -> int:
 
 def answer(tools: Tools, line: str) -> dict | None:
     """The answer to one message, or None if it wants none."""
+    number = None
     try:
         asked = json.loads(line)
         number, method = asked.get("id"), asked["method"]
@@ -251,7 +252,7 @@ def answer(tools: Tools, line: str) -> dict | None:
             return _refused(number, -32601, f"there is no {method}")
         return {"jsonrpc": "2.0", "id": number, "result": result}
     except (ValueError, KeyError, TypeError, AttributeError) as error:
-        return _refused(None, -32600, f"this is no request: {error}")
+        return _refused(number, -32600, f"this is no request: {error}")
 
 
 def _called(tools: Tools, given: dict) -> dict:
@@ -260,7 +261,7 @@ def _called(tools: Tools, given: dict) -> dict:
         if not isinstance(arguments, dict):
             raise Wrong("the arguments are an object")
         return {"content": tools.call(given.get("name"), arguments)}
-    except (Wrong, OSError) as error:
+    except (Wrong, OSError, ValueError) as error:
         return {"content": [_text(str(error))], "isError": True}
 
 

@@ -43,6 +43,10 @@ class Plans(unittest.TestCase):
         self.assertIn("after `core`", self.wrong(CORE, task("one", ["src/a.rv"], [])))
         self.assertIn("no task `core`", self.wrong(task("one", ["src/a.rv"], [])))
 
+    def test_names_that_the_studio_needs_itself(self):
+        for name in ("main", "designer", "play-reviewer", "playtest-1"):
+            self.assertIn("is taken", self.wrong(CORE, task(name, ["src/a.rv"], ["core"])))
+
     def test_files_outside_of_the_project_cannot_be_owned(self):
         for file in ("../x.rv", "src/../../x.rv", "/etc/x.rv", "C:/x.rv", "opencode.json", "*",
                      "gfx/hero.png", "src/x.py", ".git/config"):

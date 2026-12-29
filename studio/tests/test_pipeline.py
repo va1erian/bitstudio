@@ -2,8 +2,12 @@
 
 import dataclasses
 import pathlib
+import subprocess
 import tempfile
 import unittest
+from unittest import mock
+
+from PIL import Image
 
 from studio import pipeline, repo, rivet, settings, store, worker
 from studio.tests import fakes
@@ -128,6 +132,35 @@ class Pipeline(unittest.TestCase):
         again.go_on(game.get("name"))
         again.wait(game.get("name"))
         self.assertEqual(again.store.game(game.get("name")).get("stage"), "done")
+
+    def test_a_palette_reaches_all_pictures_and_accidents_can_be_tried_again(self):
+        def accident(job):
+            raise subprocess.TimeoutExpired("opencode", 30)
+
+        plan = tasks(task("core", ALL, []), task("colours", ["art/main.pal"], ["core"], "art"))
+        land = "size 8 8\npalette main\nframe grass\n> fill g\n"
+        workers = fakes.Workers(designed() | {
+            "planner": [{"plan/tasks.json": plan}],
+            "core": [fakes.game() | {"art/main.pal": "g #40a040\n", "art/land.px": land}],
+            "colours": [accident, {"art/main.pal": "g #4080c0\n"}, {}],
+            "playtest-1": [{"plan/fixes.json": tasks()}],
+        })
+        studio = self.studio(workers)
+        game = self.to_approval(studio)
+        name = game.get("name")
+        studio.go_on(name)
+        studio.wait(name)
+        self.assertIn("TimeoutExpired", game.get("problem"))
+        with mock.patch.object(studio.rivet, "release", side_effect=PermissionError("in use")):
+            studio.go_on(name)
+            studio.wait(name)
+        self.assertIn("is it open somewhere", game.get("problem"))
+        studio.go_on(name)
+        studio.wait(name)
+        self.assertEqual((game.get("stage"), game.get("problem")), ("done", ""))
+        repo.git(game.repo, "checkout", "-q", "HEAD", "--", ".")
+        with Image.open(game.repo / "gfx" / "land.png") as picture:
+            self.assertEqual(picture.convert("RGB").getpixel((0, 0)), (0x40, 0x80, 0xC0))
 
     def test_the_budget_and_the_person_can_end_it(self):
         workers = fakes.Workers(designed())

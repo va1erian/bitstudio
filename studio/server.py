@@ -3,6 +3,7 @@
 import http.server
 import json
 import mimetypes
+import os
 import pathlib
 import re
 import urllib.parse
@@ -33,6 +34,9 @@ class Server(http.server.ThreadingHTTPServer):
     """Serves one studio."""
 
     daemon_threads = True
+    # On Windows this would let a second studio open a port that is taken, and both would then
+    # write the same games.
+    allow_reuse_address = os.name != "nt"
 
     def __init__(self, port: int, studio: Studio):
         super().__init__(("127.0.0.1", port), Handler)

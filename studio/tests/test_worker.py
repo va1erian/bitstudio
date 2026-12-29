@@ -1,5 +1,6 @@
 """The seam to OpenCode, with a program in its place that behaves badly."""
 
+import concurrent.futures
 import dataclasses
 import json
 import pathlib
@@ -92,6 +93,27 @@ class Turns(unittest.TestCase):
             self.assertEqual(told["cost"]["cache_read"], facts["cached"])
         with self.assertRaises(settings.SettingsError):
             settings._unlisted({"a/b": {"input": 1}})
+
+    def test_the_wait_for_a_free_place_is_no_work(self):
+        with mock.patch("studio.processes.agents", side_effect=[9, 0]):
+            self.assertEqual(self.work("x", turn_minutes=0.06).problem, "")
+
+    def test_whoever_waits_for_a_free_place_can_be_stopped(self):
+        jobs = [worker.Job("art", "x", self.folder, self.folder / name, [], threading.Event())
+                for name in ("one", "two")]
+        workers = Fake(settings.Settings(self.folder, {"default": "m"}, fakes.LIMITS))
+        with mock.patch("studio.processes.agents", return_value=9), \
+                concurrent.futures.ThreadPoolExecutor() as pool:
+            one = pool.submit(workers.work, jobs[0], lambda _: None)
+            time.sleep(1)
+            two = pool.submit(workers.work, jobs[1], lambda _: None)
+            time.sleep(1)
+            jobs[1].stop.set()
+            try:
+                self.assertEqual(two.result(timeout=5).problem, "stopped")
+                self.assertFalse(one.done())
+            finally:
+                jobs[0].stop.set()
 
     def test_failing_stopping_and_taking_too_long(self):
         self.assertIn("ended with 3: it is broken", self.work("fail").problem)

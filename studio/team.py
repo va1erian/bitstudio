@@ -3,8 +3,10 @@
 import concurrent.futures
 import pathlib
 import shutil
+import sys
 import threading
 import time
+import traceback
 from collections.abc import Callable
 
 from . import plan, prompts, repo, store, worker
@@ -17,6 +19,9 @@ ALWAYS = ["play/try_*.keys"]
 SHARED = ["play/smoke.keys", "tests/*.rv"]
 TESTERS = ("code", "level")
 MOST_SHOTS = 150
+# What px drew for a task that passed. A palette or a sheet of tiles reaches into the pictures
+# and maps of others, and those belong to the change.
+DRAWN = ["gfx/*", "maps/*"]
 
 
 class Blocked(Exception):
@@ -60,7 +65,14 @@ class Team:
         return turn
 
     def _glimpse(self, name: str, folder: pathlib.Path) -> None:
-        """Shows the person the last picture that a worker took of its own copy of the game."""
+        """Shows the person the last picture that a worker took of its own copy of the game.
+        The worker may take the next one meanwhile; then that will be shown."""
+        try:
+            self._copy_glimpse(name, folder)
+        except OSError:
+            pass
+
+    def _copy_glimpse(self, name: str, folder: pathlib.Path) -> None:
         taken = [(path.stat().st_mtime, path) for path in (folder / "shots").glob("*.png")]
         if not taken:
             return
@@ -136,9 +148,15 @@ class Team:
             self.dismiss(name)
             self.game.tell("studio", f"{name} is done")
         except (Blocked, repo.GitError, OSError) as error:
-            waits = self.game.stop.is_set()
-            self._note(name, status="waiting" if waits else "blocked", problem=str(error)[:1500])
-            self.game.tell("studio", f"{name} stands still: {error}")
+            self._stands(name, str(error))
+        except Exception as error:  # or the task would count as being worked on for ever
+            traceback.print_exc(file=sys.stderr)
+            self._stands(name, f"A mistake in the studio itself: {type(error).__name__}: {error}")
+
+    def _stands(self, name: str, why: str) -> None:
+        waits = self.game.stop.is_set()
+        self._note(name, status="waiting" if waits else "blocked", problem=why[:1500])
+        self.game.tell("studio", f"{name} stands still: {why}")
 
     def _note(self, name: str, **values) -> None:
         with self.game.change() as state:
@@ -185,10 +203,13 @@ class Team:
             report = self.check(folder, task["title"])
             if report.problems:
                 return report.problems
-            # What the checks drew anew belongs to the task as well.
-            repo.keep(folder, task["files"], f"Pictures ({task['id']})")
+            repo.keep(folder, task["files"] + DRAWN, f"Pictures ({task['id']})")
+            # Before it lands: afterwards there would be nothing left to try again.
+            try:
+                self.publish(folder)
+            except ValueError as error:
+                return [f"rivet build: {error}"]
             repo.land(self.game.repo, folder, task["id"])
-            self.publish()
         return []
 
     def check(self, folder: pathlib.Path, what: str) -> Report:
@@ -210,12 +231,13 @@ class Team:
             shutil.rmtree(self.game.folder / "shots" / place, ignore_errors=True)
         return report
 
-    def publish(self) -> None:
-        """Builds what the person can play right now."""
+    def publish(self, folder: pathlib.Path) -> None:
+        """Builds what the person can play right now. A `ValueError` says that it does not
+        build."""
         try:
-            names, sizes = self.rivet.release(self.game.repo, self.game.folder / "release")
-        except (ValueError, OSError) as error:
-            raise Blocked(f"the game does not build: {error}") from error
+            names, sizes = self.rivet.release(folder, self.game.folder / "release")
+        except OSError as error:
+            raise Blocked(f"a file to play cannot be written; is it open somewhere? {error}") from error
         with self.game.change() as state:
             state["release"], state["sizes"] = names, sizes
 

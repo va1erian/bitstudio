@@ -51,6 +51,10 @@ class Served(unittest.TestCase):
         self.assertEqual(self.ask("GET", "/")[0], 200)
         self.assertEqual(self.ask("GET", "/page/app.js")[0], 200)
 
+    def test_a_port_is_for_one_studio(self):
+        with self.assertRaises(OSError):
+            server.Server(self.server.server_port, self.studio)
+
     def test_games_run_in_a_box(self):
         name = self.created()
         fakes.write(self.folder / name / "release", {"play.html": "<script></script>"})

@@ -11,7 +11,7 @@ pip install pillow
 python -m studio serve                                                  # http://127.0.0.1:8130
 ```
 
-A model that OpenCode does not list yet, as the one set now, goes under `[unlisted]` in `studio.toml` with its prices.
+A model that OpenCode does not list yet, such as the one set now, goes under `[unlisted]` in `studio.toml` with its prices.
 
 It also needs Python 3.11, git, [OpenCode](https://opencode.ai/docs), and `FIREWORKS_API_KEY` in the environment. Models, efforts and
 limits are in [studio.toml](studio.toml). Games go to `BitStudio games` in the home folder, or to `STUDIO_GAMES`.
@@ -54,7 +54,7 @@ and "done" is what [Rivet's own tools](rivet.py) say:
 4. `play/smoke.keys` plays from the title into the thick of the game on all three machines. Nothing crashes, no picture is nearly empty, and
    not all are the same.
 5. Both consoles keep up: a letter changes in each turn of a copy of the game, and of 120 pictures in a row at most 12 may be the
-   same as the one before.
+   same as the one before. A game that stands still there is told from a hidden letter by playing it on the PC as well.
 
 What fails goes back to the same worker with the words of the tool, four times at most. Then the task is stuck, what does not wait for it
 goes on, and the page says so. "Go on" tries again.
