@@ -168,9 +168,8 @@ same size and the same things in the same places, so maps and numbers of tiles f
 Look at the other machine with the choice of machines at the top of the app; a picture that you
 open is checked against the limits of the machine that has it. [All rules](../language.md#files-for-a-machine).
 
-[Emberfall](../../examples/emberfall) has both of nearly all its pictures:
-
-![The same road in the mountains on a Mega Drive and on a Super Nintendo](../images/fine_colours.png)
+[Emberfall](../../examples/emberfall) has both of nearly all its pictures. Here is
+[the same road in the mountains](../images/fine_colours.png) on a Mega Drive and on a Super Nintendo.
 
 ## When the pictures do not fit
 
