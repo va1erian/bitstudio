@@ -75,8 +75,8 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index("--") + 1])
 ```
 
 ```bash
-$BLENDER --background --python car.py -- /tmp/car.blend
-$BLENDER --background /tmp/car.blend --python tools/blender/rivet_figure/__main__.py -- mygame/models/car.figure
+"${BLENDER:-blender}" --background --python car.py -- /tmp/car.blend
+"${BLENDER:-blender}" --background /tmp/car.blend --python tools/blender/rivet_figure/__main__.py -- mygame/models/car.figure
 rivet models mygame --most 3
 ```
 

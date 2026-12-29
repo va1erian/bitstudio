@@ -35,8 +35,8 @@ Each name with `--paint` is one paid picture, about 8 cents when the README was 
 
 - Paint what the person has asked for. For more than a few pictures, or many new takes, say first how many it will be.
 - **The same question is answered from `.pixel_forge/` for free.** The model has no seed, so an answer that is lost cannot be had again. Do not delete that folder. It is not in git.
-- Any change of the text, the palette, the `like` pictures or `take` is a new question, and is paid for.
-- What was painted is kept small in `tools/pixel_forge/sources/<recipe>/`. **Commit it**: from there all else is made again without a key.
+- Any change of what is asked is a new question, and is paid for: the texts, `style`, the palette, the `like` pictures, `take`, and **a single pixel of the template**.
+- What was painted is kept small in `tools/pixel_forge/sources/<recipe>/`. **Commit it**: from there, and from the template if there is one, all else is made again without a key.
 
 ## The way of a picture
 
@@ -46,7 +46,7 @@ Each name with `--paint` is one paid picture, about 8 cents when the README was 
 3. **Judge it yourself.** The checks find a wrong grid, a missing frame and a colour too many. They do not see a third arm, a gun in the wrong hand or feet that slide.
 4. If it is wrong, change `what` if the words were at fault, or set `take = 2` if it was bad luck. Then `--paint` again.
 5. **Look at it in the game**, and run `python tools/test_pixels.py`. For Hard Landing also `python tools/test_landing.py`.
-6. Commit the recipe, its source and the picture together.
+6. Commit the recipe, its source, the picture, and for `pieces` and `poses` the template in `tools/pixel_forge/templates/<recipe>/`, together.
 
 ## Which kind
 
@@ -69,11 +69,12 @@ Each name with `--paint` is one paid picture, about 8 cents when the README was 
 - **A colour needs its shade in the palette**, or it stays flat. Skin beside a brown that is too dark does.
 - **Keep to a canvas of 256 pixels in width** for pieces, and to that of the scene for what stands before a scene. Else one of them is coarser.
 
-Templates and charts come from 3D models (skill `render-3d-art`). For Hard Landing:
+Templates and charts come from 3D models (skill `render-3d-art`, which also says how to set up Blender). For Hard Landing, **leave out the first two steps if the
+models are as they were**: another version of Blender moves a few pixels of the template, and then the answer that was kept no longer counts.
 
 ```bash
 # Renders all pieces of the picture, each with -0 behind its name.
-$BLENDER --background --python tools/landing_art/render.py -- target/landing_art bunker-0 crate-0 bags-0 pier-0 drums-0 hedgehog-0 wire-0 stump-0
+"${BLENDER:-blender}" --background --python tools/landing_art/render.py -- target/landing_art bunker-0 crate-0 bags-0 pier-0 drums-0 hedgehog-0 wire-0 stump-0
 python tools/landing_art/templates.py coast_things   # lays out its template
 python tools/pixel_forge/make.py tools/pixel_forge/recipes/hard_landing.toml coast_things --paint
 python tools/landing_art/make.py --reduce coast   # builds the stage: what is in painted/ goes before its render

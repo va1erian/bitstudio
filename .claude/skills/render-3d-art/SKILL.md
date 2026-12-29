@@ -62,7 +62,7 @@ Each game has one script, `make.py`, with the same words:
   ends with a `FileNotFoundError` for another render. Render everything once, or use a narrower word such as `--cars`. To only render, use the command below.
 - **Render little while you try things.** One model takes about a second, all of a game many minutes. `farm.py` runs four Blenders at a time.
 - `farm.py` hides what Blender prints. When it only says "Blender could not make the renders", run the script by hand:
-  `$BLENDER --background --factory-startup --python-exit-code 1 --python tools/rally_art/render.py -- /tmp/look red0 pine`.
+  `"${BLENDER:-blender}" --background --factory-startup --python-exit-code 1 --python tools/rally_art/render.py -- /tmp/look red0 pine`.
   This is also the quickest way to look at one model, and to fill `target/<game>_art` without reducing.
 - **Do not change what is made by hand:** `gfx/`, `maps/` and the sources that a tool writes, such as `src/roads.rv`. The next run writes over it.
   Things that were placed in the map editor are kept (`tools/clay/levels.py`).
