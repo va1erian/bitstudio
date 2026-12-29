@@ -5,6 +5,10 @@ outcome of milestone 9 of the [Rivet3D plan](rivet3d-plan.md). Numbers marked *m
 
 **Nothing here has run on a console yet.** What two emulators agree on is the best there is.
 
+![The yard at dusk with a crate, a gem and a tree, and somebody with a straw hat on a path between lamps](images/n64.png)
+
+*[The Yard at Dusk](../examples/yard) and [The Keeper's Round](../examples/keeper) in ares 148.*
+
 ## Sources
 
 Always the revision named here.
