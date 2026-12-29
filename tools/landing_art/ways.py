@@ -102,7 +102,8 @@ VIEWS = {
     "temple": ("jungleview", "junglehero"), "rail": ("railview", "railhero"), "tubes": ("labview", "labhero"),
     "throat": ("nestview", "nesthero"), "dawn": ("dawnview", "dawnhero"),
 }
-# Where the upper left corner of a painted piece lies in its view; what is below the view is not seen.
-STAGED = {"dropview": (0, 0), "plane": (40, 8), "cabinview": (0, 0), "cabinhero": (28, -2)}
+# Where the upper left corner of a painted piece lies in its view; what is below the view is not seen. What is far
+# is as wide as the widest screen, in the middle of the view: `views.rv` keeps it there.
+STAGED = {"dropview": (16, 0), "plane": (40, 8), "cabinview": (16, 0), "cabinhero": (28, -2)}
 # The tiles that a Super Nintendo has beside the letters.
 VIEW_TILES = 860

@@ -31,6 +31,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 SIZE = "2K"
 # Less than this share of even dots, and what was painted is no pixel art.
 EVEN = 0.85
+# Squares of fewer dots than this were made smaller by the model after it painted them: its pixels are blended and
+# of different widths, which a look at the size alone does not tell.
+LEAST_DOTS = 4
 
 
 def painted(wish, style, project):
@@ -44,6 +47,8 @@ def painted(wish, style, project):
     wide, high = small.shape[1], small.shape[0]
     print(f"{wish.name}: {'painted' if bought else 'kept from before'}, squares of {size:.2f} dots, "
           f"{even:.0%} even, {wide}x{high} pixels for {wish.size[0]}x{wish.size[1]}")
+    if size < LEAST_DOTS:
+        raise Fault(f"{wish.name}: the model has shrunk its picture, so its pixels are crunched; ask again with another `take`")
     if even < EVEN:
         raise Fault(f"{wish.name}: the squares are not even enough; ask again with another `take`")
     # A design is only looked at.

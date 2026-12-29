@@ -13,8 +13,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 KINDS = ("walk", "props", "ground", "pieces", "poses", "design", "scene")
 # More pixels than this on a side, and the model has too few dots for each to paint it as a square.
 LARGEST = 256
-# A scene fills the canvas and has large shapes, for which fewer dots are enough.
-LARGEST_SCENE = 384
+# A scene fills a screen, and the widest one of the consoles has this many pixels. It is painted for them one to one.
+LARGEST_SCENE = 320
 # The sides of a picture that the model paints, as it calls them.
 ASPECTS = {"1:1": 1, "3:4": 3 / 4, "4:3": 4 / 3, "2:3": 2 / 3, "3:2": 3 / 2, "9:16": 9 / 16, "16:9": 16 / 9}
 

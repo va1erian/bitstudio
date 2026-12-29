@@ -16,8 +16,9 @@ dusk = ["#000000", "#343457", "#573457", "#745774", "#905774", "#ac7474", "#ce90
 hero = ["#000000", "#ffffff", "#ffff74", "#ffac00", "#ff5700", "#ac0000", "#570000", "#ce9074", "#905734", "#74ceff", "#749057", "#345734", "#acacac", "#747474", "#343434"]
 army = ["#000000", "#cecece", "#ffac00", "#acacac", "#747490", "#575757", "#343434", "#ce3434", "#740000", "#340000", "#ac9074", "#745757", "#573434", "#ce9074", "#745734"]
 iron = ["#000000", "#343434", "#575757", "#747474", "#acacac", "#ffffff", "#345757", "#74acac", "#575734", "#747457", "#acac74", "#743434", "#ce3434", "#ff7434", "#ffce34"]
-# The scene before the stage: the inside of the plane with the light that falls into it, and the plane itself.
-hold = ["#000000", "#343434", "#343457", "#573457", "#575774", "#747490", "#573434", "#905734", "#ce7434", "#ffac74", "#ffce90", "#ac5757", "#ce3434", "#905774", "#ce9074"]
+# The scenes before the stage: the inside of the plane together with what is seen through its ramp, as tiles with
+# palettes of their own show as squares where the two meet; and the plane itself.
+hold = ["#000000", "#343434", "#343457", "#573457", "#573434", "#905734", "#745774", "#905774", "#ac7474", "#ce9074", "#ffac74", "#ffce90", "#345774", "#577490", "#ce3434"]
 plane = ["#000000", "#343434", "#345734", "#577434", "#747457", "#90ac57", "#ceac74", "#573457", "#747474", "#acacac", "#ffce90", "#ffac74", "#905734", "#ce3434", "#573434"]
 
 [[picture]]
@@ -318,17 +319,18 @@ in the middle of it a cargo hatch framed in dark steel, with a glowing amber gla
 a dark ribbed engine nozzle at the left end, and out of it a pointed flame, 7 squares long, amber inside and crimson outside""" },
 ]
 
-# The two pictures that are told before the stage. Each is a scene, and somebody or something that moves before it.
+# The two pictures that are told before the stage. Each is a scene as wide as the screen of a Mega Drive, of which a
+# Super Nintendo shows the middle, and somebody or something that moves before it.
 [[picture]]
 name = "dropview"
-take = 7
+take = 2
 kind = "scene"
 palettes = ["dusk"]
 folder = "tools/landing_art/painted"
 like = ["../../tools/landing_art/painted/island.png", "../../tools/landing_art/painted/cloudbank.png"]
-canvas = [368, 207]
-at = [8, 31]
-size = [352, 144]
+canvas = [320, 180]
+at = [0, 18]
+size = [320, 144]
 what = """High above a sea at sunset, seen from the side. The sky has calm level bands from dark blue violet (#343457) at the top through violet and rose to glowing peach (#ffac74, #ffce90) above the horizon.
 Great towering cumulus clouds with bright peach upper rims and violet undersides stand at the left and at the right, and leave the middle of the sky open: an aeroplane will fly there, but do not paint it.
 Far below, in the lowest quarter, lie the sea (#345774, #577490) with a glittering path of light and, small at the right on the horizon, a mountainous coast in violet, from which ONE thin dark column of smoke rises and leans to the left: something fell from the sky there.
@@ -351,17 +353,19 @@ pieces = [
 
 [[picture]]
 name = "cabinview"
+take = 3
 kind = "scene"
-palettes = ["hold", "dusk"]
+palettes = ["hold"]
 folder = "tools/landing_art/painted"
 like = ["../../tools/landing_art/painted/island.png", "../../tools/landing_art/painted/cloudbank.png"]
-canvas = [368, 207]
-at = [8, 31]
-size = [352, 144]
-what = """Inside the dark hold of a military transport aeroplane, looking straight out through its wide OPEN LOADING RAMP at the back. The opening is a large shape with slanted upper corners in the middle, about 220 pixels wide and 95 high.
-Through it a coast at sunset is seen from high up: a sky in calm bands of violet, rose and peach with a few bright-rimmed clouds, a mountainous violet island, and a blue sea (#345774, #577490) with a path of light.
-Around it is the hold, almost black (#000000, #343434, #343457): strong curved ribs one behind the other that lead the eye to the opening, each with ONE thin warm rim of light (#ffac74, #ce7434) on the side of the opening; cargo nets and hanging straps at the sides,
-a crimson warning lamp (#ce3434) in each upper corner, and a steel floor with rollers that runs down to the ramp, with long reflections of the sunset.
+canvas = [320, 180]
+at = [0, 18]
+size = [320, 144]
+what = """Inside the dark hold of a military transport aeroplane, looking straight out through its wide OPEN LOADING RAMP at the back. The opening is a large shape with slanted upper corners in the middle, about 200 pixels wide and 90 high.
+Through it a coast at sunset is seen from high up: a sky in calm bands of violet (#745774), rose (#905774, #ac7474) and peach (#ffac74, #ffce90) with a few bright-rimmed clouds, a mountainous violet island at the right, and a blue sea (#345774, #577490) with a path of light.
+Around it is the hold. Its walls and its ceiling are large, plain and calm: broad flat areas of #000000 and #343434, and only four strong curved ribs on each side, one behind the other, that lead the eye to the opening, each with ONE thin warm rim of light (#ce9074, #905734).
+At the far left and the far right it is simply black. No nets, no cables, no pipes, no rivets, no small things on the walls. One crimson warning lamp (#ce3434) at each upper corner of the opening.
+The floor is a ramp of steel with four straight tracks of rollers that run towards us, with warm reflections of the sunset (#ffac74, #ce9074, #905734, #573434).
 Nobody is there: no people and no weapons."""
 
 # What is kept was painted when its box was smaller here: --paint asks for a new one.

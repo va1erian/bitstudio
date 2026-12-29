@@ -19,9 +19,13 @@ import actors  # noqa: E402
 import blasts  # noqa: E402
 import casts  # noqa: E402
 import colors  # noqa: E402
+import terrain  # noqa: E402
+import ways  # noqa: E402
 
 GFX = TOOLS.parent / "examples/hard_landing/gfx"
 RUN = 8
+# The widest screen of the consoles.
+SCREEN = 320
 
 
 def frames(name, wide, high):
@@ -29,6 +33,15 @@ def frames(name, wide, high):
     sheet = np.asarray(Image.open(GFX / f"{name}.png").convert("RGBA"))
     rows, columns = sheet.shape[0] // high, sheet.shape[1] // wide
     return sheet.reshape(rows, high, columns, wide, 4).swapaxes(1, 2).reshape(-1, high, wide, 4)
+
+
+def laid_out(name):
+    """A map of the game as a picture, with its tiles in their places."""
+    tiles = frames(name, 8, 8)
+    lines = (GFX.parent / "maps" / f"{name}.map").read_text(encoding="utf-8").splitlines()
+    rows = [line.split() for line in lines if line.strip() and line[0] in ".0123456789"]
+    blank = np.zeros((8, 8, 4), np.uint8)
+    return np.vstack([np.hstack([blank if cell == "." else tiles[int(cell)] for cell in row]) for row in rows])
 
 
 class Sprites(unittest.TestCase):
@@ -50,6 +63,24 @@ class Sprites(unittest.TestCase):
             glass = medal[5:10, 5:11]
             wanted = np.array([[dot == "w" for dot in row for _ in range(2)] for row in blasts.LETTERS[name]])
             np.testing.assert_array_equal((glass[..., :3] == 255).all(-1), wanted, name)
+
+    def test_the_scenes_before_the_stage_are_the_paintings_dot_for_dot(self):
+        for sight in ("drop", "cabin"):
+            for part, piece in zip(("far", "near"), ways.VIEWS[sight]):
+                with self.subTest(piece=piece):
+                    painting = np.asarray(Image.open(terrain.PAINTED / f"{piece}.png").convert("RGBA"))
+                    shown = laid_out(f"{sight}_{part}")
+                    x, y = ways.STAGED[piece]
+                    top = max(0, -y)
+                    found = shown[max(0, y):, x:x + painting.shape[1]]
+                    np.testing.assert_array_equal(found[:painting.shape[0] - top], painting[top:top + len(found)])
+
+    def test_what_is_far_in_a_scene_fills_the_widest_screen(self):
+        for piece in ("dropview", "cabinview"):
+            painting = np.asarray(Image.open(terrain.PAINTED / f"{piece}.png").convert("RGBA"))
+            self.assertEqual(painting.shape[:2], (144, SCREEN))
+            self.assertTrue(painting[..., 3].all())
+            self.assertEqual(ways.STAGED[piece], ((casts.CASTS[f"{piece}-"].size[0] - SCREEN) // 2, 0))
 
     def test_no_boot_is_cut_off(self):
         for number, legs in enumerate(self.sheets["legs"]):

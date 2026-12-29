@@ -48,7 +48,7 @@ and out of `sources/`, as the tests compare the two.
 | `pieces` | parts of a level seen from the side, each a picture of its own in `folder` | `canvas` is the size of the template, `templates/<recipe>/<name>.png`; `pieces` say where each is in it, and what; `repeats` is the width after which a strip goes on in itself |
 
 | `design` | a drawing of somebody or something, large, to be shown with what follows it | like `pieces` without a template |
-| `scene` | a full screen without gaps, in `folder` | `canvas` is up to 384 pixels wide, and `at` and `size` say which part of it is kept; each 8x8 pixels have one of its `palettes` |
+| `scene` | a full screen without gaps, in `folder` | `canvas` is up to 320 pixels wide, as the screen of a Mega Drive (a Super Nintendo shows the middle 256): best `[320, 180]`, which the model paints pixel by pixel. An odd size comes back shrunk, and is refused. `at` and `size` say which part of it is kept; each 8x8 pixels have one of its `palettes` |
 | `poses` | somebody in many poses, as one row of frames in `folder` | `frame` is the size of one, `columns` and `rows` say how they are on the `canvas`, and `poses` has a text for each; the template is a chart of the poses |
 
 Without `palettes` a `walk` or `props` gets up to 15 colours of its own, which stay apart on a Mega Drive.

@@ -289,6 +289,20 @@ class Pieces(unittest.TestCase):
             with self.subTest(new=new), self.assertRaises(Fault):
                 written(text.replace(old, new))
 
+    def test_a_picture_that_the_model_has_shrunk_is_refused(self):
+        # It has the size that was asked for, but its pixels were blended when it was made smaller.
+        project, style, wishes = recipe.read(LANDING)
+        wish = wishes["dropview"]
+        rng = np.random.default_rng(4)
+        dots = np.full((180, 320, 4), 255, np.uint8)
+        dots[..., :3] = rng.integers(0, 256, (180, 320, 3))
+        with mock.patch.object(nano, "question", lambda *_: {}), mock.patch.object(nano, "place", lambda *_: LANDING), \
+                mock.patch("sys.stdout", io.StringIO()):
+            with mock.patch.object(nano, "ask", lambda *_: Image.fromarray(dots, "RGBA")), self.assertRaisesRegex(Fault, "shrunk"):
+                make.painted(wish, style, project)
+            with mock.patch.object(nano, "ask", lambda *_: as_painted(dots, 8.5)):
+                self.assertEqual(make.painted(wish, style, project).shape, dots.shape)
+
     def test_layers_are_not_taken_for_squares(self):
         # The edges of layers of three rows are much stronger than those of the pixels.
         rng = np.random.default_rng(2)
