@@ -1,5 +1,7 @@
 //! What goes wrong only now and then: rare forms, and one step after another.
 
+use std::collections::BTreeSet;
+
 use super::*;
 use crate::figure::Orbit;
 use crate::level::halves;
@@ -228,4 +230,35 @@ fn only_the_picture_that_stays_is_named() {
     assert!(editor.put_texture("red brick.png", SIZE).is_err());
     editor.remove();
     assert!(editor.mesh().textures.is_empty());
+}
+
+#[test]
+fn what_grows_at_the_end_of_the_space_keeps_its_form() {
+    let mut editor = with(Solid::Cylinder);
+    editor.put_middle(0, 120.0 * 256.0);
+    let count = |editor: &Editor| {
+        let points = editor.mesh().points.iter().map(|point| point.at);
+        points.collect::<BTreeSet<Place>>().len()
+    };
+    let before = count(&editor);
+    editor.stretch(0, 40.0 * 256.0);
+    assert_eq!(count(&editor), before);
+    let [low, high] = editor.bounds().expect("it is chosen");
+    assert_eq!((low[0], high[0]), (28673, 32767));
+}
+
+#[test]
+fn a_mirror_adds_what_looks_the_other_way_too() {
+    let points = "point a 1 0 0\npoint b 1 1 0\npoint c 2 1 0\n";
+    let mut editor = of(&format!("{points}face a b c\nface c b a\n"));
+    editor.choose(Some(One::Face(0)), false);
+    editor.mirror().expect("there is room");
+    editor.choose(None, false);
+    editor.mirror().expect("the back is not there yet");
+    assert_eq!(editor.mesh().faces.len(), 4);
+    editor.choose(None, false);
+    assert!(editor.mirror().is_err());
+    // What lies in the mirror is on both sides.
+    let mut editor = of("point a 0 0 0\npoint b 0 1 0\npoint c 0 1 1\nface a b c\n");
+    assert!(editor.mirror().is_err());
 }

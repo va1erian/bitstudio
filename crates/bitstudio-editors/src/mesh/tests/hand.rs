@@ -34,7 +34,7 @@ fn nothing_goes_where_a_file_has_no_places() {
     draws(&editor);
     assert_eq!(
         editor.bounds(),
-        Some([[-32767, -32767, -128], [-32511, 32767, 128]])
+        Some([[-32767, -32511, -128], [-32511, 32767, 128]])
     );
 }
 

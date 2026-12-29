@@ -54,10 +54,12 @@ impl State {
             Pointer::Up => self.release(),
             Pointer::Wheel { notch, .. } => self.orbit.nearer(notch),
             Pointer::Leave => self.hover = None,
-            Pointer::Cancel => {
+            // The canvas also loses the pointer to a field, which must keep what it got.
+            Pointer::Cancel if self.is_held() => {
                 self.let_go();
                 self.touch();
             }
+            Pointer::Cancel => {}
         }
     }
 

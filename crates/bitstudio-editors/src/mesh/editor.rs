@@ -215,8 +215,8 @@ impl Editor {
         self.shift(Some(&format!("middle {axis}")), &points, way);
     }
 
-    /// Stretches what is chosen from its middle until it is so long on one axis. What is flat
-    /// there stays so.
+    /// Stretches what is chosen from its middle until it is so long on one axis, or as long as
+    /// there are places. What is flat there stays so.
     pub fn stretch(&mut self, axis: usize, long: f64) {
         let Some([low, high]) = self.bounds() else {
             return;
@@ -228,6 +228,7 @@ impl Editor {
         if now == 0.0 {
             return;
         }
+        let long = long.min(2.0 * (FAR - middle.abs()));
         let points = self.places();
         let run = format!("long {axis}");
         self.document.change(Some(&run), |draft| {

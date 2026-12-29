@@ -88,14 +88,17 @@ pub(in super::super) fn mirror(draft: &mut Draft, faces: &Numbers) -> Result<Cho
     for (number, point) in mesh.points.iter().enumerate() {
         known.entry(point.at).or_default().push(number);
     }
-    let places = |face: &Face| -> BTreeSet<Place> {
+    let places = |face: &Face| {
         let corners = face.corners.iter();
-        corners.map(|corner| mesh.points[corner.point].at).collect()
+        from_least(corners.map(|corner| mesh.points[corner.point].at).collect())
     };
     let there: BTreeSet<_> = mesh.faces.iter().map(places).collect();
     let is_new = |face: &&Face| {
-        let mirrored = face.corners.iter().map(|corner| place(corner.point));
-        !there.contains(&mirrored.collect())
+        // One that looks the other way at the same place is another face.
+        let mirrored = face.corners.iter().rev().map(|corner| place(corner.point));
+        let mirrored: Vec<Place> = mirrored.collect();
+        let is_in_mirror = mirrored.iter().all(|at| at[0] == 0);
+        !is_in_mirror && !there.contains(&from_least(mirrored))
     };
     let new = faces.iter().map(|face| &mesh.faces[*face]).filter(is_new);
     let new: Vec<Face> = new.cloned().collect();
@@ -139,4 +142,14 @@ pub(in super::super) fn mirror(draft: &mut Draft, faces: &Numbers) -> Result<Cho
         return Err("both sides are the same already".to_owned());
     }
     Ok(Chosen::Faces(faces))
+}
+
+/// The corners of a face from the one on that makes the least list, so that the same face is the
+/// same list wherever it begins.
+fn from_least(mut around: Vec<Place>) -> Vec<Place> {
+    let turned = (0..around.len()).map(|first| {
+        around.rotate_left(usize::from(first > 0));
+        around.clone()
+    });
+    turned.min().unwrap_or_default()
 }

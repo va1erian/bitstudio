@@ -119,7 +119,7 @@ impl State {
                 self.editor.drag_on_sheet(self.laid.place([x, y]));
                 self.touch();
             }
-            Pointer::Up | Pointer::Cancel => {
+            Pointer::Up | Pointer::Cancel if self.editor.is_holding() => {
                 self.editor.let_go();
                 self.touch();
             }

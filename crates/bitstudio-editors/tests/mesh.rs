@@ -326,3 +326,21 @@ fn a_picture_that_was_made_smaller_is_laid_as_it_is() {
         assert_eq!(far, Some(16));
     });
 }
+
+#[test]
+fn the_first_click_on_an_arrow_counts_after_one_on_the_mesh() {
+    let scratch = project("arrow", "");
+    drive_mesh(&scratch.0, PATH, None, |d| {
+        d.send(MeshMsg::Add(Solid::Box));
+        d.key(Key::ESCAPE, false);
+        d.click(d.at([0.0, 1.0, 0.0]));
+        assert_eq!(count(d), 1);
+        let msg = MeshMsg::Panel(PanelMsg::Middle);
+        let middle = d.view(|view| view.field_point(d.stage.ui(), msg, 1));
+        let (x, y) = middle.expect("it is there");
+        // The upper one, at the right end of the field.
+        d.click((x + 27, y - 6));
+        let high = d.view(|view| view.mesh().points.iter().map(|p| p.at[1]).max());
+        assert_eq!(high, Some(320));
+    });
+}
