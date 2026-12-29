@@ -3,8 +3,9 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+use rivet_assets::{letter_lefts, letter_widths};
 use rivet_mir::Kind;
-use rivet_mir::assets::{Assets, LETTERS};
+use rivet_mir::assets::{Assets, Glyphs, LETTERS};
 use rivet_mir::space::{Face, Mesh, Mix, Space, UNIT};
 use rivet_space::Shapes;
 use rivet_syntax::ast::File;
@@ -70,12 +71,16 @@ pub fn load<'a>(
     }
     let glyphs = assets::about(cx, "`[font]`", |cx| {
         let picture = assets::font_picture(cx, &options.font, files)?;
-        assets::asset_result(cx, MANIFEST, rivet_assets::glyphs(&picture, cx.target))
+        let glyphs = rivet_assets::glyphs(&picture, cx.target);
+        let glyphs = assets::asset_result(cx, MANIFEST, glyphs)?;
+        Ok((glyphs, letter_widths(&picture), letter_lefts(&picture)))
     });
+    let (glyphs, widths, lefts) =
+        glyphs.unwrap_or_else(|_| (Glyphs::default(), vec![8; LETTERS], vec![0; LETTERS]));
     Graphics {
         assets: Assets {
             space: Space {
-                glyphs: glyphs.unwrap_or_default(),
+                glyphs,
                 textures: meshes.shapes.textures,
                 meshes: meshes.shapes.meshes,
                 stages,
@@ -87,7 +92,8 @@ pub fn load<'a>(
         font: 0,
         letters: 0,
         letters_taken: vec![0],
-        widths: vec![8; LETTERS],
+        widths,
+        lefts,
         tails: vec![0; LETTERS],
         inks: Vec::new(),
     }

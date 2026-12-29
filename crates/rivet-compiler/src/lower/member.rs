@@ -239,8 +239,8 @@ impl<'a> Lowerer<'_, 'a> {
             Type::Vec if let Some(function) = Self::vec_method(name) => {
                 Some(self.with_receiver(name, function, owner, args)?)
             }
-            // It is about `front.write`.
-            Type::Text if name.text == "width" && self.cx.target.kind() == Kind::Flat => {
+            // It is about `front.write` and `screen.write`.
+            Type::Text if name.text == "width" => {
                 Some(self.with_receiver(name, "__text_width", owner, args)?)
             }
             _ => None,
@@ -311,7 +311,7 @@ impl<'a> Lowerer<'_, 'a> {
             return Ok(value);
         }
         let id = self.prelude_function(function, name.span)?;
-        if name.text.starts_with("write") && self.cx.letter_tiles == 0 {
+        if layer.is_some() && name.text.starts_with("write") && self.cx.letter_tiles == 0 {
             return self.cx.error_help(
                 name.span,
                 "there are no tiles to draw letters into",

@@ -688,13 +688,19 @@ and says so where one is used. Its screen is 320x240 on both machines. It has [s
 | `screen.backdrop(color)` | what is behind everything, black at first |
 | `screen.text(x, y, "HELLO")` | letters for this frame only, 8 pixels wide and in front of everything; `x` and `y` are pixels, and may be off the screen |
 | `screen.number(x, y, value, digits)` | right-aligned, padded with 0; a `-` takes the first place |
+| `screen.write(x, y, "Hello")` | letters as wide as their ink and a gap of one pixel, so an `i` takes less than an `M`; else as `screen.text`. Returns the `x` behind them |
+| `screen.write_letter(x, y, code)` | one of these, for a text that appears bit by bit. Returns the `x` behind it |
+| `screen.write_number(x, y, value)` | a number of these, without padding. Returns the `x` behind it |
+| `words.width()`, `letter_width(code)` | the pixels that `screen.write` takes, to centre a text or to wrap it |
 | `screen.draw(TEXTURE, frame, x, y, tint)` | a frame of a [`texture`](#textures-and-boards) as large as it is, with its corner at a pixel, for this frame only. White leaves its colours as they are |
 | `screen.ticks` | frames of the display since the start, wrapping (`u16`) |
 
 Letters and pictures lie over all meshes, and what is drawn later lies over what came before. A picture has at most 256x256
 pixels, so one that fills the screen is two: 256x240 and 64x240.
 
-`[font]` can name a [`file`](#assets) of its own, with up to 15 colours and none.
+`[font]` can name a [`file`](#assets) of its own, with up to 15 colours and none. For `screen.write`, the pixels around its
+letters should be clear, as each is drawn with all 8 columns of its tile. Letters are measured
+[as in 2D](#letters-of-their-own-width), but need no `letters` set aside, and tails in a second half of the font are not drawn.
 
 ### Places and ways
 

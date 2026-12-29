@@ -47,6 +47,40 @@ fn a_program_runs_and_shows_letters() {
 }
 
 #[test]
+fn letters_have_their_own_width_in_space() {
+    let source = "on start {
+            log(letter_width(105) as i32); log(letter_width(77) as i32);
+            log(\"iM\".width() as i32); log(\"-2147483648\".width() as i32);
+        }
+        system s {
+            log(screen.write(30, 5, \"iM\") as i32);
+            log(screen.write_number(0, 20, -2147483647 - 1) as i32);
+            log(screen.write_letter(50, 9, 200) as i32);
+        }";
+    for target in Target::SPACE {
+        let program = try_compile(source, target).expect("it is right");
+        let ran = run(&program, 1, &[]);
+        let [i, m, both, digits, end, number, other] = ran.logs[..] else {
+            panic!("{:?}", ran.logs)
+        };
+        assert!(0 < i && i < m && m <= 8, "{:?}", ran.logs);
+        assert_eq!((both, end, digits), (i + m, 30 + i + m, number));
+        assert!(other > 50 && other <= 58);
+        let letters = ran.calls.iter().filter(|(op, _)| *op == HalOp::Letter);
+        let letters: Vec<[i32; 3]> = letters.map(|(_, a)| [a[0], a[1], a[2]]).collect();
+        // The ink of an `i` begins in its second column, that of an `M` in the first.
+        assert_eq!(letters[..2], [[105, 29, 5], [77, 30 + i, 5]]);
+        let written: String = letters[2..13].iter().map(|l| l[0] as u8 as char).collect();
+        assert_eq!(written, "-2147483648");
+    }
+    let plain = "system s { screen.text(1, 1, \"A\"); }";
+    let plain = try_compile(plain, Target::Ps1).expect("it is right");
+    let has = |name: &str| plain.tables.iter().any(|t| t.name == name);
+    assert!(!has("__WIDTHS") && !has("__LEFTS"));
+    assert!(!plain.globals.iter().any(|g| g.name == "__digits"));
+}
+
+#[test]
 fn the_target_is_known() {
     let source = "on start { log(target.ps1 as i32 * 10 + target.pc as i32); }";
     let [pc, console, flat] = [Target::Pc3d, Target::Ps1, Target::Snes]
@@ -87,8 +121,10 @@ fn assets_of_2d_projects_are_reported_once() {
 
 #[test]
 fn letters_are_only_of_3d_projects() {
-    let found = messages("fn f() { screen.text(1, 1, \"A\"); }");
-    assert_eq!(found, ["a 2D project has no `screen.text`"]);
+    for word in ["text", "write"] {
+        let found = messages(&format!("fn f() {{ screen.{word}(1, 1, \"A\"); }}"));
+        assert_eq!(found, [format!("a 2D project has no `screen.{word}`")]);
+    }
 }
 
 #[test]

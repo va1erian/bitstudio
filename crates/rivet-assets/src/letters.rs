@@ -30,6 +30,12 @@ pub fn letter_widths(font: &Picture) -> Vec<u8> {
     extents(font).iter().map(|e| e.width).collect()
 }
 
+/// The columns of their tiles where a font's letters begin.
+/// The font has at least 96 tiles.
+pub fn letter_lefts(font: &Picture) -> Vec<u8> {
+    extents(font).iter().map(|e| e.left as u8).collect()
+}
+
 /// The number of the picture with the tail of each letter: what hangs below the
 /// line, as with a `g`. They are numbered on from the letters; 0 is for a letter
 /// without one. A font has tails in 96 more tiles, in the order of the letters.
@@ -143,6 +149,13 @@ mod tests {
         assert_eq!(width(&widths, b'!'), 3);
         assert_eq!(width(&widths, b'A'), 7);
         assert_eq!(width(&widths, b'M'), 8);
+    }
+
+    #[test]
+    fn letters_begin_at_their_ink() {
+        let lefts = letter_lefts(&crate::font());
+        let left = |letter: u8| width(&lefts, letter);
+        assert_eq!((*b" !(A").map(left), [0, 2, 1, 0]);
     }
 
     #[test]
