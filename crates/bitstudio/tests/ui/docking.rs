@@ -1,11 +1,12 @@
 //! Tabs and panels, handled with the mouse.
 
-use crate::common::{Driver, Fixture, drive, save};
+use crate::common::{Driver, Fixture, drive, drive_in, save};
 use bitstudio::model::panels::Panels;
 use bitstudio::ui::{Cmd, Msg};
-use xui::Theme;
 use xui::backend::Event;
 use xui::message::{Modifiers, MouseButton};
+use xui::xui_canvas::snapshot::Snapshot;
+use xui::{Dip, Theme};
 
 /// Where the first tab's title and the explorer's title are in the window.
 const FIRST_TAB: (i32, i32) = (247, 85);
@@ -162,4 +163,41 @@ fn a_nonsense_arrangement_is_no_problem() {
         d.checked();
     });
     assert!(state.panels.contains(&"explorer".to_owned()));
+}
+
+#[test]
+fn the_editors_get_what_a_large_window_has_to_spare() {
+    // A 4K display at 125 %, and a small laptop.
+    for (name, width, height, dpi) in [("4k", 3072.0, 1728.0, 120), ("laptop", 1280.0, 720.0, 96)] {
+        let fixture = Fixture::new("large");
+        let root = fixture.starter();
+        let snapshot = Snapshot::new(Dip(width), Dip(height));
+        let snapshot = snapshot.theme(Theme::dark()).dpi(dpi);
+        let config = fixture.config(Some(&root));
+        let (image, state) = drive_in(snapshot, config, |d: &Driver| d.checked());
+        save(&image, &format!("window-{name}"));
+        // The menu, the toolbar, the status bar and the part below take the rest.
+        let rest = height - state.editors_height;
+        assert!((290.0..310.0).contains(&rest), "{name}: {rest}");
+    }
+}
+
+#[test]
+fn the_part_under_the_editors_can_be_made_lower_and_is_reset() {
+    let fixture = Fixture::new("bottom");
+    let root = fixture.starter();
+    drive(Theme::light(), fixture.config(Some(&root)), |d: &Driver| {
+        d.checked();
+        let first = d.state().editors_height;
+        // The menu and the toolbar are 70 high, and the divider is 5.
+        let divider = |height: f32| (500, 72 + height as i32);
+        drag(d, divider(first), (500, 890));
+        let low = d.state().editors_height;
+        // From 200 with the divider to the least, 80 without it.
+        assert_eq!(low, first + 115.0);
+        drag(d, divider(low), divider(300.0));
+        assert_eq!(d.state().editors_height, 300.0);
+        d.send(Msg::Do(Cmd::ResetPanels));
+        assert_eq!(d.state().editors_height, first);
+    });
 }

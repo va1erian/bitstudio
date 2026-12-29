@@ -7,6 +7,7 @@ work on. Below the editors are the **Problems**, the **Console** and the [**Memo
 
 - **Move a panel** by dragging its title: to another side of the window, or away from the
   sides to let it float. Drag the line between panels to resize them.
+  In a large window the editors get the space that is left.
 - **Close a panel** with the cross in its title, and open it again in the **View** menu.
   The game's panel opens by itself when a game runs.
 - **View > Reset panels** puts everything back.

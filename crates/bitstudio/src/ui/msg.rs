@@ -255,6 +255,8 @@ pub enum Msg {
     TabMiddleClicked(usize),
     /// The user moved, resized or closed a panel.
     PanelsMoved,
+    /// The user moved the divider under the editors.
+    DividerMoved,
     /// Something was clicked in the guide.
     Guide(GuideMsg),
     /// The guide's own window has something to say.
