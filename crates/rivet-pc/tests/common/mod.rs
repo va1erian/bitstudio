@@ -199,7 +199,7 @@ pub fn run_mutants(seeds: &[Vec<u8>], rounds: usize) -> usize {
         let mut vm = PcMachine::new(image);
         vm.set_budget(2000);
         for _ in 0..3 {
-            if vm.step([Pad(u16::MAX); 2]).is_err() {
+            if vm.step([Pad(u32::MAX); 2]).is_err() {
                 break;
             }
         }

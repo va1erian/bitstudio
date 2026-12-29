@@ -181,7 +181,7 @@ mod tests {
     #[test]
     fn a_held_button_lights_up_for_its_player() {
         let menu = Menu::default();
-        let up = Pad(Button::Up as u16);
+        let up = Pad(Button::Up as u32);
         let none = shown(&menu, [Pad::default(); 2]);
         assert_eq!(count(&none, LIT), 0);
         let one = shown(&menu, [up, Pad::default()]);

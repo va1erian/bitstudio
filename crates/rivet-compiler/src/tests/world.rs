@@ -166,6 +166,30 @@ fn only_3d_projects_have_all_twelve_buttons() {
 }
 
 #[test]
+fn a_stick_is_where_the_directions_go() {
+    let source = "system s {
+        let way = pad.stick;
+        log((way.x * 100.0) as i32); log((way.z * 100.0) as i32); log((pad2.stick.x + way.y) as i32);
+    }";
+    let program = try_compile(source, Target::Ps1).expect("it is right");
+    let logs = run(&program, 3, &[0, 1 | 8, 2]).logs;
+    assert_eq!(logs, [0, 0, 0, 70, 70, 0, 0, -100, 0]);
+    for (source, problem) in [
+        ("on start { pad.stick = vec(0.0, 0.0, 0.0); }", ""),
+        (
+            "system s { if pad.pressed.stick { log(1); } }",
+            "a pad has no button `stick`",
+        ),
+    ] {
+        let problems = try_compile(source, Target::Pc3d).expect_err(source);
+        assert!(problems[0].message.contains(problem), "{problems:?}");
+    }
+    let problems = try_compile("system s { let way = pad.stick; }", Target::Pc);
+    let problems = problems.expect_err("it has none");
+    assert_eq!(problems[0].message, "a 2D project has no `pad.stick`");
+}
+
+#[test]
 fn sprites_are_drawn_where_they_are() {
     let source = "let S = image(\"a.png\", 8, 8);
         on start { log(S.frames as i32); spawn(Pos { x: 10.7, y: -3.2 }, Sprite { image: S, frame: 2, flip: 1 }); }";

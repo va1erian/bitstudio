@@ -5,7 +5,7 @@
 //! the time, so a game that logs when a level begins and ends is timed by it.
 
 use crate::script::entry;
-use crate::{Machine, MachineError, Pad};
+use crate::{Machine, MachineError, Pad, Stick};
 use std::fs::File;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -25,6 +25,8 @@ pub struct Recorder {
     take: Option<Take>,
     /// Lines of the program that nobody has taken yet.
     log: Vec<String>,
+    /// Whether the game knows of sticks.
+    sticks: bool,
 }
 
 impl Recorder {
@@ -36,7 +38,16 @@ impl Recorder {
             path: path.to_owned(),
             take: None,
             log: Vec::new(),
+            sticks: true,
         }
+    }
+
+    /// Leaves out where the sticks are, for a game that does not ask. Their directions are in
+    /// the list as buttons.
+    #[must_use]
+    pub fn without_sticks(mut self) -> Recorder {
+        self.sticks = false;
+        self
     }
 
     /// Notes the end of the list, if one was begun, and says where it is.
@@ -58,7 +69,10 @@ impl Machine for Recorder {
     }
 
     /// Also fails when the list cannot be written: the game would go on for nothing.
-    fn step(&mut self, pads: [Pad; 2]) -> Result<(), MachineError> {
+    fn step(&mut self, mut pads: [Pad; 2]) -> Result<(), MachineError> {
+        if !self.sticks {
+            pads = pads.map(|pad| pad.with_stick(Stick::default()));
+        }
         let take = match &mut self.take {
             Some(take) => take,
             None => self.take.insert(Take::begin(&self.path)?),
@@ -175,7 +189,7 @@ mod tests {
     use crate::Button;
     use crate::script::Script;
 
-    const A: Pad = Pad(Button::A as u16);
+    const A: Pad = Pad(Button::A as u32);
     const NONE: Pad = Pad(0);
 
     /// Logs the frames in which A is held, saves, and fails on Start.
@@ -252,6 +266,29 @@ mod tests {
     }
 
     #[test]
+    fn sticks_are_in_the_list_of_a_game_that_knows_them() {
+        let folder = folder("sticks");
+        let path = folder.join("run.keys");
+        let list = |mut recorder: Recorder| {
+            for x in [30, -127] {
+                let pad = A.with_stick(Stick { x, up: 1 });
+                recorder.step([pad, NONE]).unwrap();
+            }
+            drop(recorder);
+            let list = std::fs::read_to_string(&path).unwrap();
+            std::fs::remove_file(&path).unwrap();
+            list
+        };
+        let recorder = || Recorder::new(Box::new(Fake::default()), &path);
+        let shown = |line: &&str| !line.starts_with('#');
+        let written = |list: &str| list.lines().filter(shown).collect::<Vec<_>>().join("\n");
+        let with = list(recorder());
+        assert_eq!(written(&with), "0 1 a+stick:30,1\n1 1 a+stick:-127,1");
+        assert_eq!(written(&list(recorder().without_sticks())), "0 1 a");
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
     fn a_reset_begins_a_new_list_without_a_saved_game() {
         let folder = folder("takes");
         let path = folder.join("run.keys");
@@ -276,7 +313,7 @@ mod tests {
         let folder = folder("failing");
         let path = folder.join("run");
         let mut recorder = Recorder::new(Box::new(Fake::default()), &path);
-        let start = Pad(Button::Start as u16);
+        let start = Pad(Button::Start as u32);
         let error = recorder.step([start, NONE]).unwrap_err();
         assert_eq!(error.0, "boom");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "0 1 start\n");

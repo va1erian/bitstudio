@@ -1327,7 +1327,20 @@ drew what it is not meant for: a list that must not take it waits a turn first.
 `pad2` is the second pad.
 
 A 3D project also has `pad.y`, `pad.l`, `pad.r` and `pad.select`. On a PlayStation A, B, C and Y are cross,
-circle, square and triangle, and L and R are L1 and R1. A 2D project has only the first eight: there the Y of a
+circle, square and triangle, and L and R are L1 and R1.
+
+Its `pad.stick` is where somebody wants to go: a `vec` with `x` to the right and `z` away, at most 1 long. It is the stick
+of a controller, the left one where there are two. Where that rests, or where there is none, the four directions give it, so
+a program need only ask for this one:
+
+```rust
+let way = pad.stick.turned(camera.yaw);
+```
+
+A stick that is pushed halfway also holds `pad.up` and the others, for menus. On a PlayStation a pad with sticks
+has to be told to use them with its button ANALOG.
+
+A 2D project has only the first eight: there the Y of a
 controller is C too.
 
 ## Saved games

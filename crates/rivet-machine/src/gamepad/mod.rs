@@ -13,9 +13,6 @@
 use crate::{Button, Pad, Players};
 use gilrs::{Axis, EventType, Gamepad, GamepadId, Gilrs, MappingSource};
 
-/// How far the stick has to be pushed to count as a direction, of 1.
-const PUSHED: f32 = 0.5;
-
 /// Every controller button that drives a pad, and what it is there.
 const BINDINGS: [(gilrs::Button, Button); 12] = [
     (gilrs::Button::DPadUp, Button::Up),
@@ -129,22 +126,14 @@ fn held(is_down: impl Fn(gilrs::Button) -> bool, (x, y): (f32, f32)) -> Pad {
             pad.set(to, true);
         }
     }
-    for (pushed, button) in [
-        (y >= PUSHED, Button::Up),
-        (y <= -PUSHED, Button::Down),
-        (x <= -PUSHED, Button::Left),
-        (x >= PUSHED, Button::Right),
-    ] {
-        if pushed {
-            pad.set(button, true);
-        }
-    }
+    pad.push(x, y);
     pad
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Stick;
 
     fn pad(buttons: &[Button]) -> Pad {
         let mut pad = Pad::default();
@@ -193,11 +182,9 @@ mod tests {
     }
 
     #[test]
-    fn the_stick_counts_once_pushed_far_enough_and_gives_diagonals() {
-        let stick = |x, y| held(|_| false, (x, y));
-        assert_eq!(stick(0.49, -0.49), Pad::default());
-        assert_eq!(stick(0.0, 1.0), pad(&[Button::Up]));
-        assert_eq!(stick(-0.7, -0.7), pad(&[Button::Down, Button::Left]));
-        assert_eq!(stick(0.5, 0.0), pad(&[Button::Right]));
+    fn the_stick_is_that_of_the_pad_and_leaves_the_buttons() {
+        let pushed = held(|button| button == gilrs::Button::East, (0.0, 1.0));
+        let up = Stick { x: 0, up: 127 };
+        assert_eq!(pushed, pad(&[Button::Up, Button::B]).with_stick(up));
     }
 }

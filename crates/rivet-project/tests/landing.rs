@@ -27,7 +27,7 @@ fn run(machine: &mut dyn Machine, frames: u32, pad: impl Fn(u32) -> Pad) {
 }
 
 fn held(button: Button) -> Pad {
-    Pad(button as u16)
+    Pad(button as u32)
 }
 
 /// Pressed every 16 frames.

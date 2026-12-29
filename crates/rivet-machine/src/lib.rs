@@ -20,7 +20,7 @@ mod wav;
 pub mod window;
 
 pub use image::{encode_png, picture_png};
-pub use pad::{Button, Pad};
+pub use pad::{Button, Pad, Stick};
 pub use players::Players;
 pub use rate::Resampler;
 pub use saved::{Found, SaveFile};

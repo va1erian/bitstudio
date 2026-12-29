@@ -64,8 +64,8 @@ mod tests {
     use super::*;
 
     const NONE: Pad = Pad(0);
-    const UP: Pad = Pad(Button::Up as u16);
-    const DOWN: Pad = Pad(Button::Down as u16);
+    const UP: Pad = Pad(Button::Up as u32);
+    const DOWN: Pad = Pad(Button::Down as u32);
 
     #[test]
     fn controllers_take_the_seats_in_order() {
@@ -77,7 +77,7 @@ mod tests {
     #[test]
     fn a_freed_seat_goes_to_the_one_waiting_and_nobody_else_moves() {
         let mut players = Players::default();
-        let third = Pad(Button::A as u16);
+        let third = Pad(Button::A as u32);
         players.pads(&[(1, UP), (2, DOWN), (3, third)]);
         assert_eq!(players.pads(&[(2, DOWN), (3, third)]), [third, DOWN]);
         assert_eq!(players.pads(&[(2, DOWN)]), [NONE, DOWN]);

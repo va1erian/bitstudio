@@ -38,7 +38,7 @@ impl Player {
 /// The pads that begin a piece.
 fn begin(frame: u64) -> [Pad; 2] {
     let start = if frame < HELD {
-        Button::Start as u16
+        Button::Start as u32
     } else {
         0
     };
@@ -52,7 +52,7 @@ fn hold(kind: Kind, key: Option<u8>) -> [Pad; 2] {
     for &(pad, button, weight) in key_buttons(kind).iter().rev() {
         if number >= weight {
             number -= weight;
-            pads[pad].0 |= button as u16;
+            pads[pad].set(button, true);
         }
     }
     pads

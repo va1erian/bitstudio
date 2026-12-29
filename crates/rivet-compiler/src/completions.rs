@@ -245,6 +245,7 @@ pub const COMPLETIONS: &[Completion] = &[
     space("pad", "l", "bool"),
     space("pad", "r", "bool"),
     space("pad", "select", "bool"),
+    space("pad", "stick", "vec, 1 long at most"),
     word("pad", "pressed", "true for the first frame"),
     word("", "spawn", "(Component { .. }, Tag) -> Entity"),
     word("", "random", "(n: u16) -> u16"),

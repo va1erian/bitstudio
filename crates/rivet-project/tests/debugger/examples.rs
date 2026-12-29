@@ -7,10 +7,10 @@ use rivet_project::{Project, Target};
 /// Some presses of the buttons that get a game past its title and moving.
 fn pads(frame: u32) -> [Pad; 2] {
     let held = match frame % 40 {
-        5..8 => Button::Start as u16,
-        15..25 => Button::Right as u16 | Button::A as u16,
-        25..30 => Button::Down as u16,
-        30..32 => Button::B as u16,
+        5..8 => Button::Start as u32,
+        15..25 => Button::Right as u32 | Button::A as u32,
+        25..30 => Button::Down as u32,
+        30..32 => Button::B as u32,
         _ => 0,
     };
     [Pad(held), Pad(0)]

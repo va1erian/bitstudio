@@ -386,6 +386,9 @@ blank has passed in, and in the
 vertical interrupt while a turn goes on; the Super Nintendo reads what its automatic
 reading took. That is done only three lines into the blank, so while a turn goes on, the
 vertical interrupt asks for another one at line 229 rather than wait.
+In 3D projects `Stick` is where a stick is, as raw as the machine has it. What counts as rest, how the way from
+there to its end is shared out, and which directions it holds is the prelude's business (`pads.rv`, `space/stick.rv`),
+so that it is the same everywhere. Hosts put both into one `Pad`.
 
 **Saved bytes.** `ReadSave` and `WriteSave` reach 8 KiB (`SAVE_BYTES`) that outlast the
 program, one byte at a time; positions wrap. Slots, copies, versions and checksums are

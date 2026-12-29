@@ -78,7 +78,7 @@ fn shows_a_player(name: &str, target: Target, track: usize) {
         "system show_item if false && ",
     );
     replace(&copy, "thrown.rv", "if !player.drives ||", "if true ||");
-    let race = |target| until_the_race(start(&copy, target), Pad(Button::Start as u16));
+    let race = |target| until_the_race(start(&copy, target), Pad(Button::Start as u32));
     keeps_up_with_the_pc(
         race(Target::Pc),
         race(target),
@@ -146,7 +146,7 @@ fn is_driven_as_it_was_found(name: &str, track: usize) {
     choose_track(&copy, track as u16);
     leave_the_others_out(&copy);
     let machine = start(&copy, Target::Pc);
-    let mut machine = until_the_race(machine, Pad(Button::Start as u16));
+    let mut machine = until_the_race(machine, Pad(Button::Start as u32));
     let keys = keys(track);
     let mut crossings = Vec::new();
     for frame in 0..STARTING + LAP {

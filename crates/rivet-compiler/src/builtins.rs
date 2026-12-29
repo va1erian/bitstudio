@@ -230,6 +230,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "fade" => HalOp::Fade,
         "stage" => HalOp::Stage,
         "pad" => HalOp::Pad,
+        "stick" => HalOp::Stick,
         "voice" => HalOp::Voice,
         "effect" => HalOp::Effect,
         "song" => HalOp::Song,
