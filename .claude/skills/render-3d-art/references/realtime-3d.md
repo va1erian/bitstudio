@@ -100,7 +100,8 @@ bake the first onto the second. All its models take about a minute.
 
 - **Only light from the sky is baked**, so that a thing is dark where it touches another. The sun is the game's, as things turn in it.
 - 8 samples are enough at 4 times the size of the texture, as each pixel of the game is then the mean of 16.
-- **Black spots** mean that the rays do not reach the fine model. `cage_extrusion` of about 0.3 of half the longest side works, at most 0.6 units, and rays three times as long.
+- **Black spots** mean that the rays do not reach the fine model. `bake.py` takes a `cage_extrusion` of 0.3 of half the longest side, at most 0.6 units, and rays three times as long. That is for
+  solid things. Where parts stand far off the few faces, as on a sheet of grass, set `model.deep` to at least that distance.
 - `unwrap.py` packs the pieces on whole pixels by itself. Blender's packing leaves much of a small texture empty.
 - What nobody can see is taken away before (`drop_hidden`), so that it takes no room on the texture.
 
@@ -118,7 +119,7 @@ python tools/lawn_art/make.py --compose              # after a change of placing
 - Switch off small things that are far away.
 - **One colour for a face takes less room** in the list of faces than one for each corner. Use corners where the light has to change within the face.
 - **What the list has no room for is left out without an error.** A PlayStation's ends at 1,638 textured faces of four corners (`docs/ps1-hardware.md`). Test it: look from many places in all directions, not only along the way that one drives, and
-  assert that `machine.lacks().faces` is false, as `crates/rivet-project/tests/lawn.rs` does.
+  assert that `machine.lacks().faces` is false, as `crates/rivet-project/tests/lawn.rs` does. **Run that with `Target::Pc3d`**: only the PC can tell, and on a console it is always false.
 - **Walls that are only there to be touched** need the right winding: one that faces the other way lets everybody through. Drive into them from each side.
 
 ## Textures and light
