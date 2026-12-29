@@ -3,8 +3,8 @@
 
 // The part of the speed in the table that each one dares, on a straight and in a bend. The first
 // is for the player's car, which drives by itself behind the title and after the race.
-let ON_STRAIGHTS: [fix; CARS] = [0.97, 0.943, 0.918, 0.958, 0.928, 0.913];
-let IN_BENDS: [fix; CARS] = [0.97, 0.873, 0.953, 0.893, 0.918, 0.903];
+let ON_STRAIGHTS: [fix; CARS] = [0.97, 0.928, 0.903, 0.943, 0.913, 0.898];
+let IN_BENDS: [fix; CARS] = [0.97, 0.858, 0.938, 0.878, 0.903, 0.888];
 // How much of the best line they take. Bruno thinks that the road is his.
 let ON_LINE: [fix; CARS] = [0.9, 0.35, 1.0, 1.15, 0.7, 0.6];
 // Where they keep beside it, so that they do not drive in a row.

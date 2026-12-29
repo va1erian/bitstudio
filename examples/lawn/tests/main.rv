@@ -76,8 +76,21 @@ test "the wheel against it catches the slide" {
     throw_car();
     release(right);
     hold(left);
-    wait(40);
-    expect(drift.side != 1.0 && drift.spins == 0);
+    while drift.side != 0.0 { wait(1); }
+    for n in 0..15 {
+        wait(1);
+        // Also with the button still held it does not begin one to the other side, or brake.
+        expect(drift.side != -1.0 && drift.spins == 0);
+    }
+    expect(drift.side == 0.0 && speed[ADA] > DRIFTS_FROM);
+    // Only when it is pressed again. The pool is near by now.
+    put_car(ADA, vec(STOP_X[3], 0.0, STOP_Z[3]), way_at(3));
+    speed[ADA] = FASTEST;
+    release(b);
+    wait(4);
+    hold(b);
+    wait(4);
+    expect(drift.side == -1.0);
 }
 
 test "a long slide pays with a spurt, and a short one does not" {
@@ -171,6 +184,28 @@ test "a cone flies when it is hit, also where the ground is high, and a new race
     expect(!one[Loose].is_hit);
     line_up();
     expect(one[Pos].at == one[Loose].home && one[Turn].pitch == 0);
+}
+
+test "the brake works in a spurt too" {
+    go_to(0);
+    give_spurt(ADA, WHOLE_SPURT);
+    hold(b);
+    wait(20);
+    expect(speed[ADA] < 0.0);
+}
+
+test "a cone that is hit against the house or over the fence stays in the garden" {
+    go_to(0);
+    for n in 0..2 {
+        let one = cone(if n == 0 { vec(12.7, 0.2, 33.1) } else { vec(-85.0, 0.2, 0.0) });
+        one[Loose].flies = true;
+        one[Loose].way = vec(-0.5, 0.25, 0.0);
+        for frame in 0..300 {
+            wait(1);
+            expect(one[Pos].at.y > -5.0);
+        }
+        expect(!one[Loose].flies);
+    }
 }
 
 test "a spurt ends, also after the finish" {

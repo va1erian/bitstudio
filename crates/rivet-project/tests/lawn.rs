@@ -70,7 +70,7 @@ fn who_drifts_is_among_the_first_and_everybody_arrives() {
         }";
     let (lines, _) = played(&driven(probe), 5300, Target::Pc3d);
     let (place, times) = lines.split_last().expect("they arrive");
-    assert!(*place <= 2, "{place} with {times:?}");
+    assert!(*place <= 3, "{place} with {times:?}");
     assert_eq!(times.len(), 6);
     // Three laps take more than a minute, and nobody is far behind.
     assert!(

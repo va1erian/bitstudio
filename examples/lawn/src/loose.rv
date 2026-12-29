@@ -20,6 +20,8 @@ struct Loose {
 let TOUCHES: fix = 1.1;
 // How high the middle of one is that lies on its side.
 let LYING: fix = 0.2;
+// Below that there is no ground.
+let NOWHERE: fix = -100.0;
 
 fn put_up_loose() {
     for (pos: mut Pos, turn: mut Turn, thing: mut Loose) {
@@ -34,13 +36,18 @@ fn put_up_loose() {
 fn move_loose() {
     for (pos: mut Pos, turn: mut Turn, thing: mut Loose) {
         if thing.flies {
+            let before = pos.at;
             pos.at += thing.way;
             thing.way.y -= GRAVITY;
             turn.pitch += thing.spin;
             turn.yaw += thing.spin >> 1;
             // The back of the garden lies higher. From a little above, or it could be below that.
             let ground = space.floor(pos.at + vec(0.0, 1.0, 0.0)) + LYING;
-            if pos.at.y < ground && thing.way.y < 0.0 {
+            if ground < NOWHERE {
+                // Into the house or over the fence: it bounces off.
+                pos.at = before;
+                thing.way = vec(thing.way.x * -0.4, thing.way.y, thing.way.z * -0.4);
+            } else if pos.at.y < ground && thing.way.y < 0.0 {
                 pos.at.y = ground;
                 thing.way = vec(thing.way.x * 0.6, thing.way.y * -0.4, thing.way.z * 0.6);
                 thing.spin = thing.spin >> 1;

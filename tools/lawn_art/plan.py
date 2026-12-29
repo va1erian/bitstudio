@@ -35,7 +35,7 @@ ROUTE = (
 )
 
 # The ramp of the jump, by the place of its lower end and the way up. The road goes west there.
-RAMP_AT, RAMP_LONG, RAMP_WIDE, RAMP_HIGH = (-17.0, 56.0), 7.0, 7.0, 1.9
+RAMP_AT, RAMP_LONG, RAMP_WIDE, RAMP_HIGH = (-17.0, 56.0), 7.0, 9.4, 1.9
 
 
 def ease(part: float) -> float:

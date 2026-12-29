@@ -11,6 +11,8 @@ struct Drift {
     pay: i32 = 0,
     // The frames until the car has turned around, once the rear has overtaken it.
     spins: u8 = 0,
+    // It is over, but the button is still held, which neither begins another one nor brakes.
+    is_over: bool = false,
 }
 let mut drift = Drift {};
 
@@ -33,13 +35,14 @@ fn drive_player() {
 
 fn mind_drift(slides: bool) {
     let now = speed[ADA];
+    if !slides { drift.is_over = false; }
     if drift.side != 0.0 {
         if !slides || now < DRIFTS_TO { end_drift(); }
         return;
     }
     // The wheel may still be on its way from the other side.
     let turned = pad.stick.x;
-    if slides && now > DRIFTS_FROM && turned.abs() > 0.3 {
+    if slides && !drift.is_over && now > DRIFTS_FROM && turned.abs() > 0.3 {
         drift.side = if turned > 0.0 { 1.0 } else { -1.0 };
         drift.pay = 0;
         // The rear lets go at once.
@@ -54,12 +57,14 @@ fn end_drift() {
 }
 
 fn lose_drift() {
+    drift.is_over = true;
     drift.side = 0.0;
     drift.pay = 0;
 }
 
 fn forget_drift() {
     lose_drift();
+    drift.is_over = false;
     drift.spins = 0;
 }
 
@@ -73,11 +78,12 @@ fn pedals() {
     let mut top = FASTEST;
     if drift.side != 0.0 { top = DRIFTING - nose[ADA].abs() * 0.001 * DRAG; }
     if !on_road(ADA) { top = ROUGH; }
-    if spurt[ADA] > 0 {
+    let brakes = pad.b && drift.side == 0.0 && !drift.is_over;
+    if spurt[ADA] > 0 && !brakes {
         top += SPURTING - FASTEST;
         now += (top - now).max(0.0) * SPURT_GAS;
     }
-    if pad.b && drift.side == 0.0 {
+    if brakes {
         now = (now - BRAKE).max(if now > 0.0 { 0.0 } else { REVERSE });
     } else if pad.a {
         if now < top { now += (top - now) * GAS + GAS_LEAST; }
@@ -115,8 +121,8 @@ fn slide() {
         play(BUMP);
         return;
     }
-    // Caught with the wheel: the slide is over.
-    if angle < 0.0 { end_drift(); return; }
+    // Caught with the wheel: the slide is over. At its beginning the nose may still come from the other side.
+    if angle < 0.0 && drift.swing * drift.side < 0.0 { end_drift(); return; }
     if angle > SLIDES_FROM && on_road(ADA) { earn((speed[ADA] * PAY) as i32); }
 }
 
