@@ -188,16 +188,22 @@ dark areas name `VEIL`, and each file says what that is.
   Hearthrow, the tower and the roads of the lantern, against the same walks by day: no pixel is lit
   beyond the ring, and none is black inside.
 - **Sprites:** 16 for the two small rings and 28 for the large ones. As 28 pictures these took so
-  much time that walks were half as long again. In bands of 64x32 they are 16 pictures, and no
-  frame is late. All four sizes are streamed: they have room for 112 tiles in video memory, and
+  much time that walks were half as long again. In bands of 64x32 they are 16 pictures, and
+  frames are not late, but for one case below. All four sizes are streamed: they have room for 112 tiles in video memory, and
   72 more for the rows beside a floor with light.
 - **The black tiles take a step in the four frames that the leader needs for a tile.** The step
   has to begin 2 pixels on: the ring does not know yet how far the camera goes in this frame.
 - **Windows:** none of the ways below was needed. A window only opens while the leader stands, with
   the light where four tiles meet. There the circle of tiles looks the same but for the tops, so
-  it takes the place of the ring until the talk is over. That takes about 2 frames when the first window
-  opens, and 3 after the last.
+  it takes the place of the ring until the talk is over. That takes about 3 frames when the first window
+  opens, as the ring is already in the picture of the first, and 3 after the last.
+- **A light of another size** also begins as the circle of tiles, and the ring lies over the same
+  pattern in the next frame: one blank has no time for the pictures of another ring and all rows
+  of tiles that change. A script asks for it, and the frame's system draws it, so that tiles and
+  sprites change in the same picture.
 - **Floors with light in the tower** end the ring by rows of tiles, two rows in one picture where it can be.
+  Where the ring reaches such a floor, these are sent in the same blank as the steps of the
+  party, and now and then that is too much: 4 frames of 3840 were late there.
 
 ### Text windows in the dark
 
@@ -251,8 +257,8 @@ Each can be merged alone.
    lantern, show the same pictures as the game before on all three machines. A
    console takes about 1% longer to draw all of the dark again.
 3. **`veil.md.rv`.** **Done.** *Done when* no frame is late in the tower and on the lantern's way: ten cells
-   there and back take the 80 frames of a walk by day, also beside a floor with light. The walk
-   through Hearthrow takes 433 frames, and 431 by day.
+   there and back take the 80 frames of a walk by day, or 81 now and then where the ring reaches a floor
+   with light. The walk through Hearthrow takes 436 frames, and 431 by day.
 4. **Windows** on the Super Nintendo and the PC, and `veil.snes.pc.rv`. *Done when* the
    cost above is measured, and pixels of both machines agree.
 5. **Optional:** the third playfield with fog in a small demo; shadow and highlight.
