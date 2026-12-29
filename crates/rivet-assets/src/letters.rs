@@ -119,7 +119,8 @@ fn brightness(shade: Shade) -> u16 {
 
 fn letter(font: &Picture, index: usize) -> Pixels {
     let mut pixels = tile(font, index).to_vec();
-    if font.width * font.height >= 2 * 64 * LETTERS as u32 {
+    // Of a picture with odd sides only whole tiles count.
+    if (font.width / 8 * (font.height / 8)) as usize >= 2 * LETTERS {
         pixels.extend(tile(font, index + LETTERS));
     }
     pixels
@@ -135,6 +136,19 @@ fn tile(font: &Picture, index: usize) -> [Shade; 64] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_font_with_odd_sides_has_no_tails_in_tiles_that_are_not_whole() {
+        for (width, height) in [(15, 824), (100, 128), (129, 127)] {
+            let pixels = vec![[0; 4]; (width * height) as usize];
+            let font = Picture {
+                width,
+                height,
+                pixels,
+            };
+            assert_eq!(letter_widths(&font), [SPACE; LETTERS], "{width}x{height}");
+        }
+    }
 
     fn width(widths: &[u8], letter: u8) -> u8 {
         widths[usize::from(letter - b' ')]

@@ -2,7 +2,7 @@
 //! gets the newest picture, and is signalled once until it takes it.
 
 use super::debug::Snapshot;
-use rivet_machine::{Pad, Stick};
+use rivet_machine::Pad;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
@@ -143,8 +143,9 @@ impl Shared {
     /// Notes what one source of input holds; each leaves the other's alone.
     fn hold(&self, source: &AtomicU64, pads: [Pad; 2]) {
         source.store(both(pads), Ordering::Relaxed);
-        // A stick is where it is now, and not where it was between two steps.
-        let buttons = pads.map(|pad| pad.with_stick(Stick::default()));
+        // A stick is where it is now, and not where it was between two steps. Its directions
+        // would be a push all the way, once it rests.
+        let buttons = pads.map(Pad::without_stick);
         self.pressed.fetch_or(both(buttons), Ordering::Relaxed);
     }
 
@@ -217,14 +218,18 @@ mod tests {
     #[test]
     fn a_stick_is_where_it_was_last() {
         let shared = Shared::default();
-        let at = |x| Pad(0).with_stick(Stick { x, up: -9 });
-        shared.set_gamepads([Pad(0), at(70)]);
-        shared.set_gamepads([Pad(0), at(-3)]);
-        shared.set_pads([Pad(1), Pad(2)]);
-        assert_eq!(shared.pads(), [Pad(1), Pad(2) | at(-3)]);
-        assert_eq!(shared.pads(), [Pad(1), Pad(2) | at(-3)]);
-        shared.set_gamepads([Pad(0), Pad(0)]);
-        assert_eq!(shared.pads(), [Pad(1), Pad(2)]);
+        let at = |x| {
+            let mut pad = Pad(0);
+            pad.push(x, 0.0);
+            pad
+        };
+        for x in [0.55, -0.3, 0.0] {
+            shared.set_gamepads([Pad(0), at(0.55)]);
+            shared.set_gamepads([Pad(0), at(x)]);
+            shared.set_pads([Pad(1), Pad(2)]);
+            assert_eq!(shared.pads(), [Pad(1), Pad(2) | at(x)], "{x}");
+            assert_eq!(shared.pads(), [Pad(1), Pad(2) | at(x)], "{x}");
+        }
     }
 
     #[test]

@@ -84,8 +84,8 @@ pub struct Stick {
 impl Stick {
     /// How far it goes each way.
     pub const MOST: i8 = 127;
-    /// How far of 1 it is pushed for a direction to be held.
-    const HELD: f32 = 0.5;
+    /// How far it is pushed for a direction to be held: half of its way.
+    const HELD: i8 = 64;
     /// How far of 1 it may be from the middle and still rest. No game sees less
     /// (`rivet-compiler/src/prelude/space/stick.rv`), so it need not be in a list of what was held.
     const RESTS: f32 = 0.25;
@@ -100,6 +100,20 @@ impl Stick {
             x: part(x),
             up: part(up),
         }
+    }
+
+    /// The directions it holds, for the games that have no name for it.
+    fn directions(self) -> Pad {
+        let mut held = Pad::default();
+        for (far, button) in [
+            (self.up, Button::Up),
+            (-self.up, Button::Down),
+            (-self.x, Button::Left),
+            (self.x, Button::Right),
+        ] {
+            held.set(button, far >= Stick::HELD);
+        }
+        held
     }
 
     fn how_far(self) -> i32 {
@@ -145,19 +159,16 @@ impl Pad {
     }
 
     /// Pushes the stick of a controller so far of 1. From half of that on it holds the
-    /// directions too, for the games that have no name for it.
+    /// directions too.
     pub fn push(&mut self, x: f32, up: f32) {
-        *self = self.with_stick(Stick::pushed(x, up));
-        for (pushed, button) in [
-            (up >= Stick::HELD, Button::Up),
-            (up <= -Stick::HELD, Button::Down),
-            (x <= -Stick::HELD, Button::Left),
-            (x >= Stick::HELD, Button::Right),
-        ] {
-            if pushed {
-                self.set(button, true);
-            }
-        }
+        let stick = Stick::pushed(x, up);
+        *self = Pad(self.0 | stick.directions().0).with_stick(stick);
+    }
+
+    /// The buttons that a finger is on: without the stick and the directions that it holds.
+    #[must_use]
+    pub fn without_stick(self) -> Pad {
+        Pad(self.0 & !self.stick().directions().0).with_stick(Stick::default())
     }
 
     /// Holds or releases `button`.
@@ -245,6 +256,17 @@ mod tests {
         let mut pad = Pad(Button::A as u32);
         pad.push(-0.3, 0.0);
         assert_eq!(pad.buttons(), Button::A as u16);
+    }
+
+    #[test]
+    fn a_pad_without_its_stick_has_no_directions_of_it() {
+        let mut pad = Pad(Button::A as u32 | Button::Up as u32);
+        pad.push(0.55, 0.3);
+        assert!(pad.held(Button::Right));
+        assert_eq!(
+            pad.without_stick(),
+            Pad(Button::A as u32 | Button::Up as u32)
+        );
     }
 
     #[test]

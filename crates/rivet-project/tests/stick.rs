@@ -105,6 +105,9 @@ fn directions_are_a_stick_too() {
         let [x, z] = seen(&[Button::Down, Button::Right]);
         assert_eq!([x, z], [707, -708]);
         assert_eq!(seen(&[Button::Up, Button::Down]), [0, 0]);
+        // Two that undo each other do not slow a third one.
+        let three = [Button::Up, Button::Down, Button::Left];
+        assert_eq!(seen(&three), [-1000, 0]);
     }
 }
 

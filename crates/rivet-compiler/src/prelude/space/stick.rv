@@ -16,12 +16,12 @@ fn __stick(held: u16, stick: u16) -> vec {
         let pushed = place.length() - __RESTS;
         if pushed > 0.0 { return place.normal() * (pushed / __TO_ITS_END).min(1.0); }
     }
-    // As far aslant as straight on.
-    let far = if held & 3 != 0 && held & 12 != 0 { 0.7071 } else { 1.0 };
     let mut way = vec(0.0, 0.0, 0.0);
-    if held & 1 != 0 { way.z += far; }
-    if held & 2 != 0 { way.z -= far; }
-    if held & 4 != 0 { way.x -= far; }
-    if held & 8 != 0 { way.x += far; }
+    if held & 1 != 0 { way.z += 1.0; }
+    if held & 2 != 0 { way.z -= 1.0; }
+    if held & 4 != 0 { way.x -= 1.0; }
+    if held & 8 != 0 { way.x += 1.0; }
+    // As far aslant as straight on.
+    if way.x != 0.0 && way.z != 0.0 { way *= 0.7071; }
     way
 }
