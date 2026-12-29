@@ -45,7 +45,7 @@ fn fall_at(x: i16, y: i16) -> i16 {
 fn show_water(x: i16, y: i16) -> bool {
     let water = fall_at(x, y);
     if water < 0 { return false; }
-    if !(dark_here.on && darkened(x, y)) { front.put(x, y, BRIDGE_FALL.at(water).over()); }
+    if !(dark_here.on && veil_covers(x, y)) { front.put(x, y, BRIDGE_FALL.at(water).over()); }
     true
 }
 

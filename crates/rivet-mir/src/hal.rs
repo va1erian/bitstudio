@@ -13,6 +13,9 @@ pub enum HalOp {
     /// `(image U8, frame U8, x I16, y I16, flags U8)`: adds a sprite to the
     /// frame. Earlier sprites are drawn on top. Flags: 1 flips x, 2 flips y.
     Sprite,
+    /// The same for a sprite that is in front of cells with the over-sprites bit. Which of
+    /// two sprites is on top is still up to their order alone.
+    SpriteOver,
     /// `(layer U8, x U16, y U16, cell U16)`: writes a playfield cell; `x`
     /// wraps at 64 and `y` at 32. Layer 0 is the back, 1 the front.
     SetCell,
@@ -34,10 +37,15 @@ pub enum HalOp {
     /// `(index U8, color U16)`: sets palette entry 0..=63, native encoding.
     /// Entry 0 is the backdrop.
     SetColor,
-    /// `(level U8)`: picture brightness, 0 (black) to 15 (full).
+    /// `(level U8)`: picture brightness, 0 (black) to 15 (full), and on to 30 (white) with
+    /// light added to everything.
     Fade,
     /// `(stage U8)`: puts the tiles and colours of a stage in video memory, with
     /// the picture off while they are copied. Takes some frames.
+    ///
+    /// In 3D projects, it brings the meshes and textures of a stage, while the picture of
+    /// the last frame stays. What was drawn since is gone, and no blank of that time
+    /// counts for the next `EndFrame`.
     Stage,
     /// `(player U8) -> U16`: buttons held, sampled once a frame and handed over by
     /// `EndFrame`: up 1, down 2, left 4, right 8, A 16, B 32, C 64, Start 128.
@@ -152,11 +160,16 @@ pub enum HalOp {
     /// things begin to take the colour of the backdrop, and where they are gone. `to` is
     /// at least one more than `from`. There is none at first.
     Fog,
-    /// `(texture U16, left U8, top U8, width U16, height U16, x I16, y I16, tint U16)`: adds
-    /// a part of a texture of [`Space::textures`](crate::space::Space::textures) to the
-    /// frame, pixel by pixel with its corner at `x`, `y` and its colours times the tint. It
-    /// is over all meshes, and over the letters and pictures added before it.
+    /// `(texture U16, left U8, top U8, width U16, height U16, x I16, y I16, tint U16, mix
+    /// U8)`: adds a part of a texture of [`Space::textures`](crate::space::Space::textures) to
+    /// the frame, pixel by pixel with its corner at `x`, `y` and its colours times the tint. It
+    /// is over all meshes, and over the letters and pictures added before it. `mix` is a
+    /// [number of a `Mix`](crate::space::Mix::number).
     Picture,
+    /// `(moving U16, column U16, row U16)`: puts a frame on the texture of one of
+    /// [`Space::moving`](crate::space::Space::moving), seen from the next frame on. The first
+    /// is in column 0 and row 0. Said again in each frame, as a full list has no room for it.
+    Paint,
     /// `(x I16, y I16, z I16, reach U16, color U16)`: a lamp for the next `Mesh` alone, of
     /// at most [`MOST_LAMPS`](crate::space::MOST_LAMPS), as the mesh sees it: its place
     /// among the points of the mesh, less than 256 units away along each axis, and how far
@@ -199,7 +212,7 @@ const TRANSFORM: [Ty; HalOp::MOST_PARAMS] = {
 const MAP_LINE: [Ty; 7] = [Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::U16, Ty::U16, Ty::U16];
 
 /// The arguments of [`HalOp::Picture`].
-const PICTURE: [Ty; 8] = [
+const PICTURE: [Ty; 9] = [
     Ty::U16,
     Ty::U8,
     Ty::U8,
@@ -208,6 +221,7 @@ const PICTURE: [Ty; 8] = [
     Ty::I16,
     Ty::I16,
     Ty::U16,
+    Ty::U8,
 ];
 
 impl HalOp {
@@ -231,7 +245,7 @@ impl HalOp {
     pub const fn params(self) -> &'static [Ty] {
         match self {
             HalOp::EndFrame | HalOp::ClearCanvas | HalOp::CanvasLeft => &[],
-            HalOp::Sprite => &[Ty::U8, Ty::U8, Ty::I16, Ty::I16, Ty::U8],
+            HalOp::Sprite | HalOp::SpriteOver => &[Ty::U8, Ty::U8, Ty::I16, Ty::I16, Ty::U8],
             HalOp::SetCell => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16],
             HalOp::GetCell => &[Ty::U8, Ty::U16, Ty::U16],
             HalOp::MapLine => &MAP_LINE,
@@ -255,6 +269,7 @@ impl HalOp {
             HalOp::Backdrop => &[Ty::U16],
             HalOp::Fog => &[Ty::U16, Ty::U16],
             HalOp::Picture => &PICTURE,
+            HalOp::Paint => &[Ty::U16, Ty::U16, Ty::U16],
             HalOp::Lamp => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16, Ty::U16],
             HalOp::Glow => &[Ty::I16, Ty::I16, Ty::I16, Ty::U16],
             HalOp::Sides => &[Ty::U8, Ty::U16, Ty::U16],
@@ -268,7 +283,7 @@ impl HalOp {
     pub const fn is_on(self, target: Target) -> bool {
         let flat = matches!(target.kind(), Kind::Flat);
         match self {
-            HalOp::EndFrame | HalOp::Pad | HalOp::Log => true,
+            HalOp::EndFrame | HalOp::Pad | HalOp::Log | HalOp::Stage => true,
             HalOp::ReadSave | HalOp::WriteSave => true,
             HalOp::Card => target.saves_on_card(),
             HalOp::Letter
@@ -279,6 +294,7 @@ impl HalOp {
             | HalOp::Backdrop
             | HalOp::Fog
             | HalOp::Picture
+            | HalOp::Paint
             | HalOp::Lamp
             | HalOp::Glow
             | HalOp::Sides => !flat,

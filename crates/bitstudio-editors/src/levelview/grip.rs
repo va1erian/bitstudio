@@ -47,7 +47,7 @@ impl State {
             Pointer::Move { x, y } => self.move_to([x, y]),
             Pointer::Up => self.release(),
             Pointer::Wheel { x, y, notch, .. } => {
-                let ray = self.view().ray(self.pixel([x, y]));
+                let ray = self.view().ray(self.screen.pixel([x, y]));
                 let long = ray.way.iter().map(|part| part * part).sum::<f64>().sqrt();
                 let there = ray.at(NOTCH * f64::from(notch) / long);
                 self.eye.go_to(there);
@@ -88,7 +88,7 @@ impl State {
 
     /// Chooses what is there, to move it. Where nothing is, dragging looks round.
     fn take_hold(&mut self, at: [i32; 2]) -> Does {
-        let ray = self.view().ray(self.pixel(at));
+        let ray = self.view().ray(self.screen.pixel(at));
         let bodies = self.looks.bodies(self.editor.document.level(), &self.eye);
         self.editor.press(&ray, &bodies);
         self.touch();
@@ -101,9 +101,9 @@ impl State {
     /// How many units one goes with a pixel of the canvas at what is under it.
     fn unit_at(&self, at: [i32; 2]) -> f64 {
         let view = self.view();
-        let ray = view.ray(self.pixel(at));
+        let ray = view.ray(self.screen.pixel(at));
         let hit = hits(&ray, &self.bodies()).first().map(|(_, far)| *far);
-        1.0 / (view.scale(ray.at(hit.unwrap_or(NOTHING))) * f64::from(self.zoom()))
+        1.0 / (view.scale(ray.at(hit.unwrap_or(NOTHING))) * f64::from(self.screen.zoom()))
     }
 
     fn move_to(&mut self, at: [i32; 2]) {
@@ -128,12 +128,12 @@ impl State {
     fn drag(&mut self, does: Does, at: [i32; 2], way: [i32; 2]) {
         match does {
             Does::Move => {
-                let ray = self.view().ray(self.pixel(at));
+                let ray = self.view().ray(self.screen.pixel(at));
                 self.editor.drag_to(&ray);
                 self.touch();
             }
             Does::Look { .. } => {
-                let [right, down] = way.map(|pixels| pixels * TURN / self.size[0].max(1));
+                let [right, down] = way.map(|pixels| pixels * TURN / self.screen.0[0].max(1));
                 self.eye.look(right, down);
             }
             Does::Pan(unit) => {
@@ -151,7 +151,7 @@ impl State {
         if let Does::Look { picks: true } = grip.does
             && !grip.moved
         {
-            let ray = self.view().ray(self.pixel(grip.from));
+            let ray = self.view().ray(self.screen.pixel(grip.from));
             let bodies = self.looks.bodies(self.editor.document.level(), &self.eye);
             if let Some((index, _)) = hits(&ray, &bodies).first() {
                 self.editor.pick(*index, &bodies);

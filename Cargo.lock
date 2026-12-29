@@ -266,7 +266,9 @@ name = "bitstudio"
 version = "0.1.0"
 dependencies = [
  "bitstudio-editors",
+ "bitstudio-page",
  "bitstudio-sound",
+ "raw-window-handle",
  "rivet-assets",
  "rivet-compiler",
  "rivet-files",
@@ -290,6 +292,7 @@ name = "bitstudio-editors"
 version = "0.1.0"
 dependencies = [
  "arboard",
+ "bitstudio-page",
  "rivet-assets",
  "rivet-files",
  "rivet-mir",
@@ -303,16 +306,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "bitstudio-page"
+version = "0.1.0"
+dependencies = [
+ "bincode",
+ "js-sys",
+ "rivet-files",
+ "rivet-machine",
+ "serde",
+ "wasm-bindgen",
+ "web-sys",
+ "zip",
+]
+
+[[package]]
 name = "bitstudio-sound"
 version = "0.1.0"
 dependencies = [
+ "bitstudio-page",
  "rivet-compiler",
+ "rivet-files",
  "rivet-machine",
  "rivet-mir",
  "rivet-project",
  "rivet-sample",
  "rivet-syntax",
+ "serde",
  "xui-core",
+]
+
+[[package]]
+name = "bitstudio-web"
+version = "0.1.0"
+dependencies = [
+ "bitstudio",
+ "bitstudio-page",
+ "getrandom",
+ "js-sys",
+ "rivet-files",
+ "serde_json",
+ "wasm-bindgen",
+ "xui",
 ]
 
 [[package]]
@@ -507,6 +541,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4ca0197aee26d1ae37445ee532fefce43251d24cc7c166799f4d46817f1d3973"
 dependencies = [
  "crossbeam-utils",
+]
+
+[[package]]
+name = "constant_time_eq"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7"
+dependencies = [
+ "rustversion",
 ]
 
 [[package]]
@@ -2690,6 +2733,10 @@ dependencies = [
 [[package]]
 name = "rivet-files"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "web-time",
+]
 
 [[package]]
 name = "rivet-fm"
@@ -2718,11 +2765,15 @@ version = "0.1.0"
 dependencies = [
  "cpal",
  "gilrs",
+ "js-sys",
  "png 0.18.1",
  "pollster",
  "rivet-assets",
  "rivet-files",
  "rivet-screen",
+ "serde",
+ "wasm-bindgen",
+ "web-sys",
  "wgpu",
  "winit",
 ]
@@ -2737,6 +2788,9 @@ dependencies = [
 [[package]]
 name = "rivet-mir"
 version = "0.1.0"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "rivet-pc"
@@ -2746,6 +2800,7 @@ dependencies = [
  "rivet-machine",
  "rivet-mir",
  "rivet-raster",
+ "serde",
 ]
 
 [[package]]
@@ -2771,7 +2826,9 @@ dependencies = [
  "rivet-mir",
  "rivet-pc",
  "rivet-ps1",
+ "rivet-raster",
  "rivet-sample",
+ "rivet-space",
  "rivet-syntax",
  "rivet-w65816",
  "serde",
@@ -3642,6 +3699,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "86a801b3cea342a06d468c8710662aa29e5e05e4f5c0d62f00bbb7f2ad7941c2"
 
 [[package]]
+name = "typed-path"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
+
+[[package]]
 name = "unicase"
 version = "2.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4476,7 +4539,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 [[package]]
 name = "xui"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=efebe342855ad45a30b6c523f9d2f701f71fdd03#efebe342855ad45a30b6c523f9d2f701f71fdd03"
+source = "git+https://github.com/va1erian/xui?rev=9500b114b8eaf76cc43eb141459a162765561a16#9500b114b8eaf76cc43eb141459a162765561a16"
 dependencies = [
  "xui-canvas",
  "xui-core",
@@ -4485,14 +4548,18 @@ dependencies = [
 [[package]]
 name = "xui-canvas"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=efebe342855ad45a30b6c523f9d2f701f71fdd03#efebe342855ad45a30b6c523f9d2f701f71fdd03"
+source = "git+https://github.com/va1erian/xui?rev=9500b114b8eaf76cc43eb141459a162765561a16#9500b114b8eaf76cc43eb141459a162765561a16"
 dependencies = [
  "arboard",
  "cosmic-text",
  "glow 0.16.0",
  "glutin",
+ "js-sys",
+ "raw-window-handle",
  "softbuffer",
  "tiny-skia",
+ "wasm-bindgen",
+ "web-sys",
  "windows",
  "winit",
  "xui-core",
@@ -4502,17 +4569,18 @@ dependencies = [
 [[package]]
 name = "xui-code-editor"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=efebe342855ad45a30b6c523f9d2f701f71fdd03#efebe342855ad45a30b6c523f9d2f701f71fdd03"
+source = "git+https://github.com/va1erian/xui?rev=9500b114b8eaf76cc43eb141459a162765561a16#9500b114b8eaf76cc43eb141459a162765561a16"
 dependencies = [
  "regex",
  "ropey",
+ "web-time",
  "xui-core",
 ]
 
 [[package]]
 name = "xui-core"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=efebe342855ad45a30b6c523f9d2f701f71fdd03#efebe342855ad45a30b6c523f9d2f701f71fdd03"
+source = "git+https://github.com/va1erian/xui?rev=9500b114b8eaf76cc43eb141459a162765561a16#9500b114b8eaf76cc43eb141459a162765561a16"
 dependencies = [
  "png 0.17.16",
  "raw-window-handle",
@@ -4522,7 +4590,7 @@ dependencies = [
 [[package]]
 name = "xui-d2d"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=efebe342855ad45a30b6c523f9d2f701f71fdd03#efebe342855ad45a30b6c523f9d2f701f71fdd03"
+source = "git+https://github.com/va1erian/xui?rev=9500b114b8eaf76cc43eb141459a162765561a16#9500b114b8eaf76cc43eb141459a162765561a16"
 dependencies = [
  "raw-window-handle",
  "windows",
@@ -4533,7 +4601,7 @@ dependencies = [
 [[package]]
 name = "xui-gpu"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=efebe342855ad45a30b6c523f9d2f701f71fdd03#efebe342855ad45a30b6c523f9d2f701f71fdd03"
+source = "git+https://github.com/va1erian/xui?rev=9500b114b8eaf76cc43eb141459a162765561a16#9500b114b8eaf76cc43eb141459a162765561a16"
 dependencies = [
  "glow 0.16.0",
  "xui-core",
@@ -4542,11 +4610,12 @@ dependencies = [
 [[package]]
 name = "xui-markdown"
 version = "0.1.0"
-source = "git+https://github.com/va1erian/xui?rev=efebe342855ad45a30b6c523f9d2f701f71fdd03#efebe342855ad45a30b6c523f9d2f701f71fdd03"
+source = "git+https://github.com/va1erian/xui?rev=9500b114b8eaf76cc43eb141459a162765561a16#9500b114b8eaf76cc43eb141459a162765561a16"
 dependencies = [
  "pulldown-cmark",
  "unicode-linebreak",
  "unicode-segmentation",
+ "web-time",
  "xui-core",
 ]
 
@@ -4646,6 +4715,45 @@ dependencies = [
  "quote",
  "syn 3.0.10",
  "synstructure",
+]
+
+[[package]]
+name = "zeroize"
+version = "1.9.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
+dependencies = [
+ "zeroize_derive",
+]
+
+[[package]]
+name = "zeroize_derive"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3c50655cbb0fe3fc43170059e702f1ce5e19b84cec58dc87b037a09935c2f328"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "zip"
+version = "9.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2818a6b0a5ec71ca380f55ac6af397b26bfdb8e3764115e2e628245e096a6611"
+dependencies = [
+ "constant_time_eq",
+ "crc32fast",
+ "flate2",
+ "getrandom",
+ "indexmap",
+ "libc",
+ "memchr",
+ "nix",
+ "typed-path",
+ "windows-sys 0.101.0",
+ "zeroize",
 ]
 
 [[package]]

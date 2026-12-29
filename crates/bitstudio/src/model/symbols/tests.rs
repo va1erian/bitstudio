@@ -133,6 +133,28 @@ fn local_names_come_first() {
     leads("fn f() { t(\"é\"); let a = 1; g(^a); }", main, "a = 1;");
 }
 
+/// The versions of a file have the same names, each with fields of its own.
+#[test]
+fn names_of_the_file_come_before_those_of_its_other_versions() {
+    let version = "struct Game { lives: i32 = 3 }\nlet mut game = Game {};\n";
+    for (code, rest) in [
+        ("fn f() { game.^lives = 1; }", "lives: i32"),
+        ("fn f() { ^game.lives = 1; }", "game = Game"),
+        ("fn f() { ^boost(1.0); }", "boost(a: fix)"),
+    ] {
+        let (to, found) = jump_in("src/game.md.rv", &format!("{version}{code}")).expect(code);
+        let file = if rest.starts_with("boost") {
+            "src/game.rv"
+        } else {
+            "src/game.md.rv"
+        };
+        assert!(
+            to == file && found.starts_with(rest),
+            "{code}: {to} {found}"
+        );
+    }
+}
+
 #[test]
 fn names_of_the_prelude_lead_to_its_source() {
     let place = |marked, part: &str, rest| leads(marked, &format!("//prelude/{part}"), rest);
@@ -269,11 +291,13 @@ fn example(name: &str) -> Vec<(String, String)> {
 /// The words of a source that lead nowhere.
 fn lost<'t>(known: &Known, file: &str, text: &'t str) -> Vec<&'t str> {
     let (tokens, _) = rivet_syntax::lex(0, text);
+    let own = Declarations::read([(file, text)]);
     let words = tokens.iter().enumerate();
     let words = words.filter(|(_, t)| matches!(t.kind, TokenKind::Ident | TokenKind::Keyword));
     let lost = words.filter(|&(index, token)| {
         let search = Search {
             known,
+            own: &own,
             file,
             text,
             tokens: &tokens,

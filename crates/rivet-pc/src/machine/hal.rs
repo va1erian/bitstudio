@@ -1,12 +1,13 @@
 //! The hardware operations.
 
-use rivet_mir::HalOp;
+use rivet_mir::space::Mix;
+use rivet_mir::{HalOp, Kind};
 use rivet_raster::Part;
 
 use super::{Display, LOG_LIMIT, State};
 use crate::image::{Image, TILE_BYTES};
 use crate::space::Scene;
-use crate::video::{CHANNELS, Video};
+use crate::video::{CHANNELS, Look, Video};
 use crate::vm::HalCall;
 
 fn index_below(value: i32, len: usize, what: &str) -> Result<usize, String> {
@@ -56,9 +57,14 @@ impl State {
                 }
                 Some(1)
             }
-            H::Sprite => {
+            H::Sprite | H::SpriteOver => {
+                let look = Look {
+                    flip_x: e & 1 != 0,
+                    flip_y: e & 2 != 0,
+                    over: call.op == H::SpriteOver,
+                };
                 self.video()?
-                    .add_sprite(&image.assets, a as usize, b as usize, (c, d), e as u8)?;
+                    .add_sprite(&image.assets, a as usize, b as usize, (c, d), look)?;
                 None
             }
             H::SetCell => {
@@ -81,13 +87,17 @@ impl State {
                 None
             }
             H::Fade => {
-                self.video()?.set_fade(a.clamp(0, 15) as u8);
+                self.video()?.set_fade(a.clamp(0, 30) as u8);
                 None
             }
             H::Stage => {
-                let count = image.assets.stages.len().max(1);
-                let stage = index_below(a, count, "stage")?;
-                self.video()?.load_stage(&image.assets, stage);
+                let assets = &image.assets;
+                let count = assets.stages.len().max(assets.space.stages.len());
+                let stage = index_below(a, count.max(1), "stage")?;
+                match image.target.kind() {
+                    Kind::Flat => self.video()?.load_stage(assets, stage),
+                    Kind::Space => self.scene()?.load_stage(stage),
+                }
                 None
             }
             H::Pad => Some(i32::from(self.pads[index_below(a, 2, "player")?].0)),
@@ -169,8 +179,15 @@ impl State {
                     size: [d, e].map(|side| side as usize),
                 };
                 let (at, tint) = ([args[5], args[6]], args[7] as u16);
-                if !self.scene()?.add_picture(a as usize, part, at, tint) {
+                let mix = Mix::numbered(args[8] as u8).ok_or("there is no such mix")?;
+                if !self.scene()?.add_picture(a as usize, part, at, tint, mix) {
                     return Err(format!("there is no {part:?} of texture {a}"));
+                }
+                None
+            }
+            H::Paint => {
+                if !self.scene()?.paint(a as usize, [b as u16, c as u16]) {
+                    return Err(format!("texture {a} that moves has no frame {b}, {c}"));
                 }
                 None
             }

@@ -13,7 +13,7 @@ fn example(name: &str) -> (Book, Vec<String>) {
     let root = format!("{}/../../examples/{name}", env!("CARGO_MANIFEST_DIR"));
     let project = Project::open(root).expect("an example");
     let files = Unsaved::new();
-    let sources = project.sources(&files).expect("sources");
+    let sources = project.sources(Target::Pc, &files).expect("sources");
     let book = Book::read(Kind::Flat, &sources, &project.files(&files));
     (book, sources.into_iter().map(|s| s.name).collect())
 }

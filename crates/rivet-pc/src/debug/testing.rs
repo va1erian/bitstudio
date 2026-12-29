@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use rivet_machine::{Machine, MachineError};
 use rivet_mir::Program;
-use rivet_mir::debug::{DebugInfo, Kind};
+use rivet_mir::debug::{AssetKind, DebugInfo, Kind};
 use rivet_mir::testing::{Side, Test, Tests};
 
 use super::image::{DebugImage, build_debug};
@@ -184,7 +184,7 @@ impl TestImage {
     /// A side of a comparison: what is written, and its value unless that says it already.
     fn side(&self, side: &Side, values: &[i32]) -> String {
         let shown = |raw: &i32| match (side.kind, self.tests.texts.get(raw)) {
-            (Kind::Asset("text"), Some(words)) => format!("\"{words}\""),
+            (Kind::Asset(AssetKind::Text), Some(words)) => format!("\"{words}\""),
             _ => text(&self.program.table, side.kind, *raw),
         };
         let parts: Vec<String> = values.iter().map(shown).collect();

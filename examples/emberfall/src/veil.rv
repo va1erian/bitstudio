@@ -1,0 +1,125 @@
+// How the dark looks: `front` is black but for a circle around the light. What the rest of the
+// game needs of this file are the functions `veil_..` and `VEIL`, so a machine can have a file of
+// its own for it: a Mega Drive has `veil.md.rv`.
+//
+// What is in the dark is hidden by the same tiles that otherwise show the tops of things, so
+// the people there are hidden too. With each tile that the light goes on, only the twilight
+// at the edge of the circle is drawn again.
+
+let DARK = tiles("gfx/dark.png");
+// What the stage of a dark area has to have for this.
+let VEIL = stage(DARK);
+
+// How many tiles wide each circle is with the dark around it, and the row of its middle.
+let CIRCLE_WIDE: i16 = 24;
+let CIRCLE_HALF: i16 = 12;
+let CIRCLE_CELLS: i16 = 576;
+// In how many frames a step of the light is drawn: as many as the leader takes for a tile.
+let DUSK_FRAMES: i16 = 4;
+// When the light is more tiles than this from the circle, that does not follow but jumps.
+let FAR_AHEAD: i16 = 3;
+
+struct Veil {
+    // The number of the circle in the lists of `dusk.rv`.
+    size: i16,
+    // The tile in the area to the right of its middle and below it.
+    x: i16,
+    y: i16,
+    // How many of its rows are drawn where it is now, and in how many frames.
+    rows: i16,
+    frames: i16,
+    // Where `dusk.rv` says what the last step changes.
+    spans: i16,
+}
+let mut veil = Veil {};
+// The tiles of the circle that is shown, `blank` where there is light. To look them up in the
+// picture for every step would take a console too long.
+let mut dusk: [tile; 576] = [blank; 576];
+
+// Before an area is drawn: the size of the light, and the pixel in the area that it is at.
+fn veil_opens(size: i16, x: i16, y: i16) {
+    veil.size = size;
+    veil.x = x >> 3;
+    veil.y = y >> 3;
+    veil.rows = CIRCLE_WIDE;
+    let first = size * CIRCLE_CELLS;
+    for i in 0..CIRCLE_CELLS {
+        let number = DUSK_TILES[first + i];
+        dusk[i] = if number == 0 { blank } else { DARK.at(number as i16).over() };
+    }
+}
+
+// Lays the dark over a tile, and says whether there is any. In the twilight a tile shows that
+// and not the top that belongs there: half a top would have straight edges, which one sees.
+fn veil_covers(x: i16, y: i16) -> bool {
+    if is_lit_floor(y) { return false; }
+    let across = x - veil.x + CIRCLE_HALF;
+    if across < 0 || across >= CIRCLE_WIDE { front.put(x, y, dusk[0]); return true; }
+    let down = y - veil.y + CIRCLE_HALF;
+    if down < 0 || down >= CIRCLE_WIDE { front.put(x, y, dusk[0]); return true; }
+    let over = dusk[down * CIRCLE_WIDE + across];
+    if over == blank { return false; }
+    front.put(x, y, over);
+    true
+}
+
+// Lays it over tiles that no light reaches, all at once.
+fn veil_fills(x: i16, y: i16, w: i16, h: i16) { front.fill(x, y, w, h, dusk[0]); }
+
+// Before a window opens: here it can be laid over the dark like over anything else.
+fn veil_makes_room() {}
+
+// The circle goes along with the light, a tile at a time. That is too much for one frame of a
+// console, so it takes the four in which the leader walks a tile, from above to below.
+fn veil_follows(x: i16, y: i16) {
+    if veil.rows >= CIRCLE_WIDE { step_to_light((x >> 3) - veil.x, (y >> 3) - veil.y); }
+    if veil.rows < CIRCLE_WIDE { draw_some_dusk(); }
+}
+
+// By how many tiles the light is ahead.
+fn step_to_light(x: i16, y: i16) {
+    if x == 0 && y == 0 { return; }
+    if x.abs() + y.abs() > FAR_AHEAD {
+        veil.x += x;
+        veil.y += y;
+        draw_all_tops();
+        return;
+    }
+    let mut axis = 0;
+    if x != 0 { veil.x += x.clamp(-1, 1); } else { veil.y += y.clamp(-1, 1); axis = 1; }
+    veil.spans = (veil.size * 2 + axis) * CIRCLE_WIDE;
+    veil.rows = 0;
+    veil.frames = 0;
+}
+
+// The rows that `dark.py` has chosen for this frame, so that each has about as many tiles.
+fn draw_some_dusk() {
+    let end = DUSK_SHARES[veil.spans / CIRCLE_WIDE * DUSK_FRAMES + veil.frames] as i16;
+    for row in veil.rows..end { draw_dusk_row(row); }
+    veil.rows = end;
+    veil.frames += 1;
+}
+
+// What has changed in a row of the circle. `front` goes round, and what is beyond the screen
+// would come in elsewhere.
+fn draw_dusk_row(row: i16) {
+    let y = veil.y - CIRCLE_HALF + row;
+    let end = DUSK_END[veil.spans + row] as i16;
+    if end == 0 || y < camera.row - 1 || y > camera.row + 29 || is_lit_floor(y) { return; }
+    let first = DUSK_FIRST[veil.spans + row] as i16;
+    draw_dusk(CIRCLE_HALF - end, CIRCLE_HALF - first, row, y);
+    draw_dusk(CIRCLE_HALF + first, CIRCLE_HALF + end, row, y);
+}
+
+// A frame has little room for this, so it looks up nothing that most tiles do not need.
+fn draw_dusk(first: i16, end: i16, row: i16, y: i16) {
+    let left = veil.x - CIRCLE_HALF;
+    let mut x = left + first.max(camera.column - 1 - left);
+    let to = left + end.min(camera.column + WIDE + 2 - left);
+    let cells = row * CIRCLE_WIDE - left;
+    while x < to {
+        let over = dusk[cells + x];
+        if over == blank { draw_lit_top(x, y); } else { front.put(x, y, over); }
+        x += 1;
+    }
+}

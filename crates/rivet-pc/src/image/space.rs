@@ -2,8 +2,9 @@
 //! instruments.
 
 use rivet_mir::assets::{Assets, Glyphs, LETTERS};
-use rivet_mir::space::{Corner, Face, Mesh, Space, Texture};
+use rivet_mir::space::{Corner, Face, Mesh, Mix, Moving, Space, Texture};
 
+use super::ImageError;
 use super::decode::{Reader, Result};
 use super::encode::Writer;
 use super::validate::TILE_BYTES;
@@ -27,6 +28,14 @@ impl Writer {
             w.list(&mesh.normals, |w, &normal| w.vector(normal));
             w.list(&mesh.faces, Writer::face);
         });
+        self.list(&space.stages, |w, stage| {
+            w.list(stage, |w, &mesh| w.u16(mesh));
+        });
+        self.list(&space.moving, |w, moving| {
+            w.u16(moving.texture);
+            w.u16(moving.frames);
+            w.u8(moving.pace);
+        });
         self.list(&assets.instruments, Writer::instrument);
     }
 
@@ -39,6 +48,7 @@ impl Writer {
     fn face(&mut self, face: &Face) {
         self.vector(face.normal);
         self.u16(face.texture.unwrap_or(NO_TEXTURE));
+        self.u8(Mix::number(face.mix));
         self.list(&face.corners, |w, corner| {
             w.u16(corner.point);
             for byte in corner.color.into_iter().chain(corner.place) {
@@ -57,6 +67,8 @@ impl Reader<'_> {
             },
             textures: self.list(12, Reader::texture)?,
             meshes: self.list(12, Reader::mesh)?,
+            stages: self.list(4, |r| r.list(2, Reader::u16))?,
+            moving: self.list(5, Reader::moving)?,
             blanks: 1,
         };
         Ok(Assets {
@@ -75,11 +87,19 @@ impl Reader<'_> {
         })
     }
 
+    fn moving(&mut self) -> Result<Moving> {
+        Ok(Moving {
+            texture: self.u16()?,
+            frames: self.u16()?,
+            pace: self.u8()?,
+        })
+    }
+
     fn mesh(&mut self) -> Result<Mesh> {
         Ok(Mesh {
             points: self.list(6, Reader::vector)?,
             normals: self.list(6, Reader::vector)?,
-            faces: self.list(12, Reader::face)?,
+            faces: self.list(13, Reader::face)?,
         })
     }
 
@@ -87,10 +107,16 @@ impl Reader<'_> {
         Ok([self.u16()? as i16, self.u16()? as i16, self.u16()? as i16])
     }
 
+    fn mix(&mut self) -> Result<Option<Mix>> {
+        let number = self.u8()?;
+        Mix::numbered(number).ok_or_else(|| ImageError(format!("bad way {number} to mix")))
+    }
+
     fn face(&mut self) -> Result<Face> {
         Ok(Face {
             normal: self.vector()?,
             texture: Some(self.u16()?).filter(|number| *number != NO_TEXTURE),
+            mix: self.mix()?,
             corners: self.list(7, |r| {
                 let point = r.u16()?;
                 let [red, green, blue, x, y] = r.array()?;

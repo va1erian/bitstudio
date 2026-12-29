@@ -5,9 +5,10 @@
 //! Nothing of the library is in it, except the components all programs have.
 
 use crate::{FuncId, GlobalId, LocalId, SourceLine};
+use serde::{Deserialize, Serialize};
 
 /// The language's side of a program.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DebugInfo {
     /// The enums, which [`Kind::Enum`] numbers.
     pub enums: Vec<EnumNames>,
@@ -30,7 +31,7 @@ pub struct DebugInfo {
 }
 
 /// How the language shows a value.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Kind {
     /// `true` or `false`.
     Bool,
@@ -44,12 +45,73 @@ pub enum Kind {
     Enum(u16),
     /// One of [`DebugInfo::scripts`].
     Script,
-    /// A thing with a number, such as an `image`, by its type's name.
-    Asset(&'static str),
+    /// A thing with a number.
+    Asset(AssetKind),
+}
+
+/// What [`Kind::Asset`] is a number of: a type of the language.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AssetKind {
+    /// `tile`
+    Tile,
+    /// `tiles`
+    Tiles,
+    /// `stage`
+    Stage,
+    /// `color`
+    Color,
+    /// `image`
+    Image,
+    /// `map`
+    Map,
+    /// `mesh`
+    Mesh,
+    /// `texture`
+    Texture,
+    /// `figure`
+    Figure,
+    /// `movement`
+    Movement,
+    /// `level`
+    Level,
+    /// `sound`
+    Sound,
+    /// `music`
+    Music,
+    /// `gradient`
+    Gradient,
+    /// `wave`
+    Wave,
+    /// `text`
+    Text,
+}
+
+impl AssetKind {
+    /// The type's name.
+    pub const fn name(self) -> &'static str {
+        match self {
+            AssetKind::Tile => "tile",
+            AssetKind::Tiles => "tiles",
+            AssetKind::Stage => "stage",
+            AssetKind::Color => "color",
+            AssetKind::Image => "image",
+            AssetKind::Map => "map",
+            AssetKind::Mesh => "mesh",
+            AssetKind::Texture => "texture",
+            AssetKind::Figure => "figure",
+            AssetKind::Movement => "movement",
+            AssetKind::Level => "level",
+            AssetKind::Sound => "sound",
+            AssetKind::Music => "music",
+            AssetKind::Gradient => "gradient",
+            AssetKind::Wave => "wave",
+            AssetKind::Text => "text",
+        }
+    }
 }
 
 /// The names of an enum's values, from 0 on.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EnumNames {
     /// The enum.
     pub name: String,
@@ -58,7 +120,7 @@ pub struct EnumNames {
 }
 
 /// A variable outside functions.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GlobalInfo {
     /// Its name, or `variable.field`.
     pub name: String,
@@ -70,7 +132,7 @@ pub struct GlobalInfo {
 }
 
 /// A component.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ComponentInfo {
     /// The struct's name.
     pub name: String,
@@ -81,7 +143,7 @@ pub struct ComponentInfo {
 }
 
 /// A field of a component.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FieldInfo {
     /// Its name.
     pub name: String,
@@ -93,7 +155,7 @@ pub struct FieldInfo {
 }
 
 /// The arrays that tell which entities there are. Slot `n` is entity `n`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EntityStore {
     /// Bits 0 to 15 of each slot's components; bit 0 means it is in use.
     pub mask: GlobalId,
@@ -102,7 +164,7 @@ pub struct EntityStore {
 }
 
 /// What a function is in the source.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum FuncKind {
     /// `fn`
     Function,
@@ -113,7 +175,7 @@ pub enum FuncKind {
 }
 
 /// A function of the program.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FuncDebug {
     /// Its name; for a handler, that of the event.
     pub name: String,
@@ -126,7 +188,7 @@ pub struct FuncDebug {
 }
 
 /// A name inside a function.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LocalInfo {
     /// The name.
     pub name: String,
@@ -138,7 +200,7 @@ pub struct LocalInfo {
 }
 
 /// What a name inside a function stands for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LocalKind {
     /// A value of its own.
     Value(LocalId, Kind),
@@ -152,7 +214,7 @@ pub enum LocalKind {
 }
 
 /// A system.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SystemInfo {
     /// Its function, which has its name and place.
     pub func: FuncId,
@@ -163,7 +225,7 @@ pub struct SystemInfo {
 }
 
 /// A loop over entities.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct QueryInfo {
     /// The line it starts on.
     pub at: SourceLine,
@@ -174,7 +236,7 @@ pub struct QueryInfo {
 }
 
 /// A component a query asks for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct QueryPart {
     /// The one of [`DebugInfo::components`].
     pub component: u16,

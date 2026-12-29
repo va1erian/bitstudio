@@ -1,5 +1,5 @@
-"""The dark around the light of the Emberblade: a circle in four sizes, which `dark.rv` lays over
-everything, and what it has to know of each tile."""
+"""The dark around the light of the Emberblade: a circle in four sizes, which `veil.rv` lays over
+everything, and what it has to know of each tile. For `veil.md.rv` it is a ring of sprites over black tiles."""
 
 import itertools
 
@@ -12,6 +12,9 @@ from core import GFX, blank, grid, ids
 RADII, TWILIGHT = (38, 48, 60, 72), 12
 # The width of all circles in tiles: a tile of dark is around the largest.
 ACROSS = 24
+# How far, in pixels, the black tiles under a ring of sprites may be behind the light, and how
+# many tiles wide a quarter of the largest ring is.
+BEHIND, REACH = 8, 12
 # In how many frames a step is drawn: as many as the leader takes for a tile.
 FRAMES = 4
 
@@ -64,13 +67,81 @@ def shares(rows):
     return (*min(cuts, key=fullest), ACROSS)
 
 
+def seen(dark):
+    """Which tiles of a quarter must not be black under a ring of sprites, wherever the light
+    is that they are at most `BEHIND` from: the rest is far enough out to be nothing but dark."""
+    half = len(dark) // 2
+    ways = range(-BEHIND, BEHIND + 1)
+    light = np.pad(~dark, BEHIND + 4)
+    moved = [np.roll(light, way, axis) for axis in (0, 1) for way in ways]
+    shown = np.any(moved, axis=0)[BEHIND + 4:, BEHIND + 4:][:2 * half, :2 * half]
+    # The same in all quarters, and to the side as up and down, so that one list will do.
+    shown = shown | shown[::-1]
+    shown = (shown | shown[:, ::-1])[half:, half:]
+    shown = shown.reshape(REACH, 8, REACH, 8).any((1, 3))
+    return shown | shown.T
+
+
+def halo(radius):
+    """A quarter of the ring of dark that sprites draw over such tiles, and those tiles."""
+    dark = circle(radius)
+    half = len(dark) // 2
+    tiles = seen(dark)
+    # What the ring has to hide: all that is not black, wherever it is.
+    whole = np.vstack([np.hstack([tiles[::-1, ::-1], tiles[::-1]]), np.hstack([tiles[:, ::-1], tiles])])
+    wide = np.pad(whole.repeat(8, 0).repeat(8, 1), BEHIND)
+    ways = range(-BEHIND, BEHIND + 1)
+    hides = np.any([np.roll(wide, way, axis) for axis in (0, 1) for way in ways], axis=0)
+    inside = hides[BEHIND:-BEHIND, BEHIND:-BEHIND]
+    assert inside.sum() == hides.sum(), "the ring is too small"
+    return (dark & inside)[half:, half:], tiles
+
+
+def painted(shapes):
+    """Pictures of one size, one below the other, in the colour of the dark."""
+    ring = np.vstack(shapes)
+    out = blank(ring.shape[1], ring.shape[0])
+    out[ring] = ids("ink")[0]
+    return out
+
+
+def halos():
+    """The quarters of all rings in bands of 32 rows and 64 columns, so that a console draws them
+    in few pictures, and nothing that is empty. The first two rings are two bands high and wide.
+    The large ones have a wider hole: their first two bands begin 32 pixels from the middle, and
+    what the second has before that is a picture of its own."""
+    rings = [halo(radius)[0] for radius in RADII]
+    small, large = rings[:2], rings[2:]
+    assert not any(ring[64:].any() or ring[:, 64:].any() for ring in small)
+    assert not any(ring[:32, :32].any() or ring[64:, 64:].any() for ring in large)
+    return {
+        "halo": painted([ring[:64, :64] for ring in small]
+                        + [part for ring in large for part in (ring[:64, 32:], ring[64:, :64])]),
+        "halo_side": painted([ring[32:64, :32] for ring in large]),
+    }
+
+
+def halo_tables():
+    """For each ring, how many tiles of each row are not black."""
+    rings = [halo(radius)[1] for radius in RADII]
+    wide = [int(row.sum()) for tiles in rings for row in tiles]
+    rows = [int(tiles.any(1).sum()) for tiles in rings]
+    return [
+        "// Under a ring of sprites, how many tiles of each row to either side are not black, from the",
+        f"// middle on. It is the same up and down, and {REACH} rows for each ring.",
+        f"let HALO_WIDE: [u8; {len(wide)}] = [{', '.join(map(str, wide))}];",
+        "// In how many of these rows that is any.",
+        f"let HALO_HIGH: [i16; {len(rows)}] = [{', '.join(map(str, rows))}];",
+    ]
+
+
 def write_tables(found):
     """`src/dusk.rv`: where there is light, and what a step changes."""
     steps = [spans(shown, axis) for shown in found for axis in (1, 0)]
     changed = [span for rows in steps for span in rows]
     ends = [end for rows in steps for end in shares(rows)]
     text = "\n".join([
-        "// Written by tools/emberfall_art/dark.py: the circles of light, for `dark.rv`.",
+        "// Written by tools/emberfall_art/dark.py: the circles of light, for `veil.rv`.",
         "",
         "// Which tile of the picture each circle has where. 0 is nothing but light.",
         f"let DUSK_TILES: [u8; {len(found) * ACROSS ** 2}] = [",
@@ -83,6 +154,7 @@ def write_tables(found):
         f"let DUSK_END: [u8; {len(changed)}] = [{', '.join(str(end) for _, end in changed)}];",
         "// For each of these steps, the row after the last one that each of its frames draws.",
         f"let DUSK_SHARES: [u8; {len(ends)}] = [{', '.join(map(str, ends))}];",
+        *halo_tables(),
     ])
     (GFX.parent / "src" / "dusk.rv").write_text(text + "\n", newline="\n")
 

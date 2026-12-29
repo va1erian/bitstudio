@@ -1,0 +1,127 @@
+// The level on the playfields, and the camera. `front` holds the level, whose columns are drawn
+// just before they come into sight, and `back` what is far away.
+
+// How many columns are drawn from the left edge of the screen on.
+let COLUMNS: i16 = screen.width / 8 + 2;
+let ROWS: i16 = 29;
+let FASTEST: fix = 4.0;
+// How fast the picture moves on where something follows.
+let CHASE: fix = 0.85;
+
+struct View {
+    // The pixel of the level at the corner of the screen, before rounding and after, and what is
+    // added while the ground shakes.
+    at_x: fix, at_y: fix,
+    x: i16, y: i16,
+    jolt: i16,
+    shake: u8,
+    // The column that is drawn next, and the row at the top that was drawn last.
+    column: i16,
+    row: i16,
+    // Whatever fits on a playfield is there from the beginning, and one may go back in it.
+    whole: bool,
+    // How far to the right it may go.
+    end: i16,
+    // How far whatever passes by itself has gone.
+    ran: u16,
+}
+let mut view = View {};
+
+// Shows a level from a place on, at once. The screen is dark meanwhile.
+fn open_view(x: i16, y: i16) {
+    view.at_x = x as fix;
+    view.at_y = y as fix;
+    view.x = x;
+    view.y = y;
+    view.shake = 0;
+    view.jolt = 0;
+    view.ran = 0;
+    view.end = place.land.width * 8 - screen.width;
+    view.whole = place.land.width <= 64;
+    front.clear();
+    back.clear();
+    view.column = x >> 3;
+    view.row = y >> 3;
+    paint_behind();
+    let far = if view.whole { place.land.width } else { (x >> 3) + COLUMNS };
+    while view.column < far { draw_column(); }
+    scroll_view();
+}
+
+// Of tall levels only what is on the screen fits on a playfield; others are there from top
+// to bottom.
+fn draw_column() {
+    let tall = place.land.height > 32;
+    let top = if tall { view.y >> 3 } else { 0 };
+    let rows = if tall { ROWS + 1 } else { place.land.height };
+    if place.arena {
+        back.part(view.column, top, 1, rows, place.land, place.sheet);
+    } else {
+        front.part(view.column, top, 1, rows, place.land, place.sheet);
+    }
+    view.column += 1;
+}
+
+fn draw_row(row: i16) {
+    if view.whole {
+        front.part(0, row, place.land.width, 1, place.land, place.sheet);
+    } else {
+        front.part(view.x >> 3, row, COLUMNS, 1, place.land, place.sheet);
+    }
+}
+
+// Follows the hero, and goes back to the left only in small places.
+fn move_view() {
+    let ahead = (screen.width / 2 - 24) as fix;
+    let gap = hero.x - ahead - view.at_x + if hero.left { 0.0 } else { 24.0 };
+    if gap > 0.0 { view.at_x += (gap * 0.125).min(FASTEST); }
+    if view.whole && gap < -24.0 { view.at_x = (view.at_x + ((gap + 24.0) * 0.125).max(-FASTEST)).max(0.0); }
+    if place.at == At::Hive && !held_back { view.at_x += CHASE; }
+    let most = view.end as fix;
+    if view.at_x > most { view.at_x = most; }
+    if place.land.height > 28 {
+        let down = hero.y - 150.0 - view.at_y;
+        let up = hero.y - 96.0 - view.at_y;
+        if down > 0.0 { view.at_y += (down * 0.125).min(FASTEST); }
+        if up < 0.0 { view.at_y += (up * 0.125).max(-FASTEST); }
+        view.at_y = view.at_y.clamp(0.0, (place.land.height * 8 - screen.height) as fix);
+    }
+    view.x = view.at_x as i16;
+    view.y = view.at_y as i16;
+    if view.shake > 0 {
+        view.shake -= 1;
+        let far = (view.shake >> 3) as i16 + 1;
+        view.jolt = if view.shake & 2 != 0 { far } else { -far };
+        view.y += view.jolt;
+    }
+    if !view.whole && view.column < (view.x >> 3) + COLUMNS { draw_column(); }
+    if place.land.height > 32 { follow_rows(); }
+}
+
+fn follow_rows() {
+    let row = view.at_y as i16 >> 3;
+    if row > view.row {
+        view.row += 1;
+        draw_row(view.row + ROWS);
+    } else if row < view.row {
+        view.row -= 1;
+        draw_row(view.row);
+    }
+}
+
+fn scroll_view() {
+    if !place.arena { front.scroll(view.x, view.y); }
+    show_behind();
+}
+
+// How long the ground trembles, and more so the longer it is.
+fn shake(frames: u8) {
+    if frames > view.shake { view.shake = frames; }
+}
+
+// Whether a pixel of the level is on the screen, or not farther beside it than `by`.
+fn seen(x: i16, y: i16, by: i16) -> bool {
+    let sx = x - view.x;
+    let sy = y - view.y;
+    sx > -by && sx < screen.width + by && sy > -by && sy < screen.height + by
+}

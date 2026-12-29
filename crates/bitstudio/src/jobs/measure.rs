@@ -1,11 +1,33 @@
 //! What a game takes of the consoles' memories. The only way to know is to build
 //! it, which takes longer than checking.
 
-use super::{CheckRequest, guarded};
+use super::{CheckRequest, Job, guarded, internal};
 use rivet_project::{Footprint, Game, Problem, Project, Target, size};
+use serde::{Deserialize, Serialize};
+
+/// What to measure.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MeasureRequest(pub CheckRequest);
+
+impl Job for MeasureRequest {
+    type Outcome = Measured;
+    const ROLE: &'static str = "measure";
+
+    fn run(&self) -> Measured {
+        run(&self.0)
+    }
+
+    fn broken(&self, why: &str) -> Measured {
+        let request = &self.0;
+        Measured {
+            generation: request.generation,
+            rows: rows(request.target, Err(vec![internal(why)])),
+        }
+    }
+}
 
 /// How a game fills the consoles.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Measured {
     /// The request's generation.
     pub generation: u64,
@@ -15,7 +37,7 @@ pub struct Measured {
 }
 
 /// Builds the project for each console, the chosen machine first.
-pub fn run(request: &CheckRequest) -> Measured {
+fn run(request: &CheckRequest) -> Measured {
     let project = Project::open(&request.root);
     // Why it cannot be opened is among its problems.
     let mut consoles = project.map_or(Vec::new(), |p| p.manifest.targets.list().to_vec());

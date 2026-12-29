@@ -1,0 +1,14 @@
+// The pictures of fire and smoke on the PC, which has one for every frame. See fires.rv.
+
+let BLAST = image("gfx/blast_smooth.png", 32, 32);
+let PUFF = image("gfx/puff_smooth.png", 16, 16);
+let FLAME = image("gfx/flame_smooth.png", 16, 16);
+let RING = image("gfx/ring_smooth.png", 32, 32);
+
+fn draw_blast(age: u8, x: i16, y: i16, flip: u8) { screen.draw(BLAST, age, x, y, flip); }
+fn draw_puff(age: u8, x: i16, y: i16, flip: u8) { screen.draw(PUFF, age, x, y, flip); }
+fn draw_flame(age: u8, x: i16, y: i16, flip: u8) { screen.draw(FLAME, age, x, y, flip); }
+fn draw_ring(age: u8, x: i16, y: i16, flip: u8) { screen.draw(RING, age, x, y, flip); }
+
+// The age of a flame of the gun that has so many frames left, of at most 20.
+fn flame_age(life: u8) -> u8 { 4 + (20 - life) * 3 / 5 }

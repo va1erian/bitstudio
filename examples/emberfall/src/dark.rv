@@ -1,20 +1,6 @@
-// The dark: `front` is black but for a circle around the leader, who carries a light. In the
+// The dark: when it is dark, and how far one sees with the light that the leader carries. In the
 // north that is the Emberblade, and the more embers were left in the last fight, the wider it is.
-//
-// What is in the dark is hidden by the same tiles that otherwise show the tops of things, so
-// the people there are hidden too. With each tile that the leader goes on, only the twilight
-// at the edge of the circle is drawn again.
-
-let DARK = tiles("gfx/dark.png");
-
-// How many tiles wide each circle is with the dark around it, and the row of its middle.
-let CIRCLE_WIDE: i16 = 24;
-let CIRCLE_HALF: i16 = 12;
-let CIRCLE_CELLS: i16 = 576;
-// In how many frames a step of the light is drawn: as many as the leader takes for a tile.
-let DUSK_FRAMES: i16 = 4;
-// When the leader is more tiles than this from the light, it does not follow but jumps.
-let FAR_AHEAD: i16 = 3;
+// How the dark looks is up to `veil.rv`.
 
 // Which floor of the tower the mirror is on, from above, and how many times one halves a
 // row of tiles to get its floor.
@@ -24,23 +10,12 @@ let FLOOR_BITS: i16 = 5;
 struct Dark {
     // Whether it is dark in this area at all.
     on: bool,
-    // The first number of the circle in the lists of `dusk.rv`.
+    // How wide the circle of light is, from 0 to 3.
     size: i16,
     // A bit for each floor of the tower that has a light for good, the highest first.
     lit: i16,
-    // The tile in the area to the right of the light and below it.
-    x: i16,
-    y: i16,
-    // How many rows of the circle are drawn where the light is now, and in how many frames.
-    rows: i16,
-    frames: i16,
-    // Where `dusk.rv` says what the last step changes.
-    spans: i16,
 }
 let mut dark_here = Dark {};
-// The tiles of the circle that is shown, `blank` where there is light. To look them up in the
-// picture for every step would take a console too long.
-let mut dusk: [tile; 576] = [blank; 576];
 
 // Where only the blade gives light, or in the Long Night the lantern.
 fn is_dark_here() -> bool {
@@ -85,8 +60,7 @@ fn dark_shows(size: i16) {
     let before = dark_scene;
     dark_scene = true;
     shown_size = size;
-    look_for_dark();
-    draw_all_tops();
+    show_new_light();
     dark_scene = before;
 }
 
@@ -96,90 +70,37 @@ fn look_for_dark() {
     if !dark_here.on { return; }
     dark_here.lit = lit_floors();
     dark_here.size = light_size();
-    let first = dark_here.size * CIRCLE_CELLS;
-    for i in 0..CIRCLE_CELLS {
-        let number = DUSK_TILES[first + i];
-        dusk[i] = if number == 0 { blank } else { DARK.at(number as i16).over() };
-    }
-    dark_here.rows = CIRCLE_WIDE;
-    dark_here.x = leader[At].x + 8 >> 3;
-    dark_here.y = leader[At].y + 8 >> 3;
+    veil_opens(dark_here.size, light_x(), light_y());
 }
 
-// Lays the dark over a tile, and says whether there is any. In the twilight a tile shows that
-// and not the top that belongs there: half a top would have straight edges, which one sees.
-fn darkened(x: i16, y: i16) -> bool {
-    if is_lit_floor(y) { return false; }
-    let across = x - dark_here.x + CIRCLE_HALF;
-    if across < 0 || across >= CIRCLE_WIDE { front.put(x, y, dusk[0]); return true; }
-    let down = y - dark_here.y + CIRCLE_HALF;
-    if down < 0 || down >= CIRCLE_WIDE { front.put(x, y, dusk[0]); return true; }
-    let over = dusk[down * CIRCLE_WIDE + across];
-    if over == blank { return false; }
-    front.put(x, y, over);
-    true
+// When the light has changed in the area that is shown.
+fn show_new_light() {
+    look_for_dark();
+    draw_all_tops();
 }
 
-// The light goes along with the leader, a tile at a time. That is too much for one frame of a
-// console, so it takes the four in which the leader walks a tile, from above to below.
+// Whether the light has got as small as it can be. One has to know that at once.
+let mut light_fails: bool = false;
+
+// A light that has got smaller is shown before it goes on, so that all of a picture has the same
+// size of it. To draw all of the dark takes a console long enough to stumble, so mostly that
+// waits for the leader to stand still.
 system carry_light if view == View::Explore && dark_here.on {
-    if dark_here.rows >= CIRCLE_WIDE { follow_with_light(); }
-    if dark_here.rows < CIRCLE_WIDE { draw_some_dusk(); }
+    let may_change = light_fails || !script.running && !stepping;
+    light_fails = false;
+    if may_change && light_size() != dark_here.size { show_new_light(); }
+    veil_follows(light_x(), light_y());
 }
 
-fn follow_with_light() {
-    let x = (leader[At].x + 8 >> 3) - dark_here.x;
-    let y = (leader[At].y + 8 >> 3) - dark_here.y;
-    if x == 0 && y == 0 { return; }
-    if x.abs() + y.abs() > FAR_AHEAD {
-        dark_here.x += x;
-        dark_here.y += y;
-        draw_all_tops();
-        return;
-    }
-    let mut axis = 0;
-    if x != 0 { dark_here.x += x.clamp(-1, 1); } else { dark_here.y += y.clamp(-1, 1); axis = 1; }
-    dark_here.spans = (dark_here.size * 2 + axis) * CIRCLE_WIDE;
-    dark_here.rows = 0;
-    dark_here.frames = 0;
-}
+// The pixel in the area that the light is at: the middle of the leader's cell.
+fn light_x() -> i16 { leader[At].x + 8 }
 
-// The rows that `dark.py` has chosen for this frame, so that each has about as many tiles.
-fn draw_some_dusk() {
-    let end = DUSK_SHARES[dark_here.spans / CIRCLE_WIDE * DUSK_FRAMES + dark_here.frames] as i16;
-    for row in dark_here.rows..end { draw_dusk_row(row); }
-    dark_here.rows = end;
-    dark_here.frames += 1;
-}
+fn light_y() -> i16 { leader[At].y + 8 }
 
-// What has changed in a row of the circle. `front` goes round, and what is beyond the screen
-// would come in elsewhere.
-fn draw_dusk_row(row: i16) {
-    let y = dark_here.y - CIRCLE_HALF + row;
-    let end = DUSK_END[dark_here.spans + row] as i16;
-    if end == 0 || y < camera.row - 1 || y > camera.row + 29 || is_lit_floor(y) { return; }
-    let first = DUSK_FIRST[dark_here.spans + row] as i16;
-    draw_dusk(CIRCLE_HALF - end, CIRCLE_HALF - first, row, y);
-    draw_dusk(CIRCLE_HALF + first, CIRCLE_HALF + end, row, y);
-}
-
-// A frame has little room for this, so it looks up nothing that most tiles do not need.
-fn draw_dusk(first: i16, end: i16, row: i16, y: i16) {
-    let left = dark_here.x - CIRCLE_HALF;
-    let mut x = left + first.max(camera.column - 1 - left);
-    let to = left + end.min(camera.column + WIDE + 2 - left);
-    let cells = row * CIRCLE_WIDE - left;
-    while x < to {
-        let over = dusk[cells + x];
-        if over == blank { draw_lit_top(x, y); } else { front.put(x, y, over); }
-        x += 1;
-    }
-}
+fn draw_all_tops() { draw_tops(-1, -1, WIDE + 3, 31); }
 
 // Where it gets light, the top is as the map has it: nothing else changes one in the dark.
 fn draw_lit_top(x: i16, y: i16) {
     if bridge_here && show_water(x, y) { return; }
     front.put(x, y, area_tile(AREA_MAPS[here].at(x, y) + TOPS[here]).over());
 }
-
-fn draw_all_tops() { draw_tops(-1, -1, WIDE + 3, 31); }

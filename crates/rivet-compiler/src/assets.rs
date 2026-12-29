@@ -11,9 +11,10 @@ use rivet_syntax::{Site, Span};
 use crate::context::{Checked, Context, Symbol};
 use crate::declared::{self, Declared, Frames};
 use crate::letter_use::LetterUse;
+use crate::rows::{Listed, Row};
 use crate::screens::Screens;
 use crate::types::Type;
-use crate::{Canvas, Files, Font, MANIFEST_FILE, Options, maps, space};
+use crate::{Canvas, Files, Font, MANIFEST_FILE, Options, companies, maps, space};
 
 /// Where problems of the manifest are.
 pub const MANIFEST: Span = Span {
@@ -117,11 +118,12 @@ pub fn load<'a>(
             }
         }
     };
+    let listed = Listed::of(trees);
     for asset in pictures.pending {
         match asset {
             Pending::Tiles(asset, id) => {
                 let set = packed.tile_sets.get(id.0);
-                let symbol = tiles_symbol(cx, set, &asset.variable.name);
+                let symbol = tiles_symbol(cx, set, &asset.variable.name, &listed);
                 // Without a place, which was reported, its type is unknown.
                 if let (Some(_), Symbol::Value(ty, _)) = (set, symbol) {
                     let _ = asset.typed(cx, ty);
@@ -153,22 +155,32 @@ pub fn load<'a>(
 }
 
 /// What the name of a tile sheet means: its first cell, from which a program
-/// may count, or where its cells begin in the table of cells.
-fn tiles_symbol(cx: &mut Context<'_>, set: Option<&TileSet>, name: &Name) -> Symbol {
+/// may count, or where its cells begin in the table of cells. `listed` says which
+/// of them are all there.
+fn tiles_symbol(
+    cx: &mut Context<'_>,
+    set: Option<&TileSet>,
+    name: &Name,
+    listed: &Listed,
+) -> Symbol {
     // Without a place in video memory, which was reported, nobody knows whether
     // the name is a cell or the place of a sheet's cells.
     let Some(set) = set else {
         return Symbol::Unknown;
     };
-    if set.consecutive {
-        let first = set.cells.first().copied().unwrap_or(0);
-        return Symbol::number(Type::Tile, first.into());
+    let first = i32::from(set.cells.first().copied().unwrap_or(0));
+    if set.consecutive && !listed.has(&name.text) {
+        return Symbol::number(Type::Tile, first);
     }
     let pool = &mut cx.tables[cx.pools.cells.index()].data;
-    let at = pool.len() as i32;
+    let place = pool.len() as i32;
     pool.extend(set.cells.iter().map(|&cell| i32::from(cell)));
     cx.filled(cx.pools.cells, name.span);
-    Symbol::number(Type::Sheet, at)
+    if set.consecutive {
+        cx.rows.insert(name.text.clone(), Row { first, place });
+        return Symbol::number(Type::Tile, first);
+    }
+    Symbol::number(Type::Sheet, place)
 }
 
 /// Loads the file of one declaration. A name must exist even when its file has
@@ -243,20 +255,29 @@ fn stages<'a>(
     pictures: &Pictures<'a>,
     packer: &mut Packer,
 ) {
-    let stages = assets.filter(|asset| asset.constructor.text == "stage");
-    for (number, asset) in stages.enumerate() {
+    let stages: Vec<_> = assets
+        .filter(|asset| asset.constructor.text == "stage")
+        .collect();
+    let companies = companies::of(cx, &stages);
+    let mut own = Vec::new();
+    for company in &companies {
         let (mut tiles, mut sprites) = (Vec::new(), Vec::new());
-        for member in asset.members(cx) {
+        for member in &company.own {
             match pictures.pending.iter().find(|p| p.name() == member.text) {
                 Some(Pending::Tiles(_, id)) => tiles.push(*id),
                 Some(Pending::Sprite(_, id, _)) => sprites.push(*id),
                 None if pictures.broken.contains(&member.text.as_str()) => {}
                 None => {
-                    let message = format!("there is no `image` or `tiles` `{}`", member.text);
-                    let _ = cx.error::<()>(member.span, message);
+                    let _ = cx.not_for_stage(member, "`image`, `tiles` or `stage`");
                 }
             }
         }
+        own.push((tiles, sprites));
+    }
+    for (number, (asset, company)) in stages.iter().zip(&companies).enumerate() {
+        let own = || company.stages.iter().map(|stage| &own[*stage]);
+        let tiles: Vec<_> = own().flat_map(|(tiles, _)| tiles).copied().collect();
+        let sprites: Vec<_> = own().flat_map(|(_, sprites)| sprites).copied().collect();
         let name = &asset.variable.name;
         let added = packer.stage(&name.text, &tiles, &sprites);
         let _ = asset_result(cx, name.span, added);

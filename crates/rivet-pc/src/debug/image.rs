@@ -1,5 +1,6 @@
 //! A program built for debugging.
 
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 use rivet_mir::debug::{DebugInfo, FuncDebug, SystemInfo};
@@ -12,8 +13,9 @@ use crate::op::Op;
 
 /// A compiled program with what a [`Debugger`](super::Debugger) needs to know
 /// about it.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DebugImage {
+    #[serde(with = "as_bytes")]
     pub(super) image: Arc<Image>,
     pub(super) table: Table,
 }
@@ -27,6 +29,24 @@ impl DebugImage {
     /// The language's side of the program.
     pub fn info(&self) -> &DebugInfo {
         &self.table.info
+    }
+}
+
+/// The program in a [`DebugImage`] that is sent somewhere: in the form of a game's
+/// file, which is checked when it is read.
+mod as_bytes {
+    use super::{Arc, Image};
+    use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
+
+    pub fn serialize<S: Serializer>(image: &Arc<Image>, to: S) -> Result<S::Ok, S::Error> {
+        image.to_bytes().serialize(to)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Arc<Image>, D::Error> {
+        let bytes = Vec::<u8>::deserialize(from)?;
+        Image::from_bytes(&bytes)
+            .map(Arc::new)
+            .map_err(D::Error::custom)
     }
 }
 
@@ -44,7 +64,7 @@ pub fn build_debug(program: &Program, info: DebugInfo) -> Result<DebugImage, Bui
 }
 
 /// Where a global is.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub(super) struct GlobalPlace {
     pub slot: u32,
     /// The number of elements of an array.
@@ -52,7 +72,7 @@ pub(super) struct GlobalPlace {
 }
 
 /// The info and the compiler's map, which have been checked to fit each other.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub(super) struct Table {
     pub info: DebugInfo,
     pub files: Vec<String>,

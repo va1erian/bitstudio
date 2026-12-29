@@ -33,6 +33,8 @@ Other modifiers are applied, so half a figure with a **Mirror** is enough. What 
 
 - **Let a part end where the next one begins.** If one reaches into the other, faces flicker there, as there is no depth buffer. And close both ends, as a joint opens when
   it turns.
+- [`rivet models`](checking.md#models) finds edges that are open and faces that go through each other, and tells how much of the figure is drawn in the
+  wrong order.
 - Some 300 faces are enough for somebody. How they get their colours is [in the reference](../language.md#meshes): from the Base Color of a Principled BSDF, from a
   picture that goes straight into it, or painted, if a Color Attribute goes into it. Nodes in between, such as those that mix or scale, are not written, and you are told so. Pictures have to be files in the folder of the project, and not packed into Blender's.
 
@@ -62,9 +64,24 @@ let HERO = figure("models/hero.figure");
 Do not change the written files by hand, as the next export writes them again. If you want lines of your own, put them into another figure that takes the movements with
 `moves models/hero.figure`. A figure of bones without any mesh is good for that too: a whole village can walk by it, if its bones have the same names.
 
-Warnings are shown at the bottom of the window, and all of them in the Info editor.
+Blender shows warnings at the bottom of its window, and all of them in its Info editor.
 
-It works without a window too, for many figures at once:
+## Seeing it move
+
+In BitStudio, a double click on the `.figure` file shows the figure, as the PC draws it. **Leave that window open beside Blender:** a second after each export
+it shows the new one, in the same movement and from the same side.
+
+- The list at the left has all movements, with those of other files. Click one to play it.
+- **Drag** to turn the figure, and turn the **wheel** to go nearer. **Look at it** (F) shows all of the movement. The squares of the floor are one unit wide.
+- The **space bar** halts, and the left and right **arrow keys** go from pose to pose. The slider goes to any place, and **Speed** shows slowly what is over too soon.
+- **Names of the parts** shows where each part turns, and what it is on. A figure that is only bones shows nothing else.
+- If something is wrong with the figure or with a mesh, the status bar says what, and the last one that could be read stays.
+
+The light comes from where you look, so that no side is dark. In a game it is that of the level. **File > Open as text** shows the lines of the file.
+
+## Writing many at once
+
+The add-on works without a window too:
 
 ```bash
 blender --background hero.blend --python tools/blender/rivet_figure/__main__.py -- mygame/models/hero.figure

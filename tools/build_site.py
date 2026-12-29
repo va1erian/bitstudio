@@ -1,5 +1,5 @@
-"""Builds the demo site into `target/site`: the examples as web pages and as
-cartridge images, with a picture of each taken by playing it.
+"""Builds the site into `target/site`: the examples as web pages and as cartridge
+images, with a picture of each taken by playing it, and BitStudio itself.
 
 Needs what tools/build_web_player.py needs.
 """
@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 
+import build_studio
 import build_web_player
 
 ROOT = build_web_player.ROOT
@@ -27,6 +28,7 @@ DEMOS = {
     "copper": ("copper-coast", 560, ()),
     "rally": ("clay-rally", 100, ()),
     "tether": ("tether", 200, (60, 120)),
+    "hard_landing": ("hard-landing", 300, ()),
     "shapes": ("sphere-world", 100, ()),
 }
 
@@ -49,12 +51,13 @@ def demo(name: str, game: str, frame: int, starts: tuple[int, ...]) -> None:
 
 
 def main() -> int:
-    run("cargo", "build", "--release", "-p", "rivet-cli")
+    run("cargo", "build", "--release", "-p", "rivet-cli", "-p", "rivet-player")
     build_web_player.main()
     shutil.rmtree(SITE, ignore_errors=True)
     SITE.mkdir(parents=True)
     for name, (game, frame, starts) in DEMOS.items():
         demo(name, game, frame, starts)
+    build_studio.build(SITE / "studio")
     shutil.copy(ROOT / "site/index.html", SITE)
     # Files are served as they are.
     (SITE / ".nojekyll").touch()

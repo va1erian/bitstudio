@@ -1,6 +1,5 @@
 //! The file a host keeps a game's saved memory in.
 
-use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -37,10 +36,7 @@ impl SaveFile {
     /// `<program>.sav` beside a program, or in the user's folder for the data of
     /// programs when that cannot be written.
     pub fn beside(program: &Path) -> SaveFile {
-        let beside = program.with_extension("sav");
-        let own = data_folder().zip(beside.file_name());
-        let own = own.map(|(folder, name)| folder.join(FOLDER).join(name));
-        SaveFile::of(std::iter::once(beside).chain(own).collect())
+        SaveFile::of(places_beside(program, "sav"))
     }
 
     fn of(places: Vec<PathBuf>) -> SaveFile {
@@ -62,7 +58,7 @@ impl SaveFile {
         };
         self.unloaded.clear();
         for place in &self.places {
-            match place.metadata() {
+            match rivet_files::fs::metadata(place) {
                 // The place may have changed since: a folder can become read-only.
                 Ok(data) => {
                     let written = data.modified().unwrap_or(SystemTime::UNIX_EPOCH);
@@ -80,7 +76,7 @@ impl SaveFile {
         there.sort_by_key(|&(written, _)| std::cmp::Reverse(written));
         let mut saved = None;
         for (_, place) in there {
-            match std::fs::read(place) {
+            match rivet_files::fs::read(place) {
                 Ok(bytes) => {
                     saved = Some(bytes);
                     self.unloaded.retain(|unloaded| unloaded != place);
@@ -142,8 +138,17 @@ impl SaveFile {
     }
 }
 
+/// `<program>.<extension>` beside a program, and in the user's folder for the data
+/// of programs, for when the first cannot be written.
+pub(crate) fn places_beside(program: &Path, extension: &str) -> Vec<PathBuf> {
+    let beside = program.with_extension(extension);
+    let own = data_folder().zip(beside.file_name());
+    let own = own.map(|(folder, name)| folder.join(FOLDER).join(name));
+    std::iter::once(beside).chain(own).collect()
+}
+
 /// Whether there is no file, as opposed to one that cannot be reached.
-fn missing(error: &io::Error) -> bool {
+pub(crate) fn missing(error: &io::Error) -> bool {
     // `NotADirectory`: a file stands where one of the folders would be.
     matches!(
         error.kind(),
@@ -153,37 +158,29 @@ fn missing(error: &io::Error) -> bool {
 
 /// Copies `path` to `<path>.bak`, or `.bak2` and on, so that no copy is lost.
 fn set_aside(path: &Path) -> io::Result<()> {
-    let mut old = match File::open(path) {
+    let old = match rivet_files::fs::read(path) {
         Ok(old) => old,
         Err(e) if missing(&e) => return Ok(()),
         Err(e) => return Err(e),
     };
     let mut number = 1;
-    let (name, mut copy) = loop {
+    loop {
         let mut name = path.as_os_str().to_owned();
         name.push(".bak");
         if number > 1 {
             name.push(number.to_string());
         }
-        match File::create_new(&name) {
-            Ok(copy) => break (name, copy),
+        match rivet_files::create_new(Path::new(&name), &old) {
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => number += 1,
-            Err(e) => return Err(e),
+            copied => return copied,
         }
-    };
-    let copied = io::copy(&mut old, &mut copy).and_then(|_| copy.sync_all());
-    if copied.is_err() {
-        drop(copy);
-        // Half a copy would pass for a whole one.
-        let _ = std::fs::remove_file(name);
     }
-    copied
 }
 
 /// Saves into `path`, making its folder.
-fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
+pub(crate) fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(folder) = path.parent() {
-        std::fs::create_dir_all(folder)?;
+        rivet_files::fs::create_dir_all(folder)?;
     }
     rivet_files::replace(path, bytes)
 }
@@ -203,6 +200,7 @@ fn data_folder() -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs::File;
 
     #[test]
     fn a_save_goes_to_the_first_place_that_takes_it() {

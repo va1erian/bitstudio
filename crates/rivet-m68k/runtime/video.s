@@ -71,9 +71,9 @@ hal_set_color:
 ; (level)
 hal_fade:
     move.w (rt_args).w,d0
-    cmpi.w #15,d0
+    cmpi.w #30,d0
     bls .ok
-    moveq #15,d0
+    moveq #30,d0
 .ok:
     cmp.w (rt_fade).w,d0
     beq .same

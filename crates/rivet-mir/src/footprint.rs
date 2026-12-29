@@ -1,5 +1,7 @@
 //! How much of a console's memories a built program takes.
 
+use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::fmt;
 
@@ -25,7 +27,7 @@ pub fn size(bytes: u32) -> String {
 }
 
 /// A memory that a program can run out of.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Memory {
     /// The cartridge.
     Rom,
@@ -57,16 +59,16 @@ impl Memory {
 }
 
 /// What takes some of a memory.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Part {
     /// The name shown to people.
-    pub name: &'static str,
+    pub name: Cow<'static, str>,
     /// Its size.
     pub bytes: u32,
 }
 
 /// Something about a memory other than a size.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Remark {
     /// The name shown to people.
     pub name: String,
@@ -75,7 +77,7 @@ pub struct Remark {
 }
 
 /// One memory and what is in it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Area {
     /// The memory.
     pub memory: Memory,
@@ -98,7 +100,12 @@ impl Area {
         Area {
             memory,
             capacity,
-            parts: parts.map(|(name, bytes)| Part { name, bytes }).collect(),
+            parts: parts
+                .map(|(name, bytes)| Part {
+                    name: name.into(),
+                    bytes,
+                })
+                .collect(),
             remarks: Vec::new(),
         }
     }
@@ -125,7 +132,7 @@ impl fmt::Display for Area {
 }
 
 /// The memories of a console, the cartridge first.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Footprint {
     /// Each memory the machine has.
     pub areas: Vec<Area>,
@@ -146,7 +153,7 @@ impl Footprint {
 }
 
 /// The bytes of a program's global variables, by whose they are.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Variables {
     /// Those of the language's library.
     pub library: u32,
@@ -323,7 +330,7 @@ mod tests {
         let sizes: Vec<_> = area
             .parts
             .iter()
-            .map(|p| (p.name, p.bytes / TILE))
+            .map(|p| (&*p.name, p.bytes / TILE))
             .collect();
         assert_eq!(sizes, [("Pictures", 20), ("Letters", 6), ("Canvas", 12)]);
     }

@@ -49,6 +49,7 @@ const SCREEN_METHODS: &[(&str, &str)] = &[
     ("fade", "__fade"),
     ("backdrop", "__backdrop"),
     ("draw", "__sprite"),
+    ("draw_over", "__sprite_over"),
     ("gradient", "__gradient"),
     ("bar", "__bar"),
     ("stage", "__stage"),
@@ -65,6 +66,7 @@ const SPACE_METHODS: &[(&str, &str)] = &[
     ("lamp", "__space_lamp"),
     ("draw", "__space_draw"),
     ("board", "__space_board"),
+    ("on_screen", "__space_on_screen"),
     ("open", "__space_open"),
     ("add", "__space_add"),
     ("remove", "__space_remove"),
@@ -74,6 +76,10 @@ const SPACE_METHODS: &[(&str, &str)] = &[
     ("slide", "__space_slide"),
     ("over", "__space_over"),
     ("part", "__space_part"),
+    ("swap_part", "__space_swap_part"),
+    ("hide_part", "__space_hide_part"),
+    ("tint_part", "__space_tint_part"),
+    ("reset_part", "__space_reset_part"),
     ("play", "__space_play"),
     ("play_from", "__space_play_from"),
 ];
@@ -93,6 +99,18 @@ const SAVE_METHODS: &[(&str, &str)] = &[
     ("word", "__save_word"),
     ("long", "__save_long"),
 ];
+
+/// Whether a prelude function takes an entity and the name of a part of its figure.
+pub fn names_a_part(function: &str) -> bool {
+    matches!(
+        function,
+        "__space_part"
+            | "__space_swap_part"
+            | "__space_hide_part"
+            | "__space_tint_part"
+            | "__space_reset_part"
+    )
+}
 
 /// Whether a prelude function gives lines of the picture a colour.
 pub fn colors_lines(function: &str) -> bool {
@@ -200,6 +218,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
     Some(match name {
         "end_frame" => HalOp::EndFrame,
         "sprite" => HalOp::Sprite,
+        "sprite_over" => HalOp::SpriteOver,
         "set_cell" => HalOp::SetCell,
         "get_cell" => HalOp::GetCell,
         "map_line" => HalOp::MapLine,
@@ -221,6 +240,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "backdrop" => HalOp::Backdrop,
         "fog" => HalOp::Fog,
         "picture" => HalOp::Picture,
+        "paint" => HalOp::Paint,
         "lamp" => HalOp::Lamp,
         "glow" => HalOp::Glow,
         "sides" => HalOp::Sides,

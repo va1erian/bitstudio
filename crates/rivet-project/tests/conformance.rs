@@ -13,8 +13,16 @@ mod letters;
 mod levels;
 #[path = "conformance/meshes.rs"]
 mod meshes;
+#[path = "conformance/mixed.rs"]
+mod mixed;
+#[path = "conformance/moving.rs"]
+mod moving;
 #[path = "conformance/near.rs"]
 mod near;
+#[path = "conformance/on_screen.rs"]
+mod on_screen;
+#[path = "conformance/over.rs"]
+mod over;
 #[path = "conformance/pictures.rs"]
 mod pictures;
 #[path = "conformance/programs.rs"]
@@ -23,8 +31,12 @@ mod programs;
 mod rooms;
 #[path = "conformance/smooth.rs"]
 mod smooth;
+#[path = "conformance/sorting.rs"]
+mod sorting;
 #[path = "conformance/space.rs"]
 mod space;
+#[path = "conformance/staged.rs"]
+mod staged;
 
 use common::machine;
 use rivet_machine::{Button, Machine, Pad};

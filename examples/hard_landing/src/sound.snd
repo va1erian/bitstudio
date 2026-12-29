@@ -1,0 +1,21 @@
+sound POP { instrument: noise, volume: 9, speed: 4, decay: 6, slide: -20, notes: "C5" }
+sound BOOM { instrument: noise, volume: 12, speed: 12, decay: 3, slide: -30, notes: "C4" }
+sound GREAT_BOOM { instrument: noise, volume: 14, speed: 24, decay: 2, slide: -16, notes: "C4", priority: 2 }
+sound SHOT { instrument: noise, volume: 8, speed: 3, decay: 8, notes: "C6", priority: 0 }
+sound RAIL_SHOT { instrument: growl, volume: 9, speed: 6, slide: -40, notes: "C6", priority: 0 }
+sound FLAMES { instrument: noise, volume: 7, speed: 5, notes: "C4", priority: 0 }
+sound ROCKET { instrument: noise, volume: 8, speed: 8, slide: 20, notes: "C4", priority: 0 }
+sound ENEMY_SHOT { instrument: growl, volume: 6, speed: 4, notes: "G5", priority: 0 }
+sound POWER_UP { instrument: brass, volume: 11, speed: 4, notes: "C4 E4 G4 C5", priority: 3 }
+sound LEAPS { instrument: noise, volume: 5, speed: 4, slide: 20, notes: "C5", priority: 0 }
+sound SLIDES { instrument: noise, volume: 6, speed: 8, slide: -10, notes: "C5", priority: 0 }
+sound OUCH { instrument: growl, volume: 13, speed: 6, slide: -20, notes: "G4 C4", priority: 3 }
+sound CLANG { instrument: bell, volume: 7, speed: 3, decay: 6, notes: "D6", priority: 0 }
+sound HIT { instrument: tom, volume: 8, speed: 3, decay: 6, notes: "C4", priority: 0 }
+sound SPLAT { instrument: noise, volume: 10, speed: 6, decay: 5, slide: -40, notes: "G4" }
+sound THROW { instrument: noise, volume: 7, speed: 5, decay: 4, slide: 30, notes: "C5" }
+sound ALARM { instrument: bell, volume: 9, speed: 3, notes: "A5 A5" }
+sound SCREECH { instrument: growl, volume: 9, speed: 4, slide: 30, notes: "C5" }
+sound GROWL { instrument: growl, volume: 10, speed: 10, slide: -10, notes: "C3" }
+sound STOMP { instrument: tom, volume: 11, speed: 5, decay: 5, slide: -20, notes: "C3", priority: 0 }
+sound ROAR { instrument: growl, volume: 14, speed: 30, slide: -8, notes: "C4", priority: 2 }

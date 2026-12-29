@@ -15,7 +15,7 @@ drawn first stay.
 
 A game that is not for all three says so in `rivet.toml`, with `targets = ["pc", "snes"]`. The
 others are then not checked or built. A game for the PlayStation is a [3D project](../language.md#3d-projects),
-which has meshes and text so far.
+and becomes a program that emulators start. Once it has [stages](../language.md#stages-in-space), it is a disc of two files, `.bin` and `.cue`: open the `.cue`.
 
 ## Write for all of them
 
@@ -41,6 +41,11 @@ let RAIN: i16 = if target.pc { 60 } else { 30 };
 
 on start { front.number(1, 1, RAIN as i32, 2); }
 ```
+
+**Where the machines go about it differently**, give each a [file of its own](../language.md#files-for-a-machine).
+`light.snes.rv` takes the place of `light.rv` on a Super Nintendo, and the rest of the game calls
+the same functions. If one of them lacks something or has other values, `rivet check` and BitStudio say so
+in that file. BitStudio looks at a file for a machine that has it, whichever is chosen.
 
 **Try the consoles early.** Change the target once a day, not at the end. A PC is so much
 faster that it hides everything that is slow.
@@ -99,6 +104,11 @@ level tells how long somebody took for it. A recording starts without saved game
 
 A [saved game](../language.md#saved-games) of an exported program is in a `.sav` file beside
 it, and that of a web page in the browser that played it.
+
+Players of an exported program choose their own keys: <kbd>F1</kbd> opens the settings, and a
+line says so for the first five seconds. They can also try keys and controllers there, and switch
+the look of an old television and whole-number scaling. The choices are in a `.settings` file
+beside the program. <kbd>F5</kbd>, or a row of the settings, resets the game. So name buttons, not keys, in what a game says: *Press Start*.
 
 The ROMs are tested on emulator cores and not on real hardware yet. Games run at 60 frames
 a second, as on consoles from Japan and America; European ones are not handled.

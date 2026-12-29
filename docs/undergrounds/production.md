@@ -102,7 +102,7 @@ Turn, lamps that stay, the last word.
 | | |
 |---|---|
 | **Missions** | ten thousand from numbers in a row: a way in, a way out, no room cut off, also for who fell down a pit; a hearth on each floor, enough lamps, nothing in a doorway; the same number twice gives the same |
-| **Models** | each is closed, and under 3% of its pixels are wrong from 16 sides. [`sorting.py`](../../tools/undergrounds_art/sorting.py) becomes this |
+| **Models** | each is closed, and under 3% of its pixels are wrong from 16 sides. `rivet models --most 3` [checks it](../guide/checking.md#models) |
 | **The fullest room** | a script puts four foes, a guest, a Warden and all lamps into it, and slides the camera to the next one. No late picture, and nothing left out of the list |
 | **Both machines** | one mission, played from a script of buttons, ends in the same number on PC and PlayStation |
 | **Fighting** | a table of who beats whom, run with every pair; and one who does nothing but sidestep loses |

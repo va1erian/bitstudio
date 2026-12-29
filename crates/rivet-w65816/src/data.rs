@@ -80,7 +80,8 @@ fn sprites(images: &[SpriteImage], streams: &[Stream], records: &[u16]) -> Resul
             return Err(format!("sprite {i}: frames differ in piece count"));
         }
         // Priority 2 is in front of BG cells and behind their priority cells.
-        let attributes = 0x2000 | u16::from(image.palette & 3) << 9;
+        // Palettes 4 to 7 are those that `Fade` can add light to.
+        let attributes = 0x2000 | u16::from(image.palette & 3 | 4) << 9;
         let frame_table = words_out.len();
         words_out.resize(frame_table + image.frames.len(), 0);
         for (f, frame) in image.frames.iter().enumerate() {

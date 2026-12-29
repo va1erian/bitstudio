@@ -1,0 +1,140 @@
+// The machines of the army that are about as large as a soldier.
+
+// A gun on a base. It turns in eighths and shoots bursts.
+fn think_turret(e: Entity) {
+    let x = e[Foe].x;
+    let y = e[Foe].y;
+    let angle = angle_to(hero.x as i16 - x as i16, middle_of_hero() - (y as i16 - 11));
+    let time = e[Foe].time;
+    if time < 60 { e[Foe].state = angle; }
+    let aim = e[Foe].state;
+    // It aims, stops, and only then shoots: who sees that has time to get away.
+    if time == 80 || time == 88 || time == 96 {
+        fire_at(x + cos(aim) * 13.0, y - 11.0 + sin(aim) * 13.0, aim, 2.8);
+        play(ENEMY_SHOT);
+    }
+    if time > 120 { e[Foe].time = 0; }
+    if !shows(e) { return; }
+    let sx = x as i16 - view.x;
+    let sy = y as i16 - view.y;
+    let base = shared(Crowd::Turret, 5);
+    screen.draw(TURRET, shared(Crowd::Turret, picture_of(aim)), sx - 12, sy - 22, mirror_of(aim));
+    screen.draw(TURRET, base, sx - 12, sy - 22, 0);
+}
+
+// Throws shells high into the air, three at a time. A polyp does the same with globs.
+fn think_mortar(e: Entity) {
+    let time = e[Foe].time;
+    let brood = e[Foe].kind == Kind::Polyp;
+    let near = far_from_hero(e) < 220;
+    if !near && time > 50 { e[Foe].time = 0; }
+    if time == 80 || time == 96 || time == 112 {
+        lob(e[Foe].x, e[Foe].y - 21.0, if brood { Load::Glob } else { Load::Shell });
+        bit(Bit::Puff, e[Foe].x, e[Foe].y - 22.0, 0.0, -0.8);
+        play(THROW);
+    }
+    if time > 190 { e[Foe].time = 0; }
+    if !shows(e) { return; }
+    let frame: u8 = if time > 76 && time < 118 { if time & 15 < 6 { 2 } else { 1 } } else { 0 };
+    let x = e[Foe].x as i16 - view.x - 12;
+    let y = e[Foe].y as i16 - view.y - 22;
+    screen.draw(if brood { POLYP } else { MORTAR }, shared(if brood { Crowd::Polyp } else { Crowd::Mortar }, frame), x, y, 0);
+}
+
+// Swings through the air, and now and then falls on the hero.
+fn think_drone(e: Entity) {
+    let time = e[Foe].time;
+    if e[Foe].state == 0 {
+        e[Foe].x += if e[Foe].left { -1.3 } else { 1.3 };
+        e[Foe].y += cos(time as u8 * 3) * 0.9;
+        if time > 50 && far_from_hero(e) < 70 {
+            e[Foe].state = 1;
+            e[Foe].time = 0;
+            play(ALARM);
+        }
+    } else if time > 18 {
+        if time == 19 {
+            let angle = angle_to(hero.x as i16 - e[Foe].x as i16, middle_of_hero() - e[Foe].y as i16);
+            e[Foe].dx = cos(angle) * 3.4;
+            e[Foe].dy = sin(angle) * 3.4;
+        }
+        e[Foe].x += e[Foe].dx;
+        e[Foe].y += e[Foe].dy;
+        if time & 3 == 0 { bit(Bit::Puff, e[Foe].x, e[Foe].y - 10.0, 0.0, 0.0); }
+        if top_of(e[Foe].x as i16, e[Foe].y as i16, true) != NO_GROUND { hurt_foe(e, 99); return; }
+    }
+    if !seen(e[Foe].x as i16, e[Foe].y as i16, 60) { e.despawn(); return; }
+    if !shows(e) { return; }
+    let frame = if e[Foe].state != 0 { 2 + (time as u8 >> 1 & 1) } else { time as u8 >> 3 & 1 };
+    screen.draw(DRONE, shared(Crowd::Drone, frame), e[Foe].x as i16 - view.x - 12, e[Foe].y as i16 - view.y - 14, turned(e[Foe].left));
+}
+
+// A dog of steel, or something with too many legs: comes close, crouches and leaps.
+fn think_hound(e: Entity) {
+    let hound = e[Foe].kind == Kind::Hound;
+    let stands = sink(e);
+    let time = e[Foe].time;
+    let left = e[Foe].left;
+    match e[Foe].state {
+        // It runs.
+        0 => {
+            face_hero(e);
+            e[Foe].x += if left { -1.8 } else { 1.8 };
+            e[Foe].frame = (screen.ticks as u8 >> 2) & 3;
+            if stands && time > 20 && far_from_hero(e) < 72 { e[Foe].state = 1; e[Foe].time = 0; }
+        }
+        // It crouches.
+        1 => {
+            e[Foe].frame = 4;
+            if time > 18 {
+                e[Foe].state = 2;
+                e[Foe].time = 0;
+                e[Foe].dy = if hound { -3.6 } else { -4.2 };
+                e[Foe].y -= 4.0;
+                e[Foe].dx = if left { -2.6 } else { 2.6 };
+                play(if hound { ALARM } else { SCREECH });
+            }
+        }
+        // It flies.
+        _ => {
+            e[Foe].frame = 5;
+            e[Foe].x += e[Foe].dx;
+            if stands && time > 4 { e[Foe].state = 0; e[Foe].time = 0; }
+        }
+    }
+    if e[Foe].y as i16 > view.y + 260 || !seen(e[Foe].x as i16, view.y + 100, 90) { e.despawn(); return; }
+    if !shows(e) { return; }
+    let x = e[Foe].x as i16 - view.x;
+    let y = e[Foe].y as i16 - view.y;
+    let flip = turned(left);
+    if hound { screen.draw(HOUND, shared(Crowd::Hound, e[Foe].frame), x - if left { 17 } else { 15 }, y - 22, flip); } else { screen.draw(LEAPER, shared(Crowd::Leaper, e[Foe].frame), x - 12, y - 14, flip); }
+}
+
+// Brings a core for the gun, and does nothing else.
+fn think_pod(e: Entity) {
+    let time = e[Foe].time;
+    e[Foe].x += 1.1;
+    e[Foe].y += cos(time as u8 * 2) * 1.2;
+    if e[Foe].x as i16 > view.x + screen.width + 40 { e.despawn(); return; }
+    if time & 7 == 0 { bit(Bit::Puff, e[Foe].x - 14.0, e[Foe].y - 10.0, -0.6, 0.0); }
+    // All of them blink in step, so that they share one picture.
+    if shows(e) { screen.draw(POD, screen.ticks as u8 >> 3 & 1, e[Foe].x as i16 - view.x - 16, e[Foe].y as i16 - view.y - 20, 0); }
+}
+
+@place(near, TURRET, 0, -12, -22)
+fn turret(x: i16, y: i16) -> Entity { add_foe(Kind::Turret, x, y, 0) }
+
+@place(near, MORTAR, 0, -12, -22)
+fn mortar(x: i16, y: i16) -> Entity { add_foe(Kind::Mortar, x, y, 0) }
+
+@place(near, DRONE, 0, -12, -14)
+fn drone(x: i16, y: i16) -> Entity { add_foe(Kind::Drone, x, y, 0) }
+
+@place(near, HOUND, 0, -15, -22)
+fn hound(x: i16, y: i16) -> Entity { add_foe(Kind::Hound, x, y, 0) }
+
+// It comes from behind when its place comes into sight.
+@place(near, CORES, core as u8 - 1, -8, -8)
+fn pod(x: i16, y: i16, core: Core = Core::Spread) -> Entity {
+    add_foe(Kind::Pod, view.x - 20, y, core as i16)
+}

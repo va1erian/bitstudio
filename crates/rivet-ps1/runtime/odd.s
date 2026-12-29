@@ -25,6 +25,10 @@ fog_color:  dw 64, 64, 64   ; the backdrop, with 4 bits behind the point
 fog_glow:   dw 16, 16, 16   ; what white is tinted with to be as bright, likewise
 section bss
 clear:      ds 4            ; the backdrop, as the drawing chip wants it
+; How the face is mixed with what is behind it: 0 if it is not, 1 by halves, 2 if it is added.
+mix:        ds 4
+mixed:      ds 4            ; the bit for that in a command, if it is
+mode:       ds 4            ; what a face without a texture tells the chip of it
 section text
 
 ; HalOp::Backdrop: a0 is a colour of 15 bits.
@@ -122,8 +126,8 @@ mark_point:
     jr      ra
 
 ; Draws a face that is odd. t2 to t5 are where its points are seen. t1 is the number of
-; corners, where the places on the texture are in the face (or 0) in the second byte, and
-; the step from one colour to the next in the third.
+; corners, where the places on the texture are in the face (or 0) in the second byte, the
+; step from one colour to the next in the third, and in the fourth what `mix` is.
 ;
 ; Keeps a0, a1, a3, t8, t9, s8 and s0 to s2.
 odd_face:
@@ -161,6 +165,18 @@ odd_face:
     srl     s5, t1, 8
     andi    s5, s5, 255
     srl     s6, t1, 16
+    andi    s6, s6, 255
+    srl     t1, t1, 24
+    sw      t1, mix
+    li      t0, 0
+    beqz    t1, .covers
+    lui     t0, $0200
+    sll     t1, t1, 5
+    li      at, DRAWING-32
+    addu    t1, t1, at
+    sw      t1, mode
+.covers:
+    sw      t0, mixed
     li      at, 0                   ; whether a texture bends on it
     beqz    s5, .known
     andi    t0, s7, CLOSE
@@ -274,14 +290,20 @@ find_depth:
     j       .found
 .three:
     addu    t5, t5, t7
-    sll     at, t5, 2
+    sll     at, t5, 2               ; 341 of 65536, as `faces.rs` has it
     addu    at, at, t5
-    sll     t5, t5, 4
+    sll     at, at, 2
     addu    t5, t5, at
-    srl     t5, t5, 12
+    sll     at, at, 4
+    addu    t5, t5, at
+    srl     t5, t5, 16
 .found:
     sll     t5, t5, 2
     addu    s3, t5, a3
+    lw      at, mix
+    beqz    at, .covers
+    addiu   s3, s3, -4              ; in front of all that is as deep
+.covers:
     jr      ra
 
 ; Draws the s4 corners in CORNERS, of which s7 has what is odd about any. Changes s4.
@@ -349,6 +371,12 @@ fade:
     ctc2    zero, 23
     j       .own
 .colors:
+    ctc2    zero, 21                ; what is added has nothing to add when it is gone
+    ctc2    zero, 22
+    ctc2    zero, 23
+    lw      v0, mix
+    addiu   v0, v0, -2
+    beqz    v0, .own
     lw      v0, 0(t0)
     lw      v1, 4(t0)
     lw      at, 8(t0)
@@ -388,12 +416,18 @@ fade:
     bnez    s5, .glow
     jr      ra
 .glow:
+    lw      t1, mix
     lw      v0, GLOW(t0)
     lw      v1, GLOW+4(t0)
-    lw      at, GLOW+8(t0)
+    lw      t2, GLOW+8(t0)
+    beqz    t1, .whole
+    srl     v0, v0, 1               ; half of it to half of a texture
+    srl     v1, v1, 1
+    srl     t2, t2, 1
+.whole:
     ctc2    v0, 21
     ctc2    v1, 22
-    ctc2    at, 23
+    ctc2    t2, 23
     li      t1, CORNERS
     move    t5, s4
     mtc2    zero, 6
@@ -418,6 +452,9 @@ draw_odd:
     beqz    s5, .colors
     andi    at, s7, FOG
     beqz    at, .texture
+    lw      at, mix
+    addiu   at, at, -2
+    beqz    at, .texture            ; the light is there already
     bnez    t0, .light
     jal     odd_36
     j       .texture
@@ -431,9 +468,18 @@ draw_odd:
     jal     odd_3c
     jr      t7
 .colors:
+    lw      at, mix
+    bnez    at, .mixed
     bnez    t0, .four
     jal     odd_30
     jr      t7
 .four:
     jal     odd_38
+    jr      t7
+.mixed:
+    bnez    t0, .quad
+    jal     odd_32
+    jr      t7
+.quad:
+    jal     odd_3a
     jr      t7

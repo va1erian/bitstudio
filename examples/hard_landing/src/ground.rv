@@ -1,0 +1,90 @@
+// What one stands on. Each cell of 8x8 pixels has a kind, in a map beside the one that is seen;
+// both are made by tools/landing_art. Places are pixels of the level.
+
+// The kinds of cells. Slopes rise to the right over two cells, or fall over two.
+let AIR: i16 = -1;
+let SOLID: i16 = 1;
+let PLANK: i16 = 2;
+let DEADLY: i16 = 3;
+// A plank that carries whoever stands on it to the left.
+let BELT: i16 = 8;
+// Water that carries whoever can swim: see water.rv.
+let SEA: i16 = 9;
+// How deep the ground lies in a cell, for each of its 8 columns: from kind 4 on.
+let DEPTHS: [u8; 32] = [
+    7, 7, 6, 6, 5, 5, 4, 4,  3, 3, 2, 2, 1, 1, 0, 0,
+    0, 0, 1, 1, 2, 2, 3, 3,  4, 4, 5, 5, 6, 6, 7, 7,
+];
+// What `top_of` gives where there is no ground.
+let NO_GROUND: i16 = 30000;
+
+fn kind_at(x: i16, y: i16) -> i16 { place.solid.at(x >> 3, y >> 3) }
+
+// The height of the ground in the cell of a pixel. Planks count only for `planks`.
+fn top_of(x: i16, y: i16, planks: bool) -> i16 {
+    if y >= place.floor { return place.floor; }
+    let kind = kind_at(x, y);
+    if kind == AIR || kind == DEADLY || kind == SEA { return NO_GROUND; }
+    let top = y & -8;
+    if kind == SOLID { return top; }
+    if kind == PLANK || kind == BELT { return if planks { top } else { NO_GROUND }; }
+    top + DEPTHS[((kind - 4) << 3) + (x & 7)] as i16
+}
+
+fn walled(x: i16, y: i16) -> bool { kind_at(x, y) == SOLID }
+
+// The height of the ground for somebody who walks and was at `y`: up or down a little, or
+// NO_GROUND where they fall.
+fn step_to(x: i16, y: i16) -> i16 {
+    let higher = top_of(x, y - 5, true);
+    if higher != NO_GROUND { return higher; }
+    let here = top_of(x, y, true);
+    if here != NO_GROUND { return here; }
+    top_of(x, y + 5, true)
+}
+
+// The height of the ground for somebody who falls from `from` to `to`, or NO_GROUND.
+fn land_at(x: i16, from: i16, to: i16) -> i16 {
+    let top = top_of(x, to, true);
+    if top <= to && top >= from - 3 { return top; }
+    // Whoever is fast may have passed the edge of the cell above.
+    let above = top_of(x, to - 8, true);
+    if above <= to && above >= from - 3 { above } else { NO_GROUND }
+}
+
+// The angle from one place to another, in steps of an eighth of a right angle: 0 is to the
+// right, 64 down. It takes no division.
+let TANGENTS: [i16; 4] = [25, 78, 137, 210];
+fn angle_to(dx: i16, dy: i16) -> u8 {
+    let mut a = dx.abs();
+    let mut b = dy.abs();
+    while a > 63 || b > 63 {
+        a = a >> 1;
+        b = b >> 1;
+    }
+    let steep = b > a;
+    let small = if steep { a } else { b } << 8;
+    let large = if steep { b } else { a };
+    let mut step: u8 = 0;
+    while step < 4 && small > large * TANGENTS[step] { step += 1; }
+    let mut angle = step * 8;
+    if steep { angle = 64 - angle; }
+    if dx < 0 { angle = 128 - angle; }
+    if dy < 0 { 0 - angle } else { angle }
+}
+
+// Which of five pictures from flat to upright shows an angle, and how it is mirrored.
+fn picture_of(angle: u8) -> u8 {
+    let half = angle & 127;
+    let part = if half > 64 { 128 - half } else { half };
+    (part + 8) >> 4
+}
+
+fn mirror_of(angle: u8) -> u8 {
+    let left = angle > 64 && angle < 192;
+    let down = angle > 0 && angle < 128;
+    turned(left) + turned(down) * 2
+}
+
+// How a picture that looks to the right is mirrored for somebody who looks to the left.
+fn turned(left: bool) -> u8 { if left { 1 } else { 0 } }

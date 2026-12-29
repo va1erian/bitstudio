@@ -20,8 +20,12 @@ pub struct Uses<'a> {
     /// The declaration that is being lowered. Nothing names systems, handlers and tests,
     /// so what they use is used.
     user: Option<&'a str>,
+    /// The source that this is in.
+    file: Option<u16>,
     /// By user, what it names.
     named: RefCell<HashMap<Option<&'a str>, HashSet<&'a str>>>,
+    /// What each source names.
+    by_file: RefCell<HashSet<(u16, &'a str)>>,
     /// The `let`s in functions, by the position of their names, and whether they are used.
     variables: RefCell<BTreeMap<Span, bool>>,
 }
@@ -31,6 +35,21 @@ impl<'a> Uses<'a> {
     pub fn name(&self, name: &'a str) {
         let mut named = self.named.borrow_mut();
         named.entry(self.user).or_default().insert(name);
+        if let Some(file) = self.file {
+            self.by_file.borrow_mut().insert((file, name));
+        }
+    }
+
+    /// The source whose code is being lowered, if it is known.
+    pub fn file(&self) -> Option<u16> {
+        self.file
+    }
+
+    /// What the sources name that are `wanted`.
+    pub fn named_by(&self, wanted: impl Fn(u16) -> bool) -> HashSet<&'a str> {
+        let all = self.by_file.borrow();
+        let named = all.iter().filter(|(by, _)| wanted(*by));
+        named.map(|(_, name)| *name).collect()
     }
 
     /// A function declares a variable.
@@ -63,8 +82,16 @@ impl<'a> Context<'a> {
     /// Runs `body`, which lowers the declaration of `user`.
     pub fn using<T>(&mut self, user: &'a Name, body: impl FnOnce(&mut Self) -> T) -> T {
         let outer = self.uses.user.replace(&user.text);
-        let result = body(self);
+        let result = self.within(user.span.file, body);
         self.uses.user = outer;
+        result
+    }
+
+    /// Runs `body`, which lowers what is in the source `file`.
+    pub fn within<T>(&mut self, file: u16, body: impl FnOnce(&mut Self) -> T) -> T {
+        let outer = self.uses.file.replace(file);
+        let result = body(self);
+        self.uses.file = outer;
         result
     }
 }

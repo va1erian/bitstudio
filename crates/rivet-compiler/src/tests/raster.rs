@@ -113,6 +113,33 @@ fn bands_are_cut_off_at_the_screen() {
 }
 
 #[test]
+fn the_earlier_band_covers_the_later_in_any_order() {
+    // The lines of each band and its x, in the order of the calls.
+    let cases: [&[(usize, usize, u16)]; 4] = [
+        &[(10, 20, 7), (30, 5, 8), (100, 124, 9)],
+        &[(100, 20, 7), (10, 20, 8)],
+        &[(10, 20, 7), (20, 20, 8), (0, 224, 9)],
+        &[(0, 224, 7), (50, 10, 8)],
+    ];
+    for bands in cases {
+        let calls: String = bands
+            .iter()
+            .map(|(y, h, x)| format!("back.scroll_lines({y}, {h}, {x});"))
+            .collect();
+        let source = format!("on start {{ back.scroll(5, 0); {calls} }}");
+        let lines = frames(&compiled(&source), 1)[0][1].expect("bands");
+        let want = |line: usize| {
+            let band = bands.iter().find(|(y, h, _)| (*y..y + h).contains(&line));
+            band.map_or(5, |(_, _, x)| *x)
+        };
+        assert!(
+            (0..LINES).all(|y| lines[y] == want(y)),
+            "{bands:?}: {lines:?}"
+        );
+    }
+}
+
+#[test]
 fn a_wave_sways_around_the_scroll() {
     let source = "on start { front.wave(-2, 300, wave(4, 8), 65535); front.scroll(100, 0); }";
     let lines = frames(&compiled(source), 1)[0][2].expect("a wave");

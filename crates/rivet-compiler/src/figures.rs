@@ -91,20 +91,22 @@ impl Figures {
         }
     }
 
-    /// Loads the file of a declaration. Its name exists even when the file has a problem.
+    /// Loads the file of a declaration, and says which meshes it has. Its name exists even
+    /// when the file has a problem.
     pub fn declare<'a>(
         &mut self,
         cx: &mut Context<'a>,
         files: &dyn Files,
         asset: Declared<'a>,
         meshes: &mut Meshes,
-    ) {
+    ) -> Vec<usize> {
         let _ = asset.typed(cx, Type::Figure);
         let symbol = Symbol::number(Type::Figure, self.moves.len() as i32);
         cx.declare(&asset.variable.name, symbol);
-        if self.load(cx, files, &asset, meshes).is_err() {
+        self.load(cx, files, &asset, meshes).unwrap_or_else(|_| {
             cx.figures.lacks_some = true;
-        }
+            Vec::new()
+        })
     }
 
     fn load<'a>(
@@ -113,12 +115,13 @@ impl Figures {
         files: &dyn Files,
         asset: &Declared<'a>,
         meshes: &mut Meshes,
-    ) -> Checked<()> {
+    ) -> Checked<Vec<usize>> {
         let path = asset.file(cx)?;
         let added = meshes.load_figure(files, &path.text).and_then(|loaded| {
             let (figure, numbers) = loaded;
             self.add(&mut cx.figures, &figure, &numbers, meshes)
-                .map_err(|message| format!("`{}`, {message}", path.text))
+                .map_err(|message| format!("`{}`, {message}", path.text))?;
+            Ok(numbers.into_iter().flatten().collect())
         });
         self.tables.filled(path.span);
         added.or_else(|message| cx.error(path.span, message))

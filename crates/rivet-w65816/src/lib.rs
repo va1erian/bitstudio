@@ -169,6 +169,7 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
         lines: !program.assets.lines.is_empty(),
         saves: program.saves(),
         maps: maps::Readers::new(program),
+        over: program.draws_over(),
         streams: !program.assets.streams.is_empty(),
         packed: program.assets.packed,
         letter_layer: program.assets.lettering.layer.is_some(),

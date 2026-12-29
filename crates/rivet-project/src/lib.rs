@@ -12,10 +12,13 @@
 
 mod game;
 mod manifest;
+mod models;
 mod problem;
 mod targets;
 mod template;
 mod testing;
+mod versions;
+mod warnings;
 mod web;
 
 use rivet_compiler::{Files, Options, Source, is_sound_file};
@@ -28,6 +31,7 @@ use std::path::{Component, Path, PathBuf};
 
 pub use game::{Game, export_player, player_name};
 pub use manifest::Manifest;
+pub use models::{Model, ModelKind};
 pub use problem::{Place, Problem, Severity};
 pub use rivet_mir::footprint::{Footprint, Memory, size};
 pub use rivet_mir::{Kind, Target};
@@ -64,7 +68,7 @@ impl Project {
             _ => path,
         };
         let file = root.join(MANIFEST);
-        let text = std::fs::read_to_string(&file)
+        let text = rivet_files::fs::read_to_string(&file)
             .map_err(|e| Problem::general(format!("cannot read {}: {e}", file.display())))?;
         let manifest = Manifest::read(&text).map_err(|mistake| match mistake.place {
             Some(bytes) => Problem {
@@ -91,7 +95,7 @@ impl Project {
     /// When the file cannot be read or written, or is not TOML.
     pub fn save_manifest(&self) -> io::Result<()> {
         let file = self.root.join(MANIFEST);
-        let text = match std::fs::read_to_string(&file) {
+        let text = match rivet_files::fs::read_to_string(&file) {
             Ok(old) => self.manifest.edit(&old).map_err(io::Error::other)?,
             Err(e) if e.kind() == io::ErrorKind::NotFound => self.manifest.to_text(),
             Err(e) => return Err(e),
@@ -128,7 +132,7 @@ impl Project {
         unsaved: &Unsaved,
         compile: impl FnOnce(&[Source], &dyn Files, &Options) -> Result<T, Vec<Diagnostic>>,
     ) -> Result<T, Vec<Problem>> {
-        let sources = self.sources(unsaved).map_err(|p| vec![p])?;
+        let sources = self.sources(target, unsaved).map_err(|p| vec![p])?;
         self.compiled_from(&sources, target, unsaved, compile)
     }
 
@@ -155,8 +159,8 @@ impl Project {
             rate: self.manifest.rate,
             pack_pictures: self.manifest.pack_pictures,
         };
-        compile(sources, &self.files(unsaved), &options)
-            .map_err(|problems| Problem::placed(problems, sources))
+        let files = self.versioned(unsaved);
+        compile(sources, &files, &options).map_err(|problems| Problem::placed(problems, sources))
     }
 
     /// Builds what is on disk for `target`, in memory.
@@ -189,18 +193,16 @@ impl Project {
         }
     }
 
-    /// `src/main.rv`, then the other sources by name, code and sound files
-    /// alike, with `unsaved` contents in place of the files on disk. Systems run
-    /// in this order, and sound declarations get their instrument numbers in it.
+    /// The sources of a game for `target`: `src/main.rv`, then the others by name, code and
+    /// sound files alike, with `unsaved` contents in place of the files on disk. One that has
+    /// a version for the machine is replaced by that. Systems run in this order, and sound
+    /// declarations get their instrument numbers in it.
     ///
     /// # Errors
     ///
     /// When there are none, or one cannot be read or is not text.
-    pub fn sources(&self, unsaved: &Unsaved) -> Result<Vec<Source>, Problem> {
-        let mut names = Vec::new();
-        list(&self.root.join("src"), "src", &mut names)
-            .map_err(|e| Problem::general(format!("cannot read the folder `src`: {e}")))?;
-        names.sort_by_key(|name| (name != "src/main.rv", name.clone()));
+    pub fn sources(&self, target: Target, unsaved: &Unsaved) -> Result<Vec<Source>, Problem> {
+        let names = self.source_names(target)?;
         if names.iter().all(|name| is_sound_file(name)) {
             return Err(Problem::general("there is no `.rv` file in `src`"));
         }
@@ -212,7 +214,7 @@ impl Project {
         let read = |name: String| {
             let bytes = match unsaved.get(&name) {
                 Some(bytes) => bytes.clone(),
-                None => std::fs::read(self.root.join(&name))
+                None => rivet_files::fs::read(self.root.join(&name))
                     .map_err(|e| Problem::general(format!("cannot read {name}: {e}")))?,
             };
             let text = String::from_utf8(bytes)
@@ -225,7 +227,7 @@ impl Project {
 
 /// Collects the `.rv` and `.snd` files in and below a folder.
 fn list(folder: &Path, name: &str, found: &mut Vec<String>) -> io::Result<()> {
-    for entry in std::fs::read_dir(folder)? {
+    for entry in rivet_files::fs::read_dir(folder)? {
         let entry = entry?;
         let Ok(file) = entry.file_name().into_string() else {
             continue;
@@ -257,6 +259,6 @@ impl Files for ProjectFiles<'_> {
         if let Some(bytes) = self.unsaved.get(path) {
             return Ok(bytes.clone());
         }
-        std::fs::read(self.root.join(path)).map_err(|e| e.to_string())
+        rivet_files::fs::read(self.root.join(path)).map_err(|e| e.to_string())
     }
 }

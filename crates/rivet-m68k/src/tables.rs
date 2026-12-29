@@ -99,8 +99,12 @@ pub(crate) fn source(instruments: &[Timbre]) -> String {
         _ => ((15 - v) * 8 + 1) / 3,
     });
     bytes(&mut out, "volume_level", volumes);
-    // Colour components scaled to 16 brightness levels, rounded.
-    let fades = (0..16u32).flat_map(|level| (0..8u32).map(move |c| (c * level + 7) / 15));
+    // Colour components scaled to 16 brightness levels, rounded, then with 1 to 15 parts of
+    // light on top.
+    let dim = (0..16u32).flat_map(|level| (0..8u32).map(move |c| (c * level + 7) / 15));
+    let bright =
+        (1..16u32).flat_map(|light| (0..8u32).map(move |c| (c + (light * 7 + 7) / 15).min(7)));
+    let fades = dim.chain(bright);
     bytes(&mut out, "fade_table", fades);
     out
 }

@@ -1,6 +1,6 @@
 //! The files of a project the editors read and write.
 
-use std::fs;
+use rivet_files::fs;
 use std::path::{Component, Path, PathBuf};
 
 use crate::EditorError;
@@ -29,14 +29,19 @@ pub(crate) fn meshes(root: &Path) -> Vec<String> {
     found
 }
 
-/// Reads the file at a path of the project at `root`, or says why not. A path that leads
-/// out of it is refused, as the compiler refuses it.
-pub(crate) fn read_inside(root: &Path, path: &str) -> Result<Vec<u8>, String> {
+/// Where the file at a path of the project at `root` is. A path that leads out of it is
+/// refused, as the compiler refuses it.
+pub(crate) fn inside(root: &Path, path: &str) -> Result<PathBuf, String> {
     let plain = |part: Component<'_>| matches!(part, Component::Normal(_));
     if path.contains(['\\', ':']) || !Path::new(path).components().all(plain) {
         return Err("write the path from the project's folder, with `/`".into());
     }
-    fs::read(root.join(path)).map_err(|error| error.to_string())
+    Ok(root.join(path))
+}
+
+/// Reads the file at a path of the project at `root`, or says why not.
+pub(crate) fn read_inside(root: &Path, path: &str) -> Result<Vec<u8>, String> {
+    fs::read(inside(root, path)?).map_err(|error| error.to_string())
 }
 
 /// The texts of the code files in `src` under `root`, by name. Files that

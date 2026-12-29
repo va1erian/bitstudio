@@ -3,9 +3,10 @@
 use rivet_compiler::settings::Field;
 use rivet_compiler::{Literal, Sounds};
 use rivet_syntax::ast::{Expr, ExprKind, Group, Setting, Unary};
+use serde::{Deserialize, Serialize};
 
 /// Where the value of a setting comes from.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Origin {
     /// The text does not say: it is what the language, the song or the
     /// instrument has.
@@ -18,7 +19,7 @@ pub enum Origin {
 }
 
 /// A setting that is a number.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Value {
     /// What it comes to.
     pub number: i16,
@@ -37,7 +38,7 @@ impl Value {
 }
 
 /// A setting that is on or off.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Switch {
     /// Whether it is on.
     pub on: bool,

@@ -4,11 +4,12 @@ use crate::MANIFEST;
 use rivet_compiler::{MANIFEST_FILE, Source};
 use rivet_mir::Target;
 use rivet_syntax::{Diagnostic, LineIndex, Site};
+use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::ops::Range;
 
 /// A place in a file.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Place {
     /// The file, relative to the project, with `/` between folders.
     pub file: String,
@@ -27,6 +28,11 @@ pub struct Place {
 }
 
 impl Place {
+    /// The beginning of a file, for what is wrong with all of it.
+    pub(crate) fn start_of(file: &str) -> Place {
+        Place::new(file, "", &LineIndex::new(""), 0..0)
+    }
+
     /// The place of some bytes of a file with this text, whose `lines` are known.
     pub(crate) fn new(file: &str, text: &str, lines: &LineIndex, bytes: Range<usize>) -> Place {
         let position = |byte: usize| lines.position(text, u32::try_from(byte).unwrap_or(u32::MAX));
@@ -45,7 +51,7 @@ impl Place {
 }
 
 /// What a [`Problem`] means for the project.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Severity {
     /// It cannot be built.
     Error,
@@ -54,7 +60,7 @@ pub enum Severity {
 }
 
 /// Something that is wrong with a project.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Problem {
     /// Whether it keeps the project from being built.
     pub severity: Severity,

@@ -6,6 +6,7 @@ use rivet_compiler::DEFAULT_INSTRUMENT;
 use rivet_compiler::settings::Field;
 use rivet_machine::Button;
 use rivet_project::Kind as Project;
+use serde::{Deserialize, Serialize};
 
 use super::{Book, Kind, Piece, Recordings, Step, TRACK, Track};
 use crate::text::{Edit, Notes, edited};
@@ -33,7 +34,7 @@ pub fn word(pitch: u8) -> String {
 }
 
 /// What a preview plays.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Script {
     /// The kind of project it is, and so the machines that play it.
     pub project: Project,

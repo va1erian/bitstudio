@@ -1,6 +1,6 @@
 //! The table a debug compile makes, and that the program does not change.
 
-use rivet_mir::debug::{DebugInfo, FuncDebug, FuncKind, Kind, LocalInfo, LocalKind};
+use rivet_mir::debug::{AssetKind, DebugInfo, FuncDebug, FuncKind, Kind, LocalInfo, LocalKind};
 use rivet_mir::{Program, Stmt, Target};
 
 use super::{Project, options, run, try_compile};
@@ -326,7 +326,12 @@ on start {
     let kinds: Vec<_> = table.globals.iter().map(|g| g.kind).collect();
     assert_eq!(
         kinds,
-        [Kind::Enum(0), Kind::Script, Kind::Fix, Kind::Asset("image")]
+        [
+            Kind::Enum(0),
+            Kind::Script,
+            Kind::Fix,
+            Kind::Asset(AssetKind::Image)
+        ]
     );
 }
 

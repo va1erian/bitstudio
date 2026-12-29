@@ -135,7 +135,7 @@ impl Studio {
     /// Whether there is no file `name` to show any more, which is then said.
     fn gone(&self, name: &str) -> bool {
         let open = self.tabs.iter().any(|tab| tab.name() == name);
-        let kept = |project: &Project| project.root().join(name).is_file();
+        let kept = |project: &Project| rivet_files::is_file(&project.root().join(name));
         let gone = !open && library(name).is_none() && !self.project.as_ref().is_some_and(kept);
         if gone {
             self.say(&format!("{name} is no longer there"));
@@ -189,7 +189,7 @@ impl Studio {
             self.open_form(Form::message("Debug", text), &ui);
             return;
         }
-        if self.running.building {
+        if self.running.building.is_some() {
             self.say("A build is already running");
             return;
         }

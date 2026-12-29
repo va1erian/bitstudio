@@ -6,6 +6,10 @@
 
 use std::fmt::Write as _;
 
+use rivet_mir::space::Mix;
+
+use crate::vram::DRAWING;
+
 /// The bytes of a point as it is seen: its place on the screen, and how far away it is.
 pub const SEEN: u32 = 8;
 
@@ -17,6 +21,17 @@ pub struct Kind {
     pub is_textured: bool,
     /// All corners have the same colour.
     pub is_plain: bool,
+    /// How it is mixed with what is behind it.
+    pub mix: Option<Mix>,
+}
+
+/// The bits for a way to mix, in the page of a texture and in a drawing mode (psx-spx
+/// `graphicsprocessingunitgpu.md`, "Texpage Attribute" and "GP0(E1h) - Draw Mode setting").
+pub const fn mode(mix: Option<Mix>) -> u16 {
+    match mix {
+        None | Some(Mix::Half) => 0,
+        Some(Mix::Add) => 1 << 5,
+    }
 }
 
 impl Kind {
@@ -35,16 +50,23 @@ impl Kind {
         0x20 | (self.is_quad as u32) << 3
             | (self.is_textured as u32) << 2
             | (!self.is_plain as u32) << 4
+            | (self.mix.is_some() as u32) << 1
+    }
+
+    /// What tells its loops from those of other kinds.
+    fn name(self) -> String {
+        let mix = self.mix.map(|mix| format!("_{}", mix.name()));
+        format!("{:02x}{}", self.command(), mix.unwrap_or_default())
     }
 
     /// The label of its loop.
     pub fn label(self) -> String {
-        format!("draw_{:02x}", self.command())
+        format!("draw_{}", self.name())
     }
 
     /// The label of the loop for a mesh with lamps.
     fn lit_label(self) -> String {
-        format!("lit_{:02x}", self.command())
+        format!("lit_{}", self.name())
     }
 
     /// What is drawn of it with lamps, which give each corner a colour of its own.
@@ -53,23 +75,34 @@ impl Kind {
         Kind { is_plain, ..self }
     }
 
-    /// The words of a face in the list, with the one that leads to the next.
+    /// Whether the chip has to be told how to mix it. The page of a texture says that, too.
+    fn has_mode(self) -> bool {
+        self.mix.is_some() && !self.is_textured
+    }
+
+    /// The words of a face in the list before its first colour: the one that leads to the
+    /// next, and perhaps a drawing mode.
+    fn front(self) -> usize {
+        1 + usize::from(self.has_mode())
+    }
+
+    /// The words of a face in the list.
     pub fn words(self) -> usize {
         let places = if self.is_textured { self.corners() } else { 0 };
-        1 + self.corners() + self.colors() + places
+        self.front() + self.corners() + self.colors() + places
     }
 
     /// Where a corner is in the list: its place on the screen, and in the texture.
     pub fn corner(self, corner: usize) -> [usize; 2] {
-        let step = (self.words() - 1 - usize::from(self.is_plain)) / self.corners();
-        let place = 2 + corner * step;
+        let step = (self.words() - self.front() - usize::from(self.is_plain)) / self.corners();
+        let place = self.front() + 1 + corner * step;
         [place * 4, place * 4 + 4]
     }
 
     /// Where a colour is in the list.
     pub fn color(self, number: usize) -> usize {
         match number {
-            0 => 4,
+            0 => self.front() * 4,
             _ => self.corner(number)[0] - 4,
         }
     }
@@ -77,7 +110,7 @@ impl Kind {
     /// The bytes of a face in the program: offsets of its points among those that are
     /// seen, the normal, the colours, and places in the texture.
     fn bytes(self) -> usize {
-        16 + 4 * (self.words() - 1 - self.corners())
+        16 + 4 * (self.words() - self.front() - self.corners())
     }
 
     /// The source of its loop. Before it is where the one for lamps is.
@@ -142,13 +175,16 @@ impl Kind {
         if self.is_quad {
             lines.extend(["addu    t6, t6, v1", "srl     t6, t6, 8"]);
         } else {
-            // 21 of 4096 are a third of 64, rounded down.
+            // A third of a 64th is 341 of 65536, which are 1 and 20 and 320. With 21 of 4096,
+            // as the GTE would have it, triangles are 1.6% nearer than they should be.
             lines.extend([
                 "sll     at, t6, 2",
                 "addu    at, at, t6",
-                "sll     t6, t6, 4",
+                "sll     at, at, 2",
                 "addu    t6, t6, at",
-                "srl     t6, t6, 12",
+                "sll     at, at, 4",
+                "addu    t6, t6, at",
+                "srl     t6, t6, 16",
             ]);
         }
         lines.extend([
@@ -158,6 +194,12 @@ impl Kind {
             "bnez    at, mesh_full",
         ]);
         lines.into_iter().map(String::from).collect()
+    }
+
+    /// Where the entry for the depth of a face is from the one that `t6` has. What is
+    /// mixed comes after all that is as deep, also in other meshes.
+    fn entry(self) -> i32 {
+        if self.mix.is_some() { -4 } else { 0 }
     }
 
     /// Writes the face behind the list, in front of all that is as deep. The second
@@ -258,13 +300,21 @@ impl Kind {
             lines.extend(pairs().map(|(reg, (from, _))| format!("lw      {reg}, {from}")));
             lines.extend(pairs().map(|(reg, (_, to))| format!("sw      {reg}, {to}(a2)")));
         }
+        if self.has_mode() {
+            lines.push(format!(
+                "li      v0, {}",
+                DRAWING | u32::from(mode(self.mix))
+            ));
+            lines.push("sw      v0, 4(a2)".into());
+        }
+        let entry = self.entry();
         lines.extend([
-            "lw      v0, 0(t6)".into(),
+            format!("lw      v0, {entry}(t6)"),
             format!("lui     v1, {}", (drawn.words() - 1) << 8),
             "or      v0, v0, v1".into(),
             "sw      v0, 0(a2)".into(),
             "and     v1, a2, t9".into(),
-            "sw      v1, 0(t6)".into(),
+            format!("sw      v1, {entry}(t6)"),
         ]);
         lines
     }
@@ -321,7 +371,8 @@ impl Kind {
             0
         };
         let step = if self.is_plain { 0 } else { 4 };
-        let what = step << 16 | places << 8 | self.corners();
+        let mix = usize::from(Mix::number(self.mix));
+        let what = mix << 24 | step << 16 | places << 8 | self.corners();
         lines.extend([
             ".odd:".into(),
             format!("li      t1, {what}"),
@@ -339,11 +390,13 @@ mod tests {
 
     #[test]
     fn a_face_takes_as_many_words_as_everywhere() {
-        for bits in 0..8 {
+        let mixes = [None, Some(Mix::Half), Some(Mix::Add)];
+        for (bits, mix) in (0..8).flat_map(|bits| mixes.map(|mix| (bits, mix))) {
             let kind = Kind {
                 is_quad: bits & 1 != 0,
                 is_textured: bits & 2 != 0,
                 is_plain: bits & 4 != 0,
+                mix,
             };
             let corner = |n: usize| Corner {
                 color: [if kind.is_plain { 0 } else { n as u8 }; 3],
@@ -353,11 +406,14 @@ mod tests {
                 corners: (0..kind.corners()).map(corner).collect(),
                 normal: [0; 3],
                 texture: kind.is_textured.then_some(0),
+                mix,
             };
             assert_eq!(kind.words(), face.words(), "{kind:?}");
             let last = kind.corner(kind.corners() - 1)[usize::from(kind.is_textured)];
             assert_eq!(last + 4, kind.words() * 4, "{kind:?}");
+            assert_eq!(kind.color(0) + 4, kind.corner(0)[0], "{kind:?}");
             rivet_mips::parse(&kind.source()).expect("the assembler knows it");
+            rivet_mips::parse(&kind.lit_source()).expect("the assembler knows it");
         }
     }
 
@@ -367,9 +423,19 @@ mod tests {
             is_quad,
             is_textured,
             is_plain,
+            mix: None,
         };
         assert_eq!(kind(false, false, true).command(), 0x20);
         assert_eq!(kind(true, true, true).command(), 0x2C);
         assert_eq!(kind(true, true, false).command(), 0x3C);
+        let mix = Some(Mix::Half);
+        assert_eq!(
+            Kind {
+                mix,
+                ..kind(true, true, false)
+            }
+            .command(),
+            0x3E
+        );
     }
 }

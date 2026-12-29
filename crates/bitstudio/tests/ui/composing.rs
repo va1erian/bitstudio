@@ -167,6 +167,37 @@ fn a_new_name_is_used_in_the_whole_project() {
     );
 }
 
+/// The version of a file for a machine that is not chosen has the same name.
+#[test]
+fn a_new_name_is_used_for_all_machines() {
+    let text = "sound HIT { notes: \"C2\" }\n";
+    let (fixture, root) = with_sounds("sound-rename-machines", text);
+    let own = SOUND.replace(".snd", ".md.snd");
+    std::fs::write(root.join(&own), text.replace("C2", "C3")).unwrap();
+    std::fs::write(root.join("src/b.rv"), "fn _blow() { play(HIT); }\n").unwrap();
+    drive(
+        Theme::light(),
+        fixture.config(Some(&root)),
+        move |d: &Driver| {
+            d.checked();
+            show(d, &own);
+            // Its sounds are those of another machine.
+            d.checked();
+            rename(d, 0, "BLOW");
+            d.checked();
+            assert_eq!(d.state().problems, [""; 0]);
+            d.send(Msg::Do(Cmd::SaveAll));
+            for name in [SOUND, &own, "src/b.rv"] {
+                let now = std::fs::read_to_string(root.join(name)).unwrap();
+                assert!(
+                    now.contains("BLOW") && !now.contains("HIT"),
+                    "{name}: {now}"
+                );
+            }
+        },
+    );
+}
+
 /// Opens the form for another name of what is in a row, and answers it.
 fn rename(d: &Driver, row: usize, new: &str) {
     d.send(Msg::Sound(SoundMsg::Choose(row)));

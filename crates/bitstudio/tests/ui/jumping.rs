@@ -145,3 +145,36 @@ fn the_prelude_takes_no_breakpoints() {
     });
     assert_eq!(state.breakpoints, Vec::<String>::new());
 }
+
+/// The machine of the settings is a PC, and one of the files is only for a Mega Drive.
+#[test]
+fn a_file_for_a_machine_is_looked_at_for_that_machine() {
+    let fixture = Fixture::new("versions");
+    let root = two_files(&fixture);
+    let own = "fn points() -> i32 { bonus() }\nfn bonus() -> i32 { 3 }\n";
+    std::fs::write(root.join("src/points.md.rv"), own).unwrap();
+    let config = fixture.config(Some(&root));
+    drive(Theme::light(), config, |d: &Driver| {
+        d.checked();
+        assert_eq!(d.state().problems, [""; 0]);
+        step(d, 1, 25);
+        d.key(Key::F12, true);
+        assert_eq!(d.state().current.as_deref(), Some("src/points.rv"));
+        let checks = d.state().checks;
+        d.open("src/points.md.rv");
+        d.checked();
+        assert!(d.state().checks > checks);
+        step(d, 0, 23);
+        d.key(Key::F12, true);
+        assert_eq!(d.state().caret, Some((2, 4)));
+        // Whichever is shown, a mistake in it is told.
+        d.type_text("x");
+        d.open("src/main.rv");
+        d.checked();
+        let problems = d.state().problems;
+        assert!(
+            problems[0].starts_with("src/points.md.rv:1:"),
+            "{problems:?}"
+        );
+    });
+}

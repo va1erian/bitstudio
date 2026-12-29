@@ -126,9 +126,10 @@ lay_over:
     jr      ra
 
 ; HalOp::Picture: a0 is the number of a texture, a1 and a2 are the corner of a part of it and
-; a3 its width. On the stack are its height, the place of its corner on the screen, and the
-; colour that it is tinted with. `vram.rs` writes what is known about textures. A part has the
-; page of its texture before it, and that of the letters after it.
+; a3 its width. On the stack are its height, the place of its corner on the screen, the
+; colour that it is tinted with, and how it is mixed (`Mix::number`). `vram.rs` writes what is
+; known about textures. A part has the page of its texture before it, and that of the letters
+; after it.
 hal_picture:
     lw      t5, 0(sp)
     lw      t6, 4(sp)
@@ -154,6 +155,11 @@ hal_picture:
     sw      t2, 0(t0)
     lw      t2, 0(t1)
     lw      t4, 4(t1)
+    beqz    t2, .none               ; it is not in this stage
+    lw      t8, 16(sp)
+    srl     t3, t8, 1               ; the mode is 1 if it is added
+    sll     t3, t3, 5
+    or      t2, t2, t3
     sw      t2, 4(t0)
     sll     a2, a2, 8               ; the part begins farther on on its page
     addu    t4, t4, a2
@@ -182,9 +188,53 @@ hal_picture:
     addiu   t3, t3, -1
     bnez    t3, .part
     lui     t3, $6400               ; a rectangle of any size, with its texture tinted
+    beqz    t8, .covers
+    lui     t3, $6600               ; and mixed
+.covers:
     or      t2, t2, t3
     sw      t2, 8(t0)
     addiu   t4, t0, PICTURE_WORDS*4
+    j       lay_over
+.none:
+    jr      ra
+
+; HalOp::Paint: a0 is the number of a texture that moves, a1 and a2 are the column and the
+; row of a frame. `moving.rs` writes what is known about them. The chip copies the frame once
+; all that the list has so far is drawn, and forgets what it keeps of textures (psx-spx
+; graphicsprocessingunitgpu.md, "VRAM to VRAM blitting" and "Clear Cache").
+hal_paint:
+    lw      t0, next
+    lw      t2, last
+    sltu    at, t2, t0
+    bnez    at, .none
+    sll     t1, a0, 1               ; three words for each
+    addu    a0, a0, t1
+    sll     a0, a0, 2
+    la      t1, moving
+    addu    t1, t1, a0
+    lw      t5, 8(t1)
+    lw      t2, 0(t1)
+    lw      t3, 4(t1)
+    beqz    t5, .none               ; it is not in this stage
+    andi    t4, t5, $FFFF
+    mult    a1, t4
+    mflo    t4
+    addu    t2, t2, t4
+    srl     t4, t5, 16
+    mult    a2, t4
+    mflo    t4
+    sll     t4, t4, 16
+    addu    t2, t2, t4
+    sw      t2, 8(t0)
+    sw      t3, 12(t0)
+    sw      t5, 16(t0)
+    li      t2, PAINT_WORDS-1<<24|$FFFFFF
+    sw      t2, 0(t0)
+    lui     t2, $8000               ; a copy inside the video memory
+    sw      t2, 4(t0)
+    lui     t2, $0100
+    sw      t2, 20(t0)
+    addiu   t4, t0, PAINT_WORDS*4
     j       lay_over
 .none:
     jr      ra

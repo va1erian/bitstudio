@@ -4,7 +4,7 @@
 use crate::model::guide::{Destination, Page, SECTIONS, follow};
 use crate::model::highlight::RivetHighlighter;
 use crate::ui::msg::Cmd;
-use crate::ui::projects::open_outside;
+use crate::ui::outside;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use xui::arrange::{Handle, Layout, LayoutExt, build, button, column, row, split, tree_view};
@@ -185,7 +185,7 @@ impl<M: 'static> Reader<M> {
                 let page = self.place.borrow().now.page;
                 match follow(page, &href) {
                     Destination::Page(page, heading) => self.turn_to(page, heading),
-                    Destination::Web(address) => open_outside(&address)?,
+                    Destination::Web(address) => outside::visit(&address)?,
                 }
             }
             GuideMsg::Back => {

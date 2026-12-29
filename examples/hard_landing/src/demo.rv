@@ -1,0 +1,144 @@
+// The machine plays by itself: on the title, and in tests, which measure and prove that one can
+// get through. It runs on, shoots at whoever is near, leaps from one ground to the next and keeps
+// away from rulers.
+
+// In a shaft one goes to and fro from floor to floor.
+let mut turns_back: bool = false;
+// How long it has not come farther.
+let mut stuck: u8 = 0;
+let mut stuck_at: i16 = 0;
+
+fn play_by_itself() {
+    // It looks around in every other frame, so that the frames of a demo take hardly longer than
+    // those of a player.
+    if screen.ticks & 1 != 0 { keys.jumped = false; return; }
+    let was = keys.jump;
+    no_keys();
+    let x = hero.x as i16;
+    let y = hero.y as i16;
+    keys.fire = true;
+    let mut way = go_on_way(x, y);
+    if boss.on && boss.dying == 0 {
+        way = fight_ruler(x, y);
+    } else if prey != none && prey.has(Foe) {
+        aim_by_itself(x, y);
+    }
+    if hero.air == 0 {
+        if way != 0 && leap_needed(x, y, way) || dodges(x, y) { keys.jumped = true; }
+    } else if hero.dy > -1.0 && (!boss.on || raft.on) && lands_here(x, y, way) {
+        way = 0;
+    }
+    if keys.down && hero.air == 0 { way = 0; }
+    if keys.hold && way != 0 && !boss.on && hero.air == 0 { way = 0; }
+    keys.right = way > 0;
+    keys.left = way < 0;
+    keys.jump = keys.jumped || was && hero.dy < 0.0;
+}
+
+fn go_on_way(x: i16, y: i16) -> i16 {
+    if held_back { return if prey != none && prey.has(Foe) { towards(prey[Foe].x as i16 - x) } else { 0 }; }
+    if place.at != At::Shaft { return 1; }
+    // Where the way down is beside this floor.
+    if hero.air == 0 && walled(x + if turns_back { -12 } else { 12 }, y - 10) { turns_back = !turns_back; }
+    if y > 860 { turns_back = false; }
+    if turns_back { -1 } else { 1 }
+}
+
+// Where whoever holds the camera is near enough, and not too near.
+fn towards(off: i16) -> i16 {
+    if off > 110 { 1 } else if off < -110 || off > 0 && off < 40 { -1 } else if off > -40 && off <= 0 { 1 } else { 0 }
+}
+
+// Before a gap at the last moment, before a wall, and if nothing else has helped.
+fn leap_needed(x: i16, y: i16, way: i16) -> bool {
+    if stuck_at - x < 5 && x - stuck_at < 5 { stuck += 1; } else { stuck = 0; stuck_at = x; }
+    if stuck > 20 { stuck = 0; return true; }
+    if walled(x + way * 12, y - 10) || walled(x + way * 12, y - 18) { return true; }
+    if hero.wet { return false; }
+    let near = x + way * 9;
+    if step_to(near, y) != NO_GROUND || place.at == At::Shaft { return false; }
+    // A raft is worth waiting for.
+    if raft.on && !raft_carries(x, y) && (raft.home_x - x).abs() < 130 && (raft.x as i16 - x) * way > 70 { return false; }
+    ground_near(near, y) == NO_GROUND
+}
+
+// Whether there is ground below in the air, and none where it would come down otherwise.
+fn lands_here(x: i16, y: i16, way: i16) -> bool {
+    let raft_below = raft.on && (raft.x as i16 - x).abs() < 14 && raft.y as i16 > y;
+    raft_below || ground_near(x, y) != NO_GROUND && ground_near(x + way * 14, y) == NO_GROUND
+}
+
+// The next ground below, not farther than a leap down.
+fn ground_near(x: i16, y: i16) -> i16 {
+    for i in 1..9 {
+        let top = top_of(x, y + i * 8, true);
+        if top != NO_GROUND { return top; }
+    }
+    NO_GROUND
+}
+
+// What of a ruler can be hurt, or whoever else there is.
+fn soft_spot() -> Entity {
+    let mut best = none;
+    for (e: Entity, foe: Foe) {
+        if foe.box_r <= foe.box_l { continue; }
+        if foe.kind == Kind::Part && foe.note != HARD { return e; }
+        if foe.kind != Kind::Part { best = e; }
+    }
+    best
+}
+
+// Stands where a slanted shot goes through what is soft, or level with it where that is low, and
+// gives the way there.
+fn fight_ruler(x: i16, y: i16) -> i16 {
+    let spot = soft_spot();
+    if spot == none { return 0; }
+    let to_x = ((spot[Foe].box_l + spot[Foe].box_r) >> 1) - x;
+    let higher = y - 23 - ((spot[Foe].box_t + spot[Foe].box_b) >> 1);
+    let half = (spot[Foe].box_r - spot[Foe].box_l) >> 1;
+    let sx = x - view.x;
+    let off = to_x.abs();
+    let toward: i16 = if to_x > 0 { 1 } else { -1 };
+    // From here a slanted shot hits a little below the middle.
+    let far = if higher > 26 { higher } else { half + 60 };
+    if higher > 26 && off < half && off < 20 {
+        keys.up = true;
+    } else if off > far + 14 {
+        return toward;
+    } else if off < far - 14 && (if to_x > 0 { sx > 24 } else { sx < screen.width - 24 }) {
+        return -toward;
+    } else if higher > 26 {
+        keys.up = off >= far - 14 || off < half;
+    }
+    hero.left = to_x < 0;
+    if higher < -20 && hero.air == 0 { keys.down = true; }
+    if keys.up && off >= half {
+        // On the spot, and slanted.
+        keys.hold = true;
+        return toward;
+    }
+    0
+}
+
+// Leaps over what comes along the ground.
+fn dodges(x: i16, y: i16) -> bool {
+    if screen.ticks & 2 != 0 { return false; }
+    for (bullet: Bullet) {
+        let off = bullet.x as i16 - x;
+        let high = y - bullet.y as i16;
+        if high > -4 && high < 34 && off.abs() < 34 && (off < 0) == (bullet.dx > 0.0) { return true; }
+    }
+    false
+}
+
+fn aim_by_itself(x: i16, y: i16) {
+    let to_x = ((prey[Foe].box_l + prey[Foe].box_r) >> 1) - x;
+    let to_y = ((prey[Foe].box_t + prey[Foe].box_b) >> 1) - (y - 23);
+    if to_y < -40 { keys.up = true; }
+    if to_y > 30 && hero.air > 0 { keys.down = true; }
+    // Whoever is low is hit from the ground, and whoever stands higher in a leap.
+    if held_back && keys.hold && to_y > 8 && to_y < 30 { keys.down = true; keys.hold = false; }
+    if held_back && to_y < -16 && hero.air == 0 && screen.ticks & 62 == 0 { keys.jumped = true; }
+    if held_back { hero.left = to_x < 0; keys.hold = to_x.abs() <= 110 && to_x.abs() > 40; }
+    if to_x < -10 && to_x > -150 && screen.ticks & 255 < 70 { hero.left = true; keys.hold = true; }
+}

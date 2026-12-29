@@ -1,5 +1,6 @@
 //! The recordings that a book's instruments play, kept for its previews.
 
+use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -7,7 +8,7 @@ use std::sync::Arc;
 use rivet_compiler::Files;
 
 /// Files by their path in the project. A clone shares them.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Recordings(Arc<BTreeMap<String, Arc<[u8]>>>);
 
 impl Files for Recordings {

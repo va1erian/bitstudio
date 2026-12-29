@@ -1,12 +1,13 @@
 //! Building the project for one machine or all of them.
 
-use super::guarded;
+use super::{Job, guarded, internal};
 use rivet_pc::debug::DebugImage;
 use rivet_project::{Game, Problem, Project, Target, export_page, export_player};
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 /// A form to hand the PC game out in, with the player it is made of.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Export {
     /// A program for this computer's system.
     Program(PathBuf),
@@ -15,7 +16,7 @@ pub enum Export {
 }
 
 /// What to build.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BuildRequest {
     /// The project's folder.
     pub root: PathBuf,
@@ -23,10 +24,34 @@ pub struct BuildRequest {
     pub targets: Vec<Target>,
     /// What to make of the PC build, if anything.
     pub export: Option<Export>,
+    /// Whether to build for the PC's debugger instead, writing nothing.
+    pub debug: bool,
+}
+
+impl Job for BuildRequest {
+    type Outcome = BuildOutcome;
+    const ROLE: &'static str = "build";
+
+    fn run(&self) -> BuildOutcome {
+        match self.debug {
+            true => run_debug(&self.root),
+            false => run(self),
+        }
+    }
+
+    fn broken(&self, why: &str) -> BuildOutcome {
+        let mut outcome = BuildOutcome {
+            root: self.root.clone(),
+            ..BuildOutcome::default()
+        };
+        let target = self.targets.first().copied().unwrap_or(Target::Pc);
+        outcome.fail(target, vec![internal(why)]);
+        outcome
+    }
 }
 
 /// How a build went.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct BuildOutcome {
     /// The folder that was built.
     pub root: PathBuf,
@@ -36,12 +61,14 @@ pub struct BuildOutcome {
     pub problems: Vec<Problem>,
     /// The games that were built, with where they were written.
     pub games: Vec<(Game, PathBuf)>,
+    /// What was exported.
+    pub exported: Option<PathBuf>,
     /// The PC game built for the debugger, which is nowhere on disk.
     pub debug: Option<DebugImage>,
 }
 
 /// Builds what is on disk, stopping at the first machine that fails.
-pub fn run(request: &BuildRequest) -> BuildOutcome {
+fn run(request: &BuildRequest) -> BuildOutcome {
     let mut outcome = BuildOutcome {
         root: request.root.clone(),
         ..BuildOutcome::default()
@@ -55,10 +82,9 @@ pub fn run(request: &BuildRequest) -> BuildOutcome {
     outcome
 }
 
-/// Builds what is on disk in the folder `root` for the PC's debugger, writing
-/// nothing. A request of its own, as there is nothing to export and no other
-/// machine to debug.
-pub fn run_debug(root: &Path) -> BuildOutcome {
+/// Builds what is on disk in the folder `root` for the PC's debugger. There is nothing
+/// to export then and no other machine to debug.
+fn run_debug(root: &Path) -> BuildOutcome {
     let mut outcome = BuildOutcome {
         root: root.to_owned(),
         ..BuildOutcome::default()
@@ -92,7 +118,8 @@ fn one(
     let project = Project::open(&request.root).map_err(|p| vec![p])?;
     let game = project.build(target)?;
     let path = project.output(target);
-    game.save(&path)
+    let path = game
+        .save(&path)
         .map_err(|e| failed(format!("cannot write {}: {e}", path.display())))?;
     outcome.lines.push(format!(
         "{}: {} ({} bytes)",
@@ -108,21 +135,23 @@ fn one(
     if let Some(export) = &request.export
         && !target.is_console()
     {
-        let line = exported(export, &path, &project.manifest.title).map_err(failed)?;
-        outcome.lines.push(line);
+        let (what, made) = exported(export, &path, &project.manifest.title).map_err(failed)?;
+        outcome.lines.push(format!("{what}: {}", made.display()));
+        outcome.exported = Some(made);
     }
     outcome.games.push((game, path));
     Ok(())
 }
 
-/// Exports the PC game saved at `game` and returns the console's line about it.
-fn exported(export: &Export, game: &Path, title: &str) -> Result<String, String> {
+/// Exports the PC game saved at `game` and returns what it is called
+/// and where it is.
+fn exported(export: &Export, game: &Path, title: &str) -> Result<(&'static str, PathBuf), String> {
     let (what, player, made) = match export {
         Export::Program(player) => ("PC program", player, export_player(player, game)),
         Export::Page(player) => ("Web page", player, export_page(player, game, title)),
     };
     let path = made.map_err(|e| format!("cannot export with {}: {e}", player.display()))?;
-    Ok(format!("{what}: {}", path.display()))
+    Ok((what, path))
 }
 
 #[cfg(test)]
@@ -139,6 +168,7 @@ mod tests {
             root: folder.path().to_owned(),
             targets: Target::FLAT.to_vec(),
             export: None,
+            debug: false,
         };
         let outcome = run(&request);
         assert!(outcome.problems.is_empty(), "{:?}", outcome.problems);
@@ -174,6 +204,7 @@ mod tests {
             root: folder.path().to_owned(),
             targets: vec![Target::Pc],
             export: Some(Export::Program(player)),
+            debug: false,
         });
         assert!(outcome.problems.is_empty(), "{:?}", outcome.problems);
         assert!(outcome.lines.iter().any(|l| l.starts_with("PC program: ")));
@@ -189,6 +220,7 @@ mod tests {
             root: folder.path().to_owned(),
             targets: vec![Target::Pc],
             export: Some(Export::Page(player)),
+            debug: false,
         });
         assert!(outcome.problems.is_empty(), "{:?}", outcome.problems);
         let page = outcome.games[0].1.with_extension("html");
@@ -208,6 +240,7 @@ mod tests {
             root: folder.path().to_owned(),
             targets: vec![Target::Pc],
             export: Some(Export::Page(player)),
+            debug: false,
         });
         assert!(outcome.problems[0].message.contains("cannot export"));
     }

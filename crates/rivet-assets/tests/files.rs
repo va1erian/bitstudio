@@ -154,7 +154,7 @@ fn map_cells_are_read_and_written_by_position() {
     assert_eq!(map.get(4, 0), None);
     assert!(!map.set(0, 2, 1));
     let clamped = Map::new(u16::MAX, 0);
-    assert_eq!((clamped.width, clamped.height), (256, 1));
+    assert_eq!((clamped.width, clamped.height), (1024, 1));
 }
 
 #[test]
@@ -164,9 +164,10 @@ fn map_errors_name_the_line() {
         ("\nmop 1 1", "line 2: expected `map"),
         ("map 1", "line 1: expected `map"),
         ("map 1 1 1", "line 1: expected `map"),
-        ("map 0 1", "line 1: map sides"),
-        ("map 1 257", "line 1: map sides"),
-        ("map 99999999 1", "line 1: map sides"),
+        ("map 0 1", "line 1: a map is 1 to 1024"),
+        ("map 1 257", "line 1: a map is"),
+        ("map 1025 1", "line 1: a map is"),
+        ("map 99999999 1", "line 1: a map is"),
         ("map 2 1\n1", "line 2: this row has 1 cells"),
         ("map 2 1\n1 2 3", "line 2: this row has more"),
         ("map 1 1\n16384", "line 2: `16384` is not a tile number"),

@@ -1,0 +1,73 @@
+// What stands over the picture: life, lives, cores, and how much a boss has left.
+
+let CORES = image("gfx/cores.png", 16, 16, 4);
+let SIGNS = image("gfx/signs.png", 8, 8);
+let LETTERS = image("gfx/letters.png", 8, 8, 16);
+
+// The pictures of SIGNS.
+let PIP: u8 = 0;
+let HEAD: u8 = 2;
+let BAR: u8 = 3;
+let ARROW: u8 = 5;
+let PLUS: u8 = 43;
+
+let mut onwards: u8 = 0;
+
+let STAGE_NAMES: [text; 5] = ["1 THE COAST", "2 THE JUNGLE", "3 IRON ROAD", "4 THE WARD", "5 THE NEST"];
+
+fn point_onwards() { onwards = 120; }
+
+fn show_hud() {
+    show_signs(PIP, hero.life as i16, MOST_LIFE as i16, 16);
+    screen.draw(SIGNS, HEAD, 16, 22, 0);
+    show_letter(48 + hero.lives - if hero.lives > 0 { 1 } else { 0 }, 25, 22);
+    if arms.first != Core::None { screen.draw(CORES, arms.first as u8 - 1, 54, 12, 0); }
+    if arms.second != Core::None {
+        // The two are one gun, and not two to choose from.
+        show_letter(PLUS, 69, 16);
+        screen.draw(CORES, arms.second as u8 - 1, 76, 12, 0);
+    }
+    if arms.told > 0 { arms.told -= 1; }
+    // Sprites are dear on a console, which shows the name only for a while.
+    if target.pc || arms.told > 0 { write_signs(NAMES[arms.gun], 94, 16); }
+    if onwards > 0 {
+        onwards -= 1;
+        if onwards & 16 != 0 {
+            screen.draw(SIGNS, ARROW, screen.width - 32, 100, 0);
+            write_signs("GO", screen.width - 52, 100);
+        }
+    }
+    if boss.on { show_boss_bar(); }
+    if view.ran < 160 && view.ran > 20 && place.at as i16 & 3 == 0 {
+        let name = STAGE_NAMES[place.at as i16 >> 2];
+        write_signs(name, screen.width / 2 - name.len() as i16 * 4, 64);
+    }
+}
+
+fn show_letter(code: u8, x: i16, y: i16) {
+    if code > 32 { screen.draw(LETTERS, code - 33, x, y, 0); }
+}
+
+// A few letters as sprites, as both playfields are full of the level.
+fn write_signs(words: text, x: i16, y: i16) {
+    for i in 0..words.len() { show_letter(words.at(i) as u8, x + i as i16 * 8, y); }
+}
+
+// What the bar shows, and for how many hit points: a division is slow.
+let mut bar_of: i16 = 0;
+let mut bar: i16 = 0;
+
+fn show_boss_bar() {
+    if boss.hp != bar_of {
+        bar_of = boss.hp;
+        bar = (boss.hp as i32 * 10 / boss.most as i32) as i16;
+    }
+    show_signs(BAR, bar.max(1), 10, screen.width - 96);
+}
+
+// A row of signs, of which the first `full` are full. The empty ones come right after them in SIGNS.
+// Signs that are alike and in a row are quick to draw.
+fn show_signs(sign: u8, full: i16, all: i16, x: i16) {
+    for i in 0..full { screen.draw(SIGNS, sign, x + i * 8, 12, 0); }
+    for i in full..all { screen.draw(SIGNS, sign + 1, x + i * 8, 12, 0); }
+}

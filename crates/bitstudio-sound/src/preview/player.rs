@@ -1,9 +1,9 @@
-//! The thread that plays, sixty times a second.
+//! What plays, sixty times a second.
 
+use rivet_files::time::{Duration, Instant};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::Receiver;
-use std::time::{Duration, Instant};
 
 use rivet_machine::audio::Audio;
 use rivet_machine::pace::Pacer;
@@ -12,7 +12,7 @@ use rivet_project::Target;
 use super::builder::{Builder, Job, Levels};
 use super::fade::{faded, level};
 use super::keys::Keys;
-use super::{Command, Machines, News, Progress, Request, Shared, lock};
+use super::{Ask, Command, Machines, News, Progress, Request, Shared, lock, tell};
 
 /// The frames an effect may go on sounding after its last step.
 const TAIL: u32 = 60;
@@ -70,6 +70,9 @@ pub(super) struct Player {
     queue: Duration,
     missing: usize,
     closing: Option<Instant>,
+    /// When the next frame is due.
+    #[cfg(target_arch = "wasm32")]
+    due: Instant,
 }
 
 impl Player {
@@ -95,19 +98,22 @@ impl Player {
             queue: QUICK,
             missing: 0,
             closing: None,
+            #[cfg(target_arch = "wasm32")]
+            due: Instant::now(),
         }
     }
 
     /// Plays until it is told to quit.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn run(mut self) {
         loop {
             match self.command() {
                 Some(Command::Quit) => break,
                 Some(command) => self.obey(command),
-                None => self.frame(),
+                None => std::thread::sleep(self.frame()),
             }
         }
-        self.halt();
+        self.obey(Command::Quit);
         if self.audio.is_some() {
             std::thread::sleep(DRAIN);
         }
@@ -115,6 +121,7 @@ impl Player {
 
     /// The next command, or `None` when it is time for a frame. Without senders
     /// it would be time to quit, but the builder has one.
+    #[cfg(not(target_arch = "wasm32"))]
     fn command(&mut self) -> Option<Command> {
         if self.playing.is_some() {
             return self.inbox.try_recv().ok();
@@ -129,29 +136,68 @@ impl Player {
         Some(self.inbox.recv().unwrap_or(Command::Quit))
     }
 
-    fn obey(&mut self, command: Command) {
+    /// Does what is due and then builds for a while. Says after how long to go on, if
+    /// there is more to do before the next command.
+    #[cfg(target_arch = "wasm32")]
+    pub fn turn(&mut self) -> Option<Duration> {
+        /// For how long to build when nothing plays: a command waits as long.
+        const SLICE: Duration = Duration::from_millis(12);
+        self.obey_all();
+        let now = Instant::now();
+        if self.playing.is_some() && self.due <= now {
+            self.due = now + self.frame();
+        }
+        if self.closing.is_some_and(|closing| closing <= now) {
+            (self.audio, self.closing) = (None, None);
+        }
+        let until = self.playing.as_ref().map_or(now + SLICE, |_| self.due);
+        let busy = self.builder.work(until);
+        // What was built by now is to be played.
+        self.obey_all();
+        let left = |at: Instant| at.saturating_duration_since(Instant::now());
+        match () {
+            () if self.playing.is_some() => Some(left(self.due)),
+            () if busy => Some(Duration::ZERO),
+            () => self.closing.map(left),
+        }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn obey_all(&mut self) {
+        while let Ok(command) = self.inbox.try_recv() {
+            self.obey(command);
+        }
+    }
+
+    pub fn obey(&mut self, command: Command) {
         match command {
-            Command::Play(request) => {
+            Command::Asked(ask) => self.asked(ask),
+            Command::Ready(run, machines) => self.ready(run, *machines),
+            Command::Measured(run, levels) => self.measured(run, levels),
+            Command::Quit => self.halt(),
+        }
+    }
+
+    fn asked(&mut self, ask: Ask) {
+        match ask {
+            Ask::Play(request) => {
                 self.halt();
                 self.keys = Keys::new(request.key);
                 self.tell(&request, Progress::Preparing, Vec::new());
                 self.build(request, None);
             }
-            Command::Change(request) => self.change(request),
-            Command::Key(key) => self.keys.press(key),
-            Command::Hear(target) => {
+            Ask::Change(request) => self.change(request),
+            Ask::Key(key) => self.keys.press(key),
+            Ask::Hear(target) => {
                 if let Some(playing) = &self.playing {
                     self.before = Some(playing.machines.sound(self.heard).to_vec());
                 }
                 self.heard = target;
             }
-            Command::Stop => {
+            Ask::Stop => {
                 self.wanted = None;
                 self.halt();
             }
-            Command::Ready(run, machines) => self.ready(run, *machines),
-            Command::Measured(run, levels) => self.measured(run, levels),
-            Command::Quit => {}
         }
     }
 
@@ -170,7 +216,7 @@ impl Player {
         let clock = self.playing.as_ref().map(|playing| playing.clock.clone());
         if clock.is_none() && self.wanted.is_none() {
             // It has ended meanwhile.
-            self.obey(Command::Play(request));
+            self.asked(Ask::Play(request));
             self.keys.changed();
             return;
         }
@@ -213,6 +259,10 @@ impl Player {
     }
 
     fn begin(&mut self, request: Request, machines: Machines) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.due = Instant::now();
+        }
         let clock = Arc::new(AtomicU32::new(0));
         self.playing = Some(Playing {
             request,
@@ -225,10 +275,11 @@ impl Player {
         self.before.get_or_insert_default();
     }
 
-    fn frame(&mut self) {
+    /// Plays a frame, and says after how long the next one is due.
+    fn frame(&mut self) -> Duration {
         self.take_over();
         let Some(playing) = &mut self.playing else {
-            return;
+            return Duration::ZERO;
         };
         let keys = playing.request.script.keys;
         let key = if keys { self.keys.next() } else { None };
@@ -237,7 +288,7 @@ impl Player {
         self.sound(1.0);
         self.lengthen();
         let Some(playing) = &self.playing else {
-            return;
+            return Duration::ZERO;
         };
         let mut problems = playing.machines.problems();
         let silent = playing.machines.silent();
@@ -245,14 +296,13 @@ impl Player {
         if silent || playing.over() || idle && self.next.is_none() && self.wanted.is_none() {
             self.tell(&playing.request, Progress::Over, problems);
             self.halt();
-            return;
+            return Duration::ZERO;
         }
         problems.extend_from_slice(&playing.refused);
         let progress = Progress::Playing(playing.frame());
         self.tell(&playing.request, progress, problems);
-        if let Some(playing) = &mut self.playing {
-            std::thread::sleep(playing.pacer.wait(Instant::now()));
-        }
+        let playing = self.playing.as_mut();
+        playing.map_or(Duration::ZERO, |playing| playing.pacer.wait(Instant::now()))
     }
 
     /// Lets the changed program take over if it has come exactly as far.
@@ -322,16 +372,10 @@ impl Player {
     }
 
     fn measured(&mut self, run: u64, levels: Levels) {
-        let newest = {
-            let mut shared = lock(&self.shared);
-            let newest = shared.0.run == run;
-            if newest {
-                shared.0.balance = Some(levels);
-            }
-            newest
-        };
-        if newest {
-            self.wake();
+        let mut news = lock(&self.shared).0.clone();
+        if news.run == run {
+            news.balance = Some(levels);
+            tell(&self.shared, news, &*self.notify);
         }
     }
 
@@ -340,25 +384,16 @@ impl Player {
         let sound = |target| sounds.map_or(&[][..], |machines| machines.sound(target));
         let targets = request.script.project.targets().iter();
         let mono = |[left, right]: &[f32; 2]| (left + right) / 2.0;
-        {
-            let mut shared = lock(&self.shared);
-            shared.0 = News {
-                run: request.run,
-                progress,
-                problems,
-                no_device: request.aloud && progress != Progress::Preparing && self.audio.is_none(),
-                levels: targets.map(|target| level(sound(*target))).collect(),
-                wave: sound(self.heard).iter().map(mono).collect(),
-                balance: (shared.0.balance.take()).filter(|_| progress != Progress::Preparing),
-            };
-        }
-        self.wake();
-    }
-
-    /// Tells the host that there is news, unless it knows already.
-    fn wake(&self) {
-        if !std::mem::replace(&mut lock(&self.shared).1, true) {
-            (self.notify)();
-        }
+        let balance = lock(&self.shared).0.balance.clone();
+        let news = News {
+            run: request.run,
+            progress,
+            problems,
+            no_device: request.aloud && progress != Progress::Preparing && self.audio.is_none(),
+            levels: targets.map(|target| level(sound(*target))).collect(),
+            wave: sound(self.heard).iter().map(mono).collect(),
+            balance: balance.filter(|_| progress != Progress::Preparing),
+        };
+        tell(&self.shared, news, &*self.notify);
     }
 }

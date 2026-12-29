@@ -1,6 +1,6 @@
 //! From a face of a mesh to what the drawing chip is given of it.
 
-use rivet_mir::space::{DEPTH, DEPTHS, Face};
+use rivet_mir::space::{DEPTH, DEPTHS, Face, Mix};
 
 use crate::cut::{Vertex, cut};
 use crate::fog::{Fog, faded};
@@ -16,16 +16,19 @@ pub(crate) struct Placed {
     pub is_quad: bool,
     pub style: Style,
     pub texture: Option<u16>,
+    pub mix: Option<Mix>,
 }
 
 impl Placed {
-    fn new(corners: &[Corner], style: Style, texture: Option<u16>) -> Placed {
+    /// A part of a face, which may be mixed with what is behind it in another way.
+    fn new(corners: &[Corner], style: Style, face: &Face, mix: Option<Mix>) -> Placed {
         let last = corners[corners.len() - 1];
         Placed {
             corners: [corners[0], corners[1], corners[2], last],
             is_quad: corners.len() == 4,
             style,
-            texture,
+            texture: face.texture,
+            mix,
         }
     }
 
@@ -34,10 +37,13 @@ impl Placed {
         let corners = if self.is_quad { 4 } else { 3 };
         let colors = match self.style {
             Style::Flat => 1,
-            Style::Shaded | Style::Glowing => corners,
+            Style::Shaded | Style::White => corners,
         };
-        let places = if self.texture.is_some() { corners } else { 0 };
-        1 + corners + colors + places
+        let others = match self.texture {
+            Some(_) => corners,
+            None => usize::from(self.mix.is_some()),
+        };
+        1 + corners + colors + others
     }
 }
 
@@ -82,7 +88,7 @@ impl Around<'_> {
             let pieces = pieces(whole, self.view, self.fog);
             return pieces
                 .iter()
-                .flat_map(|piece| self.piece(piece, face.texture, Style::Shaded))
+                .flat_map(|piece| self.piece(piece, face, Style::Shaded))
                 .collect();
         }
         let style = if face.is_plain() && self.lit.is_empty() {
@@ -90,13 +96,13 @@ impl Around<'_> {
         } else {
             Style::Shaded
         };
-        self.piece(&whole, face.texture, style)
+        self.piece(&whole, face, style)
     }
 
     /// The same for a piece that is not cut any more because of its texture. If nothing else
     /// is odd about it, it is drawn in this style. All others have a colour in each corner,
     /// as on the console, where they take as much room.
-    fn piece(&self, piece: &[At], texture: Option<u16>, style: Style) -> Vec<(usize, Vec<Placed>)> {
+    fn piece(&self, piece: &[At], face: &Face, style: Style) -> Vec<(usize, Vec<Placed>)> {
         let any = any(piece) & !odd::CLOSE;
         let depth = mean(piece);
         if any & (odd::NEAR | odd::BESIDE) != 0 {
@@ -116,7 +122,7 @@ impl Around<'_> {
             let fan = left.windows(2).skip(1).map(|two| [left[0], two[0], two[1]]);
             let fan = fan.filter(|corners| looks_here(corners, self.view));
             return fan
-                .map(|corners| (depth, self.drawn(&corners, texture, any)))
+                .map(|corners| (depth, self.drawn(&corners, face, any)))
                 .collect();
         }
         if !looks_here(piece, self.view) {
@@ -129,31 +135,35 @@ impl Around<'_> {
         };
         if any == 0 {
             let corners: Vec<Corner> = corners.iter().map(|at| at.colored(at.color)).collect();
-            return vec![(depth, vec![Placed::new(&corners, style, texture)])];
+            let placed = Placed::new(&corners, style, face, face.mix);
+            return vec![(depth, vec![placed])];
         }
-        vec![(depth, self.drawn(&corners, texture, any))]
+        vec![(depth, self.drawn(&corners, face, any))]
     }
 
     /// A part of a face about which something is odd.
-    fn drawn(&self, corners: &[At], texture: Option<u16>, any: u8) -> Vec<Placed> {
-        let placed = |style, color: &dyn Fn(&At) -> [u8; 3], to: [i32; 3]| {
+    fn drawn(&self, corners: &[At], face: &Face, any: u8) -> Vec<Placed> {
+        let placed = |style, mix, color: &dyn Fn(&At) -> [u8; 3], to: [i32; 3]| {
             let corner = |at: &At| at.colored(faded(color(at), to, self.fog.at(at.seen.depth)));
             let corners: Vec<Corner> = corners.iter().map(corner).collect();
-            Placed::new(&corners, style, texture)
+            Placed::new(&corners, style, face, mix)
         };
         let own = |at: &At| at.color;
-        if texture.is_none() {
-            return vec![placed(Style::Shaded, &own, self.fog.color())];
+        let dark = || placed(Style::Shaded, face.mix, &own, [0; 3]);
+        // What is only added to what is behind has nothing to add when it is gone, and the
+        // light of the fog is there already.
+        if face.mix == Some(Mix::Add) || face.texture.is_some() && any & odd::FOG == 0 {
+            return vec![dark()];
+        }
+        if face.texture.is_none() {
+            return vec![placed(Style::Shaded, face.mix, &own, self.fog.color())];
         }
         // A colour only makes a texture darker, so that the light of the fog has to be
-        // added to it.
-        let light = placed(Style::Glowing, &|_| [0; 3], self.fog.glow());
-        let dark = placed(Style::Shaded, &own, [0; 3]);
-        if any & odd::FOG != 0 {
-            vec![light, dark]
-        } else {
-            vec![dark]
-        }
+        // added to it, half of it to half of a texture.
+        let half = u32::from(face.mix.is_some());
+        let glow = self.fog.glow().map(|part| part >> half);
+        let light = placed(Style::White, Some(Mix::Add), &|_| [0; 3], glow);
+        vec![light, dark()]
     }
 }
 
@@ -173,10 +183,15 @@ fn any(piece: &[At]) -> u8 {
     piece.iter().fold(0, |any, at| any | at.seen.odd)
 }
 
-/// `AVSZ3` and `AVSZ4` of the GTE: which of the [`DEPTHS`] the mean of some depths is, with
-/// the factor for their count rounded down to 12 bits.
+/// Which of the [`DEPTHS`] the mean of some depths is. A third is 341 of 1024, as on the
+/// console: with the 12 bits that `AVSZ3` of the GTE has for its factor, triangles would be
+/// 1.6% nearer than faces with four corners, and more of a model that has both in the wrong
+/// order.
 fn mean(piece: &[At]) -> usize {
     let sum: i32 = piece.iter().map(|at| at.seen.depth).sum();
-    let factor = 0x1000 / (piece.len() as i32 * DEPTH);
-    ((factor * sum) >> 12).clamp(0, DEPTHS as i32 - 1) as usize
+    let mean = match piece.len() {
+        3 => (sum * 341) >> 10,
+        count => sum / count as i32,
+    };
+    (mean / DEPTH).clamp(0, DEPTHS as i32 - 1) as usize
 }

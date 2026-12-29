@@ -34,6 +34,10 @@ boot:
     dex
     bpl @ppu
     stz $2102
+    ; The fixed colour of $2132 is added to all layers, the backdrop and the sprites with
+    ; palettes 4 to 7; it leaves the others alone (fullsnes, "SNES PPU Color-Math").
+    lda #$3F
+    sta $2131
 
     ; Clear the 128 KiB of work RAM through its port with a fixed source.
     stz $2181

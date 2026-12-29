@@ -12,8 +12,8 @@ use crate::AssetError;
 /// The most things in one map.
 pub const MAX_THINGS: usize = 512;
 
-/// The largest x and y of a thing: the far corner of the largest map, with the
-/// largest blocks.
+/// The largest x and y of a thing: the far corner of a map of 256 of the largest blocks. Wider
+/// maps of such blocks go on without things.
 pub const MAX_PLACE: i16 = 16384;
 
 /// The largest [`Map::margin`](super::Map::margin).

@@ -11,9 +11,9 @@ use crate::model::document::Document;
 use crate::model::highlight::{RivetHighlighter, SoundHighlighter};
 use bitstudio_editors::PictureCommand;
 use rivet_compiler::is_sound_file;
+use rivet_files::time::Instant;
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::time::Instant;
 use xui::arrange::{Handle, Layout, LayoutExt, build, column};
 use xui::{Dip, Ui};
 use xui_code_editor::{Completion, CompletionItem, Editor, FontConfig, Options, Query};
@@ -263,6 +263,10 @@ impl Studio {
         self.return_focus_from_panels();
         self.leave_sound();
         self.leave_wave();
+        // Names and sounds are those of the machine that the file is for.
+        if self.project.is_some() && self.checked_for.is_some_and(|of| of != self.shown_target()) {
+            self.request_check();
+        }
     }
 
     /// Takes the editor's text into the document after it changed.

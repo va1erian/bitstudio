@@ -11,6 +11,11 @@ fn __sprite(image: image, frame: u8, x: i16, y: i16, flip: u8) {
     hal::sprite(image, frame, x, y, flip);
 }
 
+// `screen.draw_over`: the same, in front of tiles that are `over()` sprites.
+fn __sprite_over(image: image, frame: u8, x: i16, y: i16, flip: u8) {
+    hal::sprite_over(image, frame, x, y, flip);
+}
+
 // The entities with `Depth`, from the front to the back, and where they stand.
 let mut __standing: [Entity; __ENTITIES] = [none; __ENTITIES];
 let mut __ground: [i16; __ENTITIES] = [0; __ENTITIES];

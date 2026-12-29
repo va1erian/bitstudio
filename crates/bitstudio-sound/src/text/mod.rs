@@ -12,13 +12,14 @@ mod splice;
 mod tests;
 
 use rivet_syntax::ast::{Group, SoundItem as Declared};
+use serde::{Deserialize, Serialize};
 
 pub use notes::Notes;
 pub use rename::{Reach, renamed};
 pub use splice::Splice;
 
 /// A declaration of a source.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Item {
     /// A `music` or a `sound`; the two share their names.
     Piece(String),
@@ -45,7 +46,7 @@ impl Item {
 }
 
 /// A declaration or a block inside one.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Place {
     /// The declaration.
     pub item: Item,

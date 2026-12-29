@@ -95,6 +95,8 @@ struct Has {
     samples: bool,
     /// [`Program::draws_maps`].
     maps: bool,
+    /// [`Program::draws_over`].
+    over: bool,
     /// Whether some sprites have rooms for their frames.
     streams: bool,
     /// Whether the pictures are packed.
@@ -115,6 +117,7 @@ fn select(text: &str, has: &Has) -> String {
             "; if no samples" => keep = !has.samples,
             "; if saves" => keep = has.saves,
             "; if maps" => keep = has.maps,
+            "; if over" => keep = has.over,
             "; if streams" => keep = has.streams,
             "; if no streams" => keep = !has.streams,
             "; if packed" => keep = has.packed,
@@ -137,6 +140,7 @@ fn source(program: &Program, generated: &str, driver: Option<&Driver>) -> String
         saves: program.saves(),
         samples: driver.is_some(),
         maps: program.draws_maps(),
+        over: program.draws_over(),
         streams: !program.assets.streams.is_empty(),
         packed: program.assets.packed,
     };

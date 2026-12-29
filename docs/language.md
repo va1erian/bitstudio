@@ -335,11 +335,32 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `front.part_over(x, y, w, h, LEVEL, TILES)` | the same with tiles over sprites |
 | `front.scroll(x, y)` | the pixel of the playfield at the screen's corner |
 | `screen.draw(STAR, frame, x, y, flip)` | a picture for this frame only, without an entity; the earlier one covers the later |
-| `screen.fade(level)` | brightness from 0 (black) to 15 |
+| `screen.draw_over(STAR, frame, x, y, flip)` | the same in front of [tiles that are `over()`](#tiles-over-sprites) |
+| `screen.fade(level)` | brightness from 0 (black) to 15, and on to 30 (white): [light](#light-on-everything) on all that is seen |
 | `screen.stage(STAGE)` | loads the graphics of a [stage](#assets); do it while the screen is dark |
 | `screen.backdrop(color)` | the colour behind everything; ends a gradient |
 | `screen.ticks` | frames since the start, wrapping (`u16`) |
 | `t.over()`, `t.flip_x()`, `t.flip_y()` | a tile drawn over sprites, or mirrored |
+
+### Light on everything
+
+`screen.fade` goes from black at 0 to the colours as they are at 15. From there on it adds white to
+every colour, sprites and letters included, until all is white at 30. So an explosion can light up
+the whole screen, and a picture can come out of the light instead of the dark:
+
+```rust
+let mut lit: u8 = 0;
+
+fn explode() { lit = 8; }
+
+system light {
+    if lit > 0 { lit -= 1; }
+    screen.fade(15 + lit);
+}
+```
+
+A Super Nintendo does this without work, in 15 steps. A Mega Drive sends all colours again when the
+level changes, and has 7 steps, so every second level may look like the one before.
 
 ### Tiles over sprites
 
@@ -357,6 +378,15 @@ stand in front of: the crown of a tree and not its trunk. Windows can share `fro
 with the tops. Add the tile at the corner of the screen to their places, open them
 while the picture stands still, and put the tops back when they close. `corner` in
 [`examples/emberfall/src/ui.rv`](../examples/emberfall/src/ui.rv) does that.
+
+What has to be in front of such tiles too, such as a bird over the trees, is drawn with
+`screen.draw_over`. Two things to know of it:
+
+- Which of two sprites is on top is still up to their order alone. Where one that was drawn
+  *earlier* and is not over the tiles overlaps it, that one shows, or the tile that is over
+  that one. So draw what is over tiles first.
+- It covers texts as well, but on a Super Nintendo not those with letters of `[font] letters`,
+  which are over everything there.
 
 ### Maps larger than a playfield
 
@@ -597,6 +627,39 @@ title = "Star Catcher"
 targets = ["pc", "snes"]
 ```
 
+### Files for a machine
+
+A source can have versions for certain machines, with their names of `rivet.toml` between
+the dots:
+
+| | |
+|---|---|
+| `src/veil.rv` | for all machines that have none of their own |
+| `src/veil.md.rv` | instead of it on a Mega Drive |
+| `src/veil.snes.pc.rv` | instead of it on a Super Nintendo and on the PC |
+
+A machine gets one of them, and nothing of the others is in its game. If all machines of the project
+are named, there need be no `veil.rv`. [Sound files](#sound) can have versions too, but `main.rv`
+cannot. Systems run in the order of the common name: those of `veil.md.rv` where those of `veil.rv` would.
+
+**What the other files use, each version must have**, in the same form as the first: `veil.rv` or, without it,
+the first by name. This is checked:
+
+- a function or an event with the same types of its values and its result, and one with `@place`
+  also with the same names;
+- a constant or a variable with the same type; the value and the length of an array may differ;
+- an enum with the same names in the same order, a struct with the same fields. This is also so for a type that only
+  shows in one of the others.
+
+```text
+src/veil.md.rv:1:1: `veil_covers` is missing; src/world.rv:385 uses it
+src/veil.md.rv:12:4: `veil_follows` is `fn(i16)` here, but `fn(i16, i16)` in src/veil.rv:30
+```
+
+Anything else in a version is its own business, as are its systems and its bodies of `on`. So is what only files
+use that no machine has beside the first version, such as a `dark.md.rv` that calls a helper of `veil.md.rv`. Tests and the debugger
+run on the PC, and so know only its version.
+
 ## 3D projects
 
 3D projects run on a PC and a PlayStation. [Your first 3D game](guide/first-3d-game.md) builds one step by step.
@@ -617,8 +680,8 @@ time than there is runs slower.
 
 Values, functions, entities, events, scripts, `pad`, `random`, `log` and [saved games](#saved-games) are the same in
 both, and [sounds](#sound) are as well, with [more of them at once](#sounds-in-space).
-What makes pictures is not: a 3D project has no playfields, sprites, stages or canvas,
-and says so where one is used. Its screen is 320x240 on both machines.
+What makes pictures is not: a 3D project has no playfields, sprites or canvas,
+and says so where one is used. Its screen is 320x240 on both machines. It has [stages of its own kind](#stages-in-space).
 
 | | |
 |---|---|
@@ -666,7 +729,7 @@ Whatever has a `Pos` and one of the others is drawn after the systems.
 **Faces are sorted by the distance of their middle**, from the farthest to the nearest, so that large ones beside small
 ones may cover what they should not. The ground would hide the feet of what stands on the far half of one of its
 faces. `behind` counts the faces of a model as so many units farther away, up to 15: for a ground, about the length
-of a face.
+of a face. [`rivet models`](guide/checking.md#models) tells how well the models of a project are sorted.
 
 ### The camera and the light
 
@@ -690,6 +753,19 @@ Things can also be drawn without an entity, for one frame:
 |---|---|
 | `space.draw(MESH, at, yaw, pitch, roll, tint)` | a mesh |
 | `space.board(TEXTURE, frame, at, size, tint)` | a board |
+
+`space.on_screen(at)` is the pixel where a place is seen, for a bar or a word over somebody: a `vec` with `x` and `y` for
+`screen.draw` and `screen.text`, and in `z` how far into the picture it is. That is 0 if the place is behind the camera
+or more than 256 units away. Beside the picture, the pixel is one that `screen` has not. Ask after the camera is moved:
+
+```text
+system names {
+    for (pos: Pos, foe: Foe) {
+        let seen = space.on_screen(pos.at + vec(0.0, 2.0, 0.0));
+        if seen.z > 0.0 { screen.number(seen.x as i16 - 8, seen.y as i16, foe.life as i32, 2); }
+    }
+}
+```
 
 ```text
 let CRATE = mesh("models/crate.mesh");
@@ -741,6 +817,9 @@ Pictures on boards and on meshes are PNG files of at most 256x256, with up to 25
 colours and none take half the room of others. A PlayStation has room for 704 KiB of them, 22 pictures of 256x256
 with 15 colours; `rivet size` tells how much is taken.
 
+A last value says how a picture is [mixed](#water-glow-and-shadows) with what is behind it:
+`texture("gfx/fire.png", 16, 32, add)`, `texture("gfx/web.png", half)`.
+
 **Textures bend** a little on faces that go away from the camera, because the machine knows nothing of their depth
 while it draws. The PC does the same. Faces with a texture that are nearer than 12 units are cut into pieces while
 the game runs, so that a wall may be made of large faces. Textures do not repeat on a face: 3 or 4 units
@@ -764,21 +843,59 @@ face a:0,0 b:32,0 c:32,32 d:0,32 texture=wood
 face top b:#ff8000 a #ffffff
 ```
 
-- `texture NAME FILE` names a picture from the project's folder.
+- `texture NAME FILE` names a picture from the project's folder. With frames, it [moves](#textures-that-move).
 - `point NAME x y z` is at most 127 units from the middle.
 - `face` has three or four corners, **clockwise from where it is seen**; from behind it is not there. On a texture, each
   corner says which pixel it lies on. A corner may have a colour of its own, `b:#ff8000` or `b:32,0:#ff8000`; a
   colour at the end is that of all others. Textures are tinted by it.
+- `mix=half` or `mix=add` behind the corners [mixes](#water-glow-and-shadows) the face with what is behind it.
 - A mesh has at most 1024 points and 2048 faces. `#` and a space begin a comment.
 
 `mesh("models/tree.obj")` reads an **OBJ file**, as Blender, Blockbench and most other programs export them. Its
 materials are in the file that it names (`mtllib`), beside it: the colour of one (`Kd`, as on a screen; Blender's own export writes it darker), or its picture (`map_Kd`) with a
-path from that file. Colours of points are read too. `z` is turned around, as it comes towards the viewer in these
+path from that file. A material that is not solid (`d` below 1, "Alpha" in Blender) becomes `mix=half`, however solid it is.
+Colours of points are read too. `z` is turned around, as it comes towards the viewer in these
 files. Faces with more than four corners are cut, and a texture may lie anywhere but not
 repeat on a face. Where the corners of a face have normals (`vn`) that differ, as after "Shade Smooth", its
 [light is smooth](#light-on-round-things); all others are worked out anew. There is no scale: export with one unit for each of the game's.
 
 A program has at most 1024 meshes, with each frame of a `texture` as one, and 256 pictures.
+
+#### Water, glow and shadows
+
+A face, or a picture of a `texture`, covers what is behind it, or is mixed with it in one of two ways:
+
+| | | For |
+|---|---|---|
+| `half` | half of its colour, and half of what is behind it | water, glass, webs; black for shadows |
+| `add` | its colour is added to what is behind it, so black is nothing | fire, sparks, beams of light |
+
+```text
+face a b c d #000000 mix=half
+face e:0,0 f:32,0 g:32,32 h:0,32 texture=water mix=half
+```
+
+- How strong it is, is its colour: `add` with a dark colour or tint is a faint glow. `half` is always half.
+- Light and lamps fall on such faces as on others. A glow that is to shine in the dark is best a board, on which none
+  falls.
+- In the fog, what is added fades away, and the rest takes the colour of the fog.
+- The machine draws the farthest first. What is mixed and as deep as something else lies over it; a shadow on a large
+  floor needs a floor with some `behind`, like feet.
+- What is behind is drawn as well, so much of the picture seen through several faces takes the drawing chip long.
+
+#### Textures that move
+
+`texture water gfx/water.png 32 32 8` in the file of a mesh is a picture of several frames, here of 32 by 32 pixels, which
+are counted from left to right and then down. Each is seen for 8/60 of a second, and after the last comes the first.
+The corners of faces lie on one frame, so they go up to 32 here. The program has nothing to do for it.
+
+- The sides of a frame are multiples of 4, and its time is 1 to 255. The frames fill their picture.
+- All meshes that name the same picture with the same frames move together. The same picture with another time moves
+  apart from it.
+- A program has at most 16 such textures. Each takes room for one frame more than its picture has.
+- They move also while the game stands still, and in a stage they begin with the first frame. The level editor shows
+  the first.
+- An OBJ file has no words for this. Boards have theirs in the program: count their `frame`.
 
 #### Light on round things
 
@@ -850,7 +967,13 @@ system walk {
 | `figure.still` | while it is true, the figure is held as it is |
 | `space.over(who)` | whether a movement that is `once` has come to its end. If the figure lacks it, that is as soon as it begins, so nobody waits for ever |
 | `space.part(who, "hand")` | where the middle of a part is, for what a hand holds or throws. Without such a part, it is the place of the figure |
+| `space.swap_part(who, "hand", HAMMER)` | gives a part of `who` another mesh, also one that is only a place |
+| `space.hide_part(who, "scarf")` | the part is not drawn; what is on it still is |
+| `space.tint_part(who, "coat", tint)` | tints a part, on top of the `tint` of the figure |
+| `space.reset_part(who, "hand")` | the part is as it is in the file again |
 
+- A part stays changed until it is changed again, whatever the figure plays, and all of them can be. Another `figure`, or a new
+  `Figure`, has none of it. What a pose leaves out with `off` stays out.
 - What tells the game that a blow lands is `tick`: `if figure.tick == 12 { .. }`.
 - A `movement` is a value: it can be in a component, an array or a constant.
 - A figure is lit as models are, with one amount from [lamps](#lamps) for all of its parts. It costs about as much as
@@ -928,6 +1051,31 @@ space.switch(here, "gate", false);
 - Switching moves nothing. While a door falls, leave the mesh off and move an entity; and look who stands
   there before you switch it on, as walls push only those who come from their front.
 
+### Stages in space
+
+A PlayStation has 2 MiB of memory for the program and all it shows, and 1 MiB for pictures, of which textures have 700 KiB.
+What is never needed together can take turns:
+
+```rust
+let CAVES = stage(CAVES_LEVEL, RAT, WALLS);     // names of levels, figures, meshes and textures
+let TOWER = stage(TOWER_LEVEL, KNIGHT, BRICKS);
+
+on enter_tower { screen.stage(TOWER); space.open(TOWER_LEVEL); }
+```
+
+- A level brings all meshes that are put in it, a figure its parts, and a mesh its textures. **What no stage names is always there**,
+  such as the hero. What several name is in each of them. A stage can name others, and has all that is in them.
+- The first stage as written, in `main.rv` and then in the other files by name, is there from the start. A program has at most 128, and they are values, as in
+  `let PLACES: [stage; 2] = [CAVES, TOWER];`.
+- **What is not there is not drawn**, and nothing says so. Its floors, walls and things are still there, as only meshes and textures come and go.
+- `screen.stage` waits until all has come: at once on the PC, and on the PlayStation a second for each 300 KiB, once the drive has found the place. The last
+  picture stays meanwhile and the song goes on. What was drawn before in the same round is not shown, and no time passes for the game.
+  A stage that is there already does not come again.
+
+**A PlayStation game with stages is a disc**: two files, `.bin` with the data and `.cue`, which emulators open. Without
+stages it is a single `.exe`. Every bought disc also begins with data of Sony's that may not be copied. Ours leave it empty, so they run in
+emulators, on modified consoles and from replacements of the drive. **A console as it was sold does not start them.**
+
 ### Things in space
 
 They are as [in a map](#things-in-a-level), with an `@place` before the function that makes them. The place is one value:
@@ -984,7 +1132,7 @@ The font is a setting of the project and not a value. `file` under `[font]` in
 `rivet.toml` replaces the built-in one: 96 tiles from the space on.
 [Letters of their own width](#letters-of-their-own-width) are set aside there too.
 
-A `.map` file starts with `map WIDTH HEIGHT` (1 to 256), then has one line
+A `.map` file starts with `map WIDTH HEIGHT` (1 to 1024 and 1 to 256), then has one line
 per row of tile numbers (0 to 16383), `.` for an empty cell. `#` starts a
 comment. The comment `# tiles gfx/bricks.png`, before the first row, names the
 tile set the map editor draws the map with; the compiler ignores it, and the
@@ -1000,6 +1148,8 @@ must fit in 4 palettes of 15 colours, which the compiler arranges.
 
 `BRICKS.at(n)` is tile `n` of a sheet, and `BRICKS.from(n)` the sheet without the tiles before that. A sheet with at most 15 colours and 256
 tiles is simple: its name is a `tile`, and `BRICKS + n` is the same as `BRICKS.at(n)`.
+In a table (`let LANDS: [tiles; 2] = [BRICKS, FOREST];`), in a field of a struct, and where a function gets
+`tiles`, it is one of these, too. A function can give such a sheet if one of these can hold it.
 Larger and richer sheets are paintings, of the type `tiles`: a tile
 that they repeat, mirrored or not, is in video memory once, and `n` is looked up.
 The paintings of a program have at most 65535 tiles in all.
@@ -1020,6 +1170,14 @@ is in all of them, and so is the font if it is used. The first stage as written,
 `screen.stage` turns the picture off while it loads, which takes some frames.
 Stages are values: `let PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has at
 most 128.
+
+A stage can name others, before or after them, and has all that is in them. So what goes together
+has one name, which can stand for something else in a [file for a machine](#files-for-a-machine):
+
+```rust
+let RAIN = stage(DROPS, CLOUDS);           // in another file, it could be `stage(DROPS, PUDDLES)`
+let FOREST = stage(TREES, WOLF, RAIN);
+```
 
 A recoloured copy of a sheet, such as a forest by night, is stored once on every
 machine, so it costs almost nothing. The two pictures have the same size and, for
@@ -1481,7 +1639,19 @@ On the PC and the Super Nintendo, instruments with the same recording and `root`
 
 ## Other functions
 
-`random(n)` is a `u16` below `n`; `sin(angle)` and `cos(angle)` take a `u8` angle
+`random(n)` is a `u16` below `n`. How long the player takes has a say in it, so no two games are alike.
+Where a number of the game is to give the same each time, as for a map that is made from it, there is a series of its own:
+
+```text
+seed_random(4711);                       // begins the series of any i32
+let wide = 4 + seeded_random(5);         // the next one, a u16 below 5
+```
+
+Only `seed_random` and `seeded_random` change this series, and it is the same on all machines. It can be used for as many
+frames as it takes. Numbers beside each other give series that have nothing in common, so `seed_random(mission + floor)`
+is fine. There is one series at a time, so what is made from a number is made before anything else asks.
+
+`sin(angle)` and `cos(angle)` take a `u8` angle
 (256 is a full turn) and give a `fix`; `log(value)` prints to BitStudio's console
 on PC and does nothing on the consoles.
 

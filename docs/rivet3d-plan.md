@@ -2,7 +2,7 @@
 
 Status: milestones 0 to 4d, 8 and 6 are done: one can make games with levels, lamps, figures that walk, sounds and saves,
 for the PC and the PlayStation, as [the guide](guide/first-3d-game.md) and
-[the language reference](language.md#3d-projects) describe. Next is a [preview of figures](#what-emberfall-undergrounds-asks-for), and then discs. What was tried is marked *measured*; what
+[the language reference](language.md#3d-projects) describe. The movements come from Blender, and the IDE shows them. Next are discs. What was tried is marked *measured*; what
 was only read in a source is cited; what is neither is marked *to check*. The facts about the
 console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1-hardware.md).
 
@@ -217,7 +217,7 @@ with the PSoXide emulator and, once, with a photograph of a console.
 | Nothing is cut off at the camera | The runtime cuts faces that cross its near plane |
 | No depth buffer | A table of 1024 depths, as in the test. `behind` sorts a floor behind what stands on it |
 | 1 MiB of video memory | Two pictures of 320x240 take 300 KiB. Right of them there is room for 22 pages of 256x256 with 16 colours. The packer fills them and says what did not fit |
-| 2 MiB of memory for program, level and all | Everything is loaded at the start at first. `stage` from a disc comes in milestone 7 |
+| 2 MiB of memory for program, level and all | What is always needed is there from the start, and a [`stage`](#what-a-stage-costs) brings the rest from the disc |
 | 571,200 cycles for each picture, of which there are 59.29 a second | 60 pictures on the PC, `rate = 30` for the PlayStation in the template, and a budget for each level that the editor shows |
 | 512 KiB for sounds | The recordings `rivet-w65816` makes today, in the PlayStation's format, which is close to the Super Nintendo's |
 
@@ -227,8 +227,8 @@ The sources of these numbers, and what the GTE does with points that are too nea
 **Real consoles.** A normal disc holds data from Sony that we must not ship. PCSX-Redux's
 disc tool leaves that part empty, and we would too (`tools/authoring/README.md`). So our discs will
 run in emulators, on modified consoles and on drive replacements, and the PS-EXE with loaders such
-as Unirom. An untouched console will not start such a disc by itself (*to check* in milestone 7). The
-README has to say this plainly.
+as Unirom. An untouched console will not start such a disc by itself: its drive asks for that data first (psx-spx `cdromdrive.md`, "GetID").
+[The reference](language.md#stages-in-space) says this plainly.
 
 ## The IDE
 
@@ -265,8 +265,9 @@ Each ends with something that runs, and is one or more pull requests that pass t
 | **4d. Lamps** | A trial first: light with a place and a reach, on the corners of rooms and on models. Then `space.lamp`, as the trial said so | **Done:** in `rivet-project/tests/conformance/lamps.rs` a lantern lights a room as one walks, on both machines. [The trial's cycles](#what-emberfall-undergrounds-asks-for) |
 | **8. Movement** | Models in parts, movements from a file of poses, a normal for each corner, models of another size. Their editor comes later | **Done:** in [`examples/keeper`](../examples/keeper) somebody in eleven parts walks and lights lamps, played by a test on both machines. `rivet-project/tests/conformance/figures.rs` and `smooth.rs` compare them. [What it costs](#what-emberfall-undergrounds-asks-for) |
 | **6. Sound and saves** | Voices, songs and samples on the PlayStation's chip, sixteen at once; sounds in space and songs in layers; the memory card | **Done:** the sound editor plays 3D projects on both machines. `rivet-project/tests/space_sounds.rs` hears that they sound alike, and `space_saves.rs` continues after a reset, a power cut and another game's files. [What it costs](#what-emberfall-undergrounds-asks-for) |
-| **7. Discs** | Disc images, stages from the disc, a run on a real console | A photograph, and measured speed beside the emulator's |
-| **5. Meshes** | The mesh editor, colours at corners, laying on textures; a check for open edges and for faces that go through each other | A model is made in the IDE from an empty file |
+| **7. Discs** | Disc images, stages from the disc, a run on a real console | **Done but for the console:** `rivet-project/tests/conformance/staged.rs` changes between two stages on both machines, and the disc starts through OpenBIOS in one emulator and loads in a second ([how](#what-a-stage-costs)). Still open: a photograph, and measured speed beside the emulator's |
+| **Small ones** | What Emberfall Undergrounds needs beside the milestones: [items 10 to 16 and 22](undergrounds/engine.md) | **Begun:** faces and pictures that are mixed with what is behind them, textures that move, `space.on_screen`, parts of figures that a game changes, a check for models (`rivet models`), and random numbers from a number of the game's. `mixed.rs`, `moving.rs` and `on_screen.rs` in `rivet-project/tests/conformance` compare both machines |
+| **5. Meshes** | The mesh editor, colours at corners, laying on textures; what `rivet models` finds, shown at the faces | A model is made in the IDE from an empty file |
 | **9. Nintendo 64** | See below | The game of milestone 3 runs on it |
 
 The milestones are listed in the order they are to be done and keep their numbers, so 8 stands before 6, and 7 before 5:
@@ -278,6 +279,21 @@ of another size than their mesh with 8. Faster fog has no place yet: a foggy fac
 - The web export needs no work of its own: it runs the PC machine.
 - The debugger works on the PC machine, as today.
 - Milestone 7 can move up if a console is at hand. The sooner a real one is seen, the better.
+
+## What a stage costs
+
+`let CAVES = stage(CAVES_LEVEL, RAT, WALLS);` names levels, figures, meshes and textures, and `screen.stage(CAVES)` has them brought
+([the reference](language.md#stages-in-space)). What no stage names is always there.
+
+- **Memory:** what is always there, and the largest stage. All stages take the same place in turns, both of the 2 MiB and of the video memory.
+  Floors, walls and things of levels, the turns of figures and all recordings stay in the program, whatever the stage.
+- **Time:** the drive brings 300 KiB a second and has to find the place first. A region of 600 KiB takes two seconds and more; the song goes on and the last picture stays.
+- **A program without stages** stays a PS-EXE, which every emulator and loader takes. With stages it is a disc: `game.bin` and `game.cue`.
+- **A scratch** makes the drive answer with an error, or not at all. The runtime then sets it up again and goes on from the sector that is missing.
+  *Tried* in `starpsx`, changed so that its drive reports errors, loses sectors or falls silent: both stages came whole each time.
+- *Tried* in two emulators with two stages of some 60 KiB each. In `starpsx`, PCSX-Redux's OpenBIOS finds `SYSTEM.CNF` and starts the program from the disc.
+  In Mednafen, whose drive takes about as long as a real one, the stages load as well. There the program was started by a few instructions
+  in place of the BIOS, because OpenBIOS stops in it before it reads any disc. **No real console has run one yet.**
 
 ## What Emberfall Undergrounds asks for
 
@@ -297,7 +313,7 @@ for twenty things. These are the answers for those that touch the order of work:
 | 20. Songs with layers | **6, done** | A track has a `layer`, and `set_layer_volume` turns it down and up. It never loses its place |
 | 3. Models in parts, with 1 and 9 | **8, done**, before 5 | `Figure`, `smooth 60` and `size`. See below |
 | 8. More buttons | **done** | `pad.y`, `pad.l`, `pad.r` and `pad.select` in 3D projects, in tests and on the web page too |
-| 21. A way to make poses | **half done**, a preview is next | [Blender writes figures](guide/figures.md). See below |
+| 21. A way to make poses | **done** | [Blender writes figures](guide/figures.md), and [the IDE shows them](guide/figures.md#seeing-it-move). See below |
 | How many meshes there are | **8, done** | 1024 instead of 256, for a program. The numbers in the tables were large enough already |
 
 **Milestone 8 came before 5,** as models come from Blender as OBJ files since milestone 3, and movements came from nowhere. **7 comes before 5 too:** the game's third region
@@ -326,6 +342,8 @@ of poses. What was decided on the way:
 - *Meshes go the way they went,* as OBJ files, one for each part. Two things are put right that an export by hand leaves wrong: a figure looks along `z`, not at
   the camera, and materials are as bright as Blender shows them.
 - *Tested in Blender:* `tools/blender_tests` moves an armature with crooked bones, and asks a game whether each part is where Blender has the bone. The CI runs it.
+- *The IDE shows a figure while it moves,* with what the PC draws, and again a second after each export. So nobody has to build a game to see a movement. It only
+  shows: poses are made in Blender, or typed.
 
 **Rooms, in 4c.** `space.open` shows a level instead of all others, as before, and gives the number of its room; `space.add`
 opens one more, up to eight, mirrored, turned by quarters and at a place.
@@ -342,7 +360,7 @@ opens one more, up to eight, mirrored, turned by quarters and at a place.
 - **43 rooms fit where ten did.** That is with 17 by 13 cells of 4 units and some 320 faces each (*measured*). Tables of 3D projects are limited
   only by the 16-bit numbers that count in them, not by 32 KiB as on the 16-bit machines.
 - **All 84 rooms at once do not fit in any case.** Each takes 19 KiB without textures (*measured*), which makes 1.6 MB of the PlayStation's 2.
-  A region at a time does, which needs milestone 7, or rooms made of a few tiles as the design says.
+  A region at a time does, which [stages](#what-a-stage-costs) do since milestone 7, or rooms made of a few tiles as the design says.
 
 **Doors and shutters, in 4c.** A mesh that is `put` in a level can get a name there, as in `put shutter 0 0 24 name=north`, and
 `space.switch(room, "north", false)` switches it off: it is not drawn, is no floor and stops nobody. Several with one name are switched together.

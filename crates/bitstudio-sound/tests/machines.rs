@@ -14,7 +14,9 @@ use std::collections::BTreeMap;
 fn example(name: &str) -> (Vec<Source>, Book) {
     let root = format!("{}/../../examples/{name}", env!("CARGO_MANIFEST_DIR"));
     let project = Project::open(root).expect("an example");
-    let sources = project.sources(&Unsaved::new()).expect("sources");
+    let sources = project
+        .sources(Target::Pc, &Unsaved::new())
+        .expect("sources");
     let kind = project.manifest.targets.kind();
     let book = Book::read(kind, &sources, &project.files(&Unsaved::new()));
     (sources, book)

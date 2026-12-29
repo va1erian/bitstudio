@@ -5,7 +5,7 @@
 let SPIRE = tiles("gfx/spire.png");
 let TOWER_MAP = map("maps/tower.map");
 let TOWER_GALLERY_MAP = map("maps/tower_gallery.map");
-let IN_TOWER = stage(SPIRE, DARK, HEROES, STREET_FOLK, THINGS, GLIMMER, DIE);
+let IN_TOWER = stage(SPIRE, VEIL, HEROES, STREET_FOLK, THINGS, GLIMMER, DIE);
 let AMONG_LANTERNS = stage(SPIRE, HEROES, VAIL, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 
 fn enter_tower() {
@@ -28,8 +28,7 @@ fn mirror_of_ice() {
     if !ask("Hold the Emberblade up to it?") { return; }
     set(Flag::MirrorLit);
     play(SPELL);
-    look_for_dark();
-    draw_all_tops();
+    show_new_light();
     wait(40);
     say("The light goes from pillar to pillar, and stays there.");
     learn(300);

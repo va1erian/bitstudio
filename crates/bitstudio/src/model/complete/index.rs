@@ -3,18 +3,35 @@
 use rivet_compiler::is_sound_file;
 use rivet_project::Kind;
 use rivet_syntax::ast::{ExprKind, Field, Function, Item, Name, SoundItem, Variable};
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use xui_code_editor::CompletionKind;
 
 /// A word that can be offered.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entry {
     /// The word.
     pub word: String,
     /// A signature or a short explanation.
     pub detail: String,
     /// The popup's marker.
+    #[serde(with = "Marker")]
     pub kind: CompletionKind,
+}
+
+/// The [`CompletionKind`]s there are here, for sending an [`Entry`] to another worker
+/// of a web page.
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "CompletionKind")]
+enum Marker {
+    Keyword,
+    Function,
+    Variable,
+    Property,
+    Method,
+    Module,
+    Snippet,
+    Other,
 }
 
 impl Entry {
@@ -28,7 +45,7 @@ impl Entry {
 }
 
 /// What the sources declare: free names, and the members behind a `.` or `::`.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Index {
     /// The kind of the project, which decides what the language has besides.
     pub kind: Kind,
@@ -77,6 +94,11 @@ impl Index {
             if let Some(fields) = index.members.get(&of).cloned() {
                 index.members.insert(global, fields);
             }
+        }
+        // Versions of a file for several machines declare the same.
+        for entries in index.members.values_mut().chain([&mut index.globals]) {
+            let mut seen = BTreeSet::new();
+            entries.retain(|entry| seen.insert(entry.word.clone()));
         }
         index
     }

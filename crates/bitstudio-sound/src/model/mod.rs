@@ -11,6 +11,7 @@ mod script;
 mod tests;
 mod values;
 
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -28,7 +29,7 @@ pub use script::{KEYS, LOWEST_KEY, Script, Voice, word};
 pub use values::{Origin, Switch, Value};
 
 /// What a piece is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Kind {
     /// `music`: tracks that go round, up to four of them or eight in a 3D project.
     Song,
@@ -37,7 +38,7 @@ pub enum Kind {
 }
 
 /// A step of a track.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Step {
     /// `.`: lets go.
     Rest,
@@ -54,7 +55,7 @@ pub enum Step {
 pub const TRACK: [Field; 6] = [VOLUME, SPEED, MANNER[0], MANNER[1], MANNER[2], LAYER];
 
 /// A track as it is played, with what it leaves out filled in.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Track {
     /// What plays its notes. `None` when the text names nothing and the track
     /// only strikes instruments by name.
@@ -87,7 +88,7 @@ impl Track {
 
 /// What is wrong with a declaration, by machine: an instrument may lack the part
 /// that one of them plays.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Problems {
     /// What the declaration is for.
     project: Project,
@@ -110,7 +111,7 @@ impl Problems {
 }
 
 /// A song or an effect.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Piece {
     /// Its name in the program.
     pub name: String,
@@ -154,7 +155,7 @@ impl Piece {
 }
 
 /// The songs, effects and instruments of a project, by file.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Book {
     /// What the project is made for, which decides the machines.
     project: Project,

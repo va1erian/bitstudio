@@ -58,19 +58,8 @@ fn lantern_burns_down(x: i16, y: i16) -> bool {
     lantern = (lantern - if is_windy(x, y) { 2 } else { 1 }).max(0);
     if lantern == 0 { run(goes_dark); return true; }
     // With so little left one has to know at once.
-    if dark_here.size > 0 && lantern_size() == 0 { show_new_light(); }
+    if dark_here.size > 0 && lantern_size() == 0 { light_fails = true; }
     false
-}
-
-// To draw all of the dark takes a console long enough to stumble, so a circle that has got
-// smaller waits for the leader to stand still.
-system narrow_light if view == View::Explore && dark_here.on && !script.running {
-    if !stepping && light_size() != dark_here.size { show_new_light(); }
-}
-
-fn show_new_light() {
-    look_for_dark();
-    draw_all_tops();
 }
 
 // ---- The fires ----

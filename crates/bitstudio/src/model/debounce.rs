@@ -1,6 +1,6 @@
 //! Waiting until typing pauses. Time is passed in, so tests need no clock.
 
-use std::time::{Duration, Instant};
+use rivet_files::time::{Duration, Instant};
 
 /// Fires once, `delay` after the last change.
 #[derive(Debug)]

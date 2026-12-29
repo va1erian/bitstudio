@@ -1,0 +1,8 @@
+title = "Hard Landing"
+author = "BitStudio"
+entities = 64
+pack_pictures = true
+
+[font]
+file = "gfx/font.png"
+letters = 160

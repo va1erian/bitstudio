@@ -37,6 +37,7 @@ pub const fn routine(op: HalOp) -> &'static str {
     match op {
         HalOp::EndFrame => "hal_end_frame",
         HalOp::Sprite => "hal_sprite",
+        HalOp::SpriteOver => "hal_sprite_over",
         HalOp::SetCell => "hal_set_cell",
         HalOp::GetCell => "hal_get_cell",
         HalOp::MapLine => "hal_map_line",
@@ -69,6 +70,7 @@ pub const fn routine(op: HalOp) -> &'static str {
         HalOp::Backdrop => "hal_backdrop",
         HalOp::Fog => "hal_fog",
         HalOp::Picture => "hal_picture",
+        HalOp::Paint => "hal_paint",
         HalOp::Lamp => "hal_lamp",
         HalOp::Glow => "hal_glow",
         HalOp::Sides => "hal_sides",

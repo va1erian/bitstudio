@@ -17,6 +17,7 @@ the errors of the first that has some. The exit code is 0 only if there are none
 
 Without errors it tells what the project declares and nothing uses: functions, constants and
 variables that neither the code, nor a map or level, nor a test comes to. These are warnings.
+Of a [file for certain machines](../language.md#files-for-a-machine) it is told what is of no use on any of them.
 They do not change the exit code, and the project can be built:
 
 ```text
@@ -24,6 +25,34 @@ src/main.rv:7:4: warning: nothing uses the function `greet`
     remove it, or call it `_greet` to keep it
 1 warning
 ```
+
+## Models
+
+A console has no depth buffer: it draws [whole faces from far to near](../language.md#components-in-space). `rivet models` looks at how
+that comes out for the meshes and figures in the folder of a 3D project, also for those that the game does not use yet:
+
+```text
+rivet models mygame
+```
+
+```text
+models/coat.mesh: 48 faces, 2 open edges, 0.4% in the wrong order
+    line 31: no face goes on at the edge from `hem3` to `hem4`
+    line 31: no face goes on at the edge from `hem4` to `hem5`
+models/hero.figure: 293 faces, 14 poses, 0.3% in the wrong order
+models/leg.mesh: 25 faces, closed, 0.0% in the wrong order
+```
+
+- **Open edges** are where the skin of a model ends, so that one sees into it. Two faces meet at an edge if both have it whole: a point in the
+  middle of a long edge opens it, and can be seen as a gap on a console. A floor or a wall is open and right.
+- **A face that goes through another** is named with its line. One of the two hides all of the other there. Cut both where they meet, or let one end.
+- **In the wrong order** are the pixels that show something which is behind something of another colour or texture. The model is looked at from 16
+  sides, 50 degrees from above, and a figure in each of its poses. Below 3% is a good aim. What helps is a closed skin, parts that end where
+  the next one begins, and faces of about the same size. A model that reaches more than 32 units from its middle is not looked at.
+- Faces that are mixed with what is behind them count for none of this.
+
+With `--most 3` the exit code is only 0 if each figure could be looked at in all of its poses, has at most 3% in the wrong order, and all its parts are closed.
+That is for a script that checks a game.
 
 ## For programs
 

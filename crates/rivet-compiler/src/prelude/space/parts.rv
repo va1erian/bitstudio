@@ -1,0 +1,78 @@
+// ---- Parts of figures that a game changes ----
+//
+// Each entity has room for all parts that a figure can have, so that nothing is left out.
+// Which of them count is in its `Figure`, so that a new one has none.
+
+let __MOST_PARTS: u16 = 16;
+// The mesh in place of the own one, or `__NONE`, and what it is tinted with.
+let mut __worn_mesh: [u16; __ENTITIES * __MOST_PARTS] = [0; __ENTITIES * __MOST_PARTS];
+let mut __worn_tint: [color; __ENTITIES * __MOST_PARTS] = [color(0, 0, 0); __ENTITIES * __MOST_PARTS];
+
+// The number of a part in its figure, or `__NONE`.
+fn __part_named(what: figure, name: u8) -> u16 {
+    let first = __FIGURE_PARTS[(what as u16) * 2];
+    let end = __FIGURE_PARTS[(what as u16) * 2 + 1];
+    for part in first..end {
+        if __PART_NAME[part] == name { return part - first; }
+    }
+    __NONE
+}
+
+// Makes a part one that is changed, and says where that is kept, or `__NONE` if there is
+// no such part.
+fn __change_part(who: Entity, name: u8) -> u16 {
+    if !__HAS_FIGURES || !who.has(Figure) { return __NONE; }
+    let what = who[Figure].figure;
+    if who[Figure].__changed_of != what {
+        who[Figure].__changed_of = what;
+        who[Figure].__changed = 0;
+        who[Figure].__farther = 0.0;
+    }
+    let part = __part_named(what, name);
+    if part == __NONE { return __NONE; }
+    let at = (who as u16) * __MOST_PARTS + part;
+    let bit: u16 = 1 << part;
+    if who[Figure].__changed & bit == 0 {
+        who[Figure].__changed |= bit;
+        __worn_mesh[at] = __PART_MESH[__FIGURE_PARTS[(what as u16) * 2] + part] as u16;
+        __worn_tint[at] = color(255, 255, 255);
+    }
+    at
+}
+
+// `space.swap_part`: another mesh for a part, until it has another figure.
+fn __space_swap_part(who: Entity, name: u8, what: mesh) {
+    let at = __change_part(who, name);
+    if at == __NONE { return; }
+    __worn_mesh[at] = what as u16;
+    // As far as the figure reaches it may begin.
+    who[Figure].__farther = who[Figure].__farther.max(__REACHES[what as u16]);
+}
+
+// `space.hide_part`: no mesh.
+fn __space_hide_part(who: Entity, name: u8) {
+    let at = __change_part(who, name);
+    if at != __NONE { __worn_mesh[at] = __NONE; }
+}
+
+// `space.tint_part`: a tint on top of that of the figure.
+fn __space_tint_part(who: Entity, name: u8, tint: color) {
+    let at = __change_part(who, name);
+    if at != __NONE { __worn_tint[at] = tint; }
+}
+
+// `space.reset_part`: as it is in the file again.
+fn __space_reset_part(who: Entity, name: u8) {
+    let at = __change_part(who, name);
+    if at != __NONE { who[Figure].__changed ^= 1 << at % __MOST_PARTS; }
+}
+
+// One tint on top of another.
+fn __both_tints(one: color, other: color) -> color {
+    let a = one as u16;
+    let b = other as u16;
+    let red = (a & 31) * ((b & 31) + 1) >> 5;
+    let green = (a >> 5 & 31) * ((b >> 5 & 31) + 1) >> 5;
+    let blue = (a >> 10 & 31) * ((b >> 10 & 31) + 1) >> 5;
+    (red | green << 5 | blue << 10) as color
+}

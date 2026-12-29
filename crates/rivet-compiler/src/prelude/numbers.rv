@@ -14,6 +14,37 @@ fn random(n: u16) -> u16 {
     ((((x >> 1) as i32) * (n as i32)) >> 15) as u16
 }
 
+// What `seeded_random` goes on from. Nothing but a program changes it, so that the same
+// number gives the same series on every machine.
+let mut __series: u16 = 1;
+let mut __series_steps: u16 = 0;
+
+// Begins the series of a number. All its bits count for all of the series, or those of 1 and
+// 2 would begin alike. This is `lowbias32` of github.com/skeeto/hash-prospector.
+fn seed_random(number: i32) {
+    let mut x = number ^ (number >> 16 & 0xFFFF);
+    x *= 0x7FEB352D;
+    x ^= x >> 15 & 0x1FFFF;
+    x *= -2073254261;
+    x ^= x >> 16 & 0xFFFF;
+    __series = x as u16;
+    if __series == 0 { __series = 1; }
+    __series_steps = (x >> 16) as u16;
+}
+
+// The next number of the series, below `n`. The steps are odd, so that they and the xorshift
+// begin again together only after 65535 * 65536 of them.
+fn seeded_random(n: u16) -> u16 {
+    let mut x = __series;
+    x ^= x << 7;
+    x ^= x >> 9;
+    x ^= x << 8;
+    __series = x;
+    __series_steps += 0x9E37;
+    let mixed = x + __series_steps;
+    ((((mixed >> 1) as i32) * (n as i32)) >> 15) as u16
+}
+
 // A quarter turn in 64 steps, in 1/256.
 let __SINE: [u16; 65] = [
     0, 6, 13, 19, 25, 31, 38, 44, 50, 56, 62, 68, 74, 80, 86, 92, 98, 104, 109, 115, 121, 126,

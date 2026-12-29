@@ -24,7 +24,8 @@
 // pale_city.rv  Emberfall while its flame is out
 // lights.rv   foes that are seen before they are met
 // collectors.rv  who asks for a light on the roads beyond the sea
-// dark.rv     the dark, and the light that one carries through it
+// dark.rv     when it is dark, and how far the light reaches that one carries
+// veil.rv     how the dark looks, and the circle of that light; veil.md.rv is for a Mega Drive
 // dusk.rv     the circles of that light; written by tools/emberfall_art
 // atlas.rv    the map of the world: looking, choosing and voyages
 // harbour.rv  the piers, and the way over the sea

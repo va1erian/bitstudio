@@ -34,7 +34,7 @@ pub struct Scene {
     glow: Option<([i16; 3], u16)>,
     lit: Lit,
     /// Faces and how deep they are, in the order they came.
-    faces: Vec<(usize, Placed)>,
+    pub(crate) faces: Vec<(usize, Placed)>,
     /// The words that are left of [`FRAME_WORDS`].
     room: usize,
     /// Whether something came for which there was no room.
@@ -155,7 +155,9 @@ impl Scene {
             let before = self.faces.len();
             for (depth, layers) in around.place(face) {
                 if self.take(layers.iter().map(Placed::words).sum()) {
-                    let depth = depth + usize::from(behind);
+                    // What is mixed comes after all that is as deep, also in other meshes.
+                    let covers = usize::from(face.mix.is_none());
+                    let depth = depth + usize::from(behind) + covers;
                     let layers = layers.into_iter().map(|face| (depth, face));
                     self.faces.extend(layers);
                 }
@@ -184,9 +186,9 @@ impl Scene {
             // (`psoxide` `gpu.rs`, `draw_textured_shaded_quad`). It matters where two are
             // as far left (`triangle::leftmost`).
             if face.is_quad {
-                triangle::draw(picture, [b, d, c], face.style, texture);
+                triangle::draw(picture, [b, d, c], face.style, face.mix, texture);
             }
-            triangle::draw(picture, [a, b, c], face.style, texture);
+            triangle::draw(picture, [a, b, c], face.style, face.mix, texture);
         }
     }
 
@@ -239,6 +241,7 @@ mod tests {
                 corners: (0..4).map(corner).collect(),
                 normal: [0, 0, -4096],
                 texture: None,
+                mix: None,
             }],
             ..Mesh::default()
         }

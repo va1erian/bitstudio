@@ -16,6 +16,9 @@ pub enum Cmd {
     NewProject,
     /// Pick a project to open.
     OpenProject,
+    /// Take a project from the user's computer into the page.
+    #[cfg(target_arch = "wasm32")]
+    Upload,
     /// Return to the start page.
     CloseProject,
     /// New text file.
@@ -64,7 +67,7 @@ pub enum Cmd {
     ProjectSettings,
     /// Set the external emulators.
     Emulators,
-    /// Show the project's folder in the file manager.
+    /// Show the project's folder in the file manager, or download it from a page.
     OpenFolder,
     /// Build the chosen machine.
     Build,
@@ -88,7 +91,7 @@ pub enum Cmd {
     Reset,
     /// Save the game's picture.
     Screenshot,
-    /// Open the built ROM in another emulator.
+    /// Open the built ROM in another emulator, or download it from a page.
     Emulator,
     /// Run for PC.
     TargetPc,
@@ -143,9 +146,11 @@ pub enum Cmd {
 }
 
 /// Every command, so that a menu's number can be turned back into one.
-pub const COMMANDS: [Cmd; 64] = [
+pub const COMMANDS: &[Cmd] = &[
     Cmd::NewProject,
     Cmd::OpenProject,
+    #[cfg(target_arch = "wasm32")]
+    Cmd::Upload,
     Cmd::CloseProject,
     Cmd::NewFile,
     Cmd::NewPicture,
@@ -275,7 +280,7 @@ pub enum Msg {
     /// What the game takes of the consoles' memories is known.
     Measured(Measured),
     /// A build finished.
-    Built(Box<BuildOutcome>, Purpose),
+    Built(Box<BuildOutcome>),
     /// A row of the problems list was chosen.
     Problem(usize),
     /// A row of the console was double clicked.

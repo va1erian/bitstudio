@@ -7,9 +7,10 @@ use rivet_assets::Life;
 use rivet_mir::Target;
 use rivet_mir::space::{FRAME_WORDS, Mesh, UNIT};
 use rivet_raster::{Lit, Scene};
+use rivet_space::Level;
 use rivet_space::level::{PARTS, What};
 
-use super::{Body, Eye, Shot, Spot, View, spot};
+use super::{Body, Eye, Looks, Shot, Spot, View, spot};
 
 /// What the light of lamps takes a PlayStation, in cycles of its processor
 /// (`docs/ps1-hardware.md`, "What a face costs").
@@ -103,15 +104,32 @@ impl fmt::Display for Budget {
     }
 }
 
-impl Shot<'_> {
+impl Looks {
     /// Counts what a game would draw. `bodies` are those of the level, in its order.
-    pub fn budget(&self, eye: Eye, bodies: &[Body<'_>]) -> Budget {
+    pub fn budget(&self, level: &Level, eye: Eye, bodies: &[Body<'_>]) -> Budget {
+        Game { level, looks: self }.budget(eye, bodies)
+    }
+}
+
+/// A level as a game shows it.
+struct Game<'a> {
+    level: &'a Level,
+    looks: &'a Looks,
+}
+
+impl Game<'_> {
+    fn budget(&self, eye: Eye, bodies: &[Body<'_>]) -> Budget {
         let (width, height) = Target::Ps1.screen();
         let view = View::new(eye, width.into(), height.into());
         let there = self.there(&view, bodies);
         let count = |bodies: &[Body<'_>]| {
             let (mut scene, _) = view.begin();
-            self.fill(&mut scene, &eye, bodies.iter(), true);
+            let shot = Shot {
+                level: self.level,
+                textures: self.looks.textures(),
+                closer: 1.0,
+            };
+            shot.fill(&mut scene, &eye, bodies.iter(), true);
             scene
         };
         let put = self.put(bodies);

@@ -1,15 +1,19 @@
 //! Hearing a piece or an instrument: a thread that runs every machine and gives
-//! the sound of one of them to the speakers.
+//! the sound of one of them to the speakers. In a web page it is a worker, with the
+//! same [`Player`] and [`Builder`].
 
 mod builder;
 mod fade;
 mod keys;
 mod machines;
 mod player;
+#[cfg(not(target_arch = "wasm32"))]
+mod thread;
+#[cfg(target_arch = "wasm32")]
+mod web;
 
-use std::sync::mpsc::{self, Sender};
+use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::thread::JoinHandle;
 
 use rivet_project::Target;
 
@@ -19,9 +23,15 @@ pub use builder::Levels;
 pub(crate) use fade::faded;
 pub use machines::Machines;
 use player::Player;
+#[cfg(not(target_arch = "wasm32"))]
+use thread::Link;
+#[cfg(target_arch = "wasm32")]
+use web::Link;
+#[cfg(target_arch = "wasm32")]
+pub use web::{ROLE, role};
 
 /// How far a preview has come.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Progress {
     /// It is being built.
     #[default]
@@ -34,7 +44,7 @@ pub enum Progress {
 }
 
 /// News of the preview with the number `run`.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct News {
     /// What [`Preview::play`] or [`Preview::change`] returned.
     pub run: u64,
@@ -53,7 +63,7 @@ pub struct News {
 }
 
 /// Something to play.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Request {
     run: u64,
     /// Its program.
@@ -90,12 +100,19 @@ impl Request {
     }
 }
 
-enum Command {
+/// What the window asks of a preview.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+enum Ask {
     Play(Request),
     Change(Request),
     Key(Option<u8>),
     Stop,
     Hear(Target),
+}
+
+enum Command {
+    Asked(Ask),
+    /// No more is wanted.
     Quit,
     /// From the builder: the program of a request.
     Ready(u64, Box<Machines>),
@@ -110,30 +127,34 @@ fn lock(shared: &Shared) -> MutexGuard<'_, (News, bool)> {
     shared.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// The thread that plays. Dropping it ends the sound and waits for it.
+/// Tells the host that there are `news`, unless it knows already that there are some.
+fn tell(shared: &Shared, news: News, notify: &dyn Fn()) {
+    let told = {
+        let mut shared = lock(shared);
+        shared.0 = news;
+        std::mem::replace(&mut shared.1, true)
+    };
+    if !told {
+        notify();
+    }
+}
+
+/// Something that plays. Dropping it ends the sound.
 pub struct Preview {
-    commands: Sender<Command>,
+    link: Link,
     shared: Shared,
-    thread: Option<JoinHandle<()>>,
     runs: u64,
 }
 
 impl Preview {
-    /// Starts the thread, which lets `heard` be heard. It calls `notify` when
+    /// Gets ready to play, and lets `heard` be heard. Calls `notify` when
     /// [`Preview::news`] has something new, and then not again until it is
     /// asked for.
     pub fn new(heard: Target, notify: impl Fn() + Send + 'static) -> Preview {
-        let (commands, inbox) = mpsc::channel();
         let shared = Shared::default();
-        let (told, done) = (shared.clone(), commands.clone());
-        let thread = std::thread::spawn(move || {
-            let builder = Builder::new(done);
-            Player::new(inbox, builder, told, Box::new(notify), heard).run();
-        });
         Preview {
-            commands,
+            link: Link::start(heard, shared.clone(), Box::new(notify)),
             shared,
-            thread: Some(thread),
             runs: 0,
         }
     }
@@ -141,35 +162,35 @@ impl Preview {
     /// Plays `request` in place of what is playing, and returns its number. A
     /// song goes on until it is stopped.
     pub fn play(&mut self, request: Request) -> u64 {
-        self.ask(request, Command::Play)
+        self.ask(request, Ask::Play)
     }
 
     /// Goes on with `request` where what is playing has come to, without a break.
     /// If nothing plays any more, it is played.
     pub fn change(&mut self, request: Request) -> u64 {
-        self.ask(request, Command::Change)
+        self.ask(request, Ask::Change)
     }
 
-    fn ask(&mut self, mut request: Request, command: impl Fn(Request) -> Command) -> u64 {
+    fn ask(&mut self, mut request: Request, ask: impl Fn(Request) -> Ask) -> u64 {
         self.runs += 1;
         request.run = self.runs;
-        self.send(command(request));
+        self.link.send(ask(request));
         self.runs
     }
 
     /// Holds a key of the keyboard, or none.
     pub fn key(&self, key: Option<u8>) {
-        self.send(Command::Key(key));
+        self.link.send(Ask::Key(key));
     }
 
     /// Ends what is playing.
     pub fn stop(&self) {
-        self.send(Command::Stop);
+        self.link.send(Ask::Stop);
     }
 
     /// Lets `target` be heard from the next frame on.
     pub fn hear(&self, target: Target) {
-        self.send(Command::Hear(target));
+        self.link.send(Ask::Hear(target));
     }
 
     /// The newest news.
@@ -182,19 +203,5 @@ impl Preview {
     /// How far the newest preview is, without counting as asked for.
     pub fn progress(&self) -> Progress {
         lock(&self.shared).0.progress
-    }
-
-    fn send(&self, command: Command) {
-        // The thread only ends early if `notify` panics.
-        let _ = self.commands.send(command);
-    }
-}
-
-impl Drop for Preview {
-    fn drop(&mut self) {
-        self.send(Command::Quit);
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
-        }
     }
 }

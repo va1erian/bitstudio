@@ -1,0 +1,159 @@
+// The army: who runs, stands, throws and flies.
+
+// The pictures of SOLDIER.
+let AIMS_AHEAD: u8 = 6;
+let AIMS_UP: u8 = 7;
+let AIMS_DOWN: u8 = 8;
+let KNEELS: u8 = 9;
+let SWINGS: u8 = 10;
+let THROWS: u8 = 11;
+let FLIES: u8 = 14;
+
+// A picture goes to the machine when it is first seen, and a Super Nintendo has time for the hero
+// and one more in a frame. So only one of the others changes at a time.
+let mut may_change: bool = false;
+
+fn pose(e: Entity, frame: u8) {
+    if e[Foe].frame == frame || !may_change { return; }
+    e[Foe].frame = frame;
+    may_change = false;
+}
+
+fn show_soldier(e: Entity) {
+    if !shows(e) { return; }
+    let x = e[Foe].x as i16 - view.x;
+    let left = e[Foe].left;
+    screen.draw(SOLDIER, shared(Crowd::Soldier, e[Foe].frame), x - if left { 18 } else { 14 }, e[Foe].y as i16 - view.y - 37, turned(left));
+}
+
+fn think_runner(e: Entity) {
+    let stands = sink(e);
+    if e[Foe].time == 1 { face_hero(e); }
+    run_on(e, stands);
+    let x = e[Foe].x as i16;
+    let y = e[Foe].y as i16;
+    // Those with a note stop once to shoot.
+    if e[Foe].note != 0 && stands && far_from_hero(e) < 130 {
+        e[Foe].note = 0;
+        e[Foe].kind = Kind::Guard;
+        e[Foe].state = 0;
+        e[Foe].time = 40;
+    }
+    if y > view.y + 260 || x < view.x - 40 || !e[Foe].left && x > view.x + screen.width + 40 { e.despawn(); }
+    show_soldier(e);
+}
+
+// Ahead, wherever it looks.
+fn run_on(e: Entity, stands: bool) {
+    // All who run are in step, so that they share one picture.
+    if stands { e[Foe].frame = (screen.ticks as u8 >> 3) % 6; }
+    let left = e[Foe].left;
+    if stands && e[Foe].time & 7 == 0 { leap_over(e, left); }
+    if !walled(e[Foe].x as i16 + if left { -9 } else { 9 }, e[Foe].y as i16 - 12) { e[Foe].x += if left { -1.4 } else { 1.4 }; }
+}
+
+// Whoever stands and shoots comes into the picture first if the camera waits for them: beside it
+// nobody could hit them.
+fn comes_in(e: Entity) -> bool {
+    let x = e[Foe].x as i16 - view.x;
+    held_back && (x < 28 || x > screen.width - 28)
+}
+
+// Over what is before their feet: a gap, or a step that is too high.
+fn leap_over(e: Entity, left: bool) {
+    let x = e[Foe].x as i16 + if left { -14 } else { 14 };
+    let y = e[Foe].y as i16;
+    if top_of(x, y + 4, true) == NO_GROUND && top_of(x, y + 12, true) == NO_GROUND || walled(x, y - 10) {
+        e[Foe].dy = -4.4;
+        e[Foe].y -= 4.0;
+    }
+}
+
+// Aims, shows it, shoots three times and rests; a thrower throws instead.
+fn think_guard(e: Entity) {
+    let stands = sink(e);
+    if e[Foe].y as i16 > view.y + 260 { e.despawn(); return; }
+    if comes_in(e) {
+        e[Foe].left = e[Foe].x as i16 > view.x + screen.width / 2;
+        run_on(e, stands);
+        if e[Foe].time > 40 { e[Foe].time = 0; }
+        show_soldier(e);
+        return;
+    }
+    face_hero(e);
+    let time = e[Foe].time;
+    let near = far_from_hero(e) < 200 && seen(e[Foe].x as i16, e[Foe].y as i16 - 20, -8);
+    if !near && time > 40 { e[Foe].time = 30; }
+    if e[Foe].kind == Kind::Thrower {
+        throw_at_hero(e, time);
+    } else {
+        pose(e, if time < 40 { KNEELS } else { aim_of(e) });
+        if time == 66 || time == 76 || time == 86 { shoot_gun(e); }
+        if time > 130 { e[Foe].time = random(20) as u16; }
+    }
+    show_soldier(e);
+}
+
+fn throw_at_hero(e: Entity, time: u16) {
+    pose(e, if time < 60 { AIMS_AHEAD } else if time < 78 { SWINGS } else { THROWS });
+    if time == 78 {
+        lob(e[Foe].x, e[Foe].y - 32.0, Load::Grenade);
+        play(THROW);
+    }
+    if time > 96 { e[Foe].time = random(24) as u16; }
+}
+
+fn aim_of(e: Entity) -> u8 {
+    let up = e[Foe].y as i16 - hero.y as i16;
+    let far = far_from_hero(e);
+    if up > 24 && up * 2 > far { AIMS_UP } else if up < -24 && -up * 2 > far { AIMS_DOWN } else { AIMS_AHEAD }
+}
+
+fn shoot_gun(e: Entity) {
+    let left = e[Foe].left;
+    let mut dx: i16 = 19;
+    let mut dy: i16 = -24;
+    let mut angle: u8 = 0;
+    if e[Foe].frame == AIMS_UP { dx = 14; dy = -35; angle = 228; }
+    if e[Foe].frame == AIMS_DOWN { dx = 16; dy = -14; angle = 28; }
+    if left { dx = -dx; angle = 128 - angle; }
+    let x = e[Foe].x + dx as fix;
+    let y = e[Foe].y + dy as fix;
+    fire_at(x, y, angle, 2.6);
+    bit(Bit::Spark, x, y, 0.0, 0.0);
+    play(ENEMY_SHOT);
+}
+
+// Hangs in the air on a jet of fire, keeps away and shoots.
+fn think_flyer(e: Entity) {
+    face_hero(e);
+    e[Foe].frame = FLIES;
+    let time = e[Foe].time;
+    let left = e[Foe].left;
+    let goal_x = hero.x + if left { 84.0 } else { -84.0 };
+    let goal_y = (view.y + 96) as fix + sin(time as u8 * 2) * 22.0;
+    e[Foe].dx = (e[Foe].dx + if e[Foe].x < goal_x { 0.05 } else { -0.05 }).clamp(-1.6, 1.6);
+    e[Foe].dy = (e[Foe].dy + if e[Foe].y < goal_y { 0.06 } else { -0.06 }).clamp(-1.4, 1.4);
+    e[Foe].x += e[Foe].dx;
+    e[Foe].y += e[Foe].dy;
+    if time & 7 == 0 { bit(Bit::Flame, e[Foe].x + if left { 7.0 } else { -7.0 }, e[Foe].y - 13.0, 0.0, 1.6); }
+    if time % 120 == 90 || time % 120 == 104 {
+        fire_at_hero(e[Foe].x + if left { -14.0 } else { 14.0 }, e[Foe].y - 21.0, 2.2);
+        play(ENEMY_SHOT);
+    }
+    show_soldier(e);
+}
+
+// ---- In the maps ----
+
+@place(near, SOLDIER, 0, -14, -37)
+fn runner(x: i16, y: i16, stops: i16 = 0) -> Entity { add_foe(Kind::Runner, x, y, stops) }
+
+@place(near, SOLDIER, 6, -14, -37)
+fn guard(x: i16, y: i16) -> Entity { add_foe(Kind::Guard, x, y, 0) }
+
+@place(near, SOLDIER, 10, -14, -37)
+fn thrower(x: i16, y: i16) -> Entity { add_foe(Kind::Thrower, x, y, 0) }
+
+@place(near, SOLDIER, 14, -14, -37)
+fn flyer(x: i16, y: i16) -> Entity { add_foe(Kind::Flyer, x, y, 0) }

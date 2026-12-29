@@ -162,6 +162,21 @@ fn library_functions() {
 }
 
 #[test]
+fn a_series_begins_again_with_its_number() {
+    // How often two series have the same number below 100 at the same place.
+    let body = "let mut same = 0; let mut others = 0;
+        for i in 0..200 {
+            seed_random(7); for j in 0..i { seeded_random(9); } let here = seeded_random(100);
+            seed_random(7); for j in 0..i { seeded_random(3); random(4); }
+            if seeded_random(100) == here { same += 1; }
+            seed_random(8); for j in 0..i { seeded_random(9); }
+            if seeded_random(100) == here { others += 1; }
+        }
+        log(same as i32); log((others < 10) as i32);";
+    assert_eq!(logs("", body), [200, 1]);
+}
+
+#[test]
 fn shadowing_and_scopes() {
     let body = "let a = 1; let a = a + 1; { let a = 10; log(a as i32); } log(a as i32);";
     assert_eq!(logs("", body), [10, 2]);

@@ -1,9 +1,10 @@
 //! What the window and the thread of a debugged game tell each other.
 
 use rivet_pc::debug::{Breakpoint, Entity, Frame, Go, Reason, System, Variable, Watch};
+use serde::{Deserialize, Serialize};
 
 /// What the window asks of the debugger.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum DebugCommand {
     /// Goes on, makes a step or pauses.
     Go(Go),
@@ -20,7 +21,7 @@ pub enum DebugCommand {
 }
 
 /// The state of a debugged program at one moment.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Snapshot {
     /// Why it is stopped; none while it runs.
     pub stopped: Option<Reason>,

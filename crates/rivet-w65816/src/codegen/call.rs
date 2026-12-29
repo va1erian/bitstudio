@@ -29,6 +29,7 @@ impl Gen<'_> {
         let routine = match op {
             HalOp::EndFrame => "rt_end_frame",
             HalOp::Sprite => "rt_sprite",
+            HalOp::SpriteOver => "rt_sprite_over",
             HalOp::SetCell => "rt_set_cell",
             HalOp::GetCell => "rt_get_cell",
             HalOp::MapLine => "rt_map_line",
@@ -60,6 +61,7 @@ impl Gen<'_> {
             | HalOp::Backdrop
             | HalOp::Fog
             | HalOp::Picture
+            | HalOp::Paint
             | HalOp::Lamp
             | HalOp::Glow
             | HalOp::Sides

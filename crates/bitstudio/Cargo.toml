@@ -35,3 +35,7 @@ winresource.workspace = true
 
 [dev-dependencies]
 rivet-sample.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+bitstudio-page.workspace = true
+raw-window-handle.workspace = true

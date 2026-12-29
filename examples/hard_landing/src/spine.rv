@@ -1,0 +1,90 @@
+// The spine: a skull that hangs on its own back from the ceiling, swings, and stretches.
+
+let BONES: i16 = 8;
+let mut skull_of: Entity = none;
+// The length of the chain.
+let mut reach: fix = 0.0;
+
+fn wake_spine() {
+    boss.x = 224.0;
+    boss.y = -30.0;
+    reach = 0.0;
+    skull_of = add_part(SOFT);
+}
+
+fn think_spine() {
+    let time = boss.time;
+    let middle = (view.x + screen.width / 2) as fix;
+    let turn = (screen.ticks as u8) + (screen.ticks as u8 >> 1);
+    match boss.state {
+        // It swings over the whole cave.
+        0 => {
+            reach += (112.0 - reach) * 0.03;
+            let wide: fix = if boss.wild { 128.0 } else { 100.0 };
+            let way = sin(turn);
+            seek_place(middle + way * wide, reach - way * way * 34.0, 0.12);
+            if time % 50 == 30 { spray(boss.x, boss.y + 14.0, angle_to_hero(boss.x, boss.y), if boss.wild { 5 } else { 3 }, 12, 2.2); }
+            if time > 280 { next(1); play(SCREECH); }
+        }
+        // It looks at the hero from above, and strikes.
+        1 => {
+            if time < 46 {
+                seek_place(hero.x, 60.0, 0.10);
+            } else if time < 60 {
+                boss.y = (boss.y + 8.0).min(154.0);
+                if boss.y == 154.0 && time < 58 { boss.time = 60; land_skull(); }
+            } else if time > 100 {
+                next(if boss.wild && random(2) == 0 { 1 } else { 2 });
+            }
+        }
+        // It goes up again, and lets something fall.
+        _ => {
+            seek_place(middle, 40.0, 0.06);
+            if time == 30 || time == 60 {
+                let e = add_foe(Kind::Leaper, boss.x as i16, boss.y as i16 + 20, 0);
+                if e != none { face_hero(e); }
+                play(SPLAT);
+            }
+            if time > 90 { reach = boss.y; next(0); }
+        }
+    }
+    fit_part(skull_of, -18, -14, 20, 20);
+    touch(-14, -12, 16, 16);
+    show_spine(middle);
+}
+
+fn seek_place(x: fix, y: fix, part: fix) {
+    boss.x += ((x - boss.x) * part).clamp(-5.0, 5.0);
+    boss.y += ((y - boss.y) * part).clamp(-4.0, 4.0);
+}
+
+fn land_skull() {
+    quake(boss.x, 176.0);
+    scatter(Bit::Scrap, boss.x, 170.0, 6, 3);
+}
+
+// The bones hang from the ceiling in a bow: nearer to the skull they lean more.
+fn show_spine(middle: fix) {
+    let left = hero.x < boss.x;
+    if boss.flash & 1 == 0 {
+        let opens = boss.state == 1 || boss.time % 50 > 20 && boss.time % 50 < 40;
+        screen.draw(SKULL, if opens { 1 } else { 0 }, boss.x as i16 - view.x - 24, boss.y as i16 - view.y - 22, turned(left));
+    }
+    // Each bone is an eighth lower than the last, and further out by a step that grows by itself:
+    // sums instead of products, which take a Super Nintendo a quarter of a frame here.
+    let part = (boss.x - middle) * 0.015625;
+    let mut out = part;
+    let mut x = middle - view.x as fix;
+    let mut y = -14.0 - view.y as fix;
+    let down = (boss.y + 24.0) * 0.125;
+    let me_x = hero.x as i16 - view.x;
+    for i in 0..BONES {
+        let at_x = x as i16;
+        let at_y = y as i16;
+        screen.draw(WURM, 5, at_x - 16, at_y - 16, i as u8 & 1);
+        if (at_x - me_x).abs() < 14 && meets_hero(at_x + view.x, at_y + view.y, 7) { hurt_hero(); }
+        x += out;
+        out += part * 2;
+        y += down;
+    }
+}

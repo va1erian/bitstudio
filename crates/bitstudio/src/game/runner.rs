@@ -1,21 +1,26 @@
-//! The loop of a game thread, the same for a plain and a debugged game:
-//! commands, frames at 60 a second, sound, pads, log and pictures.
+//! One run of a game, the same for a plain and a debugged one: commands, frames at 60
+//! a second, sound, pads, log and pictures.
+//!
+//! It goes in turns, each of a frame or less, so that a thread's loop can drive it on a
+//! PC and a timer in a worker of a web page, which cannot wait for anything.
 
 use super::debug::{DebugCommand, Snapshot};
-use super::session::{Command, Options};
+use super::program::{Command, Options};
 use super::shared::{Frame, Shared, Signal};
-use crate::jobs::panic_message;
+use rivet_files::time::{Duration, Instant};
 use rivet_machine::audio::Audio;
 use rivet_machine::gamepad::Gamepads;
 use rivet_machine::pace::Pacer;
 use rivet_machine::{SaveFile, encode_png};
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use serde::{Deserialize, Serialize};
 use std::path::Path;
+use std::rc::Rc;
 use std::sync::Arc;
-use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
-use std::time::{Duration, Instant};
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::mpsc::{Receiver, TryRecvError};
 
-/// What the thread is asked, in the order it was asked.
+/// What the game is asked, in the order it was asked.
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub(super) enum Order {
     Game(Command),
     Debug(DebugCommand),
@@ -67,32 +72,35 @@ pub(super) trait Engine {
     fn take_save(&mut self) -> Option<Vec<u8>>;
 }
 
-/// Runs `work`, reporting a panic of the machine as a failure of the game.
-pub(super) fn contained(notify: &dyn Fn(Signal), work: impl FnOnce()) {
-    if let Err(panic) = catch_unwind(AssertUnwindSafe(work)) {
-        let message = panic_message(panic.as_ref());
-        notify(Signal::Failed(format!("the machine crashed: {message}")));
-    }
-}
+/// How often the speed is measured.
+const MEASURED: Duration = Duration::from_millis(500);
 
-/// One run of an engine on the thread it is called on.
-pub(super) struct Runner<'a> {
-    engine: &'a mut dyn Engine,
+/// One run of an engine.
+pub(super) struct Runner {
+    engine: Box<dyn Engine>,
     sound: Option<Audio>,
-    gamepads: Gamepads,
+    /// Nothing in a page, which reads them itself.
+    gamepads: Option<Gamepads>,
     saves: Option<SaveFile>,
     shared: Arc<Shared>,
-    notify: &'a dyn Fn(Signal),
+    notify: Rc<dyn Fn(Signal)>,
     frames: u64,
+    pacer: Pacer,
+    /// When the speed was last measured, and the frames run by then.
+    measured: (Instant, u64),
+    samples: Vec<[f32; 2]>,
+    /// Whether the last frame is still to be reported. That waits until the next one is
+    /// due: a program that is stopped by it is then never shown running in between.
+    unreported: bool,
 }
 
-impl<'a> Runner<'a> {
+impl Runner {
     pub(super) fn new(
-        engine: &'a mut dyn Engine,
+        mut engine: Box<dyn Engine>,
         options: Options,
         shared: Arc<Shared>,
-        notify: &'a dyn Fn(Signal),
-    ) -> Runner<'a> {
+        notify: Rc<dyn Fn(Signal)>,
+    ) -> Runner {
         let mut saves = options.saves.map(SaveFile::at);
         let found = saves.as_mut().map(SaveFile::read).unwrap_or_default();
         if let Some(bytes) = &found.saved {
@@ -104,78 +112,104 @@ impl<'a> Runner<'a> {
         Runner {
             engine,
             sound: options.sound.then(Audio::open).flatten(),
-            gamepads: Gamepads::open(),
+            gamepads: (!cfg!(target_arch = "wasm32")).then(Gamepads::open),
             saves,
             shared,
             notify,
             frames: 0,
+            pacer: Pacer::new(Instant::now()),
+            measured: (Instant::now(), 0),
+            samples: Vec::new(),
+            unreported: false,
         }
     }
 
     /// Obeys `orders` and runs frames until the channel is closed.
+    #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn run(mut self, orders: &Receiver<Order>) {
-        self.play(orders);
-        // Some machines hand over the last of what was saved only now.
+        let mut wait = Some(Duration::ZERO);
+        loop {
+            // The channel tells of orders too coarsely to keep 60 frames a second.
+            std::thread::sleep(wait.unwrap_or_default());
+            self.shared.settle();
+            let order = match wait {
+                Some(_) => orders.try_recv(),
+                None => orders.recv().map_err(|_| TryRecvError::Disconnected),
+            };
+            wait = match order {
+                Ok(order) => self.asked(order),
+                Err(TryRecvError::Empty) => self.turn(),
+                Err(TryRecvError::Disconnected) => break,
+            };
+        }
+        self.end();
+    }
+
+    /// Obeys an order. The answer is that of [`Runner::turn`].
+    pub(super) fn asked(&mut self, order: Order) -> Option<Duration> {
+        self.after_frame();
+        self.obey(order);
+        self.report();
+        // A frame stepped or a stop left starts a new schedule, so that the time spent
+        // standing is not caught up.
+        self.pacer = Pacer::new(Instant::now());
+        self.measured = (Instant::now(), self.frames);
+        self.until(Duration::ZERO)
+    }
+
+    /// Runs on, for a frame at most. Says after how long the next turn is due, or that
+    /// none is until something is asked.
+    pub(super) fn turn(&mut self) -> Option<Duration> {
+        self.after_frame();
+        match self.frame() {
+            Ran::Frame => {
+                self.unreported = true;
+                return Some(self.pacer.wait(Instant::now()));
+            }
+            Ran::Stopped | Ran::Failed(_) => self.report(),
+            Ran::Interrupted => {}
+        }
+        self.until(Duration::ZERO)
+    }
+
+    /// Reports the last frame and the speed.
+    fn after_frame(&mut self) {
+        if !std::mem::take(&mut self.unreported) {
+            return;
+        }
+        self.report();
+        let elapsed = self.measured.0.elapsed();
+        if elapsed >= MEASURED {
+            let run = self.frames - self.measured.1;
+            self.shared.set_speed(run as f32 / elapsed.as_secs_f32());
+            self.measured = (Instant::now(), self.frames);
+        }
+    }
+
+    /// `wait`, unless the engine stands.
+    fn until(&self, wait: Duration) -> Option<Duration> {
+        if self.engine.halted() {
+            self.shared.set_speed(0.0);
+            return None;
+        }
+        Some(wait)
+    }
+
+    /// Keeps the last of what was saved, which some machines hand over only now.
+    pub(super) fn end(&mut self) {
         self.engine.reset();
         let saved = self.engine.take_save();
         let kept = self.saves.as_mut().map(|saves| saves.finish(saved));
         self.tell_unsaved(kept);
     }
 
-    fn play(&mut self, orders: &Receiver<Order>) {
-        let mut pacer = Pacer::new(Instant::now());
-        let mut samples = Vec::new();
-        let mut measured = (Instant::now(), 0_u64);
-        loop {
-            self.shared.settle();
-            let order = if self.engine.halted() {
-                match orders.recv_timeout(Duration::from_millis(100)) {
-                    Ok(order) => Some(order),
-                    Err(RecvTimeoutError::Timeout) => None,
-                    Err(RecvTimeoutError::Disconnected) => return,
-                }
-            } else {
-                match orders.try_recv() {
-                    Ok(order) => Some(order),
-                    Err(TryRecvError::Empty) => None,
-                    Err(TryRecvError::Disconnected) => return,
-                }
-            };
-            if let Some(order) = order {
-                self.obey(order, &mut samples);
-                self.report();
-                // A frame stepped or a stop left starts a new schedule, so
-                // that the time spent standing is not caught up.
-                pacer = Pacer::new(Instant::now());
-                measured = (Instant::now(), self.frames);
-                continue;
-            }
-            if self.engine.halted() {
-                self.shared.set_speed(0.0);
-                continue;
-            }
-            match self.frame(&mut samples) {
-                Ran::Frame => std::thread::sleep(pacer.wait(Instant::now())),
-                Ran::Stopped | Ran::Failed(_) => self.shared.set_speed(0.0),
-                Ran::Interrupted => continue,
-            }
-            self.report();
-            let elapsed = measured.0.elapsed();
-            if !self.engine.halted() && elapsed >= Duration::from_millis(500) {
-                let run = self.frames - measured.1;
-                self.shared.set_speed(run as f32 / elapsed.as_secs_f32());
-                measured = (Instant::now(), self.frames);
-            }
-        }
-    }
-
-    fn obey(&mut self, order: Order, samples: &mut Vec<[f32; 2]>) {
+    fn obey(&mut self, order: Order) {
         match order {
             Order::Debug(command) => self.engine.debug(command),
             Order::Game(Command::Pause(paused)) => self.engine.pause(paused),
             Order::Game(Command::Step) => {
                 if self.engine.step() {
-                    self.frame(samples);
+                    self.frame();
                 }
             }
             Order::Game(Command::Reset) => {
@@ -187,15 +221,17 @@ impl<'a> Runner<'a> {
                 }
             }
             Order::Game(Command::Screenshot(path)) => {
-                let outcome = save(self.engine, &path).map(|()| path);
+                let outcome = save(self.engine.as_ref(), &path).map(|()| path);
                 (self.notify)(Signal::Saved(outcome));
             }
         }
         self.engine.obeyed();
     }
 
-    fn frame(&mut self, samples: &mut Vec<[f32; 2]>) -> Ran {
-        self.shared.set_gamepads(self.gamepads.pads());
+    fn frame(&mut self) -> Ran {
+        if let Some(gamepads) = &mut self.gamepads {
+            self.shared.set_gamepads(gamepads.pads());
+        }
         let ran = self.engine.run(&self.shared);
         if self.shared.put_log(self.engine.take_log()) {
             (self.notify)(Signal::Log);
@@ -205,11 +241,11 @@ impl<'a> Runner<'a> {
             Ran::Frame => {
                 self.frames += 1;
                 self.shared.set_frames(self.frames);
-                self.engine.take_audio(samples);
+                self.engine.take_audio(&mut self.samples);
                 if let Some(sound) = &self.sound {
-                    sound.push(samples);
+                    sound.push(&self.samples);
                 }
-                samples.clear();
+                self.samples.clear();
                 self.publish();
             }
             Ran::Failed(message) => (self.notify)(Signal::Failed(message.clone())),
@@ -259,7 +295,7 @@ fn save(engine: &dyn Engine, path: &Path) -> Result<(), String> {
     let (width, height) = engine.size();
     let png = encode_png(width, height, engine.picture()).map_err(|e| e.to_string())?;
     if let Some(folder) = path.parent() {
-        std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
+        rivet_files::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     }
-    std::fs::write(path, png).map_err(|e| format!("cannot write {}: {e}", path.display()))
+    rivet_files::fs::write(path, png).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }

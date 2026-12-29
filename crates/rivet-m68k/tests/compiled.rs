@@ -121,6 +121,7 @@ fn routine(op: HalOp) -> &'static str {
     match op {
         HalOp::EndFrame => "hal_end_frame",
         HalOp::Sprite => "hal_sprite",
+        HalOp::SpriteOver => "hal_sprite_over",
         HalOp::SetCell => "hal_set_cell",
         HalOp::GetCell => "hal_get_cell",
         HalOp::Scroll => "hal_scroll",
@@ -146,6 +147,7 @@ fn routine(op: HalOp) -> &'static str {
         | HalOp::Backdrop
         | HalOp::Fog
         | HalOp::Picture
+        | HalOp::Paint
         | HalOp::Lamp
         | HalOp::Glow
         | HalOp::Sides

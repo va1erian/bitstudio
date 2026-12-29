@@ -2,6 +2,7 @@
 
 use crate::assets::Assets;
 use crate::{HalOp, Target};
+use serde::{Deserialize, Serialize};
 
 /// The type of a scalar. A value is always within its type's range.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -45,7 +46,7 @@ impl Ty {
 macro_rules! id {
     ($(#[$doc:meta])* $name:ident) => {
         $(#[$doc])*
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
         pub struct $name(pub u16);
 
         impl $name {
@@ -117,7 +118,7 @@ pub enum BinOp {
 }
 
 /// Comparisons; the result is a `U8` holding 0 or 1.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CmpOp {
     /// Equal.
     Eq,
@@ -208,7 +209,7 @@ pub enum Stmt {
 }
 
 /// A position in the program's source files.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SourceLine {
     /// Index into [`Program::files`].
     pub file: u16,
@@ -298,6 +299,11 @@ impl Program {
     /// Whether the program shows lines of maps.
     pub fn draws_maps(&self) -> bool {
         self.find_operation(|op| op == HalOp::MapLine).is_some()
+    }
+
+    /// Whether the program has sprites in front of the cells that are over the others.
+    pub fn draws_over(&self) -> bool {
+        self.find_operation(|op| op == HalOp::SpriteOver).is_some()
     }
 
     /// The first operation that is `wanted`.

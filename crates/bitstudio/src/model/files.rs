@@ -17,6 +17,8 @@ pub enum FileKind {
     Map,
     /// The level editor.
     Level,
+    /// The window that shows a figure while it moves.
+    Figure,
     /// The previewer of recordings.
     Wave,
 }
@@ -30,6 +32,7 @@ impl FileKind {
             Some("png") => FileKind::Picture,
             Some("map") => FileKind::Map,
             Some("level") => FileKind::Level,
+            Some("figure") => FileKind::Figure,
             Some("wav") => FileKind::Wave,
             _ => FileKind::Text,
         }
@@ -79,7 +82,7 @@ fn listing(folder: &Path, prefix: &str) -> io::Result<(Vec<Node>, bool)> {
 
 fn walk(folder: &Path, prefix: &str, depth: u16, found: &mut Vec<Node>) -> io::Result<()> {
     let mut entries = Vec::new();
-    for entry in std::fs::read_dir(folder)? {
+    for entry in rivet_files::fs::read_dir(folder)? {
         let entry = entry?;
         let Ok(label) = entry.file_name().into_string() else {
             continue;
@@ -138,14 +141,14 @@ pub fn clean_name(typed: &str) -> Result<String, String> {
 /// When the name is taken or the file cannot be written.
 pub fn create(root: &Path, name: &str, contents: &[u8]) -> Result<(), String> {
     let path = root.join(name);
-    if path.exists() {
+    if rivet_files::exists(&path) {
         return Err(format!("{name} already exists"));
     }
     let failed = |e: io::Error| format!("cannot create {name}: {e}");
     if let Some(folder) = path.parent() {
-        std::fs::create_dir_all(folder).map_err(failed)?;
+        rivet_files::fs::create_dir_all(folder).map_err(failed)?;
     }
-    std::fs::write(path, contents).map_err(failed)
+    rivet_files::fs::write(path, contents).map_err(failed)
 }
 
 /// Renames or moves a file or folder inside the project.
@@ -157,14 +160,14 @@ pub fn rename(root: &Path, from: &str, to: &str) -> Result<(), String> {
     keep_manifest(from)?;
     let target = root.join(to);
     // A change of letter case only is not a clash.
-    if target.exists() && !from.eq_ignore_ascii_case(to) {
+    if rivet_files::exists(&target) && !from.eq_ignore_ascii_case(to) {
         return Err(format!("{to} already exists"));
     }
     let failed = |e: io::Error| format!("cannot rename {from}: {e}");
     if let Some(folder) = target.parent() {
-        std::fs::create_dir_all(folder).map_err(failed)?;
+        rivet_files::fs::create_dir_all(folder).map_err(failed)?;
     }
-    std::fs::rename(root.join(from), target).map_err(failed)
+    rivet_files::fs::rename(root.join(from), target).map_err(failed)
 }
 
 /// Deletes a file, or a folder that is empty.
@@ -175,10 +178,10 @@ pub fn rename(root: &Path, from: &str, to: &str) -> Result<(), String> {
 pub fn delete(root: &Path, name: &str) -> Result<(), String> {
     keep_manifest(name)?;
     let path = root.join(name);
-    let outcome = if path.is_dir() {
-        std::fs::remove_dir(path)
+    let outcome = if rivet_files::is_folder(&path) {
+        rivet_files::fs::remove_dir(path)
     } else {
-        std::fs::remove_file(path)
+        rivet_files::fs::remove_file(path)
     };
     outcome.map_err(|e| format!("cannot delete {name}: {e}"))
 }
@@ -265,6 +268,7 @@ mod tests {
         assert_eq!(FileKind::of("a.PNG"), FileKind::Picture);
         assert_eq!(FileKind::of("maps/a.map"), FileKind::Map);
         assert_eq!(FileKind::of("levels/a.level"), FileKind::Level);
+        assert_eq!(FileKind::of("models/a.figure"), FileKind::Figure);
         assert_eq!(FileKind::of("sounds/a.WAV"), FileKind::Wave);
         assert_eq!(FileKind::of("src/a.rv"), FileKind::Text);
         assert_eq!(FileKind::of("LICENSE"), FileKind::Text);

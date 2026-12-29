@@ -1,5 +1,6 @@
 //! What the sources say about instruments.
 
+use serde::{Deserialize, Serialize};
 use std::sync::{Arc, OnceLock};
 
 use rivet_compiler::settings::{FM, MANNER, OPERATOR, SAMPLE};
@@ -16,7 +17,7 @@ use crate::text::{Item, Place};
 pub const OPERATORS: usize = 4;
 
 /// The voice of an instrument.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Fm {
     /// Its place in the text.
     pub place: Place,
@@ -29,7 +30,7 @@ pub struct Fm {
 }
 
 /// The recording of an instrument.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Recorded {
     /// Its place in the text.
     pub place: Place,
@@ -42,7 +43,7 @@ pub struct Recorded {
 }
 
 /// An instrument.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Instrument {
     /// Its name in the program.
     pub name: String,

@@ -12,11 +12,12 @@ an IDE around them.
  rivet-emu       ROMs as `Machine`s       rivet (CLI), rivet-player (exported PC games), bitstudio (IDE)
  rivet-screen    scaling and CRT shader   rivet-web (exported web pages)
  rivet-files     safe saving, for whatever writes a person's files
+ bitstudio-web   the IDE as a web page
 ```
 
 | Crate | Role |
 |---|---|
-| `rivet-files` | Saving a file whole or not at all: the one way sources, maps, pictures, the manifest, saved games and the IDE's settings are written |
+| `rivet-files` | The file system, which in a web page is a tree in memory; saving a file whole or not at all: the one way sources, maps, pictures, the manifest, saved games and the IDE's settings are written |
 | `rivet-mir` | The typed IR, targets, native asset formats and their packing, the lifetimes of locals and the reference interpreter |
 | `rivet-syntax` | Lexer, parser, syntax tree, diagnostics |
 | `rivet-compiler` | Checks a program and lowers it to MIR; holds the prelude, written in Rivet |
@@ -28,18 +29,20 @@ an IDE around them.
 | `rivet-m68k` | 68000 assembler, code generator and Mega Drive runtime |
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
 | `rivet-mips` | MIPS assembler and code generator; knows no console |
-| `rivet-ps1` | PlayStation runtime, textures and meshes in its formats, and the program file |
+| `rivet-ps1` | PlayStation runtime, textures and meshes in its formats, and the program file or the image of a disc |
 | `rivet-space` | Reads `.mesh`, OBJ and `.level` files, and makes of them and of boards what programs hold; the floors and walls of a level |
 | `rivet-raster` | Turns, lights, sorts and draws faces as a PlayStation does, for the PC |
 | `rivet-machine` | The `Machine` trait; scripted headless runs, and recording scripts; a desktop window with sound |
 | `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx |
-| `rivet-project` | `rivet.toml`, templates, and `build(project, target)` |
+| `rivet-project` | `rivet.toml`, templates, which versions of its sources a machine gets, and `build(project, target)` |
 | `rivet-cli`, `rivet-player` | The `rivet` command; the program an exported PC game is attached to |
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
 | `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |
 | `bitstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
-| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file), tile maps, levels in space, and the things in both |
+| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file), tile maps, levels in space, and the things in both; it shows figures while they move |
 | `bitstudio-sound` | The IDE's songs and effects: reading them, their piano roll, hearing them on every machine; previewing WAV files |
+| `bitstudio-page` | What the IDE needs of a web page: workers and their messages, turns, downloads, a canvas for the game |
+| `bitstudio-web` | The IDE as WebAssembly, and the page around it: see [web-ide.md](web-ide.md) |
 | `xui-paint` | The picture editor itself: layers, selections, paint tools, undo |
 
 ## Principles
@@ -109,6 +112,11 @@ which faces are.
 **What is flat lies on top.** `HalOp::Letter` and `Picture` go behind the nearest faces of the list, in their order. The PC keeps them
 until the meshes are drawn (`rivet-pc/src/space.rs`).
 
+**A stage in space is a list of meshes.** `Space::stages` has those that are not always there, and a texture is there if a mesh
+that is there has it. The PC only looks the lists up. For the PlayStation, `rivet-ps1/src/stages.rs` puts the pictures and meshes of each on a disc,
+as the console holds them and with their addresses, so that `runtime/cd.s` only copies: pictures to the drawing chip, and the rest to
+one place in memory, which begins with the tables that say where each mesh and texture is. `disc.rs` and `sector.rs` write the image.
+
 **A level is tables and nothing else.** The compiler turns a `.level` into constant tables
 (`rivet-compiler/src/levels.rs`): what stands where and how it is turned, the floors and walls that `rivet_space::Touch`
 makes of the faces, and for each square of the ground the numbers of those one can touch from it. The prelude reads
@@ -146,9 +154,11 @@ bytecode behind it. For the web, it is `rivet-player.html`, a page with the
 WebAssembly program inside, with the bytecode in a `<script>`. The page's
 scripts own time, screen, speakers and keys; `rivet_web::Player` is the game.
 
-`tools/build_site.py` makes the demo site, which `.github/workflows/pages.yml`
+`tools/build_site.py` makes the site with the demo games and the
+[IDE](web-ide.md), which `.github/workflows/pages.yml`
 deploys to GitHub Pages whenever `main` changes.
-`tools/test_site.py` plays its pages in a headless browser.
+`tools/test_site.py` plays its pages in a headless browser, and
+`tools/test_studio.py` uses the IDE there.
 
 `tools/blender/rivet_figure` is an add-on that writes figures from Blender.
 `tools/blender_tests` tests it in Blender as a Python module, and what it writes in a game.
@@ -291,12 +301,15 @@ for several frames does not hold up the picture before. It may do so only after
 `EndFrame` and before anything that holds up interrupts for longer than a blank, on
 the Super Nintendo through DMA channel 7, as the program may be using channel 0.
 
-**Priority**, top to bottom: cells with the over-sprites bit (front, then back),
-sprites, front cells, back cells, backdrop.
+**Priority**, top to bottom: sprites of `SpriteOver`, cells with the over-sprites bit (front,
+then back), sprites, front cells, back cells, backdrop. The letters' layer of a Super Nintendo
+is over all of them.
 
 **Sprites.** `Sprite` appends the pieces of a frame to the sprite list, skipping
 pieces wholly off screen, and ignores pieces beyond the hardware's limit (80 on
-Mega Drive and PC, 128 on Super Nintendo). Earlier sprites cover later ones.
+Mega Drive and PC, 128 on Super Nintendo). Earlier sprites cover later ones,
+whichever of `Sprite` and `SpriteOver` they come from: the hardware first finds the sprite that
+a pixel shows, and then compares it with the cells. The PC does the same.
 With a flip flag, both the piece offsets (`dx' = width - dx - 8*w`) and the
 pieces themselves are mirrored.
 
@@ -320,9 +333,10 @@ details; a program without such images has none of it.
 - **Super Nintendo:** a room is a rectangle of the sprite area, and each row of it a DMA.
 
 **Colour.** 64 entries, four palettes of 16. On Super Nintendo they are loaded
-as both background palettes 0-3, or 4-7 beside a layer for letters, and sprite palettes 0-3; `SetColor` writes both.
+as both background palettes 0-3, or 4-7 beside a layer for letters, and sprite palettes 4-7; `SetColor` writes both.
 `Fade` scales brightness in 16 steps: the brightness register on Super Nintendo,
-a scaled palette upload elsewhere.
+a scaled palette upload elsewhere. In 15 more it adds light: a fixed colour that the Super
+Nintendo adds to everything but its sprite palettes 0-3, and the same palette upload elsewhere.
 
 **Lines.** `Lines` gives lines of the picture values of their own, copied from
 `Assets::lines` and raised by a number: the colour of the backdrop, or the x of
@@ -526,6 +540,13 @@ the window and the IDE in `build/<target>/<name>.sav`, and for an exported game 
 the program, or in the user's data folder if that cannot be written. A web page keeps it in `localStorage`
 under the game's title. `rivet test` keeps nothing.
 
+The window draws its settings (`window/menu.rs`, <kbd>F1</kbd>) and the line that mentions them
+over a copy of the machine's picture, and runs no frame while they are open: no machine and no
+recording sees them. `SettingsFile` keeps them as `<name>.settings` in the places of the saved game.
+Keys start as `keys::BINDINGS` and can be any in `window/key_names.rs`; controllers are fixed.
+The arrows, Enter and Escape always work in the settings, and Enter answers a message, whatever
+they are bound to.
+
 A file that is missing is no saved game. One that is there and cannot be read is
 reported, on a screen that holds the game back in the window and in the IDE's
 console. No save that was not loaded, unreadable or passed over, is written over
@@ -622,6 +643,10 @@ be in a game.
   PlayStation. `level/` is the editor without
   widgets: the document, the camera, what a ray of the pointer meets, and the tools; `levelview/`
   has the widgets. A level that cannot be read opens as text, at the line that is wrong.
+- **Figures are only shown** (`figureview/`, over `figure/`), with the same `Shot` as levels and the poses that the compiler works out
+  (`Figure::posed`). The window keeps the time and the length of every file that the figure was read from, looks at them each second, and
+  reads all again if one is not as it was. A program that writes ten files is seen in between, so the last figure that
+  could be read stays until the next one can.
 
 - **Songs and effects** (`bitstudio-sound`) are a second face of a `.snd` tab,
   over the same document. A check also reads a `Book`: every `sound` and `music`

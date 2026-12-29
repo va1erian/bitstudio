@@ -1,0 +1,97 @@
+// What moves in the places themselves: rafts and lifts, and presses.
+
+// One raft at a time goes to and fro, or up and down: the one whose place came into sight last.
+struct Raft { on: bool, x: fix, y: fix, home_x: i16, home_y: i16, across: i16, down: i16, turn: u8 }
+let mut raft = Raft {};
+
+@place(near, RAFT, 0, -24, -2)
+fn ferry(x: i16, y: i16, across: i16 = 40, down: i16 = 0) {
+    raft.on = true;
+    raft.home_x = x;
+    raft.home_y = y;
+    raft.across = across;
+    raft.down = down;
+    raft.x = x as fix;
+    raft.y = y as fix;
+    raft.turn = 0;
+}
+
+fn move_raft() {
+    if screen.ticks & 1 == 0 { raft.turn += 1; }
+    let way = sin(raft.turn);
+    let x = raft.home_x as fix + way * raft.across as fix;
+    // Whoever stands on it goes along.
+    if hero.air == 0 && raft_carries(hero.x as i16, hero.y as i16) { hero.x += x - raft.x; }
+    raft.x = x;
+    raft.y = raft.home_y as fix + way * raft.down as fix;
+    screen.draw(RAFT, 0, x as i16 - view.x - 24, raft.y as i16 - view.y - 2, 0);
+}
+
+fn raft_carries(x: i16, y: i16) -> bool {
+    let off = y - raft.y as i16;
+    raft.on && off > -5 && off < 5 && (x - raft.x as i16).abs() < 27
+}
+
+fn raft_catches(x: i16, from: i16, to: i16) -> bool {
+    let top = raft.y as i16;
+    raft.on && top <= to && top >= from - 4 && (x - raft.x as i16).abs() < 27
+}
+
+// ---- Presses ----
+
+struct Press { x: i16, y: i16, reach: i16, late: u8, out: fix }
+
+@place(near, RAFT, 0, -24, 0)
+fn press(x: i16, y: i16, reach: i16 = 80, late: u8 = 0) {
+    spawn(Press { x: x, y: y, reach: reach, late: late });
+}
+
+// It waits, trembles, falls at once and goes up slowly.
+fn move_press(e: Entity) {
+    let time = screen.ticks as u8 + e[Press].late;
+    let reach = e[Press].reach as fix;
+    let before = e[Press].out;
+    if time > 110 && time < 160 { e[Press].out = (before + 7.0).min(reach); } else { e[Press].out = (before - 0.9).max(0.0); }
+    let x = e[Press].x;
+    let y = e[Press].y + e[Press].out as i16;
+    if e[Press].out == reach && before < reach {
+        shake(8);
+        for side in 0..4 { bit(Bit::Spark, (x - 18 + side * 12) as fix, (y + 14) as fix, about(2), -1.0); }
+        if seen(x, y, 0) { play(CLANG); }
+    }
+    let falls = e[Press].out > before;
+    if falls && (hero.x as i16 - x).abs() < 26 && hero.y as i16 > y && hero.y as i16 - 28 < y + 14 { hurt_hero(); }
+    let sx = x - view.x - 24 + if time > 90 && time < 110 { (time & 2) as i16 - 1 } else { 0 };
+    screen.draw(RAFT, 0, sx, y - view.y, 0);
+    let mut link = y - 12;
+    while link > e[Press].y { screen.draw(SCRAP, 0, sx + 20, link - view.y, 0); link -= 14; }
+}
+
+fn move_traps() {
+    if raft.on { move_raft(); }
+    for (e: Entity, Press) { move_press(e); }
+    if place.at == At::Hive { follow_hero(); }
+    if place.at == At::Train || place.at == At::Twins { blow(); }
+}
+
+fn clear_traps() {
+    raft.on = false;
+    for (e: Entity, Press) { e.despawn(); }
+}
+
+// The wind of the ride takes whoever leaps back a little.
+fn blow() {
+    if hero.air > 0 { hero.push = -0.35; }
+    if screen.ticks & 7 == 0 { bit(Bit::Puff, (view.x + screen.width) as fix, (view.y + 200) as fix + about(8), -6.0, -0.4); }
+}
+
+let SWAYS: [i16; 16] = [0, 3, 5, 7, 7, 7, 5, 3, 0, -3, -5, -7, -7, -7, -5, -3];
+
+// What lives in the hive fills the left edge, and comes along with the picture.
+fn follow_hero() {
+    for i in 0..5 {
+        let turn = (screen.ticks >> 3) + i as u16 * 5;
+        screen.draw(WURM, 0, SWAYS[turn & 15] - 16, 12 + i * 34 + (SWAYS[turn + 4 & 15] >> 1), 0);
+    }
+    if hero.x as i16 - view.x < 20 { hurt_hero(); }
+}

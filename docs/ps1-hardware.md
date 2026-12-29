@@ -96,6 +96,10 @@ All from spx `geometrytransformationenginegte.md`.
 - Cycles: three points 23 (`RTPT`), one point 15 (`RTPS`), which way a face looks 8 (`NCLIP`), mean depth of
   four points 6 (`AVSZ4`), a product with a matrix 8 (`MVMVA`), one number added to three products 5 (`GPL`),
   light on a way 14 (`NCS`), a colour times light 8 (`DCPL`).
+- **The mean of three depths is not exact.** The factor of `AVSZ3` has 12 bits after the point, and for a table of 1,024 entries a third
+  is 21.3 of them (spx: `ZSF3 = N/30h`). With 21, a triangle is 1.6% nearer than it is, more than an entry of the table from 16 units on, and
+  hides faces of four corners that are in front of it. The runtime adds the depths itself and takes 341 of 65,536, which is 0.1% off.
+  For the example's keeper, 0.3% of the pixels are in the wrong order then and not 1.7% (*measured* with `rivet models`).
 - **What is too near.** A point at half the distance to the screen or nearer (`SZ3 <= H/2`), or behind the
   camera, does not fail. Its place on the screen becomes wrong, and bit 17 of `FLAG` says so. A
   face with such a point has to be cut or dropped.
@@ -114,7 +118,9 @@ All from spx `geometrytransformationenginegte.md`.
 | Bit 26 of `$1F801814` says that a command may come | the same, "GPU Status Register" |
 | A face counts what changes across it from its leftmost corner. Of two that are as far left the later counts, but of the first and the third the first | `psoxide` `gpu/raster.rs`, `tri_raster_setup` |
 | Of four corners, the chip draws the second, fourth and third first, in this order, and then the first three | `psoxide` `gpu.rs`, `draw_textured_shaded_quad` |
-| A face can be added to what is behind it: bit 1 of its command, and bits 5 and 6 of the page being 1. With a texture, only texels with their highest bit are | spx, the same, "Semi Transparency" |
+| A face can be mixed with what is behind it: bit 1 of its command. Bits 5 and 6 of the page say how: 0 is half of both, 1 adds them. With a texture, only texels with their highest bit are mixed; others are not changed by it | spx, the same, "Semi Transparency" |
+| Without a texture, a face brings no page. The command `$E1` before it says how it is mixed | the same, "Texpage Attribute" and "GP0(E1h)" |
+| Command `$80` copies a rectangle inside the video memory, in halfwords, so 4 pixels of 16 colours or 2 of 256 at a time. `$01` lets the chip forget what it keeps of textures, which it has to after that | the same, "VRAM to VRAM blitting" and "Clear Cache" |
 | A texel of colour `$0000` is not drawn; black that is seen is `$8000` | the same, "Texture Color Black Limitations" |
 | A list of packets ends at the address `$FFFFFF` | spx `dmachannels.md`, "Linked List DMA" |
 | Channel 6 makes an empty table, each entry leading to the one below it | the same, "DMA6 - OTC" |
@@ -160,6 +166,10 @@ For the milestones that need them.
 | Its second answer has bit 3 from when it was put in until something is written. Games write to sector `$3F` to clear it | the same, "FLAG Byte" |
 | A file begins with "SC", a title in Shift-JIS of up to 32 letters, the 16 colours of the icon, and its pictures of 16x16 | the same, "Title Frame" |
 | The drive answers a disc without Sony's mark with an error, unless the console is modified or the drive unlocked | spx `cdromdrive.md`, "ReadN" and "GetID" |
+| A sector has 2352 bytes: 12 to find it by, its place and kind, 8 of a second header, 2048 of data, and sums to mend it with | `cdromformat.md`, "CDROM Sector Encoding" |
+| The console finds `SYSTEM.CNF` through the volume at sector 16 and the first directory, and its line `BOOT` names the program | `cdromformat.md`, "CDROM ISO Volume Descriptors"; `cdromfileformats.md`, "SYSTEM.CNF" |
+| The first 16 sectors have Sony's data on a bought disc. **Ours are empty**, so no console that is not modified starts our discs | `cdromformat.md`, "System Area" |
+| At twice the speed the drive brings 150 sectors a second. Each has to be taken before the next is there | `cdromdrive.md`, "Setmode" and "ReadN" |
 
 ## The emulators
 
@@ -195,7 +205,9 @@ faces that are only coloured. **The PC, with `rivet-raster`, and PSoXide show th
 40 pictures of a turning crate and gem that were compared (*measured*).
 
 **Two more, found with rooms and fog.** `starpsx-core` adds a face to what is behind it in 8 bits and dithers the
-sum, where the chip dithers first and adds 5 bits: one shade more in a fifth of a foggy picture. And the larger
+sum, where the chip dithers first and adds 5 bits: one shade more in a fifth of a foggy picture. It mixes halves in the
+same way, so that two layers may be two shades off. With a copy of it that dithers first, the PC and the PlayStation
+agree in all tests of mixed faces to one shade, but for the texels that go astray (*measured*). And the larger
 a texture is seen, the farther its texels go astray, up to 4 pixels of a texel that is 40 wide. In the six
 rooms that were compared, PSoXide and the PC show the same in every pixel, except that PSoXide does not dither a
 texture that is tinted with exactly `$808080` in every corner. psx-spx knows no such exception. Of three pictures
