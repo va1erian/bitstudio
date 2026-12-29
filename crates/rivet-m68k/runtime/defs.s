@@ -109,6 +109,11 @@ rt_canvas_starved equ rt_base+$450 ; word: nonzero if its frames left a canvas n
 rt_presses equ rt_base+$452     ; [4] two words: what went down, and no turn has seen
 rt_turn    equ rt_base+$456     ; [4] two words: what hal_pad gives in this turn
 
+; Of picture.s: the rows of the picture that is shown, or 0,
+rt_picture equ rt_base+$45A     ; word
+rt_rows_below equ rt_base+$45C  ; [4] a bit for each row of the front plane below it,
+rt_first_sprite equ rt_base+$460 ; [4] and y, size and link of its first sprite
+
 ; A voice record.
 V_VOL   equ 0
 V_KEYED equ 1                   ; nonzero while its FM channel holds a note

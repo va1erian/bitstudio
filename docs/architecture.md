@@ -398,6 +398,21 @@ numbers and the same palette in all stages that hold it: a cell and a sprite
 frame never depend on the stage. Lines keep their values. While a stage loads, the
 interrupt and the HDMA that send them are off, as they would cut an upload in two.
 
+**Pictures that fill the screen.** `screen.picture` loads a `Stage` that has a `Still`; they are numbered
+after the stages of the program. `rivet-assets/src/still.rs` converts the file for each
+machine, and the prelude knows which stage is there after it. While one is shown, `EndFrame` leaves out
+sprites, scroll, colours and values for lines, and sends only rows of the front playfield
+below the picture. When it ends, the maps and letters go up again from their copies in work RAM.
+
+- **PC:** the pixels of the file, drawn by `rivet-pc/src/video/still.rs`.
+- **Mega Drive** (`picture.s`): the picture is on the back plane, and in shadow where a cell has no
+  priority. Sprites of 32x16 pixels in colours 14 and 15 of palette 3 lighten or darken single pixels, so
+  each of the 58 other colours has up to three shades. There are at most 80 of them, 10 on a line. During a fade, sprites are
+  hidden where the picture is nearer to the right one without them, and so are the shades near white.
+- **Super Nintendo** (`picture.s`): the front layer is in mode 3 with 256 colours. Mode 7 has only 256 tiles, and a
+  screen takes 896. HDMA channel 7 changes to mode 1 and the usual map for the rows of text.
+- 256 colours need all palettes there are, so no part of the game can be over a picture.
+
 With `pack_pictures`, `Assets.packed` is set and the consoles store the tiles of stages
 packed (`rivet-mir/src/pack.rs` has the format). They are packed in pieces of at most 64
 tiles, cut wherever a stage begins or ends to load, so that stages still share what they
@@ -545,6 +560,8 @@ temporaries, stack below `$2000`, then shadow maps, what is known of rooms for s
 tiles letters are drawn into, the map of their layer (4 KiB, if used), the canvas, the values of lines (2.6 KiB, if used), a spotlight (2.6 KiB, if used), a piece of packed tiles (2 KiB, if used), then work arrays that do not fit in `$7E`. VRAM words: background tiles `$0000`, front (BG1) map
 `$4000`, back (BG2) map `$4800`, tiles of the letters' layer (BG3) `$5000` and its map `$5800`, sprite tiles `$6000`. Mode 1;
 BG3 is off in programs without that layer, which leave its 8 KB unused.
+
+A picture that fills the screen has its own layout on both, in `rivet-assets/src/still/memory.rs`.
 
 ## Hosts
 

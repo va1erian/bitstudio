@@ -37,6 +37,11 @@ are sprites, and an opponent that looks up to five moves ahead.*
 *[Copper Coast](examples/copper), a day by the sea made of raster effects: a colour
 and a scroll for each line of the picture.*
 
+![Three Hours by the Lake: dawn on the PC, noon on the Mega Drive, night on the Super Nintendo](docs/images/lake.png)
+
+*[Three Hours by the Lake](examples/lake), pictures that [fill the screen](docs/language.md#a-picture-that-fills-the-screen)
+in as many colours as each machine can show.*
+
 ![A wooden crate and a gem of coloured faces, the same on the PC and the PlayStation](docs/images/crate.png)
 
 *[Crate](examples/crate), the first [3D project](docs/language.md#3d-projects), on the PC

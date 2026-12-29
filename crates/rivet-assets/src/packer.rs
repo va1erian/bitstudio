@@ -7,6 +7,7 @@ mod layout;
 mod lettering;
 mod palettes;
 mod sprites;
+mod stills;
 mod tiles;
 
 use rivet_mir::Target;
@@ -16,6 +17,7 @@ use crate::groups::{self, Groups};
 use crate::letters::{self, Extent};
 use crate::sheet::{Indexed, PALETTE_COLORS, SCREEN_COLORS};
 use crate::stage_set::Stages;
+use crate::still::Screen;
 use crate::{AssetError, Picture};
 
 /// The most sprite images, and the most frames of one image.
@@ -70,6 +72,8 @@ struct TileSheet {
     /// Whether its tiles are in video memory. Those of a font need not be if
     /// all its letters are drawn at their own width.
     shown: bool,
+    /// Whether text consists of it, which is also there below a picture that leaves room.
+    is_font: bool,
 }
 
 /// Letters of their own width.
@@ -109,6 +113,8 @@ struct Stage {
     name: String,
     tiles: Vec<TileSetId>,
     sprites: Vec<SpriteId>,
+    /// The picture that is all there is to see, but for text.
+    still: Option<Screen>,
 }
 
 /// Collects a program's graphics, then converts them for one target.
@@ -124,6 +130,8 @@ pub struct Packer {
     tile_sheets: Vec<TileSheet>,
     sprite_sheets: Vec<SpriteSheet>,
     stages: Vec<Stage>,
+    /// Pictures that fill the screen: stages that come after all others.
+    stills: Vec<Stage>,
     /// Stages beyond the most there may be, which nothing is laid out for.
     refused: Vec<Stage>,
     letters: Option<LetterSheet>,
@@ -138,6 +146,7 @@ impl Packer {
             tile_sheets: Vec::new(),
             sprite_sheets: Vec::new(),
             stages: Vec::new(),
+            stills: Vec::new(),
             refused: Vec::new(),
             letters: None,
             canvas: None,
@@ -156,8 +165,14 @@ impl Packer {
             groups: groups::divide(&label, &image)?,
             image,
             shown: true,
+            is_font: false,
         });
         Ok(TileSetId(self.tile_sheets.len() - 1))
+    }
+
+    /// Says that a sheet is the font of the program's text.
+    pub fn font(&mut self, sheet: TileSetId) {
+        self.tile_sheets[sheet.0].is_font = true;
     }
 
     /// Reserves `tiles` playfield tiles to draw the letters of `picture` into.
@@ -287,9 +302,21 @@ impl Packer {
             name: name.to_string(),
             tiles: tiles.to_vec(),
             sprites: sprites.to_vec(),
+            still: None,
         };
-        if self.stages.len() < Assets::MAX_STAGES {
-            self.stages.push(stage);
+        self.add_stage(stage)
+    }
+
+    /// Adds a stage, or a picture, if there may be one more.
+    fn add_stage(&mut self, stage: Stage) -> Result<(), AssetError> {
+        // A picture is beside a stage with everything else, also if the program names none.
+        let game = usize::from(stage.still.is_some() && self.stages.is_empty());
+        if game + self.stages.len() + self.stills.len() < Assets::MAX_STAGES {
+            let list = match stage.still {
+                Some(_) => &mut self.stills,
+                None => &mut self.stages,
+            };
+            list.push(stage);
             return Ok(());
         }
         // Said once, however many there are too many.
@@ -297,7 +324,7 @@ impl Packer {
         self.refused.push(stage);
         if first {
             return Err(AssetError::new(format!(
-                "a program has at most {} stages",
+                "a program has at most {} stages and pictures",
                 Assets::MAX_STAGES
             )));
         }
@@ -305,7 +332,8 @@ impl Packer {
     }
 
     /// Lays everything out.
-    pub fn finish(self) -> Result<Packed, AssetError> {
+    pub fn finish(mut self) -> Result<Packed, AssetError> {
+        self.make_stages_of_stills();
         let packing = self.palettes()?;
         layout::lay_out(&self, &packing)
     }
@@ -324,10 +352,20 @@ impl Packer {
         let found = stages.filter(|(_, stage)| named(stage));
         let found = found.fold(Stages::NONE, |set, (i, _)| set | Stages::one(i));
         if found.is_empty() && !self.refused.iter().any(named) {
-            self.all_stages()
+            self.stages_where(|stage| stage.still.is_none())
         } else {
             found
         }
+    }
+
+    /// The stages that `wanted` holds for, or the one that holds everything.
+    fn stages_where(&self, wanted: impl Fn(&Stage) -> bool) -> Stages {
+        if self.stages.is_empty() {
+            return self.all_stages();
+        }
+        let stages = self.stages.iter().enumerate();
+        let found = stages.filter(|(_, stage)| wanted(stage));
+        found.fold(Stages::NONE, |set, (i, _)| set | Stages::one(i))
     }
 
     fn all_stages(&self) -> Stages {
@@ -335,6 +373,9 @@ impl Packer {
     }
 
     fn stages_of_tiles(&self, sheet: usize) -> Stages {
+        if self.tile_sheets[sheet].is_font {
+            return self.stages_where(Stage::has_text);
+        }
         self.stages_with(|stage| stage.tiles.contains(&TileSetId(sheet)))
     }
 

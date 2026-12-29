@@ -99,36 +99,45 @@ struct Has {
     over: bool,
     /// Whether some sprites have rooms for their frames.
     streams: bool,
-    /// Whether the pictures are packed.
+    /// Whether some pictures fill the screen.
+    pictures: bool,
+    /// Whether the graphics are packed.
     packed: bool,
 }
 
 /// The runtime without its parts between `; if lines` and `; end if`, unless
 /// the program has such lines, and the same for the rest of [`Has`]: others pay
-/// nothing for them.
+/// nothing for them. One may be within another.
 fn select(text: &str, has: &Has) -> String {
-    let mut keep = true;
+    let mut within = Vec::new();
     let mut out = String::new();
     for line in text.lines() {
-        match line {
-            "; if lines" => keep = has.lines,
-            "; if blanks" => keep = has.blanks,
-            "; if samples" => keep = has.samples,
-            "; if no samples" => keep = !has.samples,
-            "; if saves" => keep = has.saves,
-            "; if maps" => keep = has.maps,
-            "; if over" => keep = has.over,
-            "; if streams" => keep = has.streams,
-            "; if no streams" => keep = !has.streams,
-            "; if packed" => keep = has.packed,
-            "; if not packed" => keep = !has.packed,
-            "; end if" => keep = true,
-            _ if keep => {
-                out.push_str(line);
-                out.push('\n');
+        let wanted = match line {
+            "; if lines" => has.lines,
+            "; if blanks" => has.blanks,
+            "; if samples" => has.samples,
+            "; if no samples" => !has.samples,
+            "; if saves" => has.saves,
+            "; if maps" => has.maps,
+            "; if over" => has.over,
+            "; if streams" => has.streams,
+            "; if no streams" => !has.streams,
+            "; if pictures" => has.pictures,
+            "; if packed" => has.packed,
+            "; if not packed" => !has.packed,
+            "; end if" => {
+                within.pop();
+                continue;
             }
-            _ => {}
-        }
+            _ => {
+                if within.iter().all(|&wanted| wanted) {
+                    out.push_str(line);
+                    out.push('\n');
+                }
+                continue;
+            }
+        };
+        within.push(wanted);
     }
     out
 }
@@ -142,6 +151,7 @@ fn source(program: &Program, generated: &str, driver: Option<&Driver>) -> String
         maps: program.draws_maps(),
         over: program.draws_over(),
         streams: !program.assets.streams.is_empty(),
+        pictures: program.assets.stills().next().is_some(),
         packed: program.assets.packed,
     };
     let mut out = String::from(line_constants(has.lines));
@@ -157,6 +167,9 @@ fn source(program: &Program, generated: &str, driver: Option<&Driver>) -> String
     out.push_str(&select(include_str!("../runtime/voice.s"), &has));
     if has.streams {
         out.push_str(&select(include_str!("../runtime/streams.s"), &has));
+    }
+    if has.pictures {
+        out.push_str(&select(include_str!("../runtime/picture.s"), &has));
     }
     if let Some(driver) = driver {
         out.push_str(&driver.constants());

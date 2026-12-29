@@ -24,7 +24,7 @@ const MIN_SIZE: usize = 0x2_0000;
 /// The save memory in KiB, whose logarithm the header has.
 const SAVE_KIB: usize = rivet_mir::SAVE_BYTES / 1024;
 
-const PARTS: [&str; 16] = [
+const PARTS: [&str; 17] = [
     include_str!("runtime/vars.s"),
     include_str!("runtime/boot.s"),
     include_str!("runtime/frame.s"),
@@ -38,6 +38,7 @@ const PARTS: [&str; 16] = [
     include_str!("runtime/shapes.s"),
     include_str!("runtime/lines.s"),
     include_str!("runtime/spans.s"),
+    include_str!("runtime/picture.s"),
     include_str!("runtime/sprite.s"),
     include_str!("runtime/apu.s"),
     include_str!("runtime/save.s"),
@@ -67,15 +68,24 @@ pub(crate) struct Needs {
     pub over: bool,
     /// Sprites with rooms for their frames.
     pub streams: bool,
-    /// Pictures that are packed.
+    /// Pictures that fill the screen.
+    pub pictures: bool,
+    /// Graphics that are packed.
     pub packed: bool,
     /// A layer of their own for letters.
     pub letter_layer: bool,
 }
 
+impl Needs {
+    /// Whether anything is sent between two lines.
+    fn has_hdma(&self) -> bool {
+        self.lines || self.spans || self.pictures
+    }
+}
+
 /// The runtime without its parts between `; if lines` and `; end if`, unless
 /// the program has such lines. The same for the rest of [`Needs`], for `; if hdma`,
-/// which is either of the first two, and the other way round for `; if no hdma` and
+/// which is what [`Needs::has_hdma`] says, and the other way round for `; if no hdma` and
 /// the like. Such parts can be in each other.
 fn select(text: &str, needs: &Needs) -> String {
     let mut keep = vec![true];
@@ -85,8 +95,9 @@ fn select(text: &str, needs: &Needs) -> String {
         let wanted = match line {
             "; if lines" => needs.lines,
             "; if spans" => needs.spans,
-            "; if hdma" => needs.lines || needs.spans,
-            "; if no hdma" => !(needs.lines || needs.spans),
+            "; if pictures" => needs.pictures,
+            "; if hdma" => needs.has_hdma(),
+            "; if no hdma" => !needs.has_hdma(),
             "; if saves" => needs.saves,
             "; if maps" => needs.maps.is_some(),
             "; if over" => needs.over,
