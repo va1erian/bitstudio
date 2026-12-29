@@ -39,6 +39,7 @@ thing pod 800 60 core=Core::Fire
 thing guard 830 96
 thing turret 850 120
 thing flyer 1000 60
+thing special 1055 136
 thing runner 1100 112
 thing ambush 1160 100 who=landing_party
 thing runner 1230 144
@@ -47,6 +48,7 @@ thing guard 1360 96
 thing pod 1400 50 core=Core::Seeker
 thing runner 1500 144
 thing guard 1660 176
+thing special 1730 128
 thing turret 1760 128
 thing ambush 1790 100 who=air_raid
 thing runner 1800 128

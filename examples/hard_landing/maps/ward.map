@@ -52,6 +52,7 @@ thing husk 1950 176
 thing egg 2040 152 core=Core::Rapid
 thing husk 2130 176
 thing leaper 2170 176
+thing special 2180 176
 thing ambush 2240 80 who=hatching
 thing husk 2260 176
 thing egg 2380 176

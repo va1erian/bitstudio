@@ -219,6 +219,27 @@ def cores() -> list[np.ndarray]:
     return made
 
 
+def slash() -> list[np.ndarray]:
+    """The light that a knife leaves in the air: an arc from above to below that opens, and then only its tips are left."""
+    y, x = np.mgrid[0:32, 0:32] - 15.5
+    # The arm is the middle of the stroke, behind the picture.
+    far, turn = np.hypot(x + 14, y * 1.25), np.degrees(np.arctan2(y, x + 14))
+    made = []
+    for begins, ends, thick in ((-72, 20, 8.0), (-58, 58, 6.0), (0, 64, 3.0)):
+        along = np.clip((turn - begins) / (ends - begins), 0, 1)
+        # Thickest a little before the end, where the blade is.
+        wide = thick * np.sin(np.pi * along ** 1.6)
+        off = 27 - far
+        there = (off >= 0) & (off < wide) & (turn > begins) & (turn < ends)
+        made.append(_colored(np.clip(0.35 + 0.65 * along - 0.5 * off / np.maximum(wide, 1), 0, 1), there, ("w", "w", "b", "g3")))
+    return made
+
+
+def special() -> list[np.ndarray]:
+    """The grenade that clears the screen."""
+    return [np.asarray(Image.open(PAINTED / "special.png").convert("RGBA"))]
+
+
 RADII, WIDTHS = (14, 23, 30), (5, 4, 2)
 
 
@@ -235,6 +256,7 @@ def ring(radii=RADII, widths=WIDTHS) -> list[np.ndarray]:
 
 SHEETS = {"blast": blast, "puff": puff, "flame": flame, "spark": spark, "ripple": ripple, "scrap": scrap, "goo": goo,
           "shots": lambda: tracer() + dart() + bolt(), "bullet": bullet, "grenade": grenade, "muzzle": muzzle, "cores": cores, "ring": ring,
+          "slash": slash, "special": special,
           "blast_smooth": lambda: blast(smooth(BLAST_TIMES)), "puff_smooth": lambda: puff(smooth(PUFF_TIMES)),
           "flame_smooth": lambda: flame(smooth(FLAME_TIMES)),
           "ring_smooth": lambda: ring(np.linspace(14, 31, 12), np.linspace(5, 1.5, 12))}

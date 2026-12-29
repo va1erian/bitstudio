@@ -1,0 +1,74 @@
+// The knife: whoever pulls the trigger with somebody right before them does not shoot, but strikes.
+// It is stronger than any shot and hits all who are there, as it takes courage to be so near.
+
+let SLASH = image("gfx/slash.png", 32, 32, 1);
+
+// How far before the hero it reaches. Whoever runs at them has to come about 27 pixels closer before
+// it hurts, which takes eight frames.
+let ARM: i16 = 30;
+let KNIFE_HARM: i16 = 10;
+// A stroke: the arm goes back, hits, and comes to rest. Nothing is shot meanwhile.
+let STROKE: u8 = 15;
+let HITS_AT: u8 = 12;
+let RESTS_AT: u8 = 5;
+// The first of the three pictures in BODY, and the frames of each picture of the light of the blade.
+let KNIFE: u8 = 72;
+let LIGHT_HELD: u8 = 3;
+
+// Goes on with a stroke or begins one, and tells whether the hands are busy with it.
+fn strikes() -> bool {
+    if hero.slide > 0 { hero.stroke = 0; }
+    if hero.stroke > 0 {
+        hero.stroke -= 1;
+        if hero.stroke == HITS_AT { cut(); }
+        return true;
+    }
+    // Whoever aims straight up or down means somebody else.
+    if !keys.fire || hero.slide > 0 || dives() || hero.aim == 2 || hero.aim == 4 { return false; }
+    // Always when the gun would shoot. While it waits every other frame will do, as nobody is so fast.
+    if arms.pause > 0 && screen.ticks & 1 != 0 || !somebody_near() { return false; }
+    hero.stroke = STROKE;
+    // In a leap they are seen upright, and not rolled up.
+    hero.shown = STROKE + 6;
+    play(SLICE);
+    true
+}
+
+fn somebody_near() -> bool {
+    for (e: Entity, foe: Foe) {
+        if in_reach(e) { return true; }
+    }
+    false
+}
+
+fn cut() {
+    for (e: Entity, foe: Foe) {
+        if in_reach(e) {
+            chip(((foe.box_l + foe.box_r) >> 1) as fix, hero.y - (tall_hero() >> 1) as fix);
+            hurt_foe(e, KNIFE_HARM);
+        }
+    }
+}
+
+// Rulers are left to the gun: a knife would keep it from shooting at what is soft in them.
+fn in_reach(e: Entity) -> bool {
+    if e[Foe].kind == Kind::Part || e[Foe].box_r <= e[Foe].box_l { return false; }
+    let x = hero.x as i16;
+    let ahead = if hero.left { x - e[Foe].box_r } else { e[Foe].box_l - x };
+    let behind = if hero.left { x - e[Foe].box_l } else { e[Foe].box_r - x };
+    if ahead > ARM || behind < 0 { return false; }
+    let y = hero.y as i16;
+    e[Foe].box_b > y - tall_hero() && e[Foe].box_t < y
+}
+
+// Which of its three pictures the body has.
+fn stroke_picture() -> u8 {
+    KNIFE + if hero.stroke > HITS_AT { 0 } else if hero.stroke > RESTS_AT { 1 } else { 2 }
+}
+
+// The light that the blade leaves in the air, before a waist at `waist` on the screen.
+fn show_slash(x: i16, waist: i16, flip: u8) {
+    if hero.stroke > HITS_AT || hero.stroke <= HITS_AT - LIGHT_HELD * 3 { return; }
+    let age = HITS_AT - hero.stroke;
+    screen.draw(SLASH, if age < LIGHT_HELD { 0 } else if age < LIGHT_HELD * 2 { 1 } else { 2 }, x + if hero.left { -36 } else { 4 }, waist - 24, flip);
+}

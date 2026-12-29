@@ -74,6 +74,7 @@ let AIM_ANGLES: [u8; 6] = [0, 224, 192, 32, 64, 0];
 
 fn shoot() {
     if arms.pause > 0 { arms.pause -= 1; }
+    if strikes() { return; }
     if !keys.fire || arms.pause > 0 || hero.slide > 0 || dives() { return; }
     let gun = arms.gun;
     arms.pause = PAUSES[gun];

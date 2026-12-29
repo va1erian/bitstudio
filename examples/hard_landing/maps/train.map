@@ -55,6 +55,7 @@ thing thrower 1660 136
 thing turret 1740 160
 thing guard 1810 120
 thing guard 1870 80
+thing special 1870 80
 thing runner 1890 80
 thing ambush 1910 60 who=last_stand
 thing drone 2040 50

@@ -39,6 +39,8 @@ struct Hero {
     wet: bool,
     // How long the kick of a shot is seen, and how long the gun after the last one.
     kick: u8, shown: u8,
+    // What is left of a stroke with the knife.
+    stroke: u8,
     push: fix,
     life: u8 = 4, lives: u8 = 3,
     hurt: u8, mercy: u8,
@@ -62,6 +64,7 @@ fn place_hero(x: i16, y: i16) {
     hero.left = false;
     hero.air = 0;
     hero.slide = 0;
+    hero.stroke = 0;
     hero.hurt = 0;
     hero.push = 0.0;
     hero.mercy = 60;
@@ -270,6 +273,7 @@ fn hurt_hero() {
     hero.dy = -2.4;
     hero.dx = if hero.left { 1.0 } else { -1.0 };
     hero.slide = 0;
+    hero.stroke = 0;
     hero.air = LATE + 1;
     shake(10);
     flash(2);
@@ -411,11 +415,15 @@ fn show_hero() {
     hero.waist = if hero.wet { WADING } else { WAISTS[hero.legs] };
     let waist = y - hero.waist;
     let stands = hero.legs == STANDS;
-    let frame = hero.aim * 12 + HELD[arms.gun] * 3 + if hero.kick > 1 { KICKED } else { FLUTTERS * waves(if stands { 4 } else { 2 }) };
+    // Who strikes from the ground stays there, and only the light of the blade is seen.
+    let strikes = hero.stroke > 0 && !hero.prone;
+    let aim = if strikes { 0 } else { hero.aim };
+    let frame = if strikes { stroke_picture() } else { aim * 12 + HELD[arms.gun] * 3 + if hero.kick > 1 { KICKED } else { FLUTTERS * waves(if stands { 4 } else { 2 }) } };
     // Who stands still breathes.
     let breath = if stands { waves(5) as i16 } else { 0 };
-    let across = BODY_X[hero.aim];
-    screen.draw(BODY, frame, x - if hero.left { 32 - across } else { across }, waist - BODY_Y[hero.aim] + breath, flip);
+    let across = BODY_X[aim];
+    if hero.stroke > 0 { show_slash(x, waist, flip); }
+    screen.draw(BODY, frame, x - if hero.left { 32 - across } else { across }, waist - BODY_Y[aim] + breath, flip);
     if hero.wet { return; }
     let back = if !hero.prone { 0 } else if hero.left { -LEGS_BACK } else { LEGS_BACK };
     screen.draw(LEGS, hero.legs, x - 16 - back, waist - 1, flip);

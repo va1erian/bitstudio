@@ -14,6 +14,7 @@ POSES = {
     "hero_body": [f"body{aim}_{gun * 2}" for gun in range(GUNS) for aim in range(AIMS)],
     "hero_legs": [f"legs{i}" for i in range(12)],
     "hero_whole": [f"whole{i}" for i in range(5)],
+    "hero_knife": [f"knife{i}" for i in range(3)],
     "army_soldier": [f"soldier{i}" for i in range(15)],
     "army_machines": [*(f"turret{i}" for i in range(6)), "drone0", "drone2"],
 }
@@ -53,6 +54,8 @@ def sheets() -> dict[str, list[np.ndarray]]:
         for gun in range(GUNS):
             rest = found[f"body{aim}_{gun * 2}"]
             made["body"] += [rest, kicked(rest, aim), fluttered(rest)]
+    # The strokes of the knife, which are the same with every gun: see `knife.rv`.
+    made["body"] += [found[f"knife{i}"] for i in range(3)]
     return made
 
 

@@ -58,5 +58,6 @@ thing pod 2000 50 core=Core::Seeker
 thing guard 2056 128
 thing flyer 2060 60
 thing turret 2184 96
+thing special 2200 96
 thing guard 2250 144
 thing ambush 2260 100 who=last_stand

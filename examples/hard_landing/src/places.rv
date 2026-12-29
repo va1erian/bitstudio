@@ -90,6 +90,7 @@ fn clear_all() {
     for (e: Entity, Shot) { e.despawn(); }
     for (e: Entity, Bullet) { e.despawn(); }
     for (e: Entity, Gift) { e.despawn(); }
+    for (e: Entity, Special) { e.despawn(); }
     for (e: Entity, Body) { e.despawn(); }
     shots_out = 0;
     bullets_out = 0;

@@ -18,6 +18,7 @@ import actors  # noqa: E402
 import develop  # noqa: E402
 import inks  # noqa: E402
 import recipe  # noqa: E402
+import strokes  # noqa: E402
 import terrain  # noqa: E402
 
 FORGE = HERE.parent / "pixel_forge"
@@ -35,12 +36,21 @@ def shown(name: str) -> np.ndarray:
     return dots
 
 
+def charted(wish: recipe.Wish) -> list[np.ndarray]:
+    """What is in each box of a template."""
+    if wish.name == "hero_knife":
+        return [strokes.chart(number) for number in range(len(wish.parts))]
+    if wish.name == "special_grenade":
+        return [strokes.grenade()]
+    if wish.kind == "poses":
+        return [develop.chart(name) for name in actors.POSES[wish.name]]
+    return [shown(part.name) for part in wish.parts]
+
+
 def laid_out(wish: recipe.Wish) -> np.ndarray:
     wide, high = wish.size
     out = np.zeros((high, wide, 4), np.uint8)
-    names = actors.POSES[wish.name] if wish.kind == "poses" else [part.name for part in wish.parts]
-    for part, name in zip(wish.parts, names, strict=True):
-        dots = develop.chart(name) if wish.kind == "poses" else shown(name)
+    for part, dots in zip(wish.parts, charted(wish), strict=True):
         # In the middle of the box, if it is larger.
         x, y = (at + (room - size) // 2 for at, room, size in zip(part.at, part.size, dots.shape[1::-1]))
         out[y:y + dots.shape[0], x:x + dots.shape[1]] = dots
