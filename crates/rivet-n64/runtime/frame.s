@@ -9,7 +9,9 @@ SCREEN_BYTES = 320*240*2
 
 section bss
 back:   ds 4            ; the buffer that is drawn into
-shown:  ds 4            ; which of `blanks` the picture has been there since
+shown:  ds 4            ; which of `blanks` the picture has been there since,
+lasted: ds 4            ; and how many of them the one before it was there
+ready:  ds 4            ; the buffer that a blank is to show, or 0
 section text
 
 ; The registers of the picture from the second on: 60 pictures a second without halves, the
@@ -64,27 +66,35 @@ hal_end_frame:
     addiu   sp, sp, 8
     jr      ra
 
-; Waits until the frame has lasted for BLANKS vertical blanks, and shows what is drawn.
-; Returns how many blanks there were.
+; Has what is drawn shown at the first blank from now on at which the frame has lasted for
+; BLANKS of them. Returns how many there were.
 show_frame:
     addiu   sp, sp, -8
     sw      ra, 0(sp)
     jal     wait_drawn
-    ; One that has passed already is too late to change the buffers.
-    lw      a1, blanks
-.wait:
-    la      a0, blanks
+    lw      a1, back
+    sw      a1, ready
+    la      a0, ready
     jal     wait_change
-    move    a1, v0
-    lw      t3, shown
-    subu    t1, v0, t3
-    sltiu   t4, t1, BLANKS
-    bnez    t4, .wait
-    sw      v0, shown
-    move    v0, t1
-    li      t0, VI
-    lw      t3, back
-    sw      t3, VI_FROM(t0)
+    lw      v0, lasted
     lw      ra, 0(sp)
     addiu   sp, sp, 8
+    jr      ra
+
+; Does so. Only called at a blank, and first of all: the register may only be written before
+; the picture begins (libdragon, `include/vi.h`), and the sounds can take longer than that.
+; a0 is the number of the blank. Changes t0 to t2.
+show_ready:
+    lw      t1, ready
+    beqz    t1, .none
+    lw      t2, shown
+    subu    t2, a0, t2
+    sltiu   t0, t2, BLANKS
+    bnez    t0, .none
+    li      t0, VI
+    sw      t1, VI_FROM(t0)
+    sw      zero, ready
+    sw      a0, shown
+    sw      t2, lasted
+.none:
     jr      ra

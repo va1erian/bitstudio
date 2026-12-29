@@ -277,3 +277,6 @@ impl Machine for Nintendo64 {
         Some(self.saved.clone())
     }
 }
+
+#[cfg(test)]
+mod blank_tests;

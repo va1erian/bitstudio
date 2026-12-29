@@ -49,6 +49,10 @@ Everything behind that is our own.
 **Interrupts.** Two of them: the vertical blank counts the blanks and mixes the sound, and the RDP says that a picture is drawn
 (`runtime/blank.s`). Whoever waits for either rests in a jump to itself, which emulators know and leave out.
 
+**The next picture is shown first of all at a blank**, before the sounds. The registers for that may only be written until the picture
+begins (libdragon `include/vi.h`), 17 lines after the interrupt. Mixing 16 voices takes until a quarter of the picture is sent
+(*measured*), and it came apart there at first. No emulator shows that, so `rivet-emu/src/nintendo64/blank_tests.rs` looks at the line.
+
 **Printing.** `log` writes to an IS-Viewer, a device of developers that emulators have (`runtime/log.s`).
 
 ## How it draws

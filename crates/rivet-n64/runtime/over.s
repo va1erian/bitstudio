@@ -194,11 +194,13 @@ hal_picture:
     lw      t2, over_last
     sltu    at, t0, t2
     beqz    at, .none
-    sw      zero, over_letters
     andi    a0, a0, $FFFF
     sll     a0, a0, 4
     la      t1, pictures
     addu    a0, a0, t1
+    lw      t1, 8(a0)
+    beqz    t1, .none               ; it is not in this stage
+    sw      zero, over_letters
     lw      s6, 12(a0)              ; whether two pixels are in a byte
     ; How it is mixed. What is added comes twice, and first only takes light away.
     lw      s7, 56(sp)

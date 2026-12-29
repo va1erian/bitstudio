@@ -15,7 +15,7 @@ ENDS = 120
 section bss
 turn:   ds 36           ; the turn as nine words, row by row,
 place:  ds 12           ; the place in 16.16,
-stretch: ds 4           ; and by how much spheres may be larger for it, 0 to 2 bits
+stretch: ds 4           ; and by how much spheres may be larger for it, 0 to 3 bits
 ; For the mesh that is drawn.
 tint:   ds 4
 behind: ds 4
@@ -96,6 +96,10 @@ hal_transform:
     sltu    at, a0, t1
     bnez    at, .known
     li      v0, 2
+    sll     t1, t1, 2
+    sltu    at, a0, t1
+    bnez    at, .known
+    li      v0, 3                   ; the largest board (`__board` in the prelude)
 .known:
     sw      v0, stretch
     jr      ra

@@ -250,6 +250,18 @@ fn boards_stand_on_the_ground_and_face_the_camera() {
     }
 }
 
+/// The middle of each is beside the picture, by more than half of its size.
+#[test]
+fn the_largest_boards_are_seen_up_to_their_edges() {
+    for at in ["0.0, 6.6, 20.0", "0.0, -39.0, 20.0", "27.0, -15.0, 20.0"] {
+        let source = format!(
+            "let WALL = texture(\"gfx/wall.png\");
+             system show {{ space.board(WALL, 0, vec({at}), 31.0, color(255, 255, 255)); }}"
+        );
+        assert!(lit(&compared(700, &source)) > 1000, "{at}");
+    }
+}
+
 #[test]
 fn the_lens_changes_how_much_is_seen() {
     let draw = "space.draw(GEM, vec(0.5, 0.0, 6.0), 100, 200, 0, WHITE);";

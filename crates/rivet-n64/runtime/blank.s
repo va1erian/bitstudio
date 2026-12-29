@@ -95,6 +95,7 @@ interrupted:
     lw      a0, blanks
     addiu   a0, a0, 1
     sw      a0, blanks
+    jal     show_ready
     andi    a0, a0, $FFFF
     jal     game_at_blank
     jal     mix_voices

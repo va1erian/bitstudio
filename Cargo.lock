@@ -2726,6 +2726,7 @@ dependencies = [
  "rivet-compiler",
  "rivet-machine",
  "rivet-mir",
+ "rivet-n64",
  "rivet-ps1",
  "rustyn64-core",
  "snes-config",
