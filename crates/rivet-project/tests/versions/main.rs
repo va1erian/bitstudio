@@ -1,6 +1,7 @@
 //! Sources for certain machines: which file a machine gets, and what is said when one lacks
 //! what the others need of it.
 
+mod pictures;
 mod unused;
 
 use rivet_project::{MANIFEST, Problem, Project, Target, Unsaved};
@@ -12,12 +13,17 @@ struct Folder(PathBuf);
 
 impl Folder {
     fn with(files: &[(&str, &str)]) -> Folder {
+        let files: Vec<(&str, &[u8])> = files.iter().map(|(n, t)| (*n, t.as_bytes())).collect();
+        Folder::of_bytes(&files)
+    }
+
+    fn of_bytes(files: &[(&str, &[u8])]) -> Folder {
         static COUNT: AtomicU32 = AtomicU32::new(0);
         let id = (std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed));
         let root = std::env::temp_dir().join(format!("rivet-versions-{}-{}", id.0, id.1));
         let _ = std::fs::remove_dir_all(&root);
         let folder = Folder(root);
-        let manifest = (MANIFEST, "title = \"T\"\n");
+        let manifest = (MANIFEST, &b"title = \"T\"\n"[..]);
         for (name, text) in [manifest].iter().chain(files) {
             let file = folder.0.join(name);
             std::fs::create_dir_all(file.parent().expect("a folder")).expect("it is made");
@@ -436,6 +442,9 @@ fn a_file_is_looked_at_for_a_machine_that_has_it() {
         ("src/main.rv", MAIN),
         ("src/veil.rv", ""),
         ("src/veil.md.rv", ""),
+        ("gfx/a.png", ""),
+        ("gfx/a.md.png", ""),
+        ("gfx/b.png", ""),
     ]);
     let project = folder.project();
     for (name, chosen, wanted) in [
@@ -443,7 +452,11 @@ fn a_file_is_looked_at_for_a_machine_that_has_it() {
         ("src/veil.md.rv", Target::Snes, Target::MegaDrive),
         ("src/veil.rv", Target::MegaDrive, Target::Pc),
         ("src/veil.rv", Target::Snes, Target::Snes),
-        ("gfx/a.md.png", Target::Snes, Target::Snes),
+        ("gfx/a.md.png", Target::Snes, Target::MegaDrive),
+        ("gfx/a.md.png", Target::MegaDrive, Target::MegaDrive),
+        ("gfx/a.png", Target::MegaDrive, Target::Pc),
+        ("gfx/b.png", Target::MegaDrive, Target::MegaDrive),
+        ("gfx/none.png", Target::MegaDrive, Target::MegaDrive),
         ("rivet.toml", Target::Snes, Target::Snes),
     ] {
         assert_eq!(project.machine_of(name, chosen), wanted, "{name}");

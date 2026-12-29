@@ -701,6 +701,22 @@ Anything else in a version is its own business, as are its systems and its bodie
 use that no machine has beside the first version, such as a `dark.md.rv` that calls a helper of `veil.md.rv`. Tests and the debugger
 run on the PC, and so know only its version.
 
+**Pictures** can have versions too, as can the one of a font. The program and the maps go on naming the common one:
+
+| | |
+|---|---|
+| `gfx/village.png` | for all machines that have none of their own |
+| `gfx/village.snes.pc.png` | instead of it on a Super Nintendo and on the PC |
+
+These two show [more colours at a time](#assets) than a Mega Drive, so where that has to mix two colours in dots,
+their version can have the ones between. All versions of a picture are of the same size, with the same tile or
+frame in each place, as the program and the maps count them. Nothing else has to be the same. This is checked:
+
+```text
+gfx/village.snes.pc.png is 256x192 pixels, but gfx/village.png 256x200; versions of a picture are of the same size
+gfx/village.sness.png: there is no machine `sness`; between the dots are the machines that a file is for, of `pc`, `md`, `snes`
+```
+
 ## 3D projects
 
 3D projects run on a PC and a PlayStation. [Your first 3D game](guide/first-3d-game.md) builds one step by step.
@@ -1201,8 +1217,16 @@ and blank lines: those above the header, above a row and after the last row, and
 a comment at the end of a row, which goes only if a resize removes the row.
 
 Paths are relative to the project. An image may use 15 colours and transparency.
-A tile sheet may use 60, but each of its 8x8 tiles only 15. Together, pictures
-must fit in 4 palettes of 15 colours, which the compiler arranges.
+A tile sheet may use more, but each of its 8x8 tiles only 15. Together, pictures
+must fit in the palettes of the machine, of 15 colours each, which the compiler arranges:
+
+| | for tiles | for images | colours that a sheet may use |
+|---|---|---|---|
+| Mega Drive | 4 for both together | | 60 |
+| Super Nintendo, PC | 7 | 4 others | 105 |
+
+So what fits on a Mega Drive fits everywhere. For the others there can be [versions of a
+picture](#files-for-a-machine) that use what they have.
 
 `BRICKS.at(n)` is tile `n` of a sheet, and `BRICKS.from(n)` the sheet without the tiles before that. A sheet with at most 15 colours and 256
 tiles is simple: its name is a `tile`, and `BRICKS + n` is the same as `BRICKS.at(n)`.
@@ -1222,7 +1246,7 @@ screen.fade(0);
 screen.stage(CASTLE);
 ```
 
-Each stage has video memory and the 4 palettes for itself. Whatever no stage names
+Each stage has video memory and all palettes for itself. Whatever no stage names
 is in all of them, and so is the font if it is used. The first stage as written, in
 `main.rv` and then in the other files by name, is there from the start.
 `screen.stage` turns the picture off while it loads, which takes some frames.

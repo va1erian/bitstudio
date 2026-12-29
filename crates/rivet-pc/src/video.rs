@@ -5,8 +5,8 @@ mod lines;
 mod rooms;
 mod spotlight;
 
-use rivet_mir::Target;
 use rivet_mir::assets::{Assets, Lettering, Piece};
+use rivet_mir::{PC_LETTER_CELLS, Target};
 
 use crate::canvas::Bitmap;
 use crate::image::{TILE_BYTES, VIDEO_TILES};
@@ -66,7 +66,9 @@ pub(crate) struct Video {
     /// back and front layers.
     lines: [LineTable; CHANNELS],
     pub spotlight: Spotlight,
-    palette: [u16; 64],
+    palette: [u16; Target::Pc.colors()],
+    /// The palette of the cells with letters.
+    letter_palette: u8,
     /// Brightness, 0..=15.
     fade: u8,
     sprites: Vec<Placed>,
@@ -91,7 +93,8 @@ impl Video {
             scroll: [(0, 0); 2],
             lines: [const { LineTable::new() }; CHANNELS],
             spotlight: Spotlight::new(),
-            palette: [0; 64],
+            palette: [0; Target::Pc.colors()],
+            letter_palette: assets.lettering.palette,
             fade: 15,
             sprites: Vec::with_capacity(MAX_PIECES),
             rooms: Rooms::new(assets),
@@ -342,8 +345,11 @@ impl Video {
                 let ty = flipped(my, Target::Pc.cell_flip_y());
                 let color = tile_pixel(&self.tiles, cell_tile(cell), tx, ty);
                 if color != 0 {
-                    let palette = (cell >> CELL_PALETTE_SHIFT) & 3;
-                    *out = palette as u8 * 16 + color;
+                    let palette = match cell_palette(cell) {
+                        PC_LETTER_CELLS => self.letter_palette,
+                        palette => palette as u8,
+                    };
+                    *out = palette * 16 + color;
                 }
             }
         }
@@ -395,7 +401,12 @@ impl Video {
 
 /// The tile a cell shows, as `Target::cell` puts it there.
 fn cell_tile(cell: u16) -> usize {
-    usize::from(cell & 0x3FF | (cell >> 2) & 0x400)
+    let is_letter = cell_palette(cell) == PC_LETTER_CELLS;
+    usize::from(cell & 0x3FF | u16::from(is_letter) << 10)
+}
+
+fn cell_palette(cell: u16) -> u16 {
+    cell >> CELL_PALETTE_SHIFT & 7
 }
 
 /// The colour number at (`x`, `y`) of a packed 4bpp tile; tiles that were not

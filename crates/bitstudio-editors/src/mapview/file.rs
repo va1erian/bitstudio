@@ -6,7 +6,7 @@ use rivet_assets::{Map, Picture};
 
 use crate::EditorError;
 use crate::map::TileSet;
-use crate::project::pictures;
+use crate::project::{pictures, read_inside};
 
 /// A `.map` file read for editing.
 #[derive(Debug)]
@@ -58,8 +58,8 @@ pub(super) fn read(path: &Path) -> Result<(Vec<u8>, Map), EditorError> {
 /// Reads the tile set `relative` names in the project at `root`, in
 /// squares of `side` pixels.
 pub(super) fn load_tiles(root: &Path, relative: &str, side: u16) -> Result<TileSet, String> {
-    let bytes = rivet_files::fs::read(root.join(relative))
-        .map_err(|error| format!("Cannot read {relative}: {error}"))?;
+    let bytes =
+        read_inside(root, relative).map_err(|error| format!("Cannot read {relative}: {error}"))?;
     let picture = Picture::decode_png(&bytes).map_err(|error| format!("{relative}: {error}"))?;
     TileSet::new(picture, side)
         .ok_or_else(|| format!("{relative} is smaller than one {side}x{side} tile"))

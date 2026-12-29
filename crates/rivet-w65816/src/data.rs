@@ -5,9 +5,9 @@ mod stages;
 use std::fmt::Write as _;
 
 use rivet_mir::assets::{SpriteImage, Stream};
-use rivet_mir::{Program, Ty};
+use rivet_mir::{Program, Target, Ty};
 
-use crate::alloc::{Allocation, GLOBALS};
+use crate::alloc::{Allocation, COLOURS, GLOBALS};
 use crate::canvas;
 use crate::codegen::table_label;
 use crate::letters;
@@ -80,8 +80,14 @@ fn sprites(images: &[SpriteImage], streams: &[Stream], records: &[u16]) -> Resul
             return Err(format!("sprite {i}: frames differ in piece count"));
         }
         // Priority 2 is in front of BG cells and behind their priority cells.
-        // Palettes 4 to 7 are those that `Fade` can add light to.
-        let attributes = 0x2000 | u16::from(image.palette & 3 | 4) << 9;
+        // `upload_palette` puts the palettes of sprites into the last 4, which are those
+        // that `Fade` can add light to.
+        let palettes = Target::Snes.sprite_palettes();
+        let palette = usize::from(image.palette);
+        if !palettes.contains(&palette) {
+            return Err(format!("sprite {i}: there is no palette {palette}"));
+        }
+        let attributes = 0x2000 | ((palette - palettes.start + 4) << 9) as u16;
         let frame_table = words_out.len();
         words_out.resize(frame_table + image.frames.len(), 0);
         for (f, frame) in image.frames.iter().enumerate() {
@@ -205,7 +211,13 @@ pub(crate) fn blocks(program: &Program, sound: &Image) -> Result<(String, Vec<Bl
         return Err("the values for lines are too many or begin without zeros".into());
     }
     let graphics = stages::blocks(assets)?;
-    let mut constants = format!("SPRITE_COUNT = {}\n", assets.sprites.len());
+    let mut constants = format!(
+        "SPRITE_COUNT = {}\nCGSHADOW = {COLOURS}\nCELL_COLOURS = {}\nALL_COLOURS = {}\n",
+        assets.sprites.len(),
+        // In bytes: those of cells, and with those of sprites behind them.
+        2 * 16 * Target::Snes.cell_palettes().len(),
+        2 * Target::Snes.colors(),
+    );
     constants.push_str(&letters::constants(lettering)?);
     constants.push_str(&canvas::constants(assets)?);
     constants.push_str(&sound.constants());

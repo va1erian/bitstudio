@@ -116,7 +116,7 @@ fn stages_reuse_video_memory_and_palettes() {
         assert_ne!(first(scenes[0].0), first(always.0));
         assert_eq!(packed.assets.stages.len(), 3);
         for stage in &packed.assets.stages {
-            assert_eq!(stage.palette.len(), 64);
+            assert_eq!(stage.palette.len(), target.colors());
             let loaded: u16 = stage.tiles.iter().map(|load| load.count).sum();
             assert_eq!(loaded, 8 + 16, "{}", target.title());
         }

@@ -15,7 +15,7 @@ use super::tiles::{Tile, TilePlan};
 use super::{Packed, Packer, TileSet};
 use crate::AssetError;
 use crate::encode::{TILE_BYTES, push_tile};
-use crate::palette::{PALETTES, Packing};
+use crate::palette::Packing;
 use crate::stage_set::Stages;
 
 /// Mega Drive tiles lie below the first tile map at VRAM `$C000`
@@ -152,7 +152,7 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
         .map(|((plan, _), &first)| plan.set(first, packer.first_palette(), target))
         .collect();
     let mut assets = Assets {
-        palette: palette_words(packing, 0),
+        palette: palette_words(packing, 0, target),
         sprites: plans
             .iter()
             .zip(&sprite_places)
@@ -247,7 +247,7 @@ fn store(
         .zip(sprite_loads)
         .enumerate()
         .map(|(stage, (tiles, sprite_tiles))| Stage {
-            palette: palette_words(packing, stage),
+            palette: palette_words(packing, stage, packer.target),
             tiles,
             sprite_tiles,
         })
@@ -308,8 +308,8 @@ fn pool(parts: &[Part], stages: usize, target: Target) -> Result<Pool, AssetErro
     Ok((bytes, loads))
 }
 
-fn palette_words(packing: &Packing, stage: usize) -> Vec<u16> {
-    let mut words = vec![0; PALETTES * 16]; // Unused entries are black.
+fn palette_words(packing: &Packing, stage: usize, target: Target) -> Vec<u16> {
+    let mut words = vec![0; target.colors()]; // Unused entries are black.
     for (palette, colors) in words.chunks_mut(16).zip(&packing.stages[stage]) {
         for (word, color) in palette[1..].iter_mut().zip(colors) {
             *word = color.unwrap_or(0);

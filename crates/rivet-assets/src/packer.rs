@@ -14,7 +14,7 @@ use rivet_mir::assets::{Assets, LETTER_LAYER_PALETTE};
 
 use crate::groups::{self, Groups};
 use crate::letters::{self, Extent};
-use crate::sheet::{Indexed, PALETTE_COLORS, SCREEN_COLORS};
+use crate::sheet::{Indexed, PALETTE_COLORS, screen_colors};
 use crate::stage_set::Stages;
 use crate::{AssetError, Picture};
 
@@ -150,10 +150,10 @@ impl Packer {
     pub fn tiles(&mut self, name: &str, picture: &Picture) -> Result<TileSetId, AssetError> {
         let label = format!("tile sheet `{name}`");
         check_sheet(&label, picture)?;
-        let image = Indexed::new(&label, picture, self.target, SCREEN_COLORS)?;
+        let image = Indexed::new(&label, picture, self.target, screen_colors(self.target))?;
         self.tile_sheets.push(TileSheet {
             name: name.to_string(),
-            groups: groups::divide(&label, &image)?,
+            groups: groups::divide(&label, &image, self.target)?,
             image,
             shown: true,
         });

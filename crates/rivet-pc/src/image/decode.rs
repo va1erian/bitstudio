@@ -159,6 +159,7 @@ impl<'a> Reader<'a> {
     fn lettering(&mut self) -> Result<Lettering> {
         Ok(Lettering {
             pictures: self.bytes()?,
+            palette: self.u8()?,
             first: self.u16()?,
             tiles: self.u16()?,
             layer: None,

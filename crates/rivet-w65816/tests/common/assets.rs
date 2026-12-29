@@ -72,6 +72,9 @@ fn piece(dx: u8, dy: u8, w: u8, tile: u16) -> Piece {
     }
 }
 
+/// The palette of all sprites, which has the colours of palette 0 too.
+const SPRITE_PALETTE: usize = Target::Snes.sprite_palettes().start;
+
 /// Sprite images:
 /// 0: 16x16, two frames: quadrants red, green, blue, white; then all yellow.
 /// 1: 8x8 magenta.
@@ -87,11 +90,12 @@ pub fn assets() -> Assets {
     let image = |width, height, frames| SpriteImage {
         width,
         height,
-        palette: 0,
+        palette: SPRITE_PALETTE as u8,
         frames,
     };
     let mut palette: Vec<u16> = COLORS.map(|c| Target::Snes.color(c)).to_vec();
-    palette.resize(64, 0);
+    palette.resize(Target::Snes.colors(), 0);
+    palette.copy_within(..16, 16 * SPRITE_PALETTE);
     Assets {
         stages: Vec::new(),
         tiles: background(),

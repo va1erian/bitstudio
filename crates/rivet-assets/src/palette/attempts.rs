@@ -2,7 +2,7 @@
 
 use std::cmp::Reverse;
 
-use super::{Need, PALETTES, Palette, Place};
+use super::{Need, Palette, Place, Room};
 use crate::sheet::PALETTE_COLORS;
 
 /// How many placements the exhaustive search tries before giving up.
@@ -13,14 +13,14 @@ const RESTARTS: usize = 10;
 
 /// What is in the palettes and where each need went, in the order of the needs.
 pub(super) struct Found {
-    pub palettes: [Palette; PALETTES],
+    pub palettes: Vec<Palette>,
     pub places: Vec<Place>,
 }
 
 impl Found {
-    fn empty(needs: usize, stages: usize) -> Found {
+    fn empty(needs: usize, room: Room) -> Found {
         Found {
-            palettes: std::array::from_fn(|_| Palette(vec![[None; PALETTE_COLORS]; stages])),
+            palettes: vec![Palette(vec![[None; PALETTE_COLORS]; room.stages]); room.palettes],
             places: vec![Place::default(); needs],
         }
     }
@@ -35,17 +35,17 @@ pub(super) fn largest_first(needs: &[Need]) -> Vec<usize> {
 
 /// Places each need of `order` where it shares the most colours. The error is
 /// the position in `order` of the first that fits nowhere.
-pub(super) fn greedy(needs: &[Need], order: &[usize], stages: usize) -> Result<Found, usize> {
-    let mut found = Found::empty(needs.len(), stages);
+pub(super) fn greedy(needs: &[Need], order: &[usize], room: Room) -> Result<Found, usize> {
+    let mut found = Found::empty(needs.len(), room);
     for (at, &i) in order.iter().enumerate() {
         let need = needs[i];
         let palettes = &mut found.palettes;
-        let mut choices: Vec<usize> = (0..PALETTES).collect();
+        let mut choices: Vec<usize> = (0..room.palettes).collect();
         // Most overlap; else an unused palette; else the fullest one.
         choices.sort_by_cached_key(|&p| {
             let shared = palettes[p].shared(need);
             let len = palettes[p].len(need.stages);
-            Reverse((shared, shared == 0 && len == 0, len, PALETTES - p))
+            Reverse((shared, shared == 0 && len == 0, len, room.palettes - p))
         });
         // The entries of a copy placed before, if a palette has them free.
         let copy = need.twins.and_then(|_| {
@@ -90,10 +90,10 @@ fn widest_order(needs: &[Need]) -> Vec<usize> {
 
 /// [`greedy`] from the widely shared sets, starting again with whatever fitted
 /// nowhere in front.
-pub(super) fn widest_first(needs: &[Need], stages: usize) -> Option<Found> {
+pub(super) fn widest_first(needs: &[Need], room: Room) -> Option<Found> {
     let mut order = widest_order(needs);
     for _ in 0..=RESTARTS {
-        match greedy(needs, &order, stages) {
+        match greedy(needs, &order, room) {
             Ok(found) => return Some(found),
             Err(at) => order[..=at].rotate_right(1),
         }
@@ -103,24 +103,24 @@ pub(super) fn widest_first(needs: &[Need], stages: usize) -> Option<Found> {
 
 /// Whether one pass in either order places everything. It is cheap enough to
 /// ask once for every need, to find out which one is in the way.
-pub(crate) fn packs_at_once(needs: &[Need], stages: usize) -> bool {
+pub(crate) fn packs_at_once(needs: &[Need], room: Room) -> bool {
     [largest_first(needs), widest_order(needs)]
         .iter()
-        .any(|order| greedy(needs, order, stages).is_ok())
+        .any(|order| greedy(needs, order, room).is_ok())
 }
 
 /// The need that finds no room when the widely shared ones choose first.
-pub(crate) fn stuck(needs: &[Need], stages: usize) -> Option<usize> {
+pub(crate) fn stuck(needs: &[Need], room: Room) -> Option<usize> {
     let order = widest_order(needs);
-    greedy(needs, &order, stages).err().map(|at| order[at])
+    greedy(needs, &order, room).err().map(|at| order[at])
 }
 
 /// A backtracking search with a bounded number of steps.
-pub(super) fn search(needs: &[Need], order: &[usize], stages: usize) -> Option<Found> {
+pub(super) fn search(needs: &[Need], order: &[usize], room: Room) -> Option<Found> {
     let Found {
         palettes,
         mut places,
-    } = Found::empty(needs.len(), stages);
+    } = Found::empty(needs.len(), room);
     let mut search = Search {
         needs,
         order,
@@ -139,15 +139,11 @@ struct Search<'a> {
 }
 
 impl Search<'_> {
-    fn place(
-        &mut self,
-        depth: usize,
-        palettes: [Palette; PALETTES],
-    ) -> Option<[Palette; PALETTES]> {
+    fn place(&mut self, depth: usize, palettes: Vec<Palette>) -> Option<Vec<Palette>> {
         let Some(&i) = self.order.get(depth) else {
             return Some(palettes);
         };
-        for p in 0..PALETTES {
+        for p in 0..palettes.len() {
             if self.steps == 0 {
                 return None;
             }
