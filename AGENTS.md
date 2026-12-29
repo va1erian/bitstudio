@@ -31,7 +31,8 @@ python tools/check_file_length.py
 A change that only touches an example game (`examples/`) does not need the whole test
 suite: leave that to the CI.
 
-Review the whole diff of every pull request you open, before it is marked ready or merged:
+Review the whole diff of every pull request you work on, whoever opened it, before it is
+marked ready or merged:
 
 - Do it unprompted, as soon as the work is pushed. Never ask whether to run it, offer it
   for later or wait to be told.
