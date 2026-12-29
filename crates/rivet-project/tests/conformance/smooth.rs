@@ -1,11 +1,10 @@
 //! Smooth light on models: the same on both machines, and rounder than flat faces.
 
-use crate::common::machine;
+use crate::all;
 use crate::levels;
 use crate::meshes::difference;
 use crate::nintendo::looks_like;
 use rivet_machine::Pad;
-use rivet_project::Target;
 use std::fmt::Write as _;
 
 /// How many sides a ball has around, and how many rows of points.
@@ -78,16 +77,16 @@ fn compared(first: &str, size: Size, more: &str) -> Vec<Vec<[u8; 4]>> {
         ("cell.level", level.into()),
     ];
     files.extend(texts.map(|(name, text)| (name.into(), text.into())));
-    let mut machines = Target::SPACE.map(|target| machine(&scene(more), &files, target));
+    let mut machines = all(&scene(more), &files);
     let mut stops = Vec::new();
     for frame in 0..6 * 32 {
         for machine in &mut machines {
             machine.step([Pad(0); 2]).expect("it runs");
         }
         if frame % 32 == 28 {
-            let [pc, console, nintendo] =
+            let [pc, console, nintendo, own] =
                 machines.each_ref().map(|m| m.picture().as_chunks::<4>().0);
-            looks_like(pc, nintendo, 30, &format!("{frame} {first} {more}"));
+            looks_like(own, nintendo, 30, &format!("{frame} {first} {more}"));
             let wrong = difference(pc, console).len();
             assert!(wrong <= 500, "{wrong} differ at {frame}: {first} {more}");
             stops.push(pc.to_vec());

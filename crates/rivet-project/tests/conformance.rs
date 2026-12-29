@@ -48,11 +48,30 @@ mod staged;
 
 use common::machine;
 use rivet_machine::{Button, Machine, Pad};
+use rivet_pc::{Image, PcMachine};
 use rivet_project::{Target, Unsaved};
 
-/// The machines of 3D projects that show the same to the pixel. The third has a depth for each
+/// The machines of 3D projects that show the same to the pixel, if [`alike`] makes them. The third has a depth for each
 /// pixel, and textures that do not bend: `nintendo.rs` looks at its pictures.
 const ALIKE: [Target; 2] = [Target::Pc3d, Target::Ps1];
+
+/// What [`machine`] makes, but textures bend on a PC as they do on a PlayStation.
+fn alike(source: &str, files: &Unsaved, target: Target) -> Box<dyn Machine> {
+    if target != Target::Pc3d {
+        return machine(source, files, target);
+    }
+    let image = Image::from_bytes(&common::game(source, files, target).bytes);
+    Box::new(PcMachine::like_playstation(image.expect("it loads")))
+}
+
+/// The two that are [`alike`], a Nintendo 64, and a PC as it is, whose textures do not bend
+/// either.
+fn all(source: &str, files: &Unsaved) -> [Box<dyn Machine>; 4] {
+    let [pc, console] = ALIKE.map(|target| alike(source, files, target));
+    let straight = [Target::Nintendo64, Target::Pc3d].map(|target| machine(source, files, target));
+    let [nintendo, own] = straight;
+    [pc, console, nintendo, own]
+}
 
 /// Every machine shows at least this much.
 const WIDTH: usize = 256;

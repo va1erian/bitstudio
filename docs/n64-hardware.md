@@ -97,12 +97,12 @@ has a second one behind it, with how bright its colours are.
 `rivet-project/tests/conformance/nintendo.rs` compares the pictures with those of the PC, by the middle colours of small squares. In the
 rooms, levels and figures of the tests, at most 26 of 1,200 squares differ by more than four of the 32 steps of a colour.
 
-- Textures near the camera are straight, where the PC's and the PlayStation's [bend a little](rivet3d-plan.md#textures-that-bend-less).
+- Textures near the camera are straight, as on the PC, where the PlayStation's [bend a little](rivet3d-plan.md#textures-that-bend-less).
 - Meshes that reach into each other meet where they should. The others draw one of them last.
 - **Added light is softer** on what is bright already: a colour with a part at its brightest covers what is behind it.
 - A face is seen up to 256 units away, and beyond if one of its corners is nearer.
 - Colours are up to a step brighter, because of how the chip makes up for the ones it has not.
-- Its frames hold more, so what a PC leaves out can be there.
+- Its frames hold more than a PlayStation's, so what is left out there can be here.
 
 ## What it costs
 

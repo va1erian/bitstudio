@@ -1,5 +1,7 @@
 //! Draws meshes as the PlayStation does: corners on whole pixels, 15 bits of colour, and
-//! no depth but the order in which faces are drawn.
+//! no depth but the order in which faces are drawn. A [`Look`]
+//! says whether it also has the limits of the console: textures that bend, and room for so many
+//! faces.
 //!
 //! [`Scene`] takes the operations of 3D projects and draws a [`Picture`]. It is for the PC
 //! and for editors. The emulator of the PlayStation has a renderer of its own, so that
@@ -12,13 +14,16 @@ mod flat;
 mod fog;
 mod lamp;
 mod light;
+mod look;
 mod near;
 mod order;
 mod scene;
+mod sheet;
 mod triangle;
 mod view;
 
 pub use flat::Part;
+pub use look::Look;
 pub use order::{Order, SIDES, Standing, order};
 pub use scene::{Lit, Scene};
 

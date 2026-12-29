@@ -6,6 +6,7 @@ use crate::cut::{Vertex, cut};
 use crate::fog::{Fog, faded};
 use crate::light::Shine;
 use crate::near::{At, Piece, is_bent, looks_here, pieces};
+use crate::sheet::Sheet;
 use crate::triangle::{Corner, Style};
 use crate::view::{Seen, View, odd};
 
@@ -16,6 +17,8 @@ pub(crate) struct Placed {
     pub is_quad: bool,
     pub style: Style,
     pub texture: Option<u16>,
+    /// Which sheet of the scene says how that lies on it, if it is not spread evenly.
+    pub sheet: Option<usize>,
     pub mix: Option<Mix>,
 }
 
@@ -28,6 +31,7 @@ impl Placed {
             is_quad: corners.len() == 4,
             style,
             texture: face.texture,
+            sheet: None,
             mix,
         }
     }
@@ -97,6 +101,16 @@ impl Around<'_> {
             Style::Shaded
         };
         self.piece(&whole, face, style)
+    }
+
+    /// How the texture lies on a face that has one.
+    pub fn sheet(&self, face: &Face) -> Option<Sheet> {
+        face.texture?;
+        let corners = face.corners.iter();
+        let corner = |corner: &rivet_mir::space::Corner| {
+            Some((*self.points.get(usize::from(corner.point))?, corner.place))
+        };
+        Sheet::new(&corners.map(corner).collect::<Option<Vec<_>>>()?, self.view)
     }
 
     /// The same for a piece that is not cut any more because of its texture. If nothing else

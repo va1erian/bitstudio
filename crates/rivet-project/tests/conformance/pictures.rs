@@ -3,7 +3,7 @@
 use rivet_machine::{Pad, encode_png};
 use rivet_project::{Target, Unsaved};
 
-use crate::common::machine;
+use crate::alike;
 use crate::levels;
 use crate::nintendo::looks_like;
 
@@ -15,7 +15,7 @@ const NAMES: &str =
 fn same(files: &Unsaved, draw: &str) -> Vec<[u8; 4]> {
     let source = format!("{NAMES} system show {{ {draw} }}");
     let [pc, console, nintendo] = Target::SPACE.map(|target| {
-        let mut machine = machine(&source, files, target);
+        let mut machine = alike(&source, files, target);
         for _ in 0..60 {
             machine.step([Pad(0); 2]).expect("it runs");
         }

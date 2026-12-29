@@ -7,6 +7,8 @@ use crate::face::{Around, Placed};
 use crate::fog::Fog;
 use crate::lamp::{self, Lamp};
 use crate::light::{Light, Shine, parts};
+use crate::look::Look;
+use crate::sheet::{Cover, Sheet};
 use crate::triangle;
 use crate::view::{Seen, View};
 
@@ -35,17 +37,25 @@ pub struct Scene {
     lit: Lit,
     /// Faces and how deep they are, in the order they came.
     pub(crate) faces: Vec<(usize, Placed)>,
-    /// The words that are left of [`FRAME_WORDS`].
+    look: Look,
+    /// How textures lie on those of a [`Look::Pc`].
+    sheets: Vec<Sheet>,
+    /// The words that are left of those that the look has room for.
     room: usize,
-    /// Whether something came for which there was no room.
+    /// Whether something came for which a console had no room any more.
     overflowed: bool,
     /// The points of the mesh that was drawn last, kept for their memory.
     seen: Vec<Seen>,
 }
 
 impl Scene {
-    /// An empty one for a picture of this size.
+    /// An empty one for a picture of this size, with the look of a console.
     pub fn new(width: u16, height: u16) -> Scene {
+        Scene::with(width, height, Look::Console)
+    }
+
+    /// The same with a look.
+    pub fn with(width: u16, height: u16, look: Look) -> Scene {
         Scene {
             view: View::new([width, height].map(|side| i32::from(side / 2))),
             light: Light::NONE,
@@ -54,7 +64,9 @@ impl Scene {
             glow: None,
             lit: Lit::default(),
             faces: Vec::new(),
-            room: FRAME_WORDS,
+            look,
+            sheets: Vec::new(),
+            room: look.room(),
             overflowed: false,
             seen: Vec::new(),
         }
@@ -100,17 +112,18 @@ impl Scene {
 
     /// Takes room of the frame for something else that is drawn, if there is some.
     pub fn take(&mut self, words: usize) -> bool {
+        let is_late = self.words() > FRAME_WORDS - MOST_WORDS;
         let fits = self.room >= MOST_WORDS;
         if fits {
             self.room -= words;
         }
-        self.overflowed |= !fits;
+        self.overflowed |= is_late;
         fits
     }
 
-    /// The words that the frame takes so far, of [`FRAME_WORDS`].
+    /// The words that the frame takes so far. A console has [`FRAME_WORDS`].
     pub fn words(&self) -> usize {
-        FRAME_WORDS - self.room
+        self.look.room() - self.room
     }
 
     /// What of the frame so far was drawn in the light of lamps.
@@ -118,7 +131,8 @@ impl Scene {
         self.lit
     }
 
-    /// Whether some of the frame was left out as there was no room for it.
+    /// Whether a console leaves out some of the frame as it has no room for it. A
+    /// [`Look::Pc`] may still show that.
     pub fn overflowed(&self) -> bool {
         self.overflowed
     }
@@ -153,12 +167,20 @@ impl Scene {
         };
         for face in &mesh.faces {
             let before = self.faces.len();
-            for (depth, layers) in around.place(face) {
+            let parts = around.place(face);
+            let has_sheet = self.look == Look::Pc && !parts.is_empty();
+            let sheet = has_sheet.then(|| around.sheet(face)).flatten();
+            let number = sheet.map(|_| self.sheets.len());
+            self.sheets.extend(sheet);
+            for (depth, layers) in parts {
                 if self.take(layers.iter().map(Placed::words).sum()) {
                     // What is mixed comes after all that is as deep, also in other meshes.
                     let covers = usize::from(face.mix.is_none());
                     let depth = depth + usize::from(behind) + covers;
-                    let layers = layers.into_iter().map(|face| (depth, face));
+                    let layers = layers.into_iter().map(|layer| {
+                        let sheet = number;
+                        (depth, Placed { sheet, ..layer })
+                    });
                     self.faces.extend(layers);
                 }
             }
@@ -181,21 +203,24 @@ impl Scene {
             .sort_by_key(|(depth, _)| std::cmp::Reverse(*depth));
         for (_, face) in &self.faces {
             let texture = face.texture.and_then(|n| textures.get(usize::from(n)));
+            let sheet = face.sheet.and_then(|n| self.sheets.get(n));
+            let cover = texture.map(|texture| Cover { texture, sheet });
             let [a, b, c, d] = face.corners;
             // The chip begins with the second half, and takes its corners in this order
             // (`psoxide` `gpu.rs`, `draw_textured_shaded_quad`). It matters where two are
             // as far left (`triangle::leftmost`).
             if face.is_quad {
-                triangle::draw(picture, [b, d, c], face.style, face.mix, texture);
+                triangle::draw(picture, [b, d, c], face.style, face.mix, cover);
             }
-            triangle::draw(picture, [a, b, c], face.style, face.mix, texture);
+            triangle::draw(picture, [a, b, c], face.style, face.mix, cover);
         }
     }
 
     /// Begins an empty frame.
     pub fn clear(&mut self) {
         self.faces.clear();
-        self.room = FRAME_WORDS;
+        self.sheets.clear();
+        self.room = self.look.room();
         self.overflowed = false;
         self.lit = Lit::default();
     }
@@ -396,6 +421,28 @@ mod tests {
         scene.clear();
         assert!(!scene.overflowed() && scene.words() == 0);
         assert!(scene.take(1));
+    }
+
+    #[test]
+    fn a_pc_has_more_room_and_tells_what_a_console_leaves_out() {
+        let mut scene = Scene::with(320, 240, Look::Pc);
+        scene.transform(UPRIGHT, at(4));
+        let mesh = square([255; 3]);
+        // As many as the test above has for a console, which are all that it has room for.
+        let most = (FRAME_WORDS - MOST_WORDS) / 6 + 1;
+        for _ in 0..2 {
+            for _ in 0..most {
+                scene.mesh(&mesh, WHITE, 0, false);
+            }
+            assert!(!scene.overflowed());
+            scene.mesh(&mesh, WHITE, 0, false);
+            assert!(scene.overflowed() && scene.faces.len() == most + 1);
+            for _ in 0..FRAME_WORDS {
+                scene.mesh(&mesh, WHITE, 0, false);
+            }
+            assert_eq!(scene.faces.len(), (4 * FRAME_WORDS - MOST_WORDS) / 6 + 1);
+            scene.clear();
+        }
     }
 
     #[test]

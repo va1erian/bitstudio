@@ -176,8 +176,8 @@ beside it, and name it as the gem does. Some hundred faces are a lot. For textur
 
 - Make pictures of 32x32 or 64x64 with at most 16 colours.
 - Textures do not repeat on a face. Cut the face where they should.
-- Large faces are fine. **Textures bend** a little on what is close, on the PlayStation and just so
-  on the PC, but BitStudio cuts near faces into pieces while the game runs.
+- Large faces are fine. **Textures bend** a little on what is close, but only on the PlayStation, where
+  BitStudio cuts near faces into pieces while the game runs. The editors show how it looks there.
 
 Whoever moves is a [figure](figures.md), a model in parts, which Blender can write with its movements.
 

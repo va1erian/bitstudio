@@ -3,7 +3,7 @@
 use rivet_machine::Lacks;
 use rivet_mir::Target;
 use rivet_mir::space::{LETTER_WORDS, Lack, Mix, PAINT_WORDS, PICTURE_WORDS, Space};
-use rivet_raster::{Part, Picture};
+use rivet_raster::{Look, Part, Picture};
 
 use crate::video::rgba;
 
@@ -68,12 +68,12 @@ impl There {
 }
 
 impl Scene {
-    /// An empty one for a program that has `space`.
-    pub(crate) fn new(space: &Space) -> Scene {
+    /// An empty one for a program that has `space`, drawn with this look.
+    pub(crate) fn new(space: &Space, look: Look) -> Scene {
         let mut scene = Scene {
             space: space.clone(),
             there: There::new(space, 0),
-            meshes: rivet_raster::Scene::new(WIDTH, HEIGHT),
+            meshes: rivet_raster::Scene::with(WIDTH, HEIGHT, look),
             over: Vec::new(),
             drawn: Picture::new(WIDTH, HEIGHT),
             rgba: vec![0; usize::from(WIDTH) * usize::from(HEIGHT) * 4],

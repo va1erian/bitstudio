@@ -1,12 +1,12 @@
 //! Faces and pictures that are mixed with what is behind them look the same on both
 //! machines.
 
-use rivet_machine::Pad;
+use rivet_machine::{Machine, Pad};
 use rivet_project::{MANIFEST, Target, Unsaved};
 
-use crate::ALIKE;
 use crate::common::machine;
 use crate::nintendo::looks_like;
+use crate::{ALIKE, alike};
 
 type Pixels = Vec<[u8; 4]>;
 
@@ -82,7 +82,10 @@ fn many(mix: &str) -> String {
 }
 
 fn picture(source: &str, files: &Unsaved, target: Target) -> Pixels {
-    let mut machine = machine(source, files, target);
+    shown(machine(source, files, target).as_mut())
+}
+
+fn shown(machine: &mut dyn Machine) -> Pixels {
     for _ in 0..24 {
         machine.step([Pad(0); 2]).expect("it runs");
     }
@@ -93,11 +96,12 @@ fn picture(source: &str, files: &Unsaved, target: Target) -> Pixels {
 ///
 /// The ground begins behind the camera, so that both cut it there. The colours between its
 /// corners are then even in space on this console, and even on the screen on a PC.
-fn on_nintendo(pc: &Pixels, source: &str, files: &Unsaved, mix: &str) {
-    let nintendo = picture(source, files, Target::Nintendo64);
+fn on_nintendo(source: &str, files: &Unsaved, mix: &str) {
+    let straight = [Target::Pc3d, Target::Nintendo64];
+    let [pc, nintendo] = straight.map(|target| picture(source, files, target));
     // It cannot add light like the others: see `added_light_only_makes_things_brighter`.
     if !mix.contains("add") {
-        looks_like(pc, &nintendo, 550, source);
+        looks_like(&pc, &nintendo, 550, source);
     }
 }
 
@@ -115,8 +119,8 @@ fn compared(mix: &str, most: usize, setup: &str, draw: &str) -> Pixels {
          system show {{ space.draw(BEHIND, vec(0.0, 0.0, 0.0), 0, 0, 0, WHITE); {draw} }}"
     );
     let files = files(mix);
-    let [pc, console] = ALIKE.map(|target| picture(&source, &files, target));
-    on_nintendo(&pc, &source, &files, mix);
+    let [pc, console] = ALIKE.map(|target| shown(alike(&source, &files, target).as_mut()));
+    on_nintendo(&source, &files, mix);
     let wrong = difference(&pc, &console);
     let first = wrong
         .first()
@@ -323,8 +327,8 @@ fn pictures_and_boards_are_mixed_too() {
              }}"
         );
         let files = files("");
-        let [pc, console] = ALIKE.map(|target| picture(&source, &files, target));
-        on_nintendo(&pc, &source, &files, mix);
+        let [pc, console] = ALIKE.map(|target| shown(alike(&source, &files, target).as_mut()));
+        on_nintendo(&source, &files, mix);
         assert!(difference(&pc, &console).len() <= 100, "{mix}");
     }
 }

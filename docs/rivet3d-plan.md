@@ -181,7 +181,7 @@ system look {
 | `rivet-mips` | MIPS assembler and the code generator from MIR; knows no console |
 | `rivet-ps1` | The PlayStation's runtime in assembly, textures and meshes in its formats, the PS-EXE and disc files |
 | `rivet-space` | Reads and writes `.mesh` and `.level`, imports OBJ, and checks them against limits |
-| `rivet-raster` | Draws triangles as the PlayStation does. For the PC machine and the editors |
+| `rivet-raster` | Draws triangles as the PlayStation does, with or without textures that bend. For the PC machine and the editors |
 
 **The hardware operations.** Turning thousands of points in Rivet would be too slow, so a mesh is
 one operation. The prelude works out where everything is.
@@ -208,6 +208,13 @@ its registers are loaded, and `FixDiv` is 64 bits by 32.
 **The PC draws like a PlayStation:** 320x240, 15-bit colour, whole-pixel corners, sorted faces. That
 keeps the promise that a game looks the same everywhere, and shows its author what players will
 see. A sharper picture can be an option of the player later, without a change to a game.
+
+**But for textures.** Their bending was more distracting on a PC than it was true to the console, so there each pixel
+takes the texel that belongs to its depth (`rivet-raster/src/sheet.rs`). In which order faces are drawn and
+with which colours is still the same. There is also room for four times as many in a frame, so that a game can show
+more on a PC, which says when it is too much for the console. The editors keep the look of the PlayStation, and so does
+`PcMachine::like_playstation`, which the conformance tests compare with it pixel by pixel. The PC as it is
+is compared with the Nintendo 64, whose textures are straight as well.
 
 **A trap to avoid.** If `rivet-raster` also drew for the emulator, a mistake in it would be on both sides
 of every comparison. So the emulator keeps its own renderer, and a few scenes are compared
@@ -469,7 +476,8 @@ fit, and are part of the program too, which has the 2 MiB for everything.
 The chip spreads a texture evenly over the screen and knows nothing of depth, so that it bends on faces that go
 away from the camera. Walking along a wall shows it at once. Cutting the models finely everywhere costs
 that much also where nobody stands. So the runtime cuts the near faces, on the PC (`rivet-raster/src/near.rs`) as on
-the PlayStation (`rivet-ps1/runtime/near.s`). **It came before levels**, because it decides how large a
+the PlayStation (`rivet-ps1/runtime/near.s`). The PC needs that no more for its textures, but for the same order of
+faces and the same colours. **It came before levels**, because it decides how large a
 floor may be in a level.
 
 **How far off a texture is.** On an edge whose ends are `z0` and `z1` away, the middle of the texture is at
