@@ -7,7 +7,7 @@ use rivet_machine::keys::Key;
 use std::cell::RefCell;
 use std::rc::Rc;
 use xui::backend::Result;
-use xui::backend::{Event, ImageSampling, NodeKind, NodeSpec, TextStyle, WidgetId};
+use xui::backend::{Canvas, Event, ImageSampling, NodeKind, NodeSpec, TextStyle, WidgetId};
 use xui::geometry::{Rect, Size};
 use xui::image::Image;
 use xui::layout::Constraints;
@@ -53,10 +53,10 @@ fn pad_key(code: Code) -> Option<Key> {
 
 /// Where a picture of `width` by `height` goes in `area`: enlarged by the
 /// largest whole factor that fits and centred. An area smaller than the
-/// picture shrinks it to fit instead.
+/// picture shrinks it to fit instead, and one without room has no picture.
 pub fn place(area: Rect, width: u32, height: u32) -> Rect {
     let (w, h) = (width.max(1) as i32, height.max(1) as i32);
-    let (space_w, space_h) = (area.right - area.left, area.bottom - area.top);
+    let (space_w, space_h) = (area.width().max(0), area.height().max(0));
     let factor = (space_w / w).min(space_h / h);
     let (out_w, out_h) = if factor >= 1 {
         (w * factor, h * factor)
@@ -76,6 +76,11 @@ struct Shown {
     focused: bool,
     /// For how many more pictures it says each of [`WARNINGS`].
     warned: [u32; WARNINGS.len()],
+    /// Lies over the control in a page and shows the pictures there; the control paints
+    /// what is around them, and the picture only while this does not show it. It is found
+    /// with the first picture.
+    #[cfg(target_arch = "wasm32")]
+    canvas: std::cell::OnceCell<bitstudio_page::Canvas>,
 }
 
 /// What it says of a picture that lacks something, in the order of [`lacking`].
@@ -102,6 +107,20 @@ impl Shown {
         lines
     }
 
+    /// Whether the picture is to be seen without being painted in the control, which has
+    /// these `bounds`.
+    #[cfg(target_arch = "wasm32")]
+    fn is_on_canvas(&self, bounds: Rect) -> bool {
+        let canvas = self.canvas.get();
+        canvas.is_some_and(|canvas| canvas.holds(extent(bounds)))
+    }
+
+    /// Only a page has a canvas for it.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn is_on_canvas(&self, _: Rect) -> bool {
+        false
+    }
+
     /// Takes note of what another picture lacks.
     fn note(&mut self, lacks: &Lacks) {
         for (is_lacking, left) in lacking(lacks).into_iter().zip(&mut self.warned) {
@@ -114,6 +133,12 @@ impl Shown {
     }
 }
 
+/// The size of `rect`.
+#[cfg(target_arch = "wasm32")]
+fn extent(rect: Rect) -> (u32, u32) {
+    (rect.width().max(1) as u32, rect.height().max(1) as u32)
+}
+
 /// Where the picture goes in `bounds`, above so many lines of a height. In a page it always
 /// leaves room for one: a picture that stands there would not move otherwise.
 fn picture_area(bounds: Rect, line: i32, lines: usize) -> Rect {
@@ -121,6 +146,19 @@ fn picture_area(bounds: Rect, line: i32, lines: usize) -> Rect {
     let mut area = bounds;
     area.bottom -= line * lines.max(least) as i32;
     area
+}
+
+/// Paints `picture` in `area`.
+fn paint_picture(canvas: &mut dyn Canvas, picture: &Image, area: Rect) {
+    let (width, height) = picture.size();
+    let target = place(area, width, height);
+    #[cfg(target_arch = "wasm32")]
+    if let Some(large) =
+        super::enlarged::enlarged(picture, target.width() as u32, target.height() as u32)
+    {
+        return canvas.draw_image(&large, target);
+    }
+    canvas.draw_image_sampled(picture, target, ImageSampling::Nearest);
 }
 
 /// How high a line under the picture is.
@@ -132,10 +170,6 @@ pub struct GameView {
     shown: Rc<RefCell<Shown>>,
     #[cfg(target_arch = "wasm32")]
     ui: Ui<Msg>,
-    /// Lies over the control in a page and shows the pictures there; the control still
-    /// paints what is around them. It is found with the first picture.
-    #[cfg(target_arch = "wasm32")]
-    canvas: std::cell::OnceCell<bitstudio_page::Canvas>,
 }
 
 impl GameView {
@@ -159,7 +193,6 @@ impl GameView {
             let line = LINE.to_px(canvas.dpi()).value();
             match &shown.picture {
                 Some(picture) => {
-                    let (width, height) = picture.size();
                     let lines = shown.lines();
                     let area = picture_area(bounds, line, lines.len());
                     let mut top = area.bottom;
@@ -167,8 +200,9 @@ impl GameView {
                         canvas.draw_text(said, text(top, top + line), &style);
                         top += line;
                     }
-                    let target = place(area, width, height);
-                    canvas.draw_image_sampled(picture, target, ImageSampling::Nearest);
+                    if !shown.is_on_canvas(bounds) {
+                        paint_picture(canvas, picture, area);
+                    }
                 }
                 None => {
                     let middle = (bounds.top + bounds.bottom) / 2;
@@ -208,8 +242,6 @@ impl GameView {
             shown,
             #[cfg(target_arch = "wasm32")]
             ui: ui.clone(),
-            #[cfg(target_arch = "wasm32")]
-            canvas: std::cell::OnceCell::new(),
         })
     }
 
@@ -237,41 +269,41 @@ impl GameView {
     #[cfg(target_arch = "wasm32")]
     fn on_canvas(&self, shown: &Shown) -> bool {
         use raw_window_handle::RawWindowHandle;
-        if self.canvas.get().is_none() {
-            let surface = self.ui.native_surface(self.control.id());
+        if shown.canvas.get().is_none() {
+            let (ui, id) = (self.ui.clone(), self.control.id());
+            let surface = ui.native_surface(id);
+            // The control paints the picture instead.
+            let lost = move || ui.invalidate(id);
             let handle = surface
                 .as_ref()
                 .and_then(|surface| surface.window_handle().ok());
             if let Some(RawWindowHandle::Web(handle)) = handle.map(|handle| handle.as_raw())
-                && let Some(canvas) = bitstudio_page::Canvas::find(handle.id)
+                && let Some(canvas) = bitstudio_page::Canvas::find(handle.id, lost)
             {
-                let _ = self.canvas.set(canvas);
+                let _ = shown.canvas.set(canvas);
             }
         }
-        let canvas = self.canvas.get().filter(|canvas| canvas.visible());
+        let canvas = shown.canvas.get().filter(|canvas| canvas.visible());
         let (Some(canvas), Some(picture)) = (canvas, &shown.picture) else {
             return false;
         };
-        let (width, height) = canvas.size();
-        let bounds = Rect::new(0, 0, width as i32, height as i32);
+        let extent = extent(self.control.bounds());
+        let bounds = Rect::new(0, 0, extent.0 as i32, extent.1 as i32);
         let line = LINE.to_px(self.ui.dpi()).value();
         let area = picture_area(bounds, line, shown.lines().len());
         let size = picture.size();
         let to = place(area, size.0, size.1);
-        let [x, y] = [to.left, to.top].map(f64::from);
-        let [wide, high] = [to.right - to.left, to.bottom - to.top].map(f64::from);
-        canvas
-            .show(picture.pixels(), size, [x, y, wide, high])
-            .is_ok()
+        let to = [to.left, to.top, to.right, to.bottom];
+        canvas.show(picture.pixels(), size, extent, to).is_ok()
     }
 
     /// Goes back to the empty screen.
     pub fn clear(&self) {
+        let mut shown = self.shown.borrow_mut();
         #[cfg(target_arch = "wasm32")]
-        if let Some(canvas) = self.canvas.get() {
+        if let Some(canvas) = shown.canvas.get() {
             canvas.clear();
         }
-        let mut shown = self.shown.borrow_mut();
         (shown.picture, shown.warned) = (None, Default::default());
         drop(shown);
         self.control.invalidate();
@@ -308,6 +340,9 @@ mod tests {
         assert_eq!(place(area, 320, 224), Rect::new(30, 26, 670, 474));
         let small = place(Rect::new(0, 0, 160, 500), 320, 224);
         assert_eq!(small, Rect::new(0, 194, 160, 306));
+        // A panel that is lower than the line under the picture.
+        let none = place(picture_area(Rect::new(0, 0, 660, 15), 20, 1), 320, 224);
+        assert_eq!((none.width(), none.height()), (0, 0));
     }
 
     #[test]

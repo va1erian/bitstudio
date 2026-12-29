@@ -3,7 +3,8 @@ tools/test_studio.py."""
 
 from playwright.sync_api import Browser, Route
 
-from studio_page import EDITOR, NEW, PROJECT, Studio, put, speed, visitor, watch_turns
+from studio_page import (EDITOR, NEW, PROJECT, RUN, SIZE, Studio, even, put, runs, speed, visitor,
+                         watch_turns)
 
 # The first field and the button of the form for a new project.
 FOLDER, CREATE = (600, 373), (716, 543)
@@ -21,6 +22,17 @@ IDBDatabase.prototype.transaction = function (...all) {
   if (window.cleared) throw new DOMException("it is closed", "InvalidStateError");
   return transaction.apply(this, all);
 };"""
+# As when the graphics driver starts anew.
+LOSE = """{
+  const canvas = document.querySelector("canvas[data-raw-handle]");
+  canvas.width = canvas.width;
+  canvas.dispatchEvent(new Event("contextlost"));
+}"""
+# Where the game is, in whole units of the style sheet.
+PLACE = """(() => {
+  const place = document.querySelector("canvas[data-raw-handle]").getBoundingClientRect();
+  return [place.left, place.top, place.width, place.height].map(Math.round);
+})()"""
 # Notes how many files are still being stored when the page lets the user in.
 WAITING = """let waiting = 0;
 const { put } = IDBObjectStore.prototype, { transaction } = IDBDatabase.prototype;
@@ -368,6 +380,34 @@ def large_screen(browser: Browser, url: str) -> None:
         studio.fine()
 
 
+def odd_displays(browser: Browser, url: str) -> None:
+    """The game goes on in a window without room for it, is in its place at a scale beyond
+    xui's largest, and is still seen when the browser loses the canvas of a paused one."""
+    with visitor(browser) as context:
+        studio = Studio(context, url, "bricks")
+        page = studio.page
+        studio.run()
+        page.set_viewport_size({"width": 1280, "height": 200})
+        shown = studio.state()["frames"]
+        studio.until("it goes on in a low window", lambda s: s["frames"] > shown + 30, 5)
+        page.set_viewport_size(SIZE)
+        studio.until("it is back", lambda _: even(runs(page)), 5)
+        studio.menu(RUN, "p")
+        page.wait_for_timeout(200)
+        page.evaluate(LOSE)
+        page.wait_for_timeout(200)
+        assert even(runs(page)), "the picture is gone with its canvas"
+        studio.menu(RUN, "p")
+        display, places = context.new_cdp_session(page), []
+        for scale in (8, 10):
+            display.send("Emulation.setDeviceMetricsOverride", {
+                "width": 640, "height": 300, "deviceScaleFactor": scale, "mobile": False})
+            page.wait_for_timeout(1000)
+            places.append(page.evaluate(PLACE))
+        assert places[0] == places[1], f"the game moves: {places}"
+        studio.fine()
+
+
 TESTS = [redeployed, workers_fail, storage_fails, saves_at_once, asks_while_storing,
          stores_whole_examples, stores_what_fits, site_fails, new_example, makes, mashes,
-         slow_computer, large_screen]
+         slow_computer, large_screen, odd_displays]
