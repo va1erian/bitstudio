@@ -15,7 +15,7 @@ use super::path::Path;
 use super::value::text;
 use super::view::View;
 use crate::compile::BuildError;
-use crate::machine::{DEFAULT_BUDGET, PcMachine, Stop};
+use crate::machine::{DEFAULT_BUDGET, Output, PcMachine, Stop};
 use crate::vm::Thread;
 
 /// The most lines that a report has. The last ones tell the most about a failure.
@@ -70,6 +70,20 @@ impl Default for TestOptions {
         }
     }
 }
+
+/// A picture that a test asked for with `shot`.
+#[derive(Clone, Copy, Debug)]
+pub struct Shot<'a> {
+    /// Where its upper left corner belongs, as the test says.
+    pub at: (i32, i32),
+    /// Its width and height.
+    pub size: (u32, u32),
+    /// `width * height` RGBA pixels, row by row.
+    pub pixels: &'a [u8],
+}
+
+/// What becomes of the pictures.
+type Viewer<'v> = Option<&'v mut dyn FnMut(Shot<'_>)>;
 
 /// What became of a test.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -157,12 +171,27 @@ impl TestImage {
 
     /// Runs one of [`TestImage::tests`] in a new game, until it ends or fails.
     pub fn run(&self, test: &Test, options: &TestOptions) -> Report {
+        self.run_for(test, options, None)
+    }
+
+    /// The same, but every frame is drawn, and `see` gets the pictures that the test asks for.
+    pub fn run_seen(
+        &self,
+        test: &Test,
+        options: &TestOptions,
+        see: &mut dyn FnMut(Shot<'_>),
+    ) -> Report {
+        self.run_for(test, options, Some(see))
+    }
+
+    fn run_for(&self, test: &Test, options: &TestOptions, viewer: Viewer<'_>) -> Report {
         let entry = self.program.table.entry(test.func.index());
         let mut machine = PcMachine::new(Arc::clone(&self.program.image));
         machine.set_budget(options.budget);
         let mut run = Run {
             image: self,
             machine,
+            viewer,
             waiting: Thread::at(entry.unwrap_or(u32::MAX)),
             values: Vec::new(),
             lookout: Lookout::new(&options.watch),
@@ -201,12 +230,14 @@ impl TestImage {
 }
 
 /// A test that runs.
-struct Run<'i> {
+struct Run<'i, 'v> {
     image: &'i TestImage,
     machine: PcMachine,
+    /// Without one, no frame is drawn.
+    viewer: Viewer<'v>,
     /// The test while the game runs, and the game while the test does.
     waiting: Thread,
-    /// What the check that fails has to show.
+    /// What the check that fails has to show, or where the picture belongs.
     values: Vec<i32>,
     lookout: Lookout,
     notes: VecDeque<Note>,
@@ -214,13 +245,15 @@ struct Run<'i> {
     frame: u32,
 }
 
-impl Run<'_> {
+impl Run<'_, '_> {
     fn play_out(&mut self, most: u32) -> Result<(), Failure> {
         loop {
             // The game runs up to its next frame, and waits there.
             if self.go_on("the game stopped")? == Stop::Returned {
                 return Err(self.failure("the game ended".into(), Vec::new()));
             }
+            // A script of the test runs in the game, and may ask for one too.
+            self.take_shot();
             self.note();
             self.machine.switch(&mut self.waiting);
             match self.go_on("the test stopped")? {
@@ -231,7 +264,10 @@ impl Run<'_> {
                     );
                     return Err(self.failure(message, Vec::new()));
                 }
-                Stop::Turn(pads) => self.machine.set_pads(pads),
+                Stop::Turn(pads) => {
+                    self.take_shot();
+                    self.machine.set_pads(pads);
+                }
                 Stop::Returned | Stop::Failed(_) => return Ok(()),
             }
             self.machine.switch(&mut self.waiting);
@@ -239,10 +275,26 @@ impl Run<'_> {
         }
     }
 
+    /// Hands over the picture of the frame before, if the thread has just said where it belongs.
+    fn take_shot(&mut self) {
+        let (Some(see), &[x, y]) = (&mut self.viewer, &self.values[..]) else {
+            return;
+        };
+        see(Shot {
+            at: (x, y),
+            size: self.machine.size(),
+            pixels: self.machine.picture(),
+        });
+    }
+
     /// Runs the current thread until it waits or ends.
     fn go_on(&mut self, stopped: &str) -> Result<Stop, Failure> {
         self.values.clear();
-        match self.machine.run_thread(&mut self.values) {
+        let output = match self.viewer {
+            Some(_) => Output::Silent,
+            None => Output::Unseen,
+        };
+        match self.machine.run_thread(&mut self.values, output) {
             Ok(Stop::Failed(number)) => Err(self.unexpected(number)),
             Ok(stop) => Ok(stop),
             Err(MachineError(message)) => {

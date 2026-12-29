@@ -17,18 +17,30 @@ fn opening() {
         wait(1);
     }
     for area in Area {
-        here = area;
-        let wide = AREA_MAPS[here].width / 2;
-        let high = AREA_MAPS[here].height / 2;
-        log(wide as i32);
-        log(high as i32);
-        for y in 0..high {
-            for x in 0..wide {
-                let ground = block_at(x, y);
-                log(if !OPEN[ground] { 0 } else if ground == Ground::Ice { 3 } else { 1 });
-            }
-            wait(1);
-        }
+        house = if area == Area::Parlour { BRIGHT_HOUSES } else if area == Area::Cabin { LOW_HOUSES } else { 0 };
+        tell_ground(area);
+    }
+    for home in 0..ROOM_MAPS.len() {
+        house = home;
+        tell_ground(if home >= LOW_HOUSES { Area::Cabin }
+            else if home >= BRIGHT_HOUSES && home < OSTER_HOUSES { Area::Parlour }
+            else { Area::House });
     }
     log(-1);
+}
+
+fn tell_ground(area: Area) {
+    here = area;
+    map_here = map_of(area);
+    let wide = map_here.width / 2;
+    let high = map_here.height / 2;
+    log(wide as i32);
+    log(high as i32);
+    for y in 0..high {
+        for x in 0..wide {
+            let ground = block_at(x, y);
+            log(if !OPEN[ground] { 0 } else if ground == Ground::Ice { 3 } else { 1 });
+        }
+        wait(1);
+    }
 }

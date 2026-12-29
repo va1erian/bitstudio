@@ -1,0 +1,45 @@
+// What is behind the doors: which room each house has. Those of a country share their tiles and
+// are laid out anew, so no two houses of a town look alike. The rooms are painted from
+// tools/emberfall_art/plans_rooms.py.
+
+let HOUSE_INN_MAP = map("maps/house_inn.map");
+let HOUSE_SHOP_MAP = map("maps/house_shop.map");
+let HOUSE_SMITHY_MAP = map("maps/house_smithy.map");
+let HOUSE_DEN_MAP = map("maps/house_den.map");
+let HOUSE_COTTAGE_MAP = map("maps/house_cottage.map");
+let HOUSE_PIT_MAP = map("maps/house_pit.map");
+let HOUSE_INFIRMARY_MAP = map("maps/house_infirmary.map");
+let PARLOUR_INN_MAP = map("maps/parlour_inn.map");
+let PARLOUR_SHOP_MAP = map("maps/parlour_shop.map");
+let PARLOUR_ARCHIVE_MAP = map("maps/parlour_archive.map");
+let PARLOUR_HOSPITAL_MAP = map("maps/parlour_hospital.map");
+let PARLOUR_DICE_MAP = map("maps/parlour_dice.map");
+let PARLOUR_EMPTY_MAP = map("maps/parlour_empty.map");
+let CABIN_SHOP_MAP = map("maps/cabin_shop.map");
+let CABIN_CARDS_MAP = map("maps/cabin_cards.map");
+
+// By the number in `house`. Those of no house are never seen.
+let ROOM_MAPS: [map; 33] = [
+    // Emberfall.
+    HOUSE_MAP, HOUSE_INN_MAP, HOUSE_SHOP_MAP, HOUSE_COTTAGE_MAP, HOUSE_DEN_MAP, HOUSE_SMITHY_MAP, HOUSE_MAP, HOUSE_MAP,
+    // Saltmere.
+    HOUSE_INN_MAP, HOUSE_SHOP_MAP, HOUSE_COTTAGE_MAP, HOUSE_MAP, HOUSE_MAP, HOUSE_MAP, HOUSE_MAP, HOUSE_MAP,
+    // Brightholm.
+    PARLOUR_MAP, PARLOUR_INN_MAP, PARLOUR_SHOP_MAP, PARLOUR_ARCHIVE_MAP, PARLOUR_HOSPITAL_MAP, PARLOUR_DICE_MAP,
+    PARLOUR_EMPTY_MAP,
+    // Oster.
+    HOUSE_MAP, HOUSE_PIT_MAP, HOUSE_INFIRMARY_MAP, HOUSE_INN_MAP, HOUSE_DEN_MAP, HOUSE_SMITHY_MAP, HOUSE_COTTAGE_MAP,
+    // Low Harbour.
+    CABIN_MAP, CABIN_SHOP_MAP, CABIN_CARDS_MAP,
+];
+
+// The map of the area that the party is in, so that nothing has to ask for the house in every cell.
+let mut map_here: map = VILLAGE_MAP;
+
+// The map of an area; behind a door, that of the `house` one has come into.
+fn map_of(area: Area) -> map {
+    match area {
+        Area::House | Area::Parlour | Area::Cabin => ROOM_MAPS[house],
+        _ => AREA_MAPS[area],
+    }
+}

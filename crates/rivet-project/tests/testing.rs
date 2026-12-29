@@ -5,6 +5,7 @@ mod testing {
     mod buttons;
     mod examples;
     mod refused;
+    mod shots;
     mod watching;
 }
 

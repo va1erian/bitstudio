@@ -1758,6 +1758,7 @@ of tests alone, also in their functions, and hide functions of the game with the
 | `mash(a)` | presses buttons in every other frame until they are released |
 | `release(up, a)` | releases what is held or mashed |
 | `wait(n)` | lets `n` frames of the game pass |
+| `shot(x, y)` | lets a frame pass. In a [tour](guide/testing.md#maps-of-whole-areas), the picture of the frame before it becomes a part of a map, with its upper left corner at `x`, `y` |
 | `start()` | runs the bodies of the game's `on start` |
 
 The buttons are those of [`pad`](#input), by name, and of the second pad as `pad2.a`.

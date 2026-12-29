@@ -6,7 +6,7 @@ import random
 
 import numpy as np
 
-from crags import dark, earth, hut, rail
+from crags import dark, earth, rail
 from land import EARTH
 from solids import box, cone, lump, material
 from space import CELL, SQUASH
@@ -25,15 +25,6 @@ def edge():
 
 def moss(tone=1.0):
     return material(f"moss{tone}", tuple(c * tone for c in LEAVES), 0.9)
-
-
-def recolored(build, **colors):
-    """A model in other colours: a material keeps the colour that it is first made with."""
-    def make():
-        for name, color in colors.items():
-            material(name, color, 0.85)
-        build()
-    return make
 
 
 # ---- Beside the road ----
@@ -245,7 +236,6 @@ def kings_boat():
 
 THINGS = {make.__name__: make for make in (bowl, fern, rocks, causeway, parapet, cave_gate, kiln, wick_pillar, wick_stump,
                                            wick_fallen, flame_shrine, kings_boat)}
-THINGS["burner_hut"] = recolored(hut, snow=(0.10, 0.27, 0.045), shingle=(0.24, 0.17, 0.06))
 
 
 # ---- Surfaces ----
