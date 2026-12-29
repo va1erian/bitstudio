@@ -1031,7 +1031,7 @@ moves models/people.figure
   with the same names. So all people can share a walk. Those that the other one takes itself are not among them.
 - A figure has at most 16 parts and 64 movements, and a movement 128 poses. No part is more than 63 units from the place of
   the figure. A program has at most 255 names of movements, and as many of parts.
-- All poses of a program that differ have at most 65,535 parts together, those that are off not counted. That is 9,362 poses in seven parts. On a
+- All poses of a program that differ have at most 65,535 parts together, also counting those that are off. That is 9,362 poses in seven parts. On a
   PlayStation the memory ends first: a pose in seven parts, all of them different, [takes 230 bytes](rivet3d-plan.md#what-emberfall-undergrounds-asks-for).
 
 ```text
