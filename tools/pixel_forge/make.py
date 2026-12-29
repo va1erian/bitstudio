@@ -16,13 +16,14 @@ from PIL import Image
 import grid
 import ground
 import nano
+import pieces
 import preview
 import prompts
 import recipe
 import sheet
 from colour import fit, own_palette
 from faults import Fault
-from likeness import opened, shown
+from likeness import larger, opened, shown, template
 from tidy import without_crumbs, without_noise, without_pinholes
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -30,19 +31,28 @@ HERE = pathlib.Path(__file__).resolve().parent
 SIZE = "2K"
 # Less than this share of even dots, and what was painted is no pixel art.
 EVEN = 0.85
+# Squares of fewer dots than this were made smaller by the model after it painted them: its pixels are blended and
+# of different widths, which a look at the size alone does not tell.
+LEAST_DOTS = 4
 
 
 def painted(wish, style, project):
     """What the model paints for a wish, with one pixel for each of its squares."""
-    body = nano.question(prompts.written(wish, style), shown(project, wish.like), wish.aspect, SIZE, wish.kind != "ground")
+    pictures = shown(project, wish.like)
+    if wish.template:
+        pictures.insert(0, larger(template(wish)))
+    body = nano.question(prompts.written(wish, style), pictures, wish.aspect, SIZE, wish.kind not in prompts.FILLED)
     bought = not nano.place(body, wish.take).is_file()
     small, size, even = grid.pixels(nano.ask(body, wish.take), wish.size[0])
     wide, high = small.shape[1], small.shape[0]
     print(f"{wish.name}: {'painted' if bought else 'kept from before'}, squares of {size:.2f} dots, "
           f"{even:.0%} even, {wide}x{high} pixels for {wish.size[0]}x{wish.size[1]}")
+    if size < LEAST_DOTS:
+        raise Fault(f"{wish.name}: the model has shrunk its picture, so its pixels are crunched; ask again with another `take`")
     if even < EVEN:
         raise Fault(f"{wish.name}: the squares are not even enough; ask again with another `take`")
-    if abs(wide - wish.size[0]) > wish.size[0] * 0.04 or abs(high - wish.size[1]) > wish.size[1] * 0.04:
+    # A design is only looked at.
+    if wish.kind != "design" and (abs(wide - wish.size[0]) > wish.size[0] * 0.04 or abs(high - wish.size[1]) > wish.size[1] * 0.04):
         raise Fault(f"{wish.name}: this is not the size that was asked for; ask again with another `take`")
     return small
 
@@ -85,24 +95,61 @@ def grounds(wish, small):
     return out
 
 
+def repainted(wish, small):
+    """The pieces or poses of a template, each by its name."""
+    whole = tidy(fit(without_crumbs(pieces.on_canvas(small, *wish.size)), wish.palettes))
+    return pieces.cut(whole, wish.parts, template(wish)) if wish.template else pieces.cut_free(whole, wish.parts)
+
+
+def staged(wish, small):
+    """The part of a scene that is shown, in which each tile has one of the palettes."""
+    (x, y), (wide, high) = wish.parts[0].at, wish.parts[0].size
+    shown_part = small[y : y + high, x : x + wide]
+    if shown_part.shape[:2] != (high, wide) or not shown_part[..., 3].all():
+        raise Fault(f"{wish.name}: the scene has gaps or is too small; ask again with another `take`")
+    return without_noise(fit(shown_part, wish.palettes, (8, 8)))
+
+
 def made(wish, small):
     """The picture of the game for what was painted."""
     return grounds(wish, small) if wish.kind == "ground" else figures(wish, small)
 
 
-def guard(wish, source, target):
+def outputs(wish, small, project):
+    """All pictures that come of what was painted, by their files."""
+    if wish.kind == "pieces":
+        return {wish.folder / f"{name}.png": dots for name, dots in repainted(wish, small).items()}
+    if wish.kind == "scene":
+        return {wish.folder / f"{wish.name}.png": staged(wish, small)}
+    if wish.kind == "design":
+        return {wish.folder / f"{wish.name}.png": tidy(fit(without_crumbs(small), wish.palettes))}
+    if wish.kind == "poses":
+        return {wish.folder / f"{wish.name}.png": np.hstack(list(repainted(wish, small).values()))}
+    return {project / "gfx" / f"{wish.name}.png": made(wish, small)}
+
+
+def targets(wish, project):
+    """The files that a wish makes."""
+    if wish.kind == "pieces":
+        return [wish.folder / f"{part.name}.png" for part in wish.parts]
+    return [(wish.folder or project / "gfx") / f"{wish.name}.png"]
+
+
+def guard(wish, source, project):
     """Refuses to replace a picture that is not what the tool made: somebody has drawn in it."""
-    if not target.is_file():
+    there = [target for target in targets(wish, project) if target.is_file()]
+    if not there:
         return
     if not source.is_file():
-        raise Fault(f"{target} is there already and not from here; give the picture another name")
+        raise Fault(f"{there[0]} is there already and not from here; give the picture another name")
     try:
-        ours = np.array_equal(made(wish, opened(source)), opened(target))
+        ours = outputs(wish, opened(source), project)
     except Fault:
-        ours = False
-    if not ours:
-        raise Fault(f"{target} is not what the recipe made last: it was drawn in, or the recipe has changed. "
-                    "Add --replace to lose what is there")
+        ours = {}
+    for target in there:
+        if target not in ours or not np.array_equal(ours[target], opened(target)):
+            raise Fault(f"{target} is not what the recipe made last: it was drawn in, or the recipe has changed. "
+                        "Add --replace to lose what is there")
 
 
 def work(path, names, paint, replace):
@@ -114,20 +161,21 @@ def work(path, names, paint, replace):
     for name in names or wishes:
         wish = wishes[name]
         source = HERE / "sources" / pathlib.Path(path).stem / f"{name}.png"
-        target = project / "gfx" / f"{name}.png"
         if not replace:
-            guard(wish, source, target)
+            guard(wish, source, project)
         if not paint and not source.is_file():
             raise Fault(f"{name} was never painted: add --paint, which asks Google and costs money")
-        target.parent.mkdir(exist_ok=True)
         small = painted(wish, style, project) if paint else opened(source)
         # Only what a sheet can be made of takes the place of what was painted before.
-        done = made(wish, small)
+        done = outputs(wish, small, project)
         if paint:
             source.parent.mkdir(parents=True, exist_ok=True)
             Image.fromarray(small, "RGBA").save(source, optimize=True)
-        Image.fromarray(done, "RGBA").save(target, optimize=True)
-        print(f"{name}: {target.relative_to(nano.ROOT)}, look at {preview.save(wish, small, done)}")
+        for target, dots in done.items():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            Image.fromarray(dots, "RGBA").save(target, optimize=True)
+            print(f"{name}: {target.relative_to(nano.ROOT)}")
+        print(f"{name}: look at {preview.save(wish, small, list(done.values()))}")
 
 
 def main():

@@ -71,12 +71,16 @@ fn move_sight() {
             near = SPARE / 2;
             behind = SPARE / 2 + (sin((screen.ticks >> 2) as u8) * 8.0) as i16;
         }
-        // It is carried by the air.
+        // It is carried by the air. Its sky is just as wide as the screen, as that of the cabin is.
         Sight::Drop => {
+            behind = SPARE / 2;
             near = SPARE / 2 + 24 - gone;
             up = (sin(screen.ticks as u8) * 3.0) as i16;
         }
-        Sight::Cabin => up = if screen.ticks & 24 == 8 { 1 } else { 0 },
+        Sight::Cabin => {
+            behind = SPARE / 2;
+            up = if screen.ticks & 24 == 8 { 1 } else { 0 };
+        }
         Sight::Dawn => burn_down(),
         _ => {}
     }

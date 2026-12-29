@@ -10,8 +10,9 @@ import deepway
 import jungleway
 from terrain import Land
 
-# Pieces for the back playfield, and the row of cells at which the origin of each is.
-Behind = tuple[tuple[str, int], ...]
+# Pieces for the back playfield, and the row of cells at which the origin of each is. A piece with a column too
+# is there once; the others go on from side to side.
+Behind = tuple[tuple[str, int] | tuple[str, int, int], ...]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -26,7 +27,8 @@ class Scenery:
     near: int = 510
     far: int = 330
     # The lightness of both, from 0 to 1.
-    middle: float = 0.48
+    # None: the pieces were painted, and keep their light and their colours.
+    middle: float | None = 0.48
     middle_far: float = 0.37
     # How large the picture behind is, in cells.
     around: tuple[int, int] = (64, 28)
@@ -46,24 +48,39 @@ class Arena:
     patches: tuple[tuple[str, int, int], ...] = ()
     near: int = 280
     far: int = 560
-    middle: float = 0.48
+    # The lightness of the ground, of what is behind it and of the ruler, as above.
+    middle: float | None = 0.48
     middle_far: float = 0.36
+    middle_ruler: float | None = 0.5
+    # Colours of the ground that the picture behind does not have, as in `skies.RAMPS`.
+    own: tuple[str, ...] = ()
+    # Colours of painted pieces for which there is no room, each with the one it becomes where the nearest
+    # would be of another hue.
+    instead: tuple[tuple[str, str], ...] = ()
 
 
 def _alone(*names: str) -> dict[str, tuple[tuple[str, int], ...]]:
     return {name: ((name, 0),) for name in names}
 
 
-# The sea begins at row 18. It lies on the feet of the cliffs, and the ships on it.
-COAST_BEHIND = (("clouds", 7), ("ridge", 18), ("cliffs", 18), ("sea", 18), ("fleet", 19))
+# The clouds go by themselves down to row 10: see `behind.rv`. The sea begins at row 18, and the ships lie on it.
+COAST_BEHIND = (
+    ("cloudstreak", 1, 13), ("cloudbank", 3, 1), ("cloudlong", 5, 25), ("cloudsmall", 3, 45), ("cloudstreak", 8, 51),
+    ("isle", 15, 26), ("island", 12, 1), ("isle", 15, 49), ("sea", 18), ("battleship", 14, 31), ("destroyer", 15, 53),
+)
+
+# The dark of the rock, two greens for leaves, and wood.
+COAST_GROUND = ("343434", "577434", "90ac57", "905734")
+# The shadow of the leaves and the rims of the rock would be the blue of the sea.
+COAST_INSTEAD = (("345734", "343434"), ("575774", "745774"))
 
 SCENERIES: dict[str, Scenery | Arena] = {
-    "coast": Scenery({"beach": coastway.beach, "seawall": coastway.seawall}, COAST_BEHIND, 24, 480, 400),
-    "gunship": Arena(coastway.landing, COAST_BEHIND, 24, {
+    "coast": Scenery({"beach": coastway.beach, "seawall": coastway.seawall}, COAST_BEHIND, 0, 520, 360, middle=None),
+    "gunship": Arena(coastway.landing, COAST_BEHIND, 0, {
         "gunshipa": (("gunship", 0), ("rotora", 0)), "gunshipb": (("gunship", 0), ("rotorb", 0)),
         "gunshipleana": (("gunshiplean", 0), ("rotorleana", 0)), "gunshipleanb": (("gunshiplean", 0), ("rotorleanb", 0)),
-    }, (), 430, 430),
-    "crab": Arena(coastway.harbour, COAST_BEHIND, 24, _alone("crab"), (("crabheart", 10, 7),)),
+    }, (), 370, 490, middle=None, middle_ruler=None, own=COAST_GROUND, instead=COAST_INSTEAD),
+    "crab": Arena(coastway.harbour, COAST_BEHIND, 0, _alone("crab"), (("crabheart", 10, 7),), middle=None, middle_ruler=None, own=COAST_GROUND, instead=COAST_INSTEAD),
     "jungle": Scenery({"swamp": jungleway.swamp}, (("junglefar", 25),)),
     "strider": Arena(jungleway.clearing, (("junglefar", 25),), 0, {"stridera": (("stridea", 7), ("strider", 0)), "striderb": (("strideb", 7), ("strider", 0))}, (), 330, 510),
     "falls": Scenery({"rapids": jungleway.falls, "pool": jungleway.pool}, (("fallsfar", 25),), 26, around=(64, 32)),
@@ -85,5 +102,8 @@ VIEWS = {
     "temple": ("jungleview", "junglehero"), "rail": ("railview", "railhero"), "tubes": ("labview", "labhero"),
     "throat": ("nestview", "nesthero"), "dawn": ("dawnview", "dawnhero"),
 }
+# Where the upper left corner of a painted piece lies in its view; what is below the view is not seen. What is far
+# is as wide as the widest screen, in the middle of the view: `views.rv` keeps it there.
+STAGED = {"dropview": (16, 0), "plane": (42, 4), "cabinview": (16, 0), "cabinhero": (25, -6)}
 # The tiles that a Super Nintendo has beside the letters.
 VIEW_TILES = 860

@@ -24,12 +24,27 @@ def _samples(name: str) -> np.ndarray:
     return split.swapaxes(1, 2).reshape(rows, columns, SAMPLES ** 2, 4)
 
 
-def sprite(name: str, line=True) -> np.ndarray:
-    """A render as RGBA in the colours of its materials, with a line around it where it is in the shade."""
-    looks, light = _samples(f"{name}-looks"), _samples(name)
+def _materials(name: str) -> tuple[np.ndarray, np.ndarray]:
+    """The number of the material of each sample of a render, and of most of each pixel; -1 is none."""
+    looks = _samples(f"{name}-looks")
     number = np.round(looks[..., 0] * 255 / STEP).astype(int) * (looks[..., 3] > 0.5) - 1
     share = np.stack([(number == n).mean(-1) for n in range(len(LOOKS))], -1)
-    best = np.where(share.sum(-1) >= 0.5, share.argmax(-1), -1)
+    return number, np.where(share.sum(-1) >= 0.5, share.argmax(-1), -1)
+
+
+def chart(name: str) -> np.ndarray:
+    """A pose as RGBA, in which each material has one flat colour: where everything is, and nothing of its light."""
+    _, best = _materials(name)
+    out = np.zeros((*best.shape, 4), np.uint8)
+    for n, look in enumerate(LOOKS):
+        out[best == n] = (*ramp(look)[-2], 255)
+    return outlined(out, best)
+
+
+def sprite(name: str, line=True) -> np.ndarray:
+    """A render as RGBA in the colours of its materials, with a line around it where it is in the shade."""
+    light = _samples(name)
+    number, best = _materials(name)
     bright = inks.to_linear(light[..., :3] * 255) @ (0.2126, 0.7152, 0.0722)
     own = number == best[..., None]
     value = (bright * own).sum(-1) / np.maximum(own.sum(-1), 1)

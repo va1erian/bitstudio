@@ -62,6 +62,14 @@ def part_of_map(path, left, top, wide, high):
     return out
 
 
+def template(wish):
+    """The template of a wish, which has the size of its canvas."""
+    dots = opened(wish.template)
+    if (dots.shape[1], dots.shape[0]) != wish.size:
+        raise Fault(f"{wish.template} has {dots.shape[1]}x{dots.shape[0]} pixels, and the canvas {wish.size[0]}x{wish.size[1]}")
+    return dots
+
+
 def shown(project, names):
     """The pictures that a recipe names: `sheet.png#row` for walkers, `some.map#x,y,wide,high` in tiles."""
     found = []
@@ -71,8 +79,10 @@ def shown(project, names):
         numbers = [int(n) for n in where.split(",")] if re.fullmatch(r"\d+(,\d+)*", where) else []
         if path.suffix == ".map" and len(numbers) == 4:
             found.append(larger(part_of_map(path, *numbers)))
+        elif path.suffix == ".png" and not where:
+            found.append(larger(opened(path)))
         elif path.suffix == ".png" and len(numbers) == 1:
             found.append(larger(walk(path, numbers[0])))
         else:
-            raise Fault(f"{name}: write sheet.png#row or some.map#x,y,wide,high")
+            raise Fault(f"{name}: write sheet.png, sheet.png#row or some.map#x,y,wide,high")
     return found

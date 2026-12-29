@@ -24,6 +24,7 @@ import ground  # noqa: E402
 import make  # noqa: E402
 import nano  # noqa: E402
 import palettes as emberfall  # noqa: E402
+import pieces  # noqa: E402
 import recipe  # noqa: E402
 import sheet  # noqa: E402
 import tidy  # noqa: E402
@@ -32,6 +33,7 @@ from faults import Fault  # noqa: E402
 from likeness import opened, walk  # noqa: E402
 
 RECIPE = TOOLS / "pixel_forge" / "recipes" / "emberfall.toml"
+LANDING = TOOLS / "pixel_forge" / "recipes" / "hard_landing.toml"
 # The beginning of a picture in a recipe that is right so far.
 LIKE = '[[picture]]\nname = "x"\nlike = ["gfx/heroes.png#0"]\n'
 GFX = TOOLS.parent / "examples" / "emberfall" / "gfx"
@@ -168,6 +170,176 @@ class Answers(unittest.TestCase):
                     nano.key()
 
 
+class Pieces(unittest.TestCase):
+    """Pieces that are painted over a template, on which a level stands."""
+
+    part = recipe.Part("crate", (8, 8), (16, 16))
+
+    def template(self):
+        dots = np.zeros((40, 48, 4), np.uint8)
+        dots[10:24, 9:23] = (90, 60, 30, 255)
+        return dots
+
+    def test_what_the_model_moved_comes_back_to_its_place(self):
+        template = self.template()
+        for right, down in ((0, 0), (3, -2), (-4, 5)):
+            with self.subTest(right=right, down=down):
+                found = pieces.cut(pieces.moved(template, right, down), [self.part], template)
+                np.testing.assert_array_equal(found["crate"], template[8:24, 8:24])
+
+    def test_something_else_than_the_template_is_a_fault(self):
+        template = self.template()
+        other = np.zeros_like(template)
+        other[10:24, 9:12] = 255
+        for painted in (other, np.zeros_like(template)):
+            with self.assertRaises(Fault):
+                pieces.cut(painted, [self.part], template)
+
+    def test_a_strip_goes_on_in_itself(self):
+        rng = np.random.default_rng(5)
+        ground = np.dstack([rng.integers(0, 256, (20, 32, 3)), np.full((20, 32), 255)]).astype(np.uint8)
+        # Painted over more than one period, with another shade where it begins.
+        dots = np.hstack([ground, ground[:, :12]])
+        dots[:, :3, :3] = 0
+        np.testing.assert_array_equal(pieces.repeating(dots, 32), ground)
+
+    def test_a_strip_without_a_template_gets_its_edge_where_it_belongs(self):
+        strip = recipe.Part("sand", (0, 0), (48, 16), 32, 4)
+        dots = np.zeros((40, 48, 4), np.uint8)
+        dots[13:] = (90, 60, 30, 255)
+        dots[13] = (200, 160, 90, 255)
+        # Grass above the edge is no edge.
+        dots[11:13, 20:23] = (0, 160, 0, 255)
+        found = pieces.cut_free(dots, [strip])["sand"]
+        self.assertEqual(found.shape, (16, 32, 4))
+        self.assertTrue((found[4] == (200, 160, 90, 255)).all())
+        self.assertFalse(found[:2, :, 3].any())
+        self.assertTrue(found[2:4, :, 3].any())
+        holes = dots.copy()
+        holes[20, 5] = 0
+        for bad in (np.zeros_like(dots), holes, dots[:20]):
+            with self.assertRaises(Fault):
+                pieces.cut_free(bad, [strip])
+
+    def test_a_thing_without_a_template_stands_on_its_last_row(self):
+        parts = [recipe.Part("isle", (0, 0), (24, 16)), recipe.Part("ship", (24, 0), (24, 16))]
+        dots = np.zeros((24, 48, 4), np.uint8)
+        dots[3:9, 4:14] = dots[5:12, 28:40] = 255
+        found = pieces.cut_free(dots, parts)
+        for name, high, wide in (("isle", 6, 10), ("ship", 7, 12)):
+            self.assertEqual(found[name].shape, (16, 24, 4))
+            self.assertEqual((found[name][..., 3] > 0).sum(), high * wide)
+            self.assertTrue(found[name][-1, :, 3].any())
+        large = dots.copy()
+        large[2:22, 28:40] = 255
+        for bad in (np.zeros_like(dots), large):
+            with self.assertRaises(Fault):
+                pieces.cut_free(bad, parts)
+
+    def test_a_picture_without_a_template_is_asked_for_without_one(self):
+        wishes = recipe.read(LANDING)[2]
+        for name in ("coast_sand", "coast_sea", "coast_clouds", "coast_horizon"):
+            self.assertIsNone(wishes[name].template)
+        self.assertIsNotNone(wishes["coast_things"].template)
+
+    def test_only_finished_art_is_shown_with_what_has_no_template(self):
+        project, style, wishes = recipe.read(LANDING)
+        asked = []
+        with mock.patch.object(nano, "question", lambda text, pictures, *_: asked.append((text, pictures)) or {}), \
+                mock.patch.object(nano, "place", lambda *_: LANDING), mock.patch.object(nano, "ask", side_effect=Fault("no answer")):
+            for name in ("coast_sand", "hero_design", "hero_body"):
+                with self.assertRaises(Fault):
+                    make.painted(wishes[name], style, project)
+        (sand, shown), (_, none), (body, charted) = asked
+        self.assertNotIn("TEMPLATE", sand)
+        self.assertEqual([len(shown), len(none), len(charted)], [1, 0, 2])
+        self.assertIn("POSE CHART", body)
+
+    def test_poses_stay_in_their_order_and_place(self):
+        text = ('[palettes]\na = ["#000000", "#ffffff"]\n[[picture]]\nname = "x"\nkind = "poses"\nwhat = "w"\npalettes = ["a"]\n'
+                'folder = "f"\ncanvas = [64, 48]\nframe = [16, 16]\ncolumns = 2\nrows = 1\nposes = ["one", "two"]')
+        wish = written(text)[2]["x"]
+        self.assertEqual([part.at for part in wish.parts], [(8, 16), (40, 16)])
+        chart = np.zeros((48, 64, 4), np.uint8)
+        chart[20:32, 12:20] = chart[18:32, 44:50] = 255
+        with mock.patch.object(make, "template", lambda _: chart):
+            (path, sheet_), = make.outputs(wish, pieces.moved(chart, 2, -1), None).items()
+        self.assertEqual((path.name, make.targets(wish, None)), ("x.png", [path]))
+        np.testing.assert_array_equal(sheet_, np.hstack([chart[16:32, 8:24], chart[16:32, 40:56]]))
+        for old, new in (("frame = [16, 16]", "frame = [40, 16]"), ("columns = 2", "columns = 1"), ('poses = ["one", "two"]', "poses = []"),
+                         ("frame = [16, 16]", ""), ('palettes = ["a"]', ""), ('folder = "f"', 'folder = "../f"'), ("[64, 48]", "[640, 48]")):
+            with self.subTest(new=new), self.assertRaises(Fault):
+                written(text.replace(old, new))
+
+    def test_a_scene_fills_its_part_with_one_palette_for_each_tile(self):
+        text = ('[palettes]\na = ["#000000", "#ffffff"]\nb = ["#ce3434", "#345774"]\n[[picture]]\nname = "x"\nkind = "scene"\nwhat = "w"\n'
+                'palettes = ["a", "b"]\nfolder = "f"\ncanvas = [320, 180]\nat = [8, 4]\nsize = [16, 8]')
+        wish = written(text)[2]["x"]
+        painted = np.full((180, 320, 4), 255, np.uint8)
+        painted[:, 16:, :3] = (200, 60, 50)
+        (_, dots), = make.outputs(wish, painted, None).items()
+        self.assertEqual(dots.shape, (8, 16, 4))
+        self.assertEqual([tuple(dots[0, x, :3]) for x in (0, 8)], [(255, 255, 255), (206, 52, 52)])
+        holed = painted.copy()
+        holed[6, 10] = 0
+        for bad in (holed, painted[:10]):
+            with self.assertRaises(Fault):
+                make.outputs(wish, bad, None)
+        for old, new in (("[16, 8]", "[16, 9]"), ("[8, 4]", "[312, 4]"), ('["a", "b"]', "[]"), ("[320, 180]", "[400, 225]")):
+            with self.subTest(new=new), self.assertRaises(Fault):
+                written(text.replace(old, new))
+
+    def test_a_picture_that_the_model_has_shrunk_is_refused(self):
+        # It has the size that was asked for, but its pixels were blended when it was made smaller.
+        project, style, wishes = recipe.read(LANDING)
+        wish = wishes["dropview"]
+        rng = np.random.default_rng(4)
+        dots = np.full((180, 320, 4), 255, np.uint8)
+        dots[..., :3] = rng.integers(0, 256, (180, 320, 3))
+        with mock.patch.object(nano, "question", lambda *_: {}), mock.patch.object(nano, "place", lambda *_: LANDING), \
+                mock.patch("sys.stdout", io.StringIO()):
+            with mock.patch.object(nano, "ask", lambda *_: Image.fromarray(dots, "RGBA")), self.assertRaisesRegex(Fault, "shrunk"):
+                make.painted(wish, style, project)
+            with mock.patch.object(nano, "ask", lambda *_: as_painted(dots, 8.5)):
+                self.assertEqual(make.painted(wish, style, project).shape, dots.shape)
+
+    def test_layers_are_not_taken_for_squares(self):
+        # The edges of layers of three rows are much stronger than those of the pixels.
+        rng = np.random.default_rng(2)
+        ground = np.full((48, 60, 4), 255, np.uint8)
+        ground[..., :3] = rng.integers(100, 130, (48, 60, 3))
+        ground[..., :3] += (np.arange(48) // 3 % 2 * 120).astype(np.uint8)[:, None, None]
+        small, _, _ = grid.pixels(as_painted(ground, 10.62), 60)
+        self.assertEqual(small.shape, ground.shape)
+
+    def test_mistakes_in_pieces_are_faults(self):
+        good = ('[palettes]\na = ["#000000"]\n[[picture]]\nname = "x"\nkind = "pieces"\nwhat = "w"\npalettes = ["a"]\nfolder = "f"\n'
+                'canvas = [64, 48]\npieces = [{ name = "p", at = [0, 0], size = [40, 32], repeats = 32, what = "w" }]')
+        self.assertEqual(written(good)[2]["x"].parts[0].repeats, 32)
+        for old, new in (("at = [0, 0]", "at = [30, 0]"), ("at = [0, 0]", "at = [-1, 0]"), ("at = [0, 0]", 'at = ["0", 0]'),
+                         ("repeats = 32", "repeats = 40"), ("repeats = 32", "repeats = 8"), ("repeats = 32", "repeats = -1"),
+                         ('name = "p"', 'name = "../p"'), ("canvas = [64, 48]", "canvas = [640, 480]"),
+                         ('palettes = ["a"]\n', ""), ('folder = "f"\n', ""), ('folder = "f"', 'folder = "../f"'),
+                         ("pieces = [{", "pieces = [3, {"), ("repeats = 32", "repeats = 32, top = 4"),
+                         ('what = "w"\n', 'what = "w"\nscratch = 1\n')):
+            with self.subTest(new=new), self.assertRaises(Fault):
+                written(good.replace(old, new))
+        free = good.replace('what = "w"\n', 'what = "w"\nscratch = true\n', 1)
+        self.assertEqual(written(free.replace("repeats = 32", "repeats = 32, top = 4"))[2]["x"].parts[0].top, 4)
+        for old, new in (("repeats = 32", "repeats = 32, top = 32"), ("repeats = 32", "repeats = 32, top = -1"), ("repeats = 32", "top = 4"),
+                         ("pieces = [{", 'pieces = [{ name = "q", at = [40, 0], size = [8, 8], what = "w" }, {')):
+            with self.subTest(new=new), self.assertRaises(Fault):
+                written(free.replace(old, new))
+
+    def test_the_pieces_of_the_coast_are_what_the_recipe_makes(self):
+        project, _, wishes = recipe.read(LANDING)
+        for name, wish in wishes.items():
+            source = opened(TOOLS / "pixel_forge" / "sources" / "hard_landing" / f"{name}.png")
+            for path, dots in make.outputs(wish, source, project).items():
+                with self.subTest(path=path.name):
+                    np.testing.assert_array_equal(dots, opened(path))
+
+
 class Work(unittest.TestCase):
     """The whole tool, in a game of its own, with somebody else who paints."""
 
@@ -191,6 +363,12 @@ class Work(unittest.TestCase):
     def test_a_game_without_pictures_gets_its_first(self):
         self.work(self.good)
         self.assertTrue(self.target.is_file())
+
+    def test_folders_that_are_not_there_yet_are_made(self):
+        deep = self.root / "new" / "deep"
+        with mock.patch.object(make, "outputs", lambda *_: {deep / "tinker.png": self.good}):
+            self.work(self.good)
+        np.testing.assert_array_equal(opened(deep / "tinker.png"), self.good)
 
     def test_a_bad_take_leaves_the_good_one(self):
         self.work(self.good)

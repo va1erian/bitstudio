@@ -19,16 +19,13 @@ AIRS = {
 }
 
 COAST = {
-    # Ground that repeats every 128 pixels, and its ends.
-    "sand": ((128, 64), (0, 12)), "sandleft": ((32, 64), (8, 12)), "sandright": ((32, 64), (24, 12)),
-    "sandup": ((64, 80), (0, 44)), "sanddown": ((64, 80), (0, 12)),
+    # Ground that repeats every 128 pixels. It was painted: its ends and slopes are made in `cliffs.py`.
+    "sand": ((128, 80), (0, 12)),
     "wall": ((64, 64), (0, 8)), "wallleft": ((16, 64), (0, 8)), "wallright": ((16, 64), (16, 8)),
     "pier": ((48, 40), (0, 8)),
     "bags": ((48, 24), (0, 22)), "crate": ((32, 32), (0, 30)), "bunker": ((96, 56), (0, 52)),
     "palm": ((80, 104), (36, 100)), "stump": ((32, 48), (14, 46)), "wreck": ((128, 64), (8, 60)),
     "hedgehog": ((32, 32), (16, 30)), "wire": ((64, 24), (0, 22)), "drums": ((40, 32), (4, 30)),
-    "ridge": ((512, 64), (0, 63)), "cliffs": ((512, 72), (0, 71)), "fleet": ((512, 64), (0, 63)),
-    "clouds": ((256, 64), (0, 40)),
 }
 
 JUNGLE = {
@@ -72,7 +69,9 @@ NEST = {
 
 # The large enemies. What stands is put down with its feet on the lowest row.
 IRON = {
-    **dict.fromkeys(("gunship", "rotora", "rotorb", "gunshiplean", "rotorleana", "rotorleanb"), ((184, 104), (0, 104))),
+    **dict.fromkeys(("gunship", "gunshiplean"), ((184, 104), (0, 104))),
+    # The upper rows of its picture: only those change while it turns.
+    **dict.fromkeys(("rotora", "rotorb", "rotorleana", "rotorleanb"), ((184, 24), (0, 104))),
     "crab": ((208, 128), (0, 126)), "crabheart": ((48, 40), (0, 40)),
     "strider": ((152, 88), (0, 88)), "stridea": ((152, 112), (0, 108)), "strideb": ((152, 112), (0, 108)),
     "warden": ((128, 88), (0, 88)), "wardenstand": ((128, 56), (0, 52)), "wardencrouch": ((128, 56), (0, 52)),

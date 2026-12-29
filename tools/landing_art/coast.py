@@ -4,7 +4,6 @@ concrete, and what is left of two armies."""
 import math
 import random
 
-import stone
 from shapes import group
 from solids import box, cone, wheel
 from stone import bank, blades, plain, rock, rough_look, tube
@@ -42,38 +41,6 @@ def sand():
     grass = plain("grass", "#5c6440", 0.9)
     for x, seed in ((22, 1), (58, 2), (104, 3)):
         blades(grass, x - 7, x + 7, 0, -20, 8, 26, seed, 2, period=128)
-
-
-def sandleft():
-    _ground(0, 60, 0, seed=3)
-    with group(shift=(1.5, 8, -4)):
-        bank(_basalt(), 0, 8, 0, height=80, rough=6, size=18)
-    for i, z in enumerate((-10, -20, -32, -46)):
-        rock(_basalt(), (6 + i, 10, 8), (4, -14, z), i + 20)
-
-
-def sandright():
-    _ground(-60, 0, 0, seed=4)
-    for i, z in enumerate((-10, -20, -32, -46)):
-        rock(_basalt(), (6 + i, 10, 8), (-4, -14, z), i + 30)
-
-
-def sandup():
-    with group(shift=(0, 0, 0)):
-        _slope(0.5)
-
-
-def sanddown():
-    _slope(-0.5)
-
-
-def _slope(rise):
-    """Ground that goes up or down by half of its length, from the origin on."""
-    left, right = -24, 88
-    with group(shift=(0, 0, rise * left)):
-        _ground(left, right, 0, rise, 6)
-    for x, seed in ((14, 4), (46, 5)):
-        blades(plain("grass", "#5c6440", 0.9), x - 6, x + 6, rise * x, -20, 7, 20, seed, 2)
 
 
 def _slabs(left, right, period):
@@ -222,57 +189,6 @@ def drums():
         cone(look, 7.4, 7.4, 24, (x, y, 0), bevel=0.8)
         for z in (8, 16):
             cone(look, 7.9, 7.9, 1.2, (x, y, z))
-
-
-# ---- Behind it ----
-
-def _peaks(spots, seed):
-    """Mountains of few large, flat faces: far away there are too few colours for anything smaller.
-    They repeat after 512 pixels."""
-    look = plain("far", "#808080", 1.0)
-    chance = random.Random(seed)
-    for x, wide, high in spots:
-        lean, turn = chance.uniform(-0.15, 0.15) * wide, chance.uniform(0, 70)
-        for shift in (-512, 0, 512):
-            mountain = cone(look, wide, wide * 0.10, high, (x + shift + lean, 0, -2), (0, 0, turn), sides=7)
-            mountain.scale.y = 0.5
-
-
-def ridge():
-    """Mountains behind the coast, which are hardly more than a shape."""
-    _peaks(((40, 90, 46), (128, 70, 33), (236, 74, 24), (330, 60, 18), (412, 84, 34), (482, 66, 50)), 3)
-
-
-def cliffs():
-    """The two ends of the bay, with a stack of rock in the water before each."""
-    _peaks(((8, 52, 50), (54, 44, 36), (92, 30, 20), (128, 14, 11), (398, 12, 17), (440, 34, 25), (482, 46, 42)), 8)
-
-
-def fleet():
-    """What fires at the beach."""
-    hull = plain("ship", "#808080", 0.6)
-    for x, y, size in ((268, -20, 1.0), (366, 10, 0.6), (180, 10, 0.5)):
-        with group(shift=(x, y, -1), size=size):
-            box(hull, (118, 16, 13), (0, 0, 5), bevel=1, top=(1.14, 1.3))
-            for w, z, shift in ((50, 15, -6), (30, 24, -10), (13, 35, -8)):
-                box(hull, (w, 10, 11), (shift, 0, z), bevel=0.8)
-            cone(hull, 1.4, 0.5, 26, (-8, 0, 37))
-            box(hull, (9, 3, 3), (-8, 0, 47), bevel=0.6)
-            for gun in (32, 46, -38):
-                box(hull, (13, 9, 7), (gun, 0, 14), bevel=1)
-                tube(hull, [(gun, 0, 16), (gun + (19 if gun > 0 else -19), 0, 21)], 1.2)
-
-
-def clouds():
-    """Smoke and clouds, which repeat after 256 pixels."""
-    look = plain("cloud", "#c0c0c0", 1.0)
-    chance = random.Random(5)
-    for x, z, size in ((50, 2, 1.0), (128, -12, 0.8), (200, 8, 1.2)):
-        for i in range(34):
-            out = chance.uniform(-1, 1)
-            ball = size * (15 - 9 * abs(out)) * chance.uniform(0.7, 1.15)
-            for shift in (-256, 0, 256):
-                rock(look, (ball * 1.9, ball, ball * 0.8), (x + shift + out * 62 * size, chance.uniform(-12, 12), z + ball * 0.55 * chance.uniform(0.3, 1.1)), i, 0.30)
 
 
 def build(name, _):

@@ -2,9 +2,11 @@
 inside, grows, tears open and goes out."""
 
 import numpy as np
+from PIL import Image
 
 import inks
 from colors import HERO
+from terrain import PAINTED
 
 FIRE = ("w", "y", "o", "r", "d", "m")
 SMOKE = ("g2", "g1", "k")
@@ -195,32 +197,25 @@ def muzzle() -> list[np.ndarray]:
     return made
 
 
-# The letters of the four cores, and the colours of the light around them.
-CORES = {"R": ("b", "b", "n"), "S": ("y", "o", "s"), "F": ("o", "r", "d"), "H": ("w", "g", "G")}
+# The letters of the four cores.
 LETTERS = {"R": ("ww.", "w.w", "ww.", "w.w", "w.w"), "S": (".ww", "w..", ".w.", "..w", "ww."),
            "F": ("www", "w..", "ww.", "w..", "w.."), "H": ("w.w", "w.w", "www", "w.w", "w.w")}
 
 
 def cores() -> list[np.ndarray]:
-    """What a weapon is made of, as a ball of glass with its letter in it."""
+    """What a weapon is made of: a medal that was painted, with its letter in its glass. The letters are drawn
+    here, because each of their pixels counts."""
     made = []
-    for letter, (light, middle, dark) in CORES.items():
-        dark = {"s": "d"}.get(dark, dark)
-        rows = [["."] * 16 for _ in range(16)]
-        for y in range(16):
-            for x in range(16):
-                far = np.hypot(x - 7.5, y - 7.5)
-                if far < 7.9:
-                    rows[y][x] = "k" if far > 6.8 else light if far > 5.9 and x + y < 16 else middle if far > 5.0 else "k"
-                if far < 5.1:
-                    rows[y][x] = dark if y > 9 else "k"
-        for y, line in enumerate(LETTERS[letter]):
-            for x, dot in enumerate(line):
+    for letter, rows in LETTERS.items():
+        dots = np.array(Image.open(PAINTED / f"core_{letter.lower()}.png").convert("RGBA"))
+        # A glint beside a letter would be read as a part of it.
+        glass = dots[5:10, 5:11]
+        glass[(glass[..., :3] == HERO["w"]).all(-1)] = (*HERO["g1"], 255)
+        for y, row in enumerate(rows):
+            for x, dot in enumerate(row):
                 if dot == "w":
-                    for a, b in np.ndindex(1, 2):
-                        rows[5 + y + a][5 + x * 2 + b] = "w"
-        rows[4][5] = rows[5][4] = "w"
-        made.append(_from(["".join(row) for row in rows]))
+                    dots[5 + y, 5 + x * 2:7 + x * 2] = (*HERO["w"], 255)
+        made.append(dots)
     return made
 
 

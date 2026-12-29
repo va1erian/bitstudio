@@ -2,7 +2,7 @@
 // aim any way while they run.
 
 let BODY = image("gfx/body.png", 32, 32, 2);
-let LEGS = image("gfx/legs.png", 24, 24, 2);
+let LEGS = image("gfx/legs.png", 32, 24, 2);
 let WHOLE = image("gfx/whole.png", 40, 32, 1);
 
 let RUN: fix = 1.75;
@@ -50,8 +50,9 @@ struct Hero {
 let mut hero = Hero {};
 
 // The waist over the feet for each picture of the legs.
+let STANDS: u8 = 8;
 let LIES_DOWN: u8 = 9;
-let WAISTS: [i16; 12] = [18, 17, 16, 18, 18, 17, 16, 18, 18, 4, 18, 18];
+let WAISTS: [i16; 12] = [17, 15, 17, 18, 17, 15, 17, 18, 18, 4, 18, 18];
 
 fn place_hero(x: i16, y: i16) {
     hero.x = x as fix;
@@ -376,6 +377,9 @@ let BODY_X: [i16; 6] = [9, 9, 14, 9, 12, 3];
 let BODY_Y: [i16; 6] = [24, 30, 31, 21, 19, 25];
 // How far behind the waist the picture of the legs of who lies is.
 let LEGS_BACK: i16 = 10;
+// Each body with each gun has three pictures: at rest, and these.
+let KICKED: u8 = 1;
+let FLUTTERS: u8 = 2;
 
 fn show_hero() {
     if hero.mercy & 2 != 0 && hero.hurt == 0 { return; }
@@ -384,9 +388,9 @@ fn show_hero() {
     let flip = turned(hero.left);
     if hero.drops {
         hero.waist = 18;
-        screen.draw(BODY, 3 * 8, x - turned(hero.left) as i16 * 14 - 9, y - 18 - BODY_Y[3], flip);
-        screen.draw(LEGS, 10, x - 12, y - 19, flip);
-        screen.draw(CHUTE, 0, x - 20, y - 60, 0);
+        screen.draw(BODY, 3 * 12 + FLUTTERS * waves(2), x - turned(hero.left) as i16 * 14 - 9, y - 18 - BODY_Y[3], flip);
+        screen.draw(LEGS, 10, x - 16, y - 19, flip);
+        screen.draw(CHUTE, 0, x - 24, y - 68, 0);
         return;
     }
     if hero.hurt > 0 {
@@ -406,20 +410,26 @@ fn show_hero() {
     choose_legs();
     hero.waist = if hero.wet { WADING } else { WAISTS[hero.legs] };
     let waist = y - hero.waist;
-    let frame = hero.aim * 8 + HELD[arms.gun] * 2 + turned(hero.kick > 1);
+    let stands = hero.legs == STANDS;
+    let frame = hero.aim * 12 + HELD[arms.gun] * 3 + if hero.kick > 1 { KICKED } else { FLUTTERS * waves(if stands { 4 } else { 2 }) };
+    // Who stands still breathes.
+    let breath = if stands { waves(5) as i16 } else { 0 };
     let across = BODY_X[hero.aim];
-    screen.draw(BODY, frame, x - if hero.left { 32 - across } else { across }, waist - BODY_Y[hero.aim], flip);
+    screen.draw(BODY, frame, x - if hero.left { 32 - across } else { across }, waist - BODY_Y[hero.aim] + breath, flip);
     if hero.wet { return; }
     let back = if !hero.prone { 0 } else if hero.left { -LEGS_BACK } else { LEGS_BACK };
-    screen.draw(LEGS, hero.legs, x - 12 - back, waist - 1, flip);
+    screen.draw(LEGS, hero.legs, x - 16 - back, waist - 1, flip);
 }
 
 fn choose_legs() {
     hero.legs = if hero.air > 0 { if hero.dy < 0.0 { 10 } else { 11 } }
         else if hero.prone { LIES_DOWN }
         else if hero.dx.abs() > 0.3 { (hero.stride * 0.125) as u8 & 7 }
-        else { 8 };
+        else { STANDS };
 }
+
+// Goes back and forth between 0 and 1, each for two to the power of `slow` frames.
+fn waves(slow: u8) -> u8 { screen.ticks as u8 >> slow & 1 }
 
 // Two pictures and their mirrors are a whole turn.
 fn show_roll(x: i16, y: i16) {
