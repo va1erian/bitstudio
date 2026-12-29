@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use rivet_compiler::Source;
 use rivet_syntax::TokenKind;
 
-use crate::{Problem, Project, Target, Unsaved};
+use crate::{Problem, Project, TESTS, TOURS, Target, Unsaved};
 
 /// What one machine's sources have that is of no use there, or does not go together.
 struct Found {
@@ -23,24 +23,27 @@ impl Found {
 }
 
 impl Project {
-    /// Checks the game together with its tests, if it has some, and gives what the project
-    /// declares and neither of them uses, on any machine that has the file, and which figures
-    /// some machine makes do what they do not have.
+    /// Checks the game together with its tests and with its tours, if it has some, and gives
+    /// what the project declares and none of them uses, on any machine that has the file, and
+    /// which figures some machine makes do what they do not have.
     ///
     /// # Errors
     ///
-    /// Everything that is wrong with the game or its tests.
+    /// Everything that is wrong with the game, its tests or its tours.
     pub fn warnings(&self, unsaved: &Unsaved) -> Result<Vec<Problem>, Vec<Problem>> {
-        let (first, sources, first_test) = if self.has_tests() {
-            self.tested_sources(unsaved)?
-        } else {
-            let first = self.manifest.targets.first();
+        let mut first = self.manifest.targets.first();
+        let (mut all, mut tested) = (Vec::new(), HashSet::new());
+        for folder in [TESTS, TOURS].into_iter().filter(|name| self.has_any(name)) {
+            let (pc, sources, first_test) = self.tested_sources(folder, unsaved)?;
+            first = pc;
+            tested.extend(words(&sources[first_test..]));
+            all.push(self.found(pc, sources, first_test, unsaved)?);
+        }
+        if all.is_empty() {
             let sources = self.sources(first, unsaved).map_err(|p| vec![p])?;
             let count = sources.len();
-            (first, sources, count)
-        };
-        let tested = words(&sources[first_test..]);
-        let mut all = vec![self.found(first, sources, first_test, unsaved)?];
+            all.push(self.found(first, sources, count, unsaved)?);
+        }
         let machines = self.machines_from(first).map_err(|p| vec![p])?;
         for &target in &machines[1..] {
             let sources = self.sources(target, unsaved).map_err(|p| vec![p])?;

@@ -21,6 +21,7 @@
 // standing.rv who and what stands in an area, and how each is made
 // placed.rv   what the maps of the areas can place
 // homes.rv    the houses of all towns, and what lies on their roofs
+// rooms.rv    which room is behind each door
 // pale_city.rv  Emberfall while its flame is out
 // lights.rv   foes that are seen before they are met
 // collectors.rv  who asks for a light on the roads beyond the sea

@@ -1,4 +1,4 @@
-// The houses of Brightholm, and who is in them. They share a map of their own.
+// The houses of Brightholm, and who is in them. `rooms.rv` has their maps.
 
 // Their numbers in `house`: the guild, Quill's inn and his shop, the archive, the hospital, the
 // house of the dice, and one where nobody is.

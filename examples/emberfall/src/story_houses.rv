@@ -1,6 +1,6 @@
 // The houses of Emberfall, and what all houses share.
 
-// All houses look alike inside. This is the door the party came through: that of the
+// This is the door the party came through: that of the
 // elder, the inn, the shop, the ranger, the dice den and the smith, and from
 // `HAVEN_HOUSES` on those of Haven, in `story_haven.rv`, and from `OSTER_HOUSES` on those of Oster.
 let mut house: i16 = 0;

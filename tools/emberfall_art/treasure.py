@@ -6,15 +6,18 @@ from beasts import flame
 import harbour
 from rig import ball, block, frustum, group, rod, scaled
 
-WIDE, DEEP, HIGH = 26, 13, 9
+# With the line around it a chest is as wide as its cell, so it does not cover the walls beside it.
+WIDE, DEEP, HIGH = 13, 9, 6
+# How far the bands are from its middle, and how wide they are.
+BANDS, BAND = 4.6, 2.4
 
 
 def trunk():
     """The lower half of a chest, with its bands."""
-    block("plank", (WIDE - 1, DEEP, HIGH), (0, 0, HIGH / 2), bevel=0.8)
+    block("plank", (WIDE - 1, DEEP, HIGH), (0, 0, HIGH / 2), bevel=0.6)
     for side in (-1, 1):
-        block("brass", (4, DEEP + 1.4, HIGH + 0.4), (side * 10.6, 0, HIGH / 2), bevel=0.6)
-    block("brass", (WIDE, DEEP + 1, 2.0), (0, 0, HIGH - 0.6), bevel=0.5)
+        block("brass", (BAND, DEEP + 1.2, HIGH + 0.4), (side * BANDS, 0, HIGH / 2), bevel=0.4)
+    block("brass", (WIDE, DEEP + 0.8, 1.6), (0, 0, HIGH - 0.4), bevel=0.4)
 
 
 def lid(name, wide, radius, at):
@@ -26,21 +29,21 @@ def lid(name, wide, radius, at):
 def chest():
     """A chest with a round lid and a large lock."""
     trunk()
-    lid("plank", WIDE - 1, 6.6, (0, 0, HIGH))
+    lid("plank", WIDE - 1, 4.6, (0, 0, HIGH))
     for side in (-1, 1):
-        lid("brass", 4, 7.3, (side * 10.6, 0, HIGH))
-    block("brass", (6.4, 2.4, 7.0), (0, DEEP / 2 + 0.8, HIGH - 0.6), bevel=0.8)
-    ball("eye", (1.2, 0.9, 1.5), (0, DEEP / 2 + 2.2, HIGH - 0.6))
+        lid("brass", BAND, 5.2, (side * BANDS, 0, HIGH))
+    block("brass", (3.8, 2.0, 4.6), (0, DEEP / 2 + 0.6, HIGH - 0.4), bevel=0.5)
+    ball("eye", (0.9, 0.8, 1.1), (0, DEEP / 2 + 1.7, HIGH - 0.4))
 
 
 def chest_open():
     """The chest with its lid thrown back. It is empty."""
     trunk()
-    block("eye", (WIDE - 5, DEEP - 3, 1.6), (0, 0, HIGH + 0.2), bevel=0)
-    block("plank", (WIDE - 1, 3.0, 11.0), (0, -DEEP / 2 - 1.0, HIGH + 5.6), (14, 0, 0), 1.2)
-    block("eye", (WIDE - 6, 1.0, 7.4), (0, -DEEP / 2 + 0.8, HIGH + 5.0), (14, 0, 0), 0)
+    block("eye", (WIDE - 3, DEEP - 2.4, 1.6), (0, 0, HIGH + 0.2), bevel=0)
+    block("plank", (WIDE - 1, 2.4, 7.0), (0, -DEEP / 2 - 0.8, HIGH + 3.6), (14, 0, 0), 0.8)
+    block("eye", (WIDE - 4, 1.0, 4.4), (0, -DEEP / 2 + 0.7, HIGH + 3.2), (14, 0, 0), 0)
     for side in (-1, 1):
-        block("brass", (4, 3.8, 11.8), (side * 10.6, -DEEP / 2 - 1.0, HIGH + 5.6), (14, 0, 0), 0.8)
+        block("brass", (BAND, 3.0, 7.6), (side * BANDS, -DEEP / 2 - 0.8, HIGH + 3.6), (14, 0, 0), 0.5)
 
 
 def spike(at, rings, lean=0):

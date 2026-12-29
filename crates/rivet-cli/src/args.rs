@@ -18,6 +18,7 @@ rivet - build games for the Mega Drive, the Super Nintendo, the PlayStation and 
   rivet test  [folder] [--filter <text>] [--watch <value>]...
   rivet test  [folder] [--target <id>] [--frames <n>] [--script <file>]
               [--shot <frame>:<file.png>]... [--wav <file>] [--watch <value>]...
+  rivet map   [folder] [--filter <text>] [--out <folder>]
   rivet emit  [folder] [--target <id>] [--mir]
   rivet sample <font.sf2> [--preset <bank>:<number>] [--note <C4 or 0-127>]
               [--seconds <0.1-20>] [--velocity <1-127>] [--held | --once]
@@ -35,7 +36,9 @@ begins another list, in a file of its own. `test` runs the tests in the folder
 `tests` of the project on the PC, or those whose names contain the text of
 --filter. With any of the options in its second line, it plays the game instead,
 without a window. --watch prints a value, such as party.gold or crates[2].x, in
-each frame that changes it. `emit` prints the generated code. The folder is the current one unless given. `sample`
+each frame that changes it. `map` plays the tours in the folder `tours` of the
+project, and makes a picture of all that each has seen, in build/maps or the
+folder of --out. `emit` prints the generated code. The folder is the current one unless given. `sample`
 lists the presets of a SoundFont, or makes a recording of a note of one and
 prints the instrument that plays it.";
 
@@ -52,8 +55,6 @@ pub struct SampleArgs {
     pub seconds: Option<f64>,
     /// `--held` or `--once`.
     pub held: Option<bool>,
-    /// `--out`.
-    pub out: Option<PathBuf>,
 }
 
 /// A parsed command line.
@@ -95,6 +96,8 @@ pub struct Args {
     pub filter: Option<String>,
     /// `--watch`, in order.
     pub watch: Vec<ValuePath>,
+    /// `--out`: the file of `sample`, or the folder of `map`.
+    pub out: Option<PathBuf>,
     /// Those of `sample`.
     pub sample: SampleArgs,
 }
@@ -146,7 +149,7 @@ impl Args {
                 "--held" => args.sample.held = Some(true),
                 "--once" => args.sample.held = Some(false),
                 "--note" => args.sample.note = Some(value()?),
-                "--out" => args.sample.out = Some(value()?.into()),
+                "--out" => args.out = Some(value()?.into()),
                 "--velocity" => args.sample.velocity = Some(number(&value()?)?),
                 "--seconds" => args.sample.seconds = Some(number(&value()?)?),
                 "--preset" => {

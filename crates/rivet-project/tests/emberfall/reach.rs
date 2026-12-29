@@ -272,20 +272,21 @@ fn shut(map: &Map, scene: &Scene, at: usize, stages: &[Stage]) -> HashSet<Cell> 
         let mut rects = scene.treads.iter().chain(&scene.talks);
         rects.any(|&(x, y, ..)| (x, y) == *cell) || scene.beside_crystal == Some(*cell)
     };
-    still_shut(&map.name, at, stages).filter(there).collect()
+    still_shut(&map.area, at, stages).filter(there).collect()
 }
 
 fn everything_can_be_reached(oster_first: bool) {
-    let maps = maps::maps();
+    let (maps, rooms) = (maps::maps(), maps::rooms());
     let stages = stages(oster_first);
     let toll = stages.iter().position(|(name, _)| *name == "past the toll");
     for (at, areas) in scenes(&stages).iter().enumerate() {
         for ((area, house), scene) in areas {
-            let (map, name) = (&maps[*area], stages[at].0);
-            if ALONE.contains(&name) && !OPEN_TO_ONE.contains(&map.name.as_str()) {
+            let map = maps::of(&maps, &rooms, *area, *house);
+            let name = stages[at].0;
+            if ALONE.contains(&name) && !OPEN_TO_ONE.contains(&map.area.as_str()) {
                 continue;
             }
-            let from = arrivals(&map.name).iter().copied();
+            let from = arrivals(&map.area).iter().copied();
             let from = from.filter(|cell| {
                 Some(at) >= toll || map.name != "toll_bridge" || !BEYOND_THE_TOLL.contains(cell)
             });
@@ -341,7 +342,7 @@ fn ends(function: &str, words: &[&str]) -> Vec<Cell> {
 
 #[test]
 fn every_way_ends_on_open_ground() {
-    let maps = maps::maps();
+    let maps = maps::all();
     let mut count = 0;
     let files = ["src", "maps"].map(|folder| {
         let files = std::fs::read_dir(format!("{ROOT}/{folder}"));
@@ -352,15 +353,18 @@ fn every_way_ends_on_open_ground() {
         let source = std::fs::read_to_string(&path).expect("text");
         for function in ["go_over", "go_down", "warp", "enter_area"] {
             for words in calls(&source, function) {
-                let map = maps.iter().find(|map| camel(&map.name) == words[0]);
-                let map = map.expect("a map");
-                for cell in ends(function, &words) {
-                    let (name, path) = (&map.name, path.display());
-                    assert!(
-                        map.open.contains(&cell),
-                        "{path}: {name} is shut at {cell:?}"
-                    );
-                    count += 1;
+                // All rooms are entered at the same cell.
+                let mut there = maps.iter().filter(|map| camel(&map.area) == words[0]);
+                let first = there.next().expect("a map");
+                for map in there.chain([first]) {
+                    for cell in ends(function, &words) {
+                        let (name, path) = (&map.name, path.display());
+                        assert!(
+                            map.open.contains(&cell),
+                            "{path}: {name} is shut at {cell:?}"
+                        );
+                        count += 1;
+                    }
                 }
             }
         }

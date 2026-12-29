@@ -157,10 +157,33 @@ without a test: `rivet test --frames 600 --watch gold` plays the game for ten se
 
 Do not test what a picture looks like; take a `--shot` of that.
 
+## Maps of whole areas
+
+A tour is a test that takes pictures. It is in the folder `tours`, takes the camera to one place after the
+other, and says with `shot(x, y)` where in the area the upper left corner of the screen is:
+
+```text
+test "Harbour" {
+    enter(Area::Harbour);
+    for i in 0..3 {
+        camera.x = i * screen.width;
+        wait(4);
+        shot(camera.x, camera.y);
+    }
+}
+```
+
+`rivet map` plays all tours, puts the pictures of each together, and writes them into `build/maps`, here
+`harbour.png`. With `--filter` it plays only some, and `--out` names another folder. It shows what the game
+draws, with everybody who stands there. Before a `shot`, `wait` until all is drawn; stop whoever walks, or they
+may be in two pictures; and a picture that is wider or higher than the rest of the area may lie over the one before.
+
+The tours of [Emberfall](../../examples/emberfall/tours/areas.rv) have a picture of each of its areas.
+
 ## What tests cost
 
-Nothing: builds do not read the folder `tests`, so not a byte of it is in a ROM or in an exported game.
-**Check** and **Build** in BitStudio do not look at it either; `rivet check` does.
+Nothing: builds do not read the folders `tests` and `tours`, so not a byte of it is in a ROM or in an exported game.
+**Check** and **Build** in BitStudio do not report mistakes in them either; `rivet check` does.
 
 Tests run on the PC only. The rules of a game are the same on all machines, but whether a frame takes too
 long on a console, or its memory is full, [has to be seen there](machines.md).

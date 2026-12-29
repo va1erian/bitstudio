@@ -1,0 +1,160 @@
+// A picture of each area as a whole, as the game shows it: `rivet map examples/emberfall`.
+//
+// The camera goes over an area, a screen at a time. The party is not in the pictures, and
+// everybody else stands still, as somebody who walks would be in two of them.
+
+// How long a place takes until all is drawn: a strip, the light, and who comes with the camera.
+let SETTLES: i16 = 8;
+
+// Three heroes to whom nothing has happened yet.
+fn begin() {
+    party.size = 3;
+    for i in 0..15 { hero.stats[i] = 11; }
+    for i in 0..3 { ready(i); }
+}
+
+// An area as one first comes there.
+fn first_visit(area: Area) {
+    begin();
+    go_over_area(area, 0);
+}
+
+// Lays the pictures of an area side by side, from `left` on.
+fn go_over_area(area: Area, left: i16) {
+    enter_area(area, 0, 0, Dir::Down);
+    lights_on();
+    let most_x = map_here.width * 8 - screen.width;
+    let most_y = height_of_area() - screen.height;
+    let mut y = 0;
+    loop {
+        let mut x = 0;
+        loop {
+            look_from(x, y);
+            shot(left + camera.x, camera.y);
+            if x >= most_x { break; }
+            x = (x + screen.width).min(most_x);
+        }
+        if y >= most_y { break; }
+        y = (y + screen.height).min(most_y);
+    }
+}
+
+// Puts the camera there, which follows the leader.
+fn look_from(x: i16, y: i16) {
+    leader[At].x = x + screen.width / 2 - 8;
+    leader[At].y = y + screen.height / 2 - 8;
+    show_area();
+    open_whole_sky();
+    for i in 0..SETTLES {
+        hold_still();
+        wait(1);
+    }
+}
+
+fn hold_still() {
+    for (e: Entity, person: Person) { if person.ours { e.remove(Sprite); } }
+    for (e: Entity, Wander) { e.remove(Wander); }
+    for (e: Entity, Waltz) { e.remove(Waltz); }
+}
+
+// ---- The sky ----
+
+// On the screen the sky of Brightholm goes from its top to its bottom, wherever the camera is, so
+// it would begin again with each picture. Here `MORNING` goes once from the top of an area to its
+// bottom. A gradient has 1024 lines at most, and the house of the lamp a few more.
+let SKY_OF_ROAD: gradient = gradient(0, color(88, 152, 216), 292, color(168, 208, 232), 543, color(255, 224, 184));
+let SKY_OF_CITY: gradient = gradient(0, color(88, 152, 216), 413, color(168, 208, 232), 767, color(255, 224, 184));
+let SKY_OF_LAMP: gradient = gradient(0, color(88, 152, 216), 550, color(168, 208, 232), 1023, color(255, 224, 184));
+
+fn open_whole_sky() {
+    match here {
+        Area::GlassRoad => screen.gradient(SKY_OF_ROAD, camera.y),
+        Area::Brightholm => screen.gradient(SKY_OF_CITY, camera.y),
+        Area::LampHouse => screen.gradient(SKY_OF_LAMP, camera.y),
+        _ => {}
+    }
+}
+
+// ---- Houses ----
+
+// The houses of a town, in a row.
+fn houses(inside: Area, first: i16, count: i16) {
+    begin();
+    for i in 0..count {
+        house = first + i;
+        go_over_area(inside, i * screen.width);
+    }
+}
+
+// ---- Emberfall and its land ----
+
+test "Emberfall without its flame" { first_visit(Area::Village); }
+
+test "Emberfall" {
+    set(Flag::FlameBack);
+    first_visit(Area::Village);
+}
+
+test "Houses of Emberfall" { houses(Area::House, 0, HOUSE_X.len()); }
+test "Castle" { first_visit(Area::Castle); }
+test "Gate Road" { first_visit(Area::GateRoad); }
+test "Toll Bridge" { first_visit(Area::TollBridge); }
+test "East Road" { first_visit(Area::EastRoad); }
+test "Old Shrine" { first_visit(Area::OldShrine); }
+test "King's Landing" { first_visit(Area::Landing); }
+test "King's Landing at low water" { first_visit(Area::LandingLow); }
+test "Mountains" { first_visit(Area::Mountains); }
+test "Cave" { first_visit(Area::Cave); }
+test "Deck" { first_visit(Area::Deck); }
+
+// ---- The Frostmark ----
+
+test "Frozen Pier" { first_visit(Area::FrozenPier); }
+test "Lake" { first_visit(Area::Lake); }
+test "Watchtower" { first_visit(Area::Watchtower); }
+test "Cellar" { first_visit(Area::Cellar); }
+test "Saltmere" { first_visit(Area::Haven); }
+test "Houses of Saltmere" { houses(Area::House, HAVEN_HOUSES, HAVEN_DOOR_X.len()); }
+
+// ---- Brightholm ----
+
+test "Glass Road" { first_visit(Area::GlassRoad); }
+test "Brightholm" { first_visit(Area::Brightholm); }
+test "Houses of Brightholm" { houses(Area::Parlour, BRIGHT_HOUSES, PARLOUR_X.len()); }
+test "House of the Lamp" { first_visit(Area::LampHouse); }
+
+// ---- Oster ----
+
+test "Slag Road" { first_visit(Area::SlagRoad); }
+test "Oster" { first_visit(Area::Oster); }
+test "Houses of Oster" { houses(Area::House, OSTER_HOUSES, OSTER_DOOR_X.len()); }
+
+// Nobody comes here but with Marn, and the stage has the pictures of nobody else.
+test "Mine of Oster" {
+    guest_here = true;
+    first_visit(Area::Mine);
+}
+
+// ---- Low Harbour ----
+
+test "Low Harbour" { first_visit(Area::LowHarbour); }
+test "Cabins of Low Harbour" { houses(Area::Cabin, LOW_HOUSES, CABIN_X.len()); }
+test "Ball" { first_visit(Area::Saloon); }
+
+// ---- The north ----
+
+// It is dark there, but for a circle around the leader, until these flags are set.
+test "Hearthrow" {
+    chapter = 9;
+    set(Flag::VailComes);
+    first_visit(Area::Hearthrow);
+}
+
+test "Tower" {
+    chapter = 9;
+    set(Flag::StarHome);
+    first_visit(Area::Tower);
+}
+
+test "Gallery of the Tower" { first_visit(Area::TowerGallery); }
+test "Top of the Tower" { first_visit(Area::TowerTop); }

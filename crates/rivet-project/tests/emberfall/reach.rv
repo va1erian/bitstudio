@@ -22,15 +22,16 @@ fn tell_area(area: Area, inside: i16) {
     log(inside as i32);
     here = area;
     house = inside;
+    map_here = map_of(area);
     near_crystal.number = -1;
     things.clear();
     for (e: Entity, At) { e.despawn(); }
     if area == Area::LampHouse { darken_floors(); }
-    things.open(AREA_MAPS[area]);
+    things.open(map_here);
     let mut y = 0;
     while y < height_of_area() {
         let mut x = 0;
-        while x < AREA_MAPS[area].width * 8 {
+        while x < map_here.width * 8 {
             things.look(x, y);
             tell_things();
             wait(1);

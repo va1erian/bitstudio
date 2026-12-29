@@ -37,7 +37,7 @@ let mut gliding: bool = false;
 // The kind of ground in a cell. The pictures of the areas have their tiles in
 // this order; `ground.rv` says where each kind begins.
 fn block_at(x: i16, y: i16) -> Ground {
-    let cell = AREA_MAPS[here].at(x * 2, y * 2);
+    let cell = map_here.at(x * 2, y * 2);
     if cell < 0 { return Ground::Closed; }
     let first = here as i16 * GROUNDS;
     let mut kind = GROUNDS - 1;

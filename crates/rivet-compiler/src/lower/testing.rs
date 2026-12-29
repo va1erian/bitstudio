@@ -24,6 +24,7 @@ impl<'a> Lowerer<'_, 'a> {
             "hold" => self.buttons("__test_hold", name, args),
             "mash" => self.buttons("__test_mash", name, args),
             "release" => self.buttons("__test_release", name, args),
+            "shot" => self.shot(name, args),
             _ => return None,
         })
     }
@@ -32,6 +33,12 @@ impl<'a> Lowerer<'_, 'a> {
         let values = self.arguments(name.span, &name.text, &[Type::U16], args)?;
         let args = values.into_iter().map(Value::one).collect();
         self.call_prelude("__test_wait", name.span, args)
+    }
+
+    fn shot(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
+        let values = self.arguments(name.span, &name.text, &[Type::I16; 2], args)?;
+        let args = values.into_iter().map(Value::one).collect();
+        self.call_prelude("__test_shot", name.span, args)
     }
 
     /// Calls `function` with the buttons of each pad that `args` name.

@@ -64,18 +64,6 @@ def glass_steps():
         box(gilt(), (200, 1.4, 0.9), (0, y - 3 * DEEP - 0.3, z + 1.0), bevel=0)
 
 
-def glass_way():
-    """The floor of a bridge of glass, which repeats after 16 by 16 and lets the depth be seen."""
-    box(glass(0), (240, 400, 1), (0, 0, -6), bevel=0)
-    for row in range(-4, 5):
-        for column in range(-4, 4):
-            y = (row + 0.5) * 16 * DEEP
-            box(glass(3 if (row + column) % 2 else 2), (14.6, 16 * DEEP - 1.6, 2), (column * 16 + 8, y, 0), bevel=0.5)
-            box(glass(4), (7, 1.8, 0.6), (column * 16 + 6, y + 3 * DEEP, 1.1), (0, 0, 32), bevel=0)
-    for column in range(-4, 5):
-        box(gilt(), (1.2, 400, 2.4), (column * 16, 0, 0), bevel=0)
-
-
 def mosaic():
     """The floor of the house of the lamp: dark glass between lines of bronze, on which a ray
     of light is seen well. It repeats after 32."""
@@ -256,4 +244,4 @@ def dune_grass():
 THINGS = {make.__name__: make for make in (
     glass_rail, newel, oculus, topiary, flower_tub, sundial, prism_lamp, heliostat, parasols, glass_pylon, glass_bench, shard,
     looking_glass, dune_grass)}
-SURFACES = {make.__name__: make for make in (mosaic, flagstones, terrace_wall, glass_steps, glass_way)}
+SURFACES = {make.__name__: make for make in (mosaic, flagstones, terrace_wall, glass_steps)}

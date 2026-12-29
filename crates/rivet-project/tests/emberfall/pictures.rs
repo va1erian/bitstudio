@@ -207,10 +207,12 @@ fn the_consoles_draw_the_same_areas() {
         };
         // Each console has a dark of its own: `veil.rs` and `spotlight.rs` have a look at those.
         // Nobody comes to the mine without Marn, and its stage has only her.
+        // The only area here that has a room for each house is the cabin.
         // People walk about and crystals hover, and not in step: whether one has moved yet when
         // it is stopped is chance, so it goes back to its place.
         let opening = format!(
             "guest_here = Area::{area} == Area::Mine;
+            house = LOW_INN;
             enter_area(Area::{area}, {x}, {y}, Dir::Up); lights_on(); {things}
             for (e: Entity, Wander) {{ e.remove(Wander); }}
             for (e: Entity, Flake) {{ e.despawn(); }}
