@@ -1,0 +1,136 @@
+# The house. Made by tools/lawn_art/make.py.
+texture wall_window gfx/wall_window.png
+texture wall gfx/wall.png
+texture wall_door gfx/wall_door.png
+texture shingles gfx/shingles.png
+point p0 -48 14 8
+point p1 -40 14 8
+point p2 -40 0 8
+point p3 -48 0 8
+point p4 -32 14 8
+point p5 -32 0 8
+point p6 -24 14 8
+point p7 -24 0 8
+point p8 -16 14 8
+point p9 -16 0 8
+point p10 -8 14 8
+point p11 -8 0 8
+point p12 0 14 8
+point p13 0 0 8
+point p14 0 14 40
+point p15 -8 14 40
+point p16 -8 0 40
+point p17 0 0 40
+point p18 -16 14 40
+point p19 -16 0 40
+point p20 -24 14 40
+point p21 -24 0 40
+point p22 -32 14 40
+point p23 -32 0 40
+point p24 -40 14 40
+point p25 -40 0 40
+point p26 -48 14 40
+point p27 -48 0 40
+point p28 0 14 16
+point p29 0 0 16
+point p30 0 14 24
+point p31 0 0 24
+point p32 0 14 32
+point p33 0 0 32
+point p34 -48 14 32
+point p35 -48 0 32
+point p36 -48 14 24
+point p37 -48 0 24
+point p38 -48 14 16
+point p39 -48 0 16
+point p40 0 20 16
+point p41 0 26 24
+point p42 0 20 32
+point p43 -48 20 32
+point p44 -48 26 24
+point p45 -48 20 16
+point p46 -48 13.101562 6.8007812
+point p47 -48 19.550781 15.398438
+point p48 -40 19.550781 15.398438
+point p49 -40 13.101562 6.8007812
+point p50 -40 26 24
+point p51 -40 13.101562 41.199219
+point p52 -40 19.550781 32.601562
+point p53 -48 19.550781 32.601562
+point p54 -48 13.101562 41.199219
+point p55 -32 19.550781 15.398438
+point p56 -32 13.101562 6.8007812
+point p57 -32 26 24
+point p58 -32 13.101562 41.199219
+point p59 -32 19.550781 32.601562
+point p60 -24 19.550781 15.398438
+point p61 -24 13.101562 6.8007812
+point p62 -24 26 24
+point p63 -24 13.101562 41.199219
+point p64 -24 19.550781 32.601562
+point p65 -16 19.550781 15.398438
+point p66 -16 13.101562 6.8007812
+point p67 -16 26 24
+point p68 -16 13.101562 41.199219
+point p69 -16 19.550781 32.601562
+point p70 -8 19.550781 15.398438
+point p71 -8 13.101562 6.8007812
+point p72 -8 26 24
+point p73 -8 13.101562 41.199219
+point p74 -8 19.550781 32.601562
+point p75 0 19.550781 15.398438
+point p76 0 13.101562 6.8007812
+point p77 0 13.101562 41.199219
+point p78 0 19.550781 32.601562
+face p0:0,0 p1:64,0 p2:64,112 p3:0,112 texture=wall_window
+face p1:0,0 p4:64,0 p5:64,112 p2:0,112 texture=wall
+face p4:0,0 p6:64,0 p7:64,112 p5:0,112 texture=wall_window
+face p6:0,0 p8:64,0 p9:64,112 p7:0,112 texture=wall_door
+face p8:0,0 p10:64,0 p11:64,112 p9:0,112 texture=wall_window
+face p10:0,0 p12:64,0 p13:64,112 p11:0,112 texture=wall
+face p14:0,0 p15:64,0 p16:64,112 p17:0,112 texture=wall_window
+face p15:0,0 p18:64,0 p19:64,112 p16:0,112 texture=wall
+face p18:0,0 p20:64,0 p21:64,112 p19:0,112 texture=wall_window
+face p20:0,0 p22:64,0 p23:64,112 p21:0,112 texture=wall
+face p22:0,0 p24:64,0 p25:64,112 p23:0,112 texture=wall_window
+face p24:0,0 p26:64,0 p27:64,112 p25:0,112 texture=wall
+face p12:0,0 p28:64,0 p29:64,112 p13:0,112 texture=wall
+face p28:0,0 p30:64,0 p31:64,112 p29:0,112 texture=wall_window
+face p30:0,0 p32:64,0 p33:64,112 p31:0,112 texture=wall
+face p32:0,0 p14:64,0 p17:64,112 p33:0,112 texture=wall_window
+face p26:0,0 p34:64,0 p35:64,112 p27:0,112 texture=wall_window
+face p34:0,0 p36:64,0 p37:64,112 p35:0,112 texture=wall
+face p36:0,0 p38:64,0 p39:64,112 p37:0,112 texture=wall_window
+face p38:0,0 p0:64,0 p3:64,112 p39:0,112 texture=wall
+face p12:0,84 p40:64,36 p28:64,84 texture=wall
+face p28:0,84 p40:0,36 p41:64,0 p30:64,84 texture=wall
+face p30:0,84 p41:0,0 p42:64,36 p32:64,84 texture=wall
+face p32:0,84 p42:0,36 p14:64,84 texture=wall
+face p26:0,84 p43:64,36 p34:64,84 texture=wall
+face p34:0,84 p43:0,36 p44:64,0 p36:64,84 texture=wall
+face p36:0,84 p44:0,0 p45:64,36 p38:64,84 texture=wall
+face p38:0,84 p45:0,36 p0:64,84 texture=wall
+face p46:0,64 p47:0,0 p48:64,0 p49:64,64 texture=shingles
+face p47:0,64 p44:0,0 p50:64,0 p48:64,64 texture=shingles
+face p51:0,64 p52:0,0 p53:64,0 p54:64,64 texture=shingles
+face p52:0,64 p50:0,0 p44:64,0 p53:64,64 texture=shingles
+face p49:0,64 p48:0,0 p55:64,0 p56:64,64 texture=shingles
+face p48:0,64 p50:0,0 p57:64,0 p55:64,64 texture=shingles
+face p58:0,64 p59:0,0 p52:64,0 p51:64,64 texture=shingles
+face p59:0,64 p57:0,0 p50:64,0 p52:64,64 texture=shingles
+face p56:0,64 p55:0,0 p60:64,0 p61:64,64 texture=shingles
+face p55:0,64 p57:0,0 p62:64,0 p60:64,64 texture=shingles
+face p63:0,64 p64:0,0 p59:64,0 p58:64,64 texture=shingles
+face p64:0,64 p62:0,0 p57:64,0 p59:64,64 texture=shingles
+face p61:0,64 p60:0,0 p65:64,0 p66:64,64 texture=shingles
+face p60:0,64 p62:0,0 p67:64,0 p65:64,64 texture=shingles
+face p68:0,64 p69:0,0 p64:64,0 p63:64,64 texture=shingles
+face p69:0,64 p67:0,0 p62:64,0 p64:64,64 texture=shingles
+face p66:0,64 p65:0,0 p70:64,0 p71:64,64 texture=shingles
+face p65:0,64 p67:0,0 p72:64,0 p70:64,64 texture=shingles
+face p73:0,64 p74:0,0 p69:64,0 p68:64,64 texture=shingles
+face p74:0,64 p72:0,0 p67:64,0 p69:64,64 texture=shingles
+face p71:0,64 p70:0,0 p75:64,0 p76:64,64 texture=shingles
+face p70:0,64 p72:0,0 p41:64,0 p75:64,64 texture=shingles
+face p77:0,64 p78:0,0 p74:64,0 p73:64,64 texture=shingles
+face p78:0,64 p41:0,0 p72:64,0 p74:64,64 texture=shingles

@@ -1,0 +1,143 @@
+// What the six cars are, and how one moves. Whoever drives sets its speed and its course.
+
+let CARS: u16 = 6;
+// The one of the player first. They are known from Clay Rally.
+let ADA: u16 = 0;
+let BRUNO: u16 = 1;
+let CLARA: u16 = 2;
+let DIEGO: u16 = 3;
+let EMMA: u16 = 4;
+let FRANK: u16 = 5;
+let NAMES: [text; CARS] = ["ADA", "BRUNO", "CLARA", "DIEGO", "EMMA", "FRANK"];
+
+// Where each one stands on its wheels.
+let mut at: [vec; CARS] = [vec(0.0, 0.0, 0.0); CARS];
+// Which way it goes, and how much further to the right it points.
+let mut course: [u16; CARS] = [0; CARS];
+let mut nose: [fix; CARS] = [0.0; CARS];
+let mut speed: [fix; CARS] = [0.0; CARS];
+// How far the front wheels are turned, from -1 to 1.
+let mut wheel: [fix; CARS] = [0.0; CARS];
+// How fast it goes up, and whether nothing is below its wheels.
+let mut rise: [fix; CARS] = [0.0; CARS];
+let mut aloft: [bool; CARS] = [false; CARS];
+// What others push it by.
+let mut shove: [vec; CARS] = [vec(0.0, 0.0, 0.0); CARS];
+// The frames its spurt still lasts.
+let mut spurt: [u8; CARS] = [0; CARS];
+
+// How far a car keeps from walls, and what is lower than this is no wall.
+let REACH: fix = 0.9;
+let KNEE: fix = 0.4;
+// The highest step that it climbs.
+let CLIMBS: fix = 0.9;
+
+fn heading(i: u16) -> u16 { course[i] + (nose[i] as i32) as u16 }
+
+fn ahead(yaw: u16) -> vec { vec(0.0, 0.0, 1.0).turned(yaw) }
+
+// Puts a car on the ground, where it stands still.
+fn put_car(i: u16, place: vec, yaw: u16) {
+    at[i] = vec(place.x, space.floor(place + vec(0.0, 6.0, 0.0)), place.z);
+    course[i] = yaw;
+    nose[i] = 0.0;
+    speed[i] = 0.0;
+    wheel[i] = 0.0;
+    rise[i] = 0.0;
+    aloft[i] = false;
+    shove[i] = vec(0.0, 0.0, 0.0);
+    spurt[i] = 0;
+    level_out(i);
+}
+
+// A frame of a car. Its walls and its ground are those of the level.
+fn go_on(i: u16) {
+    if spurt[i] > 0 { spurt[i] -= 1; }
+    let way = ahead(course[i]) * speed[i] + shove[i];
+    let pushed = shove[i].x.abs() + shove[i].z.abs() > 0.02;
+    shove[i] = shove[i] * 0.8;
+    // The line of the others keeps away from walls, so only who is off it can come to one.
+    if i == ADA || pushed || beside_road(i).abs() > 3.4 {
+        let from = at[i] + vec(0.0, KNEE, 0.0);
+        let to = space.slide(from, way, REACH, 0.5);
+        scrape(i, to - from, way);
+        at[i].x = to.x;
+        at[i].z = to.z;
+    } else {
+        at[i].x += way.x;
+        at[i].z += way.z;
+    }
+    fall(i);
+}
+
+// What a wall takes: the speed that went into it. The car is turned along it.
+fn scrape(i: u16, went: vec, way: vec) {
+    let lost = (went.x - way.x).abs() + (went.z - way.z).abs();
+    if lost < 0.01 { return; }
+    speed[i] = if speed[i] > 0.0 { (speed[i] - lost * 0.35).max(speed[i].min(0.05)) } else { 0.0 };
+    if speed[i] > 0.05 && went.length() > 0.04 {
+        course[i] += ((went.yaw() - course[i]) as i16 >> 3) as u16;
+    }
+    if i == ADA {
+        hit_wall(lost);
+        // Whoever slides into something has earned nothing.
+        if lost > 0.05 { drift.pay = 0; }
+    }
+}
+
+fn fall(i: u16) {
+    let high = at[i].y;
+    let floor = space.floor(at[i] + vec(0.0, CLIMBS, 0.0));
+    let next = high + rise[i] - GRAVITY;
+    if aloft[i] {
+        rise[i] -= GRAVITY;
+        at[i].y = next;
+        if next > floor { return; }
+        aloft[i] = false;
+        land(i, rise[i]);
+        rise[i] = 0.0;
+        at[i].y = floor;
+        return;
+    }
+    if floor < next - LETS_GO {
+        aloft[i] = true;
+        rise[i] -= GRAVITY;
+        at[i].y = next;
+        return;
+    }
+    rise[i] = (floor - high).clamp(-0.2, 0.2);
+    at[i].y = floor;
+}
+
+// ---- Cars against each other ----
+
+// How near their middles come.
+let WIDE: fix = 2.0;
+// How little each one is moved by others. Bruno is not made to go around anybody.
+let WEIGHT: [fix; CARS] = [1.0, 0.6, 1.1, 1.1, 1.0, 0.9];
+
+fn bump_cars() {
+    for i in 0..CARS - 1 {
+        for j in i + 1..CARS { push_apart(i, j); }
+    }
+}
+
+fn push_apart(i: u16, j: u16) {
+    let mut off = at[j] - at[i];
+    if off.x.abs() > WIDE || off.z.abs() > WIDE || off.y.abs() > 1.2 { return; }
+    off.y = 0.0;
+    let far = off.length();
+    if far >= WIDE || far == 0.0 { return; }
+    let push = off.normal() * ((WIDE - far) * 0.16);
+    shove[i] -= push * WEIGHT[i];
+    shove[j] += push * WEIGHT[j];
+    // Whoever is behind loses a little to the one before.
+    let behind = if ahead(course[i]).dot(off) > 0.0 { i } else { j };
+    let before = i + j - behind;
+    if speed[behind] > speed[before] {
+        let part = (speed[behind] - speed[before]) * 0.3;
+        speed[behind] -= part;
+        speed[before] += part * 0.7;
+    }
+    knock(i, j);
+}

@@ -1,0 +1,38 @@
+# Shadows on a plot of the garden. Made by tools/lawn_art/make.py.
+point p0 -19.175781 0 -24
+point p1 -24 0 -24
+point p2 -24 0 -16
+point p3 -16.214844 0 -16
+point p4 -16 0.73828125 -8.421875
+point p5 -24 0.77734375 -8
+point p6 -16.410156 0.77734375 -8
+point p7 -24 2.5117188 -0.4765625
+point p8 -23.71875 2.5117188 -0.4765625
+point p9 -8 0 -18.429688
+point p10 -8 0 -24
+point p11 -16 0 -24
+point p12 -16 0 -18.898438
+point p13 -14.125 0.55078125 -10.351562
+point p14 -16 0.05859375 -15.417969
+point p15 -4.8632812 0 -18.246094
+point p16 -4.78125 0 -24
+point p17 0 0 0
+point p18 7.0234375 1.1757812 6.28125
+point p19 8 1.2226562 6.5234375
+point p20 8 0 0
+point p21 16 1.5 8
+point p22 16 0 0
+point p23 24 1.5 8
+point p24 24 0 0
+point p25 24 1.9726562 10.53125
+point p26 16 1.5976562 8.5273438
+face p0 p1 p2 p3 #1c2c50 mix=half
+face p4 p3 p2 p5 #1c2c50 mix=half
+face p6 p5 p7 p8 #1c2c50 mix=half
+face p9 p10 p11 p12 #1c2c50 mix=half
+face p13 p14 p4 #1c2c50 mix=half
+face p15 p16 p10 p9 #1c2c50 mix=half
+face p17 p18 p19 p20 #1c2c50 mix=half
+face p20 p19 p21 p22 #1c2c50 mix=half
+face p22 p21 p23 p24 #1c2c50 mix=half
+face p25 p23 p21 p26 #1c2c50 mix=half

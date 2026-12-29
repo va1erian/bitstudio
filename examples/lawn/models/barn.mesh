@@ -1,0 +1,311 @@
+# The barn, from outside and inside. Made by tools/lawn_art/make.py.
+texture barn_wall gfx/barn_wall.png
+texture barn_gate gfx/barn_gate.png
+texture barn_inside gfx/barn_inside.png
+texture tin gfx/tin.png
+texture rafters gfx/rafters.png
+point p0 32 13 8
+point p1 40 13 8
+point p2 40 0 8
+point p3 32 0 8
+point p4 48 13 8
+point p5 48 0 8
+point p6 64 13 8
+point p7 72 13 8
+point p8 72 0 8
+point p9 64 0 8
+point p10 72 13 48
+point p11 64 13 48
+point p12 64 0 48
+point p13 72 0 48
+point p14 56 13 48
+point p15 56 0 48
+point p16 48 13 48
+point p17 48 0 48
+point p18 40 13 48
+point p19 40 0 48
+point p20 32 13 48
+point p21 32 0 48
+point p22 72 13 16
+point p23 72 0 16
+point p24 72 13 24
+point p25 72 0 24
+point p26 72 13 32
+point p27 72 0 32
+point p28 72 13 40
+point p29 72 0 40
+point p30 32 13 40
+point p31 32 0 40
+point p32 32 13 24
+point p33 32 13 16
+point p34 32 0 16
+point p35 32 0 24
+point p36 48 0 8.1484375
+point p37 48 13 8.1484375
+point p38 48 13 7.8515625
+point p39 48 0 7.8515625
+point p40 50 0 8.1484375
+point p41 50 13 8.1484375
+point p42 50 0 7.8515625
+point p43 50 13 7.8515625
+point p44 62 0 8.1484375
+point p45 62 13 8.1484375
+point p46 62 13 7.8515625
+point p47 62 0 7.8515625
+point p48 64 0 8.1484375
+point p49 64 13 8.1484375
+point p50 64 0 7.8515625
+point p51 64 13 7.8515625
+point p52 62 9.5 8.1484375
+point p53 50 9.5 8.1484375
+point p54 50 9.5 7.8515625
+point p55 62 9.5 7.8515625
+point p56 32.148438 0 40
+point p57 32.148438 13 40
+point p58 31.851562 13 40
+point p59 31.851562 0 40
+point p60 32.148438 0 38
+point p61 32.148438 13 38
+point p62 31.851562 0 38
+point p63 31.851562 13 38
+point p64 32.148438 0 26
+point p65 32.148438 13 26
+point p66 31.851562 13 26
+point p67 31.851562 0 26
+point p68 32.148438 0 24
+point p69 32.148438 13 24
+point p70 31.851562 0 24
+point p71 31.851562 13 24
+point p72 32.148438 9.5 26
+point p73 32.148438 9.5 38
+point p74 31.851562 9.5 38
+point p75 31.851562 9.5 26
+point p76 72 13 8.25
+point p77 64 13 8.25
+point p78 64 0 8.25
+point p79 72 0 8.25
+point p80 48 13 8.25
+point p81 40 13 8.25
+point p82 40 0 8.25
+point p83 48 0 8.25
+point p84 32 13 8.25
+point p85 32 0 8.25
+point p86 32 13 47.75
+point p87 40 13 47.75
+point p88 40 0 47.75
+point p89 32 0 47.75
+point p90 48 13 47.75
+point p91 48 0 47.75
+point p92 56 13 47.75
+point p93 56 0 47.75
+point p94 64 13 47.75
+point p95 64 0 47.75
+point p96 72 13 47.75
+point p97 72 0 47.75
+point p98 71.75 13 48
+point p99 71.75 13 40
+point p100 71.75 0 40
+point p101 71.75 0 48
+point p102 71.75 13 32
+point p103 71.75 0 32
+point p104 71.75 13 24
+point p105 71.75 0 24
+point p106 71.75 13 16
+point p107 71.75 0 16
+point p108 71.75 13 8
+point p109 71.75 0 8
+point p110 32.25 13 8
+point p111 32.25 13 16
+point p112 32.25 0 16
+point p113 32.25 0 8
+point p114 32.25 13 24
+point p115 32.25 0 24
+point p116 32.25 13 40
+point p117 32.25 13 48
+point p118 32.25 0 48
+point p119 32.25 0 40
+point p120 40 18.601562 8
+point p121 48 24.199219 8
+point p122 56 24.199219 8
+point p123 56 13 8
+point p124 64 18.601562 8
+point p125 64 18.601562 8.25
+point p126 56 24.199219 8.25
+point p127 56 13 8.25
+point p128 48 24.199219 8.25
+point p129 40 18.601562 8.25
+point p130 64 18.601562 48
+point p131 56 24.199219 48
+point p132 48 24.199219 48
+point p133 40 18.601562 48
+point p134 40 18.601562 47.75
+point p135 48 24.199219 47.75
+point p136 56 24.199219 47.75
+point p137 64 18.601562 47.75
+point p138 30.800781 12.160156 16
+point p139 41.398438 19.578125 16
+point p140 41.398438 19.578125 8
+point p141 30.800781 12.160156 8
+point p142 52 27 16
+point p143 52 27 8
+point p144 73.199219 12.160156 8
+point p145 62.601562 19.578125 8
+point p146 62.601562 19.578125 16
+point p147 73.199219 12.160156 16
+point p148 30.800781 12.160156 24
+point p149 41.398438 19.578125 24
+point p150 52 27 24
+point p151 62.601562 19.578125 24
+point p152 73.199219 12.160156 24
+point p153 30.800781 12.160156 32
+point p154 41.398438 19.578125 32
+point p155 52 27 32
+point p156 62.601562 19.578125 32
+point p157 73.199219 12.160156 32
+point p158 30.800781 12.160156 40
+point p159 41.398438 19.578125 40
+point p160 52 27 40
+point p161 62.601562 19.578125 40
+point p162 73.199219 12.160156 40
+point p163 30.800781 12.160156 48
+point p164 41.398438 19.578125 48
+point p165 52 27 48
+point p166 62.601562 19.578125 48
+point p167 73.199219 12.160156 48
+point p168 42 19.851562 8
+point p169 42 19.851562 16
+point p170 52 26.699219 8
+point p171 52 26.699219 16
+point p172 62 19.851562 16
+point p173 62 19.851562 8
+point p174 42 19.851562 24
+point p175 52 26.699219 24
+point p176 62 19.851562 24
+point p177 42 19.851562 32
+point p178 32 13 32
+point p179 52 26.699219 32
+point p180 62 19.851562 32
+point p181 42 19.851562 40
+point p182 52 26.699219 40
+point p183 62 19.851562 40
+point p184 42 19.851562 48
+point p185 52 26.699219 48
+point p186 62 19.851562 48
+face p0:0,0 p1:64,0 p2:64,96 p3:0,96 texture=barn_wall
+face p1:0,0 p4:64,0 p5:64,96 p2:0,96 texture=barn_wall
+face p6:0,0 p7:64,0 p8:64,96 p9:0,96 texture=barn_wall
+face p10:0,0 p11:64,0 p12:64,96 p13:0,96 texture=barn_wall
+face p11:0,0 p14:64,0 p15:64,96 p12:0,96 texture=barn_wall
+face p14:0,0 p16:64,0 p17:64,96 p15:0,96 texture=barn_wall
+face p16:0,0 p18:64,0 p19:64,96 p17:0,96 texture=barn_wall
+face p18:0,0 p20:64,0 p21:64,96 p19:0,96 texture=barn_wall
+face p7:0,0 p22:64,0 p23:64,96 p8:0,96 texture=barn_wall
+face p22:0,0 p24:64,0 p25:64,96 p23:0,96 texture=barn_wall
+face p24:0,0 p26:64,0 p27:64,96 p25:0,96 texture=barn_wall
+face p26:0,0 p28:64,0 p29:64,96 p27:0,96 texture=barn_wall
+face p28:0,0 p10:64,0 p13:64,96 p29:0,96 texture=barn_wall
+face p20:0,0 p30:64,0 p31:64,96 p21:0,96 texture=barn_wall
+face p32:0,0 p33:64,0 p34:64,96 p35:0,96 texture=barn_wall
+face p33:0,0 p0:64,0 p3:64,96 p34:0,96 texture=barn_wall
+face p36:84,114 p37:0,114 p38:0,116 p39:84,116 texture=barn_gate
+face p40:84,50 p41:0,50 p37:0,63 p36:84,63 texture=barn_gate
+face p42:84,118 p43:0,118 p41:0,120 p40:84,120 texture=barn_gate
+face p39:84,65 p38:0,65 p43:0,78 p42:84,78 texture=barn_gate
+face p43:91,112 p38:104,112 p37:104,110 p41:91,110 texture=barn_gate
+face p44:84,122 p45:0,122 p46:0,124 p47:84,124 texture=barn_gate
+face p48:84,80 p49:0,80 p45:0,93 p44:84,93 texture=barn_gate
+face p50:84,126 p51:0,126 p49:0,128 p48:84,128 texture=barn_gate
+face p47:84,95 p46:0,95 p51:0,108 p50:84,108 texture=barn_gate
+face p51:0,112 p46:13,112 p45:13,110 p49:0,110 texture=barn_gate
+face p52:0,0 p45:0,23 p41:78,23 p53:78,0 texture=barn_gate
+face p54:0,25 p43:0,48 p46:78,48 p55:78,25 texture=barn_gate
+face p46:13,112 p43:91,112 p41:91,110 p45:13,110 texture=barn_gate
+face p56:84,114 p57:0,114 p58:0,116 p59:84,116 texture=barn_gate
+face p60:84,50 p61:0,50 p57:0,63 p56:84,63 texture=barn_gate
+face p62:84,118 p63:0,118 p61:0,120 p60:84,120 texture=barn_gate
+face p59:84,65 p58:0,65 p63:0,78 p62:84,78 texture=barn_gate
+face p63:91,112 p58:104,112 p57:104,110 p61:91,110 texture=barn_gate
+face p64:84,122 p65:0,122 p66:0,124 p67:84,124 texture=barn_gate
+face p68:84,80 p69:0,80 p65:0,93 p64:84,93 texture=barn_gate
+face p70:84,126 p71:0,126 p69:0,128 p68:84,128 texture=barn_gate
+face p67:84,95 p66:0,95 p71:0,108 p70:84,108 texture=barn_gate
+face p71:0,112 p66:13,112 p65:13,110 p69:0,110 texture=barn_gate
+face p72:0,0 p65:0,23 p61:78,23 p73:78,0 texture=barn_gate
+face p74:0,25 p63:0,48 p66:78,48 p75:78,25 texture=barn_gate
+face p66:13,112 p63:91,112 p61:91,110 p65:13,110 texture=barn_gate
+face p76:0,0 p77:64,0 p78:64,96 p79:0,96 #9e9e9e texture=barn_inside
+face p80:0,0 p81:64,0 p82:64,96 p83:0,96 #9e9e9e texture=barn_inside
+face p81:0,0 p84:64,0 p85:64,96 p82:0,96 #9e9e9e texture=barn_inside
+face p86:0,0 p87:64,0 p88:64,96 p89:0,96 #9e9e9e texture=barn_inside
+face p87:0,0 p90:64,0 p91:64,96 p88:0,96 #9e9e9e texture=barn_inside
+face p90:0,0 p92:64,0 p93:64,96 p91:0,96 #9e9e9e texture=barn_inside
+face p92:0,0 p94:64,0 p95:64,96 p93:0,96 #9e9e9e texture=barn_inside
+face p94:0,0 p96:64,0 p97:64,96 p95:0,96 #9e9e9e texture=barn_inside
+face p98:0,0 p99:64,0 p100:64,96 p101:0,96 #8e8e8e texture=barn_inside
+face p99:0,0 p102:64,0 p103:64,96 p100:0,96 #8e8e8e texture=barn_inside
+face p102:0,0 p104:64,0 p105:64,96 p103:0,96 #8e8e8e texture=barn_inside
+face p104:0,0 p106:64,0 p107:64,96 p105:0,96 #8e8e8e texture=barn_inside
+face p106:0,0 p108:64,0 p109:64,96 p107:0,96 #8e8e8e texture=barn_inside
+face p110:0,0 p111:64,0 p112:64,96 p113:0,96 #8e8e8e texture=barn_inside
+face p111:0,0 p114:64,0 p115:64,96 p112:0,96 #8e8e8e texture=barn_inside
+face p116:0,0 p117:64,0 p118:64,96 p119:0,96 #8e8e8e texture=barn_inside
+face p0:0,72 p120:64,41 p1:64,72 texture=barn_wall
+face p1:0,72 p120:0,41 p121:64,9 p4:64,72 texture=barn_wall
+face p4:0,72 p121:0,9 p122:64,9 p123:64,72 texture=barn_wall
+face p123:0,72 p122:0,9 p124:64,41 p6:64,72 texture=barn_wall
+face p6:0,72 p124:0,41 p7:64,72 texture=barn_wall
+face p76:0,72 p125:64,41 p77:64,72 #7e7e7e texture=barn_inside
+face p77:0,72 p125:0,41 p126:64,9 p127:64,72 #7e7e7e texture=barn_inside
+face p127:0,72 p126:0,9 p128:64,9 p80:64,72 #7e7e7e texture=barn_inside
+face p80:0,72 p128:0,9 p129:64,41 p81:64,72 #7e7e7e texture=barn_inside
+face p81:0,72 p129:0,41 p84:64,72 #7e7e7e texture=barn_inside
+face p10:0,72 p130:64,41 p11:64,72 texture=barn_wall
+face p11:0,72 p130:0,41 p131:64,9 p14:64,72 texture=barn_wall
+face p14:0,72 p131:0,9 p132:64,9 p16:64,72 texture=barn_wall
+face p16:0,72 p132:0,9 p133:64,41 p18:64,72 texture=barn_wall
+face p18:0,72 p133:0,41 p20:64,72 texture=barn_wall
+face p86:0,72 p134:64,41 p87:64,72 #7e7e7e texture=barn_inside
+face p87:0,72 p134:0,41 p135:64,9 p90:64,72 #7e7e7e texture=barn_inside
+face p90:0,72 p135:0,9 p136:64,9 p92:64,72 #7e7e7e texture=barn_inside
+face p92:0,72 p136:0,9 p137:64,41 p94:64,72 #7e7e7e texture=barn_inside
+face p94:0,72 p137:0,41 p96:64,72 #7e7e7e texture=barn_inside
+face p138:0,64 p139:0,0 p140:64,0 p141:64,64 texture=tin
+face p139:0,64 p142:0,0 p143:64,0 p140:64,64 texture=tin
+face p144:0,64 p145:0,0 p146:64,0 p147:64,64 texture=tin
+face p145:0,64 p143:0,0 p142:64,0 p146:64,64 texture=tin
+face p148:0,64 p149:0,0 p139:64,0 p138:64,64 texture=tin
+face p149:0,64 p150:0,0 p142:64,0 p139:64,64 texture=tin
+face p147:0,64 p146:0,0 p151:64,0 p152:64,64 texture=tin
+face p146:0,64 p142:0,0 p150:64,0 p151:64,64 texture=tin
+face p153:0,64 p154:0,0 p149:64,0 p148:64,64 texture=tin
+face p154:0,64 p155:0,0 p150:64,0 p149:64,64 texture=tin
+face p152:0,64 p151:0,0 p156:64,0 p157:64,64 texture=tin
+face p151:0,64 p150:0,0 p155:64,0 p156:64,64 texture=tin
+face p158:0,64 p159:0,0 p154:64,0 p153:64,64 texture=tin
+face p159:0,64 p160:0,0 p155:64,0 p154:64,64 texture=tin
+face p157:0,64 p156:0,0 p161:64,0 p162:64,64 texture=tin
+face p156:0,64 p155:0,0 p160:64,0 p161:64,64 texture=tin
+face p163:0,64 p164:0,0 p159:64,0 p158:64,64 texture=tin
+face p164:0,64 p165:0,0 p160:64,0 p159:64,64 texture=tin
+face p162:0,64 p161:0,0 p166:64,0 p167:64,64 texture=tin
+face p161:0,64 p160:0,0 p165:64,0 p166:64,64 texture=tin
+face p0:64,64 p168:64,0 p169:0,0 p33:0,64 #6f6f6f texture=rafters
+face p168:64,64 p170:64,0 p171:0,0 p169:0,64 #6f6f6f texture=rafters
+face p22:64,64 p172:64,0 p173:0,0 p7:0,64 #6f6f6f texture=rafters
+face p172:64,64 p171:64,0 p170:0,0 p173:0,64 #6f6f6f texture=rafters
+face p33:64,64 p169:64,0 p174:0,0 p32:0,64 #6f6f6f texture=rafters
+face p169:64,64 p171:64,0 p175:0,0 p174:0,64 #6f6f6f texture=rafters
+face p24:64,64 p176:64,0 p172:0,0 p22:0,64 #6f6f6f texture=rafters
+face p176:64,64 p175:64,0 p171:0,0 p172:0,64 #6f6f6f texture=rafters
+face p32:64,64 p174:64,0 p177:0,0 p178:0,64 #6f6f6f texture=rafters
+face p174:64,64 p175:64,0 p179:0,0 p177:0,64 #6f6f6f texture=rafters
+face p26:64,64 p180:64,0 p176:0,0 p24:0,64 #6f6f6f texture=rafters
+face p180:64,64 p179:64,0 p175:0,0 p176:0,64 #6f6f6f texture=rafters
+face p178:64,64 p177:64,0 p181:0,0 p30:0,64 #6f6f6f texture=rafters
+face p177:64,64 p179:64,0 p182:0,0 p181:0,64 #6f6f6f texture=rafters
+face p28:64,64 p183:64,0 p180:0,0 p26:0,64 #6f6f6f texture=rafters
+face p183:64,64 p182:64,0 p179:0,0 p180:0,64 #6f6f6f texture=rafters
+face p30:64,64 p181:64,0 p184:0,0 p20:0,64 #6f6f6f texture=rafters
+face p181:64,64 p182:64,0 p185:0,0 p184:0,64 #6f6f6f texture=rafters
+face p10:64,64 p186:64,0 p183:0,0 p28:0,64 #6f6f6f texture=rafters
+face p186:64,64 p185:64,0 p182:0,0 p183:0,64 #6f6f6f texture=rafters

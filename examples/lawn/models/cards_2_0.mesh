@@ -1,0 +1,46 @@
+# What stands on a plot of the garden. Made by tools/lawn_art/make.py.
+texture cards gfx/cards.png
+texture tuft gfx/tuft.png
+texture daisies gfx/daisies.png
+point p0 -13.121094 1.6992188 -3.5
+point p1 1.1210938 1.6992188 -3.5
+point p2 1.1210938 0 -3.5
+point p3 -13.121094 0 -3.5
+point p4 -6 1.6992188 3.6210938
+point p5 -6 1.6992188 -10.621094
+point p6 -6 0 -10.621094
+point p7 -6 0 3.6210938
+point p8 9.7382812 1.8007812 0.5859375
+point p9 13.292969 1.8007812 1.1679688
+point p10 13.292969 0 1.1679688
+point p11 9.7382812 0 0.5859375
+point p12 6.703125 2.1015625 -0.77734375
+point p13 8.1992188 2.1015625 3.1445312
+point p14 8.1992188 0 3.1445312
+point p15 6.703125 0 -0.77734375
+point p16 -9.4726562 2.1015625 5.1679688
+point p17 -13.191406 2.1015625 3.2148438
+point p18 -13.191406 0 3.2148438
+point p19 -9.4726562 0 5.1679688
+point p20 0.9453125 1.8007812 3.1875
+point p21 0.73828125 1.8007812 -0.40625
+point p22 0.73828125 0 -0.40625
+point p23 0.9453125 0 3.1875
+point p24 -0.1953125 1.8007812 3.265625
+point p25 2.6210938 1.8007812 5.5078125
+point p26 2.6210938 0 5.5078125
+point p27 -0.1953125 0 3.265625
+face p0:204,82 p1:248,82 p2:248,94 p3:204,94 texture=cards
+face p4:0,100 p5:44,100 p6:44,112 p7:0,112 texture=cards
+face p1:248,82 p0:204,82 p3:204,94 p2:248,94 texture=cards
+face p5:44,100 p4:0,100 p7:0,112 p6:44,112 texture=cards
+face p8:0,0 p9:64,0 p10:64,32 p11:0,32 texture=tuft
+face p9:0,0 p8:64,0 p11:64,32 p10:0,32 texture=tuft
+face p12:0,0 p13:64,0 p14:64,32 p15:0,32 texture=daisies
+face p13:0,0 p12:64,0 p15:64,32 p14:0,32 texture=daisies
+face p16:0,0 p17:64,0 p18:64,32 p19:0,32 texture=daisies
+face p17:0,0 p16:64,0 p19:64,32 p18:0,32 texture=daisies
+face p20:0,0 p21:64,0 p22:64,32 p23:0,32 texture=tuft
+face p21:0,0 p20:64,0 p23:64,32 p22:0,32 texture=tuft
+face p24:0,0 p25:64,0 p26:64,32 p27:0,32 texture=tuft
+face p25:0,0 p24:64,0 p27:64,32 p26:0,32 texture=tuft

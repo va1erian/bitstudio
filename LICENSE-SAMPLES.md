@@ -1,6 +1,6 @@
 # The recordings of the example games
 
-The files in the folder `samples` of the examples `bricks`, `chess`, `copper`, `emberfall`, `rally`,
+The files in the folder `samples` of the examples `bricks`, `chess`, `copper`, `emberfall`, `lawn`, `rally`,
 `shapes` and `tether` are notes of **MuseScore_General.sf2**, cut, mixed and made louder
 or quieter by [make_game_samples.py](tools/make_game_samples.py). The font is at
 https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/ and is shared under the

@@ -1,0 +1,84 @@
+# What stands on a plot of the garden. Made by tools/lawn_art/make.py.
+texture bush gfx/bush.png
+texture tuft gfx/tuft.png
+texture daisies gfx/daisies.png
+point p0 -4.8164062 0.45703125 -3.3125
+point p1 -4.3867188 0.45703125 -1.28125
+point p2 -6 -0.46484375 -2
+point p3 -6.1835938 0.45703125 -0.2421875
+point p4 -6.8828125 0.45703125 -3.53125
+point p5 -7.7304688 0.45703125 -1.6328125
+point p6 -5.1171875 1.9453125 -0.46875
+point p7 -4.2695312 1.9453125 -2.3671875
+point p8 -5.8164062 1.9453125 -3.7578125
+point p9 -7.6132812 1.9453125 -2.71875
+point p10 -7.1835938 1.9453125 -0.6875
+point p11 -6 2.8632812 -2
+point p12 -2.6875 1.8007812 5.5898438
+point p13 -5.1171875 1.8007812 2.9335938
+point p14 -5.1171875 0 2.9335938
+point p15 -2.6875 0 5.5898438
+point p16 -2.5742188 1.8007812 3.046875
+point p17 -5.2304688 1.8007812 5.4765625
+point p18 -5.2304688 0 5.4765625
+point p19 -2.5742188 0 3.046875
+point p20 -7.2929688 2.1015625 2.7226562
+point p21 -6.9570312 2.1015625 -1.4609375
+point p22 -6.9570312 0 -1.4609375
+point p23 -7.2929688 0 2.7226562
+point p24 -5.03125 2.1015625 0.796875
+point p25 -9.21875 2.1015625 0.46484375
+point p26 -9.21875 0 0.46484375
+point p27 -5.03125 0 0.796875
+point p28 4.6484375 1.8007812 4.1640625
+point p29 1.0546875 1.8007812 3.9179688
+point p30 1.0546875 0 3.9179688
+point p31 4.6484375 0 4.1640625
+point p32 2.9765625 1.8007812 2.2460938
+point p33 2.7265625 1.8007812 5.8359375
+point p34 2.7265625 0 5.8359375
+point p35 2.9765625 0 2.2460938
+point p36 0.23046875 2.1015625 -2.3867188
+point p37 -2.296875 2.1015625 0.96875
+point p38 -2.296875 0 0.96875
+point p39 0.23046875 0 -2.3867188
+point p40 -2.7109375 2.1015625 -1.9726562
+point p41 0.64453125 2.1015625 0.5546875
+point p42 0.64453125 0 0.5546875
+point p43 -2.7109375 0 -1.9726562
+face p0:6,48 p1:0,63 p2:15,63 texture=bush
+face p3:24,45 p2:28,31 p1:13,29 texture=bush
+face p4:24,48 p0:6,48 p2:15,63 texture=bush
+face p5:30,63 p4:24,48 p2:15,63 texture=bush
+face p3:13,0 p5:26,15 p2:28,0 texture=bush
+face p6:7,45 p3:24,45 p1:13,29 texture=bush
+face p7:32,15 p1:37,27 p0:49,17 texture=bush
+face p8:45,0 p0:49,17 p4:58,3 texture=bush
+face p9:45,29 p4:51,45 p5:58,31 texture=bush
+face p10:8,17 p5:26,15 p3:13,0 texture=bush
+face p7:0,31 p6:7,45 p1:13,29 texture=bush
+face p8:45,0 p7:32,15 p0:49,17 texture=bush
+face p9:45,29 p8:34,45 p4:51,45 texture=bush
+face p10:8,17 p9:20,27 p5:26,15 texture=bush
+face p6:0,3 p10:8,17 p3:13,0 texture=bush
+face p11:48,63 p6:39,48 p7:33,63 texture=bush
+face p11:30,0 p7:32,15 p8:45,0 texture=bush
+face p11:30,31 p8:34,45 p9:45,29 texture=bush
+face p11:48,63 p9:63,63 p10:57,48 texture=bush
+face p11:48,63 p10:57,48 p6:39,48 texture=bush
+face p12:0,0 p13:64,0 p14:64,32 p15:0,32 texture=tuft
+face p16:0,0 p17:64,0 p18:64,32 p19:0,32 texture=tuft
+face p13:0,0 p12:64,0 p15:64,32 p14:0,32 texture=tuft
+face p17:0,0 p16:64,0 p19:64,32 p18:0,32 texture=tuft
+face p20:0,0 p21:64,0 p22:64,32 p23:0,32 texture=daisies
+face p24:0,0 p25:64,0 p26:64,32 p27:0,32 texture=daisies
+face p21:0,0 p20:64,0 p23:64,32 p22:0,32 texture=daisies
+face p25:0,0 p24:64,0 p27:64,32 p26:0,32 texture=daisies
+face p28:0,0 p29:64,0 p30:64,32 p31:0,32 texture=tuft
+face p32:0,0 p33:64,0 p34:64,32 p35:0,32 texture=tuft
+face p29:0,0 p28:64,0 p31:64,32 p30:0,32 texture=tuft
+face p33:0,0 p32:64,0 p35:64,32 p34:0,32 texture=tuft
+face p36:0,0 p37:64,0 p38:64,32 p39:0,32 texture=daisies
+face p40:0,0 p41:64,0 p42:64,32 p43:0,32 texture=daisies
+face p37:0,0 p36:64,0 p39:64,32 p38:0,32 texture=daisies
+face p41:0,0 p40:64,0 p43:64,32 p42:0,32 texture=daisies

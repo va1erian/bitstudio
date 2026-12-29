@@ -57,6 +57,11 @@ wisps take your light. On the PC and the PlayStation.*
 *[The Keeper's Round](examples/keeper): a [figure in eleven parts](docs/language.md#figures) walks through a garden
 in the evening and lights its lamps, and each brings another instrument into the song. On the PC and the PlayStation.*
 
+![Six toy cars race through a garden, on the PC, the PlayStation and the Nintendo 64](docs/images/lawn.png)
+
+*[Lawn Rally](examples/lawn), the sequel to Clay Rally in 3D: six toy cars race around a house, through a barn and
+over a ramp, with the camera behind yours. On the PC, the PlayStation and the Nintendo 64.*
+
 ```rust
 let STAR = image("gfx/star.png", 8, 8);
 

@@ -1,0 +1,41 @@
+# What stands on a plot of the garden. Made by tools/lawn_art/make.py.
+texture blocks gfx/blocks.png
+texture daisies gfx/daisies.png
+texture tuft gfx/tuft.png
+point p0 1.3476562 2.6914062 -9.5351562
+point p1 1.3476562 3.2929688 -9.5351562
+point p2 0.80859375 3.2929688 -10.378906
+point p3 0.80859375 2.6914062 -10.378906
+point p4 6.4023438 2.6914062 -12.769531
+point p5 6.4023438 3.2929688 -12.769531
+point p6 5.8632812 2.6914062 -13.613281
+point p7 5.8632812 3.2929688 -13.613281
+point p8 -10.523438 5.1015625 4.6289062
+point p9 -6.5195312 5.1015625 3.3632812
+point p10 -6.5195312 3 3.3632812
+point p11 -10.523438 3 4.6289062
+point p12 1.0625 4.765625 -9.6445312
+point p13 1.6015625 4.765625 -13.808594
+point p14 1.6015625 2.6679688 -13.808594
+point p15 1.0625 2.6679688 -9.6445312
+point p16 -1.7539062 4.8007812 4.3984375
+point p17 -0.6171875 4.8007812 7.8164062
+point p18 -0.6171875 3 7.8164062
+point p19 -1.7539062 3 4.3984375
+point p20 -7.6992188 4.8007812 4.5234375
+point p21 -4.8320312 4.8007812 6.6992188
+point p22 -4.8320312 3 6.6992188
+point p23 -7.6992188 3 4.5234375
+face p0:75,24 p1:75,31 p2:87,31 p3:87,24 texture=blocks
+face p4:0,14 p5:0,21 p1:72,21 p0:72,14 texture=blocks
+face p6:90,24 p7:90,31 p5:102,31 p4:102,24 texture=blocks
+face p3:0,24 p2:0,31 p7:72,31 p6:72,24 texture=blocks
+face p7:0,12 p2:72,12 p1:72,0 p5:0,0 texture=blocks
+face p8:0,0 p9:64,0 p10:64,32 p11:0,32 texture=daisies
+face p9:0,0 p8:64,0 p11:64,32 p10:0,32 texture=daisies
+face p12:0,0 p13:64,0 p14:64,32 p15:0,32 texture=daisies
+face p13:0,0 p12:64,0 p15:64,32 p14:0,32 texture=daisies
+face p16:0,0 p17:64,0 p18:64,32 p19:0,32 texture=tuft
+face p17:0,0 p16:64,0 p19:64,32 p18:0,32 texture=tuft
+face p20:0,0 p21:64,0 p22:64,32 p23:0,32 texture=tuft
+face p21:0,0 p20:64,0 p23:64,32 p22:0,32 texture=tuft
