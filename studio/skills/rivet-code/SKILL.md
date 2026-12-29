@@ -103,6 +103,8 @@ A press of start that begins the game is still a press for the systems after it 
 
 ## Speed
 A PC hides everything that is slow; the consoles are checked for late frames. Command `pace` counts them: run it before you end.
+It judges the worst two seconds, and plays on by itself after your script, holding each direction and button. So a game has to keep up while
+the player does the most, not only at rest. One stop to draw a level or a screen is fine.
 To find what is slow, take one thing out, count again. Pairs of all with all, a division of `fix`, drawing what has not
 changed, and loops over whole maps are what costs. See `reference/guide/machines.md`, "When it gets slow".
 When pictures do not fit, command `size` says what is full; `stage(..)` gives title and game a memory of their own.

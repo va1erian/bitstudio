@@ -121,7 +121,7 @@ class Really(unittest.TestCase):
             own = tools.Tools(str(settings.rivet_program()), project)
             own.call("px", {})
             said = own.call("rivet", {"command": "pace"})[0]["text"]
-            self.assertIn("md: 0 of 120 frames late", said)
+            self.assertIn("of 120 frames late", said)
             (project / "play" / "smoke.keys").unlink()
             with self.assertRaisesRegex(tools.Wrong, "there is no play/smoke.keys"):
                 own.call("rivet", {"command": "pace"})

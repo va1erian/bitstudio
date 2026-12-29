@@ -115,8 +115,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
             case ["games", name, "release", file]:
                 game = self.server.studio.store.game(name)
                 self._file(_inside(game.folder / "release", file), GAME)
+            case ["games", name, "project.zip"]:
+                self._project(self.server.studio.store.game(name))
             case _:
                 raise Missing(f"there is nothing at {path}")
+
+    def _project(self, game: Game) -> None:
+        """The whole Rivet project, named as its title says."""
+        if not game.get("release"):  # its pictures are not drawn yet
+            raise Missing("there is no game yet to take home")
+        words = re.findall(r"[a-z0-9]+", game.get("title").lower())
+        name = "-".join(words)[:40].strip("-") or game.get("name")
+        self._send(200, "application/zip", repo.archive(game.repo, name), OWN,
+                   f'attachment; filename="{name}.zip"')
 
     def _post(self, path: str, sent: bytes) -> None:
         # Another site can send a form here, but no JSON and not with this origin.
@@ -153,11 +164,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         kind = TYPES.get(path.suffix) or mimetypes.guess_type(path.name)[0]
         self._send(200, kind or "application/octet-stream", path.read_bytes(), policy)
 
-    def _send(self, code: int, kind: str, body: bytes, policy: str) -> None:
+    def _send(self, code: int, kind: str, body: bytes, policy: str,
+              disposition: str = "inline") -> None:
         self.send_response(code)
         text = kind.startswith("text/") or kind == "application/json"
         self.send_header("Content-Type", f"{kind}; charset=utf-8" if text else kind)
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Disposition", disposition)
         self.send_header("Content-Security-Policy", policy)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-store")

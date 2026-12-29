@@ -55,4 +55,4 @@ seen at once? Is anything in the wrong colours, torn, over the edge, or missing?
 
 ## What the studio checks after you
 `px`, `rivet check`, files under 500 lines, `rivet test`, `play/smoke.keys` on all machines (no crash, no empty picture, the pictures differ), at most a
-tenth of the frames late on the consoles, and that you changed only your files. Run what you can yourself before you finish.
+tenth of the frames late on the consoles at the busiest moment (command `pace`), and that you changed only your files. Run what you can yourself before you finish.

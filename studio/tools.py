@@ -34,8 +34,9 @@ TOOLS = [
             "without a window for `frames` frames on `target`, with the buttons of "
             "play/SCRIPT.keys, and shows you the pictures of the frames in `shots`; they stay in "
             "shots/TARGET_FRAME.png. `build` makes the ROMs, and `size` says what takes the memory "
-            "of the consoles. `pace` counts the frames that come late on both consoles, in the last 120 "
-            "before the last shot of play/smoke.keys; the studio takes no more than 12. `watch` prints "
+            "of the consoles. `pace` counts the frames that come late on both consoles, in the "
+            "worst 120 of play/smoke.keys and of ten seconds after it, in which the studio holds the "
+            "directions and buttons in turn; it takes no more than 12. `watch` prints "
             "values such as score or hero.x whenever they change, "
             "in `test`, and in `play` on pc."),
         "inputSchema": {
@@ -151,7 +152,7 @@ class Tools:
             rivet.Rivet(pathlib.Path(self.rivet)).pace(self.project, report)
         except ValueError as error:
             raise Wrong(str(error)) from error
-        return "\n".join(report.problems + report.notes) or "the script is too short to tell"
+        return "\n".join(report.problems + report.notes)
 
     def _play(self, given: dict) -> tuple[list[str], list[pathlib.Path]]:
         wanted = [_number(frame) for frame in _list(given, "shots")]

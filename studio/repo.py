@@ -3,6 +3,7 @@
 import pathlib
 import shutil
 import subprocess
+import tempfile
 
 from . import plan, settings, tools
 
@@ -68,6 +69,15 @@ def commit(folder: pathlib.Path, message: str) -> bool:
         return False
     git(folder, "commit", "-q", "-m", message)
     return True
+
+
+def archive(repo: pathlib.Path, name: str) -> bytes:
+    """All that belongs to the game as it is now, as a zip with one folder of that name in it.
+    Only what is finished: tasks that are being worked on are not in it."""
+    with tempfile.TemporaryDirectory(prefix="studio-zip-") as folder:
+        path = pathlib.Path(folder) / "project.zip"
+        git(repo, "archive", "--format=zip", f"--prefix={name}/", f"--output={path}", "main")
+        return path.read_bytes()
 
 
 def _changed(folder: pathlib.Path) -> list[tuple[str, str]]:

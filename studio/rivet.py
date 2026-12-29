@@ -9,11 +9,10 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 
 from PIL import Image
 
-from . import settings
+from . import pace, settings
 
 TARGETS = ("pc", "md", "snes")
 CONSOLES = ("md", "snes")
@@ -22,19 +21,8 @@ MOST_LINES = 500
 MOST_SHOTS = 6
 MOST_FRAMES = 36000
 SHOT = re.compile(r"#\s*shot\s+(\d{1,5})\s+(.{1,80})")
-# The pictures in a row that tell whether a console keeps up, and how many may be late.
-WINDOW = 120
-MOST_LATE = 12
 # A picture in which one colour has more than this is as good as empty.
 EMPTY = 0.985
-# One letter that is another one in each turn of the game: when the picture stays the same,
-# the turn took longer than a frame. `log` would be simpler, but consoles log nothing.
-PROBE = """let mut studio_turns: u8 = 0;
-system studio_probe {
-    studio_turns += 1;
-    front.put(1, 1, letter(48 + studio_turns % 8));
-}
-"""
 
 
 @dataclasses.dataclass
@@ -125,46 +113,24 @@ class Rivet:
         self.pace(folder, report)
 
     def pace(self, folder: pathlib.Path, report: Report) -> None:
-        """Counts late frames on the consoles, at the end of play/smoke.keys."""
-        last = shots_of(folder / "play" / "smoke.keys")[-1][0]
-        if last < WINDOW:
-            return
-        for target, late in _at_once(lambda target: self.late(folder, target, last), CONSOLES):
-            if late is None:
+        """Looks for the moment at which each console is slowest."""
+        shots_of(folder / "play" / "smoke.keys")  # which says what is wrong with the script
+        found = _at_once(lambda target: pace.measure(self.run, folder, target), CONSOLES)
+        for target, worst in found:
+            if worst is None:
                 report.notes.append(f"{target}: whether frames are late could not be measured")
-            elif late > MOST_LATE:
+            elif worst.late > pace.MOST_LATE:
                 report.problems.append(
-                    f"{target}: {late} of {WINDOW} frames before frame {last} of play/smoke.keys "
-                    f"came late, and at most {MOST_LATE} may. The game is too slow there: see "
+                    f"{target}: {worst.late} of {pace.WINDOW} frames come late {worst.where()}, "
+                    f"and at most {pace.MOST_LATE} may. The game is too slow there: see "
                     "reference/guide/machines.md, \"When it gets slow\"")
+            elif worst.slow:
+                report.problems.append(
+                    f"{target}: the picture stands still for {worst.loading} of {pace.WINDOW} "
+                    f"frames {worst.where()}. Either each turn takes many frames, or too much is "
+                    "drawn at once: see reference/guide/machines.md, \"When it gets slow\"")
             else:
-                report.notes.append(f"{target}: {late} of {WINDOW} frames late")
-
-    def late(self, folder: pathlib.Path, target: str, last: int) -> int | None:
-        """How many of the frames up to `last` show the picture before once more."""
-        with tempfile.TemporaryDirectory(prefix="studio-pace-") as name:
-            copy = pathlib.Path(name) / "game"
-            shutil.copytree(folder, copy, ignore=shutil.ignore_patterns(
-                ".git", "reference", "build", "tests", "design", "art"))
-            (copy / "src" / "zz_studio_probe.rv").write_text(PROBE, "utf-8")
-            paths = [copy / f"{number}.png" for number in range(WINDOW + 1)]
-            options = [word for number, path in enumerate(paths)
-                       for word in ("--shot", f"{last - WINDOW + number}:{path}")]
-
-            def same(machine: str) -> int | None:
-                code, _ = self.run(copy, "test", ".", "--target", machine, "--script",
-                                   "play/smoke.keys", "--frames", str(last + 1), *options)
-                if code:
-                    return None
-                pictures = [path.read_bytes() for path in paths]
-                return sum(one == two for one, two in zip(pictures, pictures[1:]))
-
-            found = same(target)
-            if found == WINDOW and same("pc") in (None, WINDOW):
-                # Nothing moves on a PC either: the letter is hidden, by the dark or by a
-                # scrolled playfield. If it moves there, the console stands still.
-                return None
-            return found
+                report.notes.append(f"{target}: at worst {worst.late} of {pace.WINDOW} frames late")
 
     def release(self, folder: pathlib.Path, to: pathlib.Path) -> tuple[list[str], list[str]]:
         """Builds everything that can be played into `to`: the files, and their sizes in

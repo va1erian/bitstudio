@@ -1,13 +1,15 @@
 """The page answers this computer, and nobody who only pretends to be it."""
 
 import http.client
+import io
 import json
 import pathlib
 import tempfile
 import threading
 import unittest
+import zipfile
 
-from studio import pipeline, server, settings
+from studio import pipeline, repo, rivet, server, settings
 from studio.tests import fakes
 
 
@@ -61,6 +63,27 @@ class Served(unittest.TestCase):
         policy = self.ask("GET", f"/games/{name}/release/play.html")[2]["Content-Security-Policy"]
         self.assertIn("sandbox", policy)
         self.assertNotIn("allow-same-origin", policy)
+
+    def test_the_project_can_be_taken_home(self):
+        name = self.created()
+        self.assertEqual(self.ask("GET", f"/games/{name}/project.zip")[0], 404)
+        game = self.studio.store.game(name)
+        self.assertEqual(rivet.Rivet().check(game.repo, self.folder / "shots").problems, [])
+        repo.commit(game.repo, "Pictures")
+        fakes.write(game.repo, {"src/half.rv": "not finished"})
+        with game.change() as state:
+            state |= {"title": 'One "Beam"\r\n: Zürich', "release": ["one-beam.md"]}
+        code, body, headers = self.ask("GET", f"/games/{name}/project.zip")
+        self.assertEqual((code, headers["Content-Type"]), (200, "application/zip"))
+        self.assertEqual(headers["Content-Disposition"], 'attachment; filename="one-beam-z-rich.zip"')
+        with zipfile.ZipFile(io.BytesIO(body)) as packed, tempfile.TemporaryDirectory() as folder:
+            names = packed.namelist()
+            self.assertIn("one-beam-z-rich/design/brief.md", names)
+            self.assertFalse([each for each in names if "/reference/" in each or "/.git/" in each])
+            packed.extractall(folder)
+            home = pathlib.Path(folder) / "one-beam-z-rich"
+            self.assertEqual(rivet.Rivet().run(home, "check", "."), (0, "no problems\n"))
+        self.assertEqual(self.ask("GET", "/games/nobody/project.zip")[0], 404)
 
     def test_other_sites_are_refused(self):
         name = self.created()

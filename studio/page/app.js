@@ -180,7 +180,8 @@ function play(game) {
   const kinds = { md: "Mega Drive", sfc: "Super Nintendo", rvx: "PC" };
   return make("section", { className: "play" }, make("h2", {}, "The game"), holder, again,
     make("p", { className: "files" }, ...game.release.filter((file) => file !== "play.html").map((file) =>
-      make("a", { href: base + file, download: file }, kinds[file.split(".").pop()] ?? file))),
+      make("a", { href: base + file, download: file }, kinds[file.split(".").pop()] ?? file)),
+      make("a", { href: `/games/${game.name}/project.zip`, download: "", title: "Code, pictures, sound, tests and design, to go on with in BitStudio" }, "Rivet project")),
     parts.facts.node);
 }
 

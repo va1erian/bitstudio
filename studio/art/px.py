@@ -51,7 +51,7 @@ class Studio:
         except sheet.PxError as error:
             raise sheet.PxError(line, f"{name}.pal:{error.line}: {error}") from error
 
-    def sheet(self, line: int, name: str) -> sheet.Sheet:
+    def drawn(self, line: int, name: str) -> sheet.Sheet:
         """A sheet that a layout names."""
         text = self._named(line, name, ".px")
         try:
@@ -62,7 +62,7 @@ class Studio:
     def draw(self, path: pathlib.Path) -> str:
         """Makes one picture or map, and says what it is."""
         if path.suffix == ".lay":
-            made = layout.compiled(self.text(path), self.sheet)
+            made = layout.compiled(self.text(path), self.drawn)
             self._write(f"maps/{path.stem}.map", lambda to: to.write_text(
                 made, "utf-8", newline="\n"))
             return f"maps/{path.stem}.map  {made.split(chr(10), 1)[0]}"

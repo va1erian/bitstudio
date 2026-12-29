@@ -16,6 +16,9 @@ A model that OpenCode does not list yet, such as the one set now, goes under `[u
 It also needs Python 3.11, git, [OpenCode](https://opencode.ai/docs), and `FIREWORKS_API_KEY` in the environment. Models, efforts and
 limits are in [studio.toml](studio.toml). Games go to `BitStudio games` in the home folder, or to `STUDIO_GAMES`.
 
+Beside the ROMs, the page gives the **Rivet project** as a zip: code, pictures, sound, tests and design of all that is finished, to go on with in BitStudio
+or with `rivet`. Its `gfx/` and `maps/` are drawn from `art/` by `python studio/art/px.py`, run in the project's folder.
+
 ## The way of a game
 
 ```text
@@ -53,8 +56,10 @@ and "done" is what [Rivet's own tools](rivet.py) say:
 3. `rivet test` passes.
 4. `play/smoke.keys` plays from the title into the thick of the game on all three machines. Nothing crashes, no picture is nearly empty, and
    not all are the same.
-5. Both consoles keep up: a letter changes in each turn of a copy of the game, and of 120 pictures in a row at most 12 may be the
-   same as the one before. A game that stands still there is told from a hidden letter by playing it on the PC as well.
+5. Both consoles keep up at the busiest moment ([pace.py](pace.py)): a letter changes in each turn of a copy of the game, and of 120 pictures in
+   a row at most 12 may be the same as the one before. The script is played, then the studio holds each direction and button for ten seconds more,
+   and the worst 120 count. A picture that stands for longer is a level being drawn, which is fine unless it fills those two seconds. A hidden letter
+   is found by playing it on the PC as well, which is never late.
 
 What fails goes back to the same worker with the words of the tool, four times at most. Then the task is stuck, what does not wait for it
 goes on, and the page says so. "Go on" tries again.
