@@ -40,7 +40,7 @@ pub(super) fn word(word: &str) -> Option<Destination> {
             "values"
         }
         "Entity" | "spawn" => "entities",
-        "image" | "tiles" | "map" | "stage" => "assets",
+        "image" | "tiles" | "map" | "stage" | "picture" => "assets",
         "sound" | "music" => "sound",
         "gradient" | "wave" => "lines-with-a-colour-or-a-scroll-of-their-own",
         "spotlight" => "a-light-in-the-dark",

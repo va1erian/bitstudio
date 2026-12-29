@@ -4,9 +4,10 @@
 mod lines;
 mod rooms;
 mod spotlight;
+mod still;
 
 use rivet_mir::Target;
-use rivet_mir::assets::{Assets, Lettering, Piece};
+use rivet_mir::assets::{Assets, Lettering, Piece, Still};
 
 use crate::canvas::Bitmap;
 use crate::image::{TILE_BYTES, VIDEO_TILES};
@@ -72,6 +73,8 @@ pub(crate) struct Video {
     sprites: Vec<Placed>,
     /// Which frames of streamed images are in video memory.
     rooms: Rooms,
+    /// The picture that is shown in place of playfields and sprites.
+    still: Option<Still>,
     /// The picture as palette entries.
     indices: Vec<u8>,
     /// The pixels of `indices` where a sprite is in front of all cells, and 0 elsewhere.
@@ -95,6 +98,7 @@ impl Video {
             fade: 15,
             sprites: Vec::with_capacity(MAX_PIECES),
             rooms: Rooms::new(assets),
+            still: None,
             indices: vec![0; PIXELS],
             over_cells: Vec::new(),
             rgba: vec![0; PIXELS * 4],
@@ -129,6 +133,7 @@ impl Video {
             self.tiles[bytes(load.to)..][..source.len()].copy_from_slice(source);
         }
         self.set_palette(&stage.palette);
+        self.still.clone_from(&stage.still);
     }
 
     fn set_palette(&mut self, colors: &[u16]) {
@@ -173,8 +178,11 @@ impl Video {
         self.spotlight.finish()
     }
 
+    /// Changes a colour, but not of the text below a picture, or of what is behind it.
     pub(crate) fn set_color(&mut self, index: usize, color: u16) {
-        self.palette[index] = color;
+        if self.still.is_none() {
+            self.palette[index] = color;
+        }
     }
 
     pub(crate) fn set_fade(&mut self, level: u8) {
@@ -282,6 +290,11 @@ impl Video {
 
     /// Draws the picture from the bottom layer to the top one.
     pub(crate) fn render(&mut self) {
+        if let Some(still) = self.still.take() {
+            self.render_still(&still);
+            self.still = Some(still);
+            return;
+        }
         self.indices.fill(0);
         self.draw_layer(BACK, false);
         self.draw_layer(FRONT, false);
@@ -337,13 +350,9 @@ impl Video {
                 if (cell & over_bit != 0) != over_sprites {
                     continue;
                 }
-                let flipped = |v: i32, bit: u16| if cell & bit != 0 { 7 - v % 8 } else { v % 8 };
-                let tx = flipped(mx, Target::Pc.cell_flip_x());
-                let ty = flipped(my, Target::Pc.cell_flip_y());
-                let color = tile_pixel(&self.tiles, cell_tile(cell), tx, ty);
-                if color != 0 {
-                    let palette = (cell >> CELL_PALETTE_SHIFT) & 3;
-                    *out = palette as u8 * 16 + color;
+                match cell_pixel(&self.tiles, cell, mx % 8, my % 8) {
+                    0 => {}
+                    color => *out = color,
                 }
             }
         }
@@ -398,6 +407,17 @@ fn cell_tile(cell: u16) -> usize {
     usize::from(cell & 0x3FF | (cell >> 2) & 0x400)
 }
 
+/// The palette entry at (`x`, `y`) of a cell, or 0 where it can be seen through.
+fn cell_pixel(tiles: &[u8], cell: u16, x: i32, y: i32) -> u8 {
+    let flipped = |v: i32, bit: u16| if cell & bit != 0 { 7 - v } else { v };
+    let x = flipped(x, Target::Pc.cell_flip_x());
+    let y = flipped(y, Target::Pc.cell_flip_y());
+    match tile_pixel(tiles, cell_tile(cell), x, y) {
+        0 => 0,
+        color => ((cell >> CELL_PALETTE_SHIFT) & 3) as u8 * 16 + color,
+    }
+}
+
 /// The colour number at (`x`, `y`) of a packed 4bpp tile; tiles that were not
 /// loaded are blank.
 fn tile_pixel(tiles: &[u8], tile: usize, x: i32, y: i32) -> u8 {
@@ -414,10 +434,17 @@ fn halved(color: u16) -> u16 {
 /// A `0BBBBBGGGGGRRRRR` colour at a brightness, as RGBA bytes. Levels above 15 add light.
 pub(crate) fn rgba(color: u16, fade: u8) -> [u8; 4] {
     let channel = |shift: u16| {
-        let five = u32::from((color >> shift) & 31);
-        let eight = five << 3 | five >> 2;
-        let dimmed = eight * u32::from(fade.min(15)) / 15;
-        (dimmed + 255 * u32::from(fade.saturating_sub(15)) / 15).min(255) as u8
+        let five = color >> shift & 31;
+        (five << 3 | five >> 2) as u8
     };
-    [channel(0), channel(5), channel(10), 255]
+    faded([channel(0), channel(5), channel(10)], fade)
+}
+
+/// Red, green and blue at a brightness, as RGBA bytes.
+fn faded(color: [u8; 3], fade: u8) -> [u8; 4] {
+    let [r, g, b] = color.map(|part| {
+        let dimmed = u32::from(part) * u32::from(fade.min(15)) / 15;
+        (dimmed + 255 * u32::from(fade.saturating_sub(15)) / 15).min(255) as u8
+    });
+    [r, g, b, 255]
 }

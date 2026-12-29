@@ -9,7 +9,12 @@ hal_end_frame:
 ; end if
     jsr finish_sprites
 ; if lines
+; if pictures
+    tst.w (rt_picture).w
+    bne .no_lines
+; end if
     jsr prepare_lines
+.no_lines:
 ; end if
     tst.w (rt_pal_dirty).w
     sne d7
@@ -27,6 +32,9 @@ hal_end_frame:
 .ready:
     ; Before the colours: looking at 64 rows in vain would take as long as sending some
     ; 40 tiles, and make them late.
+; if pictures
+    jsr hide_rows
+; end if
     lea upload_rows(pc),a3
     move.l (rt_dirty_front).w,d0
     or.l (rt_dirty_back).w,d0
@@ -53,6 +61,13 @@ hal_end_frame:
 ; if samples
     jsr z80_looks_away
 ; end if
+; if pictures
+    tst.w (rt_picture).w
+    beq .playfields
+    jsr light_picture
+    bra .letters
+.playfields:
+; end if
     ; Sprite list and scroll first, then as many rows as fit.
     move.l #CMD_VRAM|((VRAM_SPRITES&$3FFF)<<16)|(VRAM_SPRITES>>14),d0
     move.l #rt_sprites&$00FFFFFF,d1
@@ -73,6 +88,7 @@ hal_end_frame:
     move.w #STREAM_PER_BLANK,d0
     jsr send_frames
 ; end if
+.letters:
     jsr (a2)
 
 ; if lines

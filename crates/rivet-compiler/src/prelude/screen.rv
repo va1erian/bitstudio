@@ -123,9 +123,47 @@ fn __sheet_from(sheet: tiles, at: i16) -> tiles {
 
 // `screen.stage`: loads the graphics of a stage. This takes some frames.
 fn __stage(s: stage) {
-    hal::stage(s as u8);
-    __first_letter = __LETTERS_TAKEN[s as u8];
+    __load_stage(s as u8);
+    if __HAS_PICTURES {
+        __stage_now = s as u8;
+        __in_picture = false;
+        __has_captions = false;
+    }
+}
+
+fn __load_stage(number: u8) {
+    hal::stage(number);
+    __first_letter = __LETTERS_TAKEN[number];
     __letter_next = __first_letter;
+}
+
+// The stage that is there again after a picture, and whether there is one now.
+let mut __stage_now: u8 = 0;
+let mut __in_picture: bool = false;
+// Whether the front playfield was emptied for text below a picture.
+let mut __has_captions: bool = false;
+
+// `screen.picture`: a picture in place of all else, which for the machine is a stage. The
+// text below it begins empty; behind a picture without room for text, the playfield stays.
+// One that was never set is 0, which is a stage of the game: it changes nothing.
+fn __picture(p: picture) {
+    let number = p as u8;
+    if number == 0 { return; }
+    if __LEAVES_ROOM[number - __FIRST_PICTURE] {
+        __clear(1 as u8);
+        __has_captions = true;
+    }
+    __load_stage(number);
+    __in_picture = true;
+}
+
+// `screen.end_picture`: the stage before the picture, with what is on its playfields but for
+// the text below pictures: the tiles of its letters are not there any more.
+fn __end_picture() {
+    if __in_picture {
+        if __has_captions { __clear(1 as u8); }
+        __stage(__stage_now as stage);
+    }
 }
 
 // `screen.fade`: the brightness, from 0 for black over 15 to 30 for white.

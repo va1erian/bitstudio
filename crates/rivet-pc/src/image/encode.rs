@@ -49,6 +49,11 @@ impl Writer {
                     w.u16(part);
                 }
             });
+            // No picture has 0 rows.
+            w.u8(stage.still.as_ref().map_or(0, |still| still.rows));
+            if let Some(still) = &stage.still {
+                w.bytes(&still.pixels);
+            }
         });
         self.list(&assets.sprites, Writer::sprite);
         self.bytes(&assets.streamed);

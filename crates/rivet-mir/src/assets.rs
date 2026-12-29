@@ -1,11 +1,15 @@
 //! Graphics converted for a target, and its instruments.
 
+mod still;
+
 use crate::Target;
 use crate::census::Census;
 use crate::instruments::{NoteRange, Timbre};
 use crate::score::Score;
 use crate::space::Space;
 use crate::{Table, TableId};
+
+pub use still::{SNES_STILL_MAP, Still};
 
 /// One hardware sprite of a sprite frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -112,6 +116,10 @@ pub struct Stage {
     pub tiles: Vec<Load>,
     /// What is loaded from [`Assets::sprite_tiles`].
     pub sprite_tiles: Vec<Load>,
+    /// A picture that is all there is to see but for the text below it. Then `tiles` may go
+    /// anywhere in a console's video memory, as they are all that the picture consists of
+    /// there.
+    pub still: Option<Still>,
 }
 
 /// How many letters a font has: ASCII from the space on.
@@ -381,6 +389,13 @@ impl Assets {
             palette: self.palette.clone(),
             tiles: whole(&self.tiles),
             sprite_tiles: whole(&self.sprite_tiles),
+            still: None,
         }]
+    }
+
+    /// The pictures that fill the screen, with the number of their stage.
+    pub fn stills(&self) -> impl Iterator<Item = (usize, &Still)> {
+        let stages = self.stages.iter().enumerate();
+        stages.filter_map(|(number, stage)| Some((number, stage.still.as_ref()?)))
     }
 }

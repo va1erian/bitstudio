@@ -78,9 +78,10 @@ rt_stage:
     .a16
 ; Loads stage HAL0 while the picture is off. stage_data has the address and the
 ; bank of each stage's record: 64 colours, the number of loads, and for each load
-; the source's address and bank, the video memory address and the bytes. If pictures are
+; the source's address and bank, the video memory address and the bytes. If graphics are
 ; packed, the loads of packed ones come first, with a number of their own: their source
-; is the first of the pieces, and the bytes are those unpacked.
+; is the first of the pieces, and the bytes are those unpacked. In a program with pictures
+; that fill the screen, the address and the bank of the stage's, or zeros, follow the colours.
 load_stage:
 ; if streams
     jsr.w streams_load_stage
@@ -101,6 +102,19 @@ load_stage:
     iny
     cpy #128
     bne @colour
+; if pictures
+    lda [T1],y
+    sta.b T3
+    iny
+    iny
+    lda [T1],y
+    sta.b T4            ; only the low byte is used
+    iny
+    iny
+    phy
+    jsr.w set_picture
+    ply
+; end if
     lda #$0001
     sta.b CG_DIRTY
     ; Letters drawn for the last stage must not go up over the tiles of this one.

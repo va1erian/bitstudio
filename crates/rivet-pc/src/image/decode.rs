@@ -1,7 +1,9 @@
 //! Reading the file format from untrusted bytes. This module checks the shape;
 //! `validate` checks the meaning.
 
-use rivet_mir::assets::{Assets, Canvas, Lettering, Load, Piece, SpriteImage, Stage, Stream};
+use rivet_mir::assets::{
+    Assets, Canvas, Lettering, Load, Piece, SpriteImage, Stage, Still, Stream,
+};
 use rivet_mir::census::Census;
 use rivet_mir::instruments::{FmPatch, Operator, Sample, Timbre};
 use rivet_mir::score::Score;
@@ -90,7 +92,7 @@ impl<'a> Reader<'a> {
             packed: false,
             sprite_tiles: Vec::new(),
             palette: self.list(2, Reader::u16)?,
-            stages: self.list(8, Reader::stage)?,
+            stages: self.list(9, Reader::stage)?,
             sprites: self.list(7, Reader::sprite)?,
             streamed: self.bytes()?,
             streams: self.list(17, Reader::stream)?,
@@ -183,6 +185,18 @@ impl<'a> Reader<'a> {
                 Ok(Load { from, to, count })
             })?,
             sprite_tiles: Vec::new(),
+            still: self.still()?,
+        })
+    }
+
+    fn still(&mut self) -> Result<Option<Still>> {
+        Ok(match self.u8()? {
+            0 => None,
+            rows => Some(Still {
+                rows,
+                colors: Vec::new(),
+                pixels: self.bytes()?,
+            }),
         })
     }
 

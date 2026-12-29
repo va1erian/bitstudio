@@ -19,6 +19,7 @@ pub enum Type {
     /// the cells table.
     Sheet,
     Stage,
+    Picture,
     Color,
     Image,
     Map,
@@ -72,6 +73,7 @@ impl Type {
             "stage" => Type::Stage,
             "color" => Type::Color,
             "image" => Type::Image,
+            "picture" if kind == Kind::Flat => Type::Picture,
             "map" => Type::Map,
             "sound" => Type::Sound,
             "music" => Type::Music,
@@ -91,6 +93,7 @@ impl Type {
             | Type::U8
             | Type::Image
             | Type::Stage
+            | Type::Picture
             | Type::Enum(_)
             | Type::Unit
             | Type::Never => Ty::U8,

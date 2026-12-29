@@ -2,10 +2,11 @@
 
 use std::fmt::Write as _;
 
-use rivet_mir::assets::{Assets, Load};
+use rivet_mir::Target;
+use rivet_mir::assets::{Assets, Load, Stage};
 use rivet_mir::pack::{self, Piece};
 
-use super::{SPRITE_TILES, bytes};
+use super::{SPRITE_TILES, bytes, stills};
 use crate::canvas::CELL_TILES;
 
 /// Bytes of a planar tile.
@@ -14,7 +15,11 @@ const TILE: usize = 32;
 /// so it never crosses a block either.
 const BLOCK: usize = 512;
 
+/// All of video memory in tiles, which a picture that fills the screen may have.
+const ALL_TILES: usize = 0x1_0000 / TILE;
+
 /// One of the two tile areas of video memory.
+#[derive(Clone, Copy)]
 struct Area<'a> {
     /// What the labels of its blocks begin with.
     label: &'a str,
@@ -27,6 +32,16 @@ struct Area<'a> {
 }
 
 impl Area<'_> {
+    /// The area of the playfields' tiles as `stage` has it.
+    fn for_stage(self, stage: &Stage) -> Self {
+        let size = if stage.still.is_some() {
+            ALL_TILES
+        } else {
+            self.size
+        };
+        Area { size, ..self }
+    }
+
     fn blocks(&self) -> impl Iterator<Item = String> {
         let blocks = self.tiles.chunks(BLOCK * TILE).enumerate();
         blocks.map(|(i, data)| bytes(&format!("{}_{i}", self.label), data))
@@ -138,9 +153,19 @@ pub(super) fn blocks(assets: &Assets) -> Result<Vec<String>, String> {
     }
     let stages = assets.loaded_stages();
     // Those that are wrong are found before any is packed.
-    for load in stages.iter().flat_map(|stage| &stage.tiles) {
-        tiles.transfers(*load)?;
+    for stage in &stages {
+        for load in &stage.tiles {
+            tiles.for_stage(stage).transfers(*load)?;
+        }
+        if stage
+            .still
+            .as_ref()
+            .is_some_and(|s| !s.is_valid(Target::Snes))
+        {
+            return Err("a picture that fills the screen is malformed".into());
+        }
     }
+    let has_stills = assets.stills().next().is_some();
     let loads = stages.iter().flat_map(|stage| &stage.tiles);
     let packed = assets.packed.then(|| Packed::new(&tiles, loads));
     let mut table = String::from("stage_data:\n");
@@ -158,7 +183,7 @@ pub(super) fn blocks(assets: &Assets) -> Result<Vec<String>, String> {
         for load in &stage.tiles {
             match &packed {
                 Some(packed) => packed_lines.extend(packed.transfers(*load)),
-                None => lines.extend(tiles.transfers(*load)?),
+                None => lines.extend(tiles.for_stage(stage).transfers(*load)?),
             }
         }
         for load in &stage.sprite_tiles {
@@ -171,6 +196,16 @@ pub(super) fn blocks(assets: &Assets) -> Result<Vec<String>, String> {
         for row in palette.chunks(16) {
             let row: Vec<String> = row.iter().map(u16::to_string).collect();
             let _ = writeln!(record, "    .word {}", row.join(", "));
+        }
+        if has_stills {
+            let place = match &stage.still {
+                Some(still) => {
+                    blocks.push(stills::record(number, still, assets));
+                    format!("still_{number} & $FFFF, ^still_{number}")
+                }
+                None => "0, 0".to_string(),
+            };
+            let _ = writeln!(record, "    .word {place}");
         }
         if packed.is_some() {
             let (count, lines) = (packed_lines.len(), packed_lines.join("\n"));

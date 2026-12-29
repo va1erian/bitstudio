@@ -105,6 +105,13 @@ impl Area {
         last.map_or(0, |last| last + 1)
     }
 
+    /// The tiles that a stage uses.
+    pub fn used_in(&self, stage: usize) -> impl Iterator<Item = usize> {
+        let used = self.used.iter().enumerate();
+        used.filter(move |(_, used)| used.contains(stage))
+            .map(|(tile, _)| tile)
+    }
+
     fn is_free(&self, tile: usize, stages: Stages) -> bool {
         self.used
             .get(tile)

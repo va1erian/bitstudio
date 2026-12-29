@@ -20,6 +20,7 @@ mod sheet;
 mod space;
 mod sprite;
 mod stage_set;
+mod still;
 mod survey;
 
 pub use error::AssetError;

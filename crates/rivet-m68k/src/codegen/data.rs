@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use rivet_mir::assets::{Assets, Lettering, Load, MAX_LETTER_TILES, MapTables, SpriteImage, Stage};
-use rivet_mir::{FuncId, Program, Ty, pack};
+use rivet_mir::{FuncId, Program, Target, Ty, pack};
 
 use super::Gen;
 use super::operand::absolute;
@@ -12,6 +12,8 @@ use crate::BuildError;
 
 /// Tiles fit in video memory below plane A at `$C000`.
 pub(crate) const MAX_TILES: usize = 0xC000 / 32;
+/// All of video memory in tiles.
+const ALL_TILES: usize = 0x1_0000 / 32;
 
 fn directive(ty: Ty) -> &'static str {
     match ty {
@@ -141,13 +143,23 @@ pub(super) fn assets(out: &mut String, program: &Program) -> Result<(), BuildErr
     let tiles = assets.tiles.len() / 32;
     let stages = assets.loaded_stages();
     let end = |first: u16, count: u16| usize::from(first) + usize::from(count);
-    let fits = |load: &Load| {
-        load.count > 0
-            && end(load.from, load.count) <= tiles
-            && end(load.to, load.count) <= MAX_TILES
+    let fits = |stage: &Stage| {
+        // A picture brings its plane and its sprites too.
+        let most = if stage.still.is_some() {
+            ALL_TILES
+        } else {
+            MAX_TILES
+        };
+        let still = stage.still.as_ref();
+        still.is_none_or(|still| still.is_valid(Target::MegaDrive))
+            && stage.tiles.iter().all(|load| {
+                load.count > 0
+                    && end(load.from, load.count) <= tiles
+                    && end(load.to, load.count) <= most
+            })
     };
     let whole = assets.tiles.len().is_multiple_of(32) && tiles <= 1 << 16;
-    if !whole || !stages.iter().flat_map(|s| &s.tiles).all(fits) {
+    if !whole || !stages.iter().all(fits) {
         return Err(BuildError::Invalid(format!(
             "{} bytes of tiles: at most {MAX_TILES} tiles of 32 bytes fit",
             assets.tiles.len()
@@ -170,8 +182,9 @@ pub(super) fn assets(out: &mut String, program: &Program) -> Result<(), BuildErr
     for i in 0..stages.len() {
         let _ = writeln!(out, "    dc.l stage{i}");
     }
+    let has_pictures = stages.iter().any(|stage| stage.still.is_some());
     for (i, one) in stages.iter().enumerate() {
-        stage(out, i, one, &places);
+        stage(out, i, one, &places, has_pictures);
     }
     out.push_str("sprite_table:\n");
     for i in 0..assets.sprites.len() {
@@ -225,10 +238,14 @@ pub(crate) fn write_command(tile: u16) -> u32 {
     0x4000_0000 | (address & 0x3FFF) << 16 | address >> 14
 }
 
-fn stage(out: &mut String, index: usize, stage: &Stage, places: &Places) {
+fn stage(out: &mut String, index: usize, stage: &Stage, places: &Places, has_pictures: bool) {
     let _ = writeln!(out, "stage{index}:");
     let colors = (0..64).map(|i| i64::from(stage.palette.get(i).copied().unwrap_or(0)));
     values(out, "dc.w", colors);
+    if has_pictures {
+        let rows = stage.still.as_ref().map_or(0, |still| still.rows);
+        let _ = writeln!(out, "    dc.w {rows}");
+    }
     let _ = writeln!(out, "    dc.w {}", stage.tiles.len());
     for load in &stage.tiles {
         let command = write_command(load.to);
@@ -249,6 +266,8 @@ fn letters(out: &mut String, lettering: &Lettering) -> Result<(), BuildError> {
         return Err(BuildError::Invalid(message.into()));
     }
     let _ = writeln!(out, "letter_first equ {}", lettering.first);
+    let _ = writeln!(out, "letter_count equ {}", lettering.tiles);
+    let _ = writeln!(out, "letter_command equ {}", write_command(lettering.first));
     out.push_str("    even\nletter_pictures:\n");
     let bytes = lettering.pictures.iter().map(|&b| i64::from(b));
     values(out, "dc.b", bytes);
