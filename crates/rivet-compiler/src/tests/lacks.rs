@@ -82,6 +82,10 @@ fn nothing_is_said_of_what_a_figure_has_or_nobody_knows() {
     ] {
         assert_eq!(warned(&format!("on start {{ {code} }}")), [], "{code}");
     }
+    // What a game keeps for itself plays nothing.
+    let code = "struct Wish { figure: figure, plays: movement }
+        on start { hero = spawn(Wish { figure: WALKER, plays: movement(\"guard\") }); }";
+    assert_eq!(warned(code), []);
 }
 
 #[test]
@@ -114,7 +118,8 @@ fn the_pc_is_told_of_a_fifth_lamp() {
     assert_eq!(told(&none, Target::Pc3d, 1), []);
 }
 
-/// A figure in 16 parts with so many movements of 128 poses, all of them different.
+/// A figure in 16 parts with so many movements of 128 poses, all of them different. Half of
+/// the parts are off, which counts as much.
 struct Crowd(usize);
 
 impl Files for Crowd {
@@ -130,7 +135,11 @@ impl Files for Crowd {
             if pose % 128 == 0 {
                 text += &format!("move m{}\n", pose / 128);
             }
-            text += &format!("pose 1 p0={},{},0\n", pose % 360, pose / 360);
+            text += &format!("pose 1 p0={},{},0", pose % 360, pose / 360);
+            text += &(8..16)
+                .map(|part| format!(" p{part}=off"))
+                .collect::<String>();
+            text += "\n";
         }
         Ok(text.into())
     }

@@ -64,6 +64,10 @@ impl<'a> Lowerer<'_, 'a> {
         values: &[(Parts<GlobalId>, Value)],
     ) {
         let component = &self.cx.components[component];
+        // A game may have a struct of its own with such fields, which plays nothing.
+        if component.name != "Figure" {
+            return;
+        }
         let known = |name: &str, ty: Type| {
             let field = component.fields.iter().find(|field| field.name == name)?;
             let (_, value) = values.iter().find(|(global, _)| *global == field.global)?;
