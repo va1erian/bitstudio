@@ -96,7 +96,7 @@ fn fit_gun_to(e: Entity, x: i16) {
 
 fn open_heart() {
     next(2);
-    front.part(10, 7, 6, 5, CRAB_HEART, CRAB);
+    show_patch(10, 7, 6, 5, CRAB_HEART, CRAB);
     if heart_of.has(Foe) { heart_of[Foe].note = SOFT; }
     boss.y = 50.0;
     play(ALARM);

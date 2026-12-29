@@ -8,8 +8,11 @@ enum Step { Lies, Flies, Bursts }
 
 struct Special { x: fix, y: fix, dx: fix, dy: fix, step: Step, time: u8 }
 
-// How long it flies.
+// How long it flies, and how far.
 let FUSE: u8 = 34;
+let THROW_FAR: i16 = 82;
+// It is not thrown nearer than this to the edge of the screen: its wave would be wasted on what nobody sees.
+let INSIDE: i16 = 88;
 // How far the wave goes in each frame, and in how many: 136 pixels to each side, which is more than half of any screen.
 let WAVE_PACE: i16 = 8;
 let WAVE_TIME: u8 = 17;
@@ -49,7 +52,10 @@ fn throw_special(e: Entity) {
     e[Special].time = 0;
     e[Special].x = hero.x;
     e[Special].y = hero.y - 14.0;
-    e[Special].dx = if hero.left { -2.4 } else { 2.4 };
+    // Where the camera stops, the hero may stand at the edge.
+    let far = if hero.left { -THROW_FAR } else { THROW_FAR };
+    let goal = (hero.x as i16 + far).clamp(view.x + INSIDE, view.x + screen.width - INSIDE);
+    e[Special].dx = (goal as fix - hero.x) / FUSE as fix;
     e[Special].dy = -4.4;
     arms.told = 0;
     play(POWER_UP);

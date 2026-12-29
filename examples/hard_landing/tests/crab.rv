@@ -1,0 +1,16 @@
+// The crab, whose heart is what one has to hit.
+
+test "its heart is seen when it opens, and its door when it closes" {
+    fresh_hero();
+    game.demo = false;
+    game.safe = true;
+    enter_place(At::Crab);
+    open_heart();
+    for row in 0..5 {
+        for column in 0..6 { expect(front.get(10 + column, 7 + row) == CRAB.at(CRAB_HEART.at(column, row))); }
+    }
+    close_heart();
+    for row in 7..12 {
+        for column in 10..16 { expect(front.get(column, row) == CRAB.at(CRAB_BODY.at(column, row))); }
+    }
+}

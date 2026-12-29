@@ -44,6 +44,23 @@ test "whoever takes it clears the screen of all but what is far away" {
     expect(game.score >= 2500);
 }
 
+// Where the camera stops, the hero can go up to the edge of the screen.
+test "it bursts on the screen, wherever it is thrown from" {
+    for side in 0..2 {
+        alone_with_it();
+        hold_view();
+        hero.left = side == 0;
+        hero.x = (view.x + if hero.left { 14 } else { screen.width - 14 }) as fix;
+        special(hero.x as i16, hero.y as i16);
+        for i in 0..60 {
+            for (bomb: Special) { if bomb.step == Step::Bursts { expect(bomb.x as i16 > view.x + 60 && (bomb.x as i16) < view.x + screen.width - 60); } }
+            wait(1);
+        }
+        expect(specials() == 0);
+        free_view();
+    }
+}
+
 // Everything at once: what a crowd leaves has no room for a picture more.
 test "a full screen falls at once" {
     alone_with_it();
