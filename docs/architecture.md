@@ -33,7 +33,7 @@ an IDE around them.
 | `rivet-space` | Reads `.mesh`, OBJ and `.level` files, and makes of them and of boards what programs hold; the floors and walls of a level |
 | `rivet-raster` | Turns, lights, sorts and draws faces as a PlayStation does, for the PC |
 | `rivet-machine` | The `Machine` trait; scripted headless runs, and recording scripts; a desktop window with sound |
-| `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx |
+| `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx, a Nintendo 64 on RustyN64 (nothing builds for it yet) |
 | `rivet-project` | `rivet.toml`, templates, which versions of its sources a machine gets, and `build(project, target)` |
 | `rivet-cli`, `rivet-player` | The `rivet` command; the program an exported PC game is attached to |
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
@@ -96,6 +96,13 @@ are close together and stay where they are, and those of a figure are not worth 
 **A figure is a table of turns.** The compiler works out how each part of each pose is turned and where it is, with all
 that it is on (`rivet-space/src/figure/posed.rs`, `rivet-compiler/src/figures.rs`). So the library only looks up which
 pose it is, and multiplies two turns for each part (`prelude/space/figures.rv`). Machines know meshes and nothing of figures.
+Each of the nine numbers of a turn has a table of its own, and each of the three of a place, so that the number of a turn is the
+index in all of them ([why](rivet3d-plan.md#what-emberfall-undergrounds-asks-for)).
+
+**What a picture lacks is told by the PC alone.** The prelude leaves out a fifth lamp and plays the first movement for one that a figure lacks, on every
+machine. Only the PC has `HalOp::Lack`, with which the prelude says so (`__TELLS_LACKS`), so a console's program has none of it. The machine adds
+what its list of faces had no room for, and hands `Lacks` on with each picture, up to the game view. Where the compiler knows both the figure and the movement, it warns
+(`Names::check` in `rivet-compiler/src/figures.rs`).
 
 **Smooth light is worked out for points.** A mesh has a normal for each point or none
 (`rivet_mir::space::Mesh::normals`), and faces between points that have one have none themselves. A point that belongs to
@@ -187,25 +194,26 @@ deploys to GitHub Pages whenever `main` changes.
 
 A table of a program has at most 32 KiB, so that every machine can index it. In 3D projects, whose machines have 32-bit
 addresses, it has 65,535 numbers instead, as many as a `u16` counts (`table_entries` in `program.rs`). What
-outgrows one goes on in one of three ways:
+outgrows one goes on in one of four ways:
 
 | | How | Where |
 |---|---|---|
 | Places of blocks, blocks, cells of paintings | up to four tables each, cut anywhere; the prelude chooses by a chain of `if`, and is told how many there are | `spill.rs` |
 | Texts | the first table by the byte, four more in steps of 4 bytes; no text is in two | `texts.rs` |
 | Steps of sounds and songs | one table of bytes, beside the 16-bit numbers of the notes | `sound.rs` |
+| Turns and places of figures | one table for each of their numbers, so that what is counted are turns and not numbers | `figures.rs` |
 
-**Decided: the three stay as they are**, and neither one kind of pool for all of them
+**Decided: they stay as they are**, and neither one kind of pool for all of them
 nor code shared by `spill.rs` and `texts.rs` replaces them. They differ because the data
 does. A pool of numbers can be cut anywhere, and its positions are plain numbers. A text
 has to stay whole, and a `text` 16 bits, so its value says two things. Steps only had to
-be smaller. What the two files could share is little more than a list of tables. The
+be smaller, and turns are all of one length. What the two files could share is little more than a list of tables. The
 alternative, pools that are found through a table of pointers, would be new work for
 every backend, and no program needs it: the largest one there is, Emberfall, fits.
 
 This is to be looked at again when another table is too small, or when a pool needs more
 than its numbers can count (65,536 places, cells of blocks or of paintings, 160 KiB of
-texts, 32,767 steps). Then pools in the backends should replace all three.
+texts, 32,767 steps, 65,535 turns or parts of poses). Then pools in the backends should replace them all.
 
 `rivet-project/tests/together.rs` runs one program that is beyond a single table in all
 of these, and beyond 32 stages, on every machine.
@@ -344,7 +352,7 @@ a layer's scroll. A frame that writes to one of these three channels writes all
 224 lines of it, and later writes cover earlier ones; the PC reports a line left
 out. `EndFrame` presents them. They stay until written again, and from the first
 time on entry 0 of the palette, or the x of `Scroll`, no longer shows. `Fade`
-applies. A program uses lines exactly when `Assets::lines` is not empty, and
+applies. A program uses lines exactly when it has this operation and `Assets::lines` is not empty, and
 others pay for none of this in ROM, RAM or time. The pool begins with 224 zeros:
 raised by a number they fill lines with it, which the consoles do faster.
 
@@ -363,6 +371,18 @@ raised by a number they fill lines with it, which the consoles do faster.
 
 `runtime/lines.s` of each backend has the details, and
 [the plan](raster-effects-plan.md) the reasons and the costs.
+
+**Spotlight.** `Spans` gives lines their part of two windows, and `Spotlight` says whether these hold. Outside of
+the first there is only the backdrop, and what is in the first and not in the second is half as
+bright. On lines of window 2, which is the first with another rule, the front layer is seen everywhere.
+A width for each line comes from `Assets::lines`, so circles are only looked up. As with
+`Lines`, a frame writes all lines of a window or none. `Target::Pc` and `Target::Snes` have it.
+
+- **Super Nintendo:** `runtime/spans.s`. HDMA channel 6 sends the edges of both windows, and 7 which layers
+  the first one hides. The canvas also uses 7, so the compiler refuses a program with
+  both. The rim is where the colour window is, the exclusive or of the two, and is halved with a fixed
+  colour of black. While `Fade` adds light, which is that fixed colour, there is no rim.
+- **PC:** `rivet-pc/src/video/spotlight.rs`, by the pixel.
 
 **Stages.** `Stage` replaces the palettes and the tiles with those of another
 `Stage` of `Assets`. It is the one operation that writes video memory at once: it
@@ -515,7 +535,7 @@ horizontal scroll `$DC00` (to `$DF80` with lines), plane B (back) `$E000`. H40, 
 
 Super Nintendo: HiROM + FastROM. Bank `$7E`: page 0 for hot locals and
 temporaries, stack below `$2000`, then shadow maps, what is known of rooms for sprite frames (10 bytes each) and globals. Bank `$7F`: the
-tiles letters are drawn into, the map of their layer (4 KiB, if used), the canvas, the values of lines (2.6 KiB, if used), a piece of packed tiles (2 KiB, if used), then work arrays that do not fit in `$7E`. VRAM words: background tiles `$0000`, front (BG1) map
+tiles letters are drawn into, the map of their layer (4 KiB, if used), the canvas, the values of lines (2.6 KiB, if used), a spotlight (2.6 KiB, if used), a piece of packed tiles (2 KiB, if used), then work arrays that do not fit in `$7E`. VRAM words: background tiles `$0000`, front (BG1) map
 `$4000`, back (BG2) map `$4800`, tiles of the letters' layer (BG3) `$5000` and its map `$5800`, sprite tiles `$6000`. Mode 1;
 BG3 is off in programs without that layer, which leave its 8 KB unused.
 

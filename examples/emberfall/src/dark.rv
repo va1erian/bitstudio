@@ -1,6 +1,6 @@
 // The dark: when it is dark, and how far one sees with the light that the leader carries. In the
 // north that is the Emberblade, and the more embers were left in the last fight, the wider it is.
-// How the dark looks is up to `veil.rv`.
+// How the dark looks is up to `veil.md.rv` and `veil.snes.pc.rv`.
 
 // Which floor of the tower the mirror is on, from above, and how many times one halves a
 // row of tiles to get its floor.

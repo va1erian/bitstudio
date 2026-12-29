@@ -48,6 +48,7 @@ written**: `main.rv` first, then the other files by name.
 | `sound`, `music` | a sound declared in a [sound file](#sound) |
 | `color` | `color(255, 128, 0)`, rounded to what the machine can show |
 | `gradient`, `wave` | [colours or a sway, line by line](#lines-with-a-colour-or-a-scroll-of-their-own) |
+| `spotlight` | [a circle of light](#a-light-in-the-dark) |
 | `text` | a string constant |
 | `script` | a function to [run later](#scripts), or `none` |
 | an `enum` | one of its names |
@@ -614,6 +615,46 @@ While a recording plays, 2 pixels may be late now and then whatever the program 
 The border above the picture has the colour of the first line, or in a frame that is
 late, of the last.
 
+### A light in the dark
+
+On a Super Nintendo and a PC, a frame can show only what is in a circle of light. Elsewhere
+there is only the backdrop, so make that black. The rim of the circle is half as bright as its
+middle:
+
+```rust
+// Bright up to 54 pixels from the middle, and 12 more that are half as bright.
+let LANTERN: spotlight = spotlight(54, 66);
+
+system carry_light {
+    screen.spotlight(LANTERN, hero_x, hero_y);
+}
+```
+
+| | |
+|---|---|
+| `spotlight(bright, all)` | made by the compiler: two radii, `all` from 1 to 255 pixels, `bright` from 0 to that |
+| `screen.spotlight(LANTERN, x, y)` | the light is around this corner between four pixels of the screen |
+| `screen.spotlight_between(y, h, from, to)` | on these lines the light goes no farther than from pixel `from` up to `to`, and all of `front` is seen |
+| `screen.spotlight_off(y, h)` | these lines are as without it |
+
+- All of this is for **one frame**, so a system repeats it. A frame without
+  `screen.spotlight` hides nothing. Said again in the same frame, it takes the place of the one before
+  and of its lines.
+- It hides **sprites and letters** too, and tiles that are `over()`.
+- To show **a window for a text**, say `spotlight_between` for its lines, with the part of the screen beside it.
+  Whatever else `front` has on them is also seen, so clear that where it is dark.
+- The other two come after `screen.spotlight`. There can be 8 of them in a frame, and more are
+  ignored. The later covers the earlier.
+- `screen.fade` goes with it. Above 15, while [light](#light-on-everything) is added, the rim is
+  as bright as the middle.
+- A **Mega Drive** has nothing like it, and these methods are an error there. Put them in [a file for
+  the other machines](#files-for-a-machine).
+- On a **Super Nintendo** a program has either this or [a canvas](#the-canvas).
+
+**What it costs.** A light that stays where it is on the screen takes a Super Nintendo about 6% of a frame. When it
+moves there, a radius of 72 takes another third of one, and half with two windows for texts. So let the camera go along
+with whoever carries it: then it only moves on the screen at the edge of a map.
+
 ## The machine
 
 `target.pc`, `target.megadrive`, `target.snes` and `target.ps1` are constants; an `if` on them
@@ -799,7 +840,7 @@ system lantern {
 }
 ```
 
-- There are up to four in a frame. The rest is left out.
+- There are up to four in a frame. The rest is left out, and the game view of BitStudio says so while it happens.
 - **A mesh that a level puts** gets the light at each of its corners, which the machine blends in between. So a floor
   needs corners: with one every 4 units, a reach of 8 or more looks round. On a floor that is one large face
   whose corners are out of reach, a lamp in the middle is not seen at all.
@@ -950,6 +991,8 @@ moves models/people.figure
   with the same names. So all people can share a walk. Those that the other one takes itself are not among them.
 - A figure has at most 16 parts and 64 movements, and a movement 128 poses. No part is more than 63 units from the place of
   the figure. A program has at most 255 names of movements, and as many of parts.
+- All poses of a program that differ have at most 65,535 parts together, those that are off not counted. That is 9,362 poses in seven parts. On a
+  PlayStation the memory ends first: a pose in seven parts, all of them different, [takes 230 bytes](rivet3d-plan.md#what-emberfall-undergrounds-asks-for).
 
 ```text
 let HERO = figure("models/hero.figure");
@@ -967,7 +1010,7 @@ system walk {
 
 | | |
 |---|---|
-| `movement("walk")` | the movement with this name, of whatever figure plays it. One that has none does its first. A name that no figure has is a mistake |
+| `movement("walk")` | the movement with this name, of whatever figure plays it. One that has none [does its first](#a-movement-that-is-lacking). A name that no figure has is a mistake |
 | `figure.plays` | what it does. Another one begins at its first pose; the same one goes on |
 | `figure.tick` | how far it is, in 60ths of a second. Set it to 0 to begin again, or give a new figure another number, so that a crowd does not walk in step |
 | `figure.still` | while it is true, the figure is held as it is |
@@ -986,6 +1029,15 @@ system walk {
   its parts would as models, whatever they are on.
 - Parts are meshes of their own, so their faces are sorted among each other. A part that reaches into another shows through it,
   so let a leg end where the coat does, and close both.
+
+#### A movement that is lacking
+
+Figures that share code need not have the same movements: `movement("guard")` is right if any figure has it. One that does not
+does its first movement instead, and `space.over` is true for it at once. It is told in two places:
+
+- **As a warning**, in BitStudio and in [`rivet check`](guide/checking.md), where a `Figure { figure: RAT, plays: movement("guard") }` is given to
+  `spawn` or `add` and both values are constants.
+- **In the game view** of BitStudio, below the picture, for as long as a figure plays such a movement, however it came to it. It says so also for one that is not seen.
 
 ### Levels
 

@@ -205,13 +205,14 @@ fn the_consoles_draw_the_same_areas() {
             ),
             _ => crystal,
         };
-        // In the dark a Mega Drive also shows tops in the twilight, but not beside a window. That
-        // waits for the light to be where the leader has been put.
+        // Each console has a dark of its own: `veil.rs` and `spotlight.rs` have a look at those.
         // Nobody comes to the mine without Marn, and its stage has only her.
+        // The only area here that has a room for each house is the cabin.
         // People walk about and crystals hover, and not in step: whether one has moved yet when
         // it is stopped is chance, so it goes back to its place.
         let opening = format!(
             "guest_here = Area::{area} == Area::Mine;
+            house = LOW_INN;
             enter_area(Area::{area}, {x}, {y}, Dir::Up); lights_on(); {things}
             for (e: Entity, Wander) {{ e.remove(Wander); }}
             for (e: Entity, Flake) {{ e.despawn(); }}
@@ -220,7 +221,7 @@ fn the_consoles_draw_the_same_areas() {
             for (e: Entity, Prowler) {{ e.despawn(); }}
             for (e: Entity, at: mut At, hover: Hover) {{ at.y = hover.y; e.remove(Hover); }}
             for (e: Entity, at: mut At, star: Glitter) {{ at.x = star.x; at.y = star.y; e.remove(Glitter); }}
-            if dark_here.on {{ wait(8); veil_makes_room(); }}"
+            if dark_here.on {{ dark_here.on = false; draw_area(); }}"
         );
         (area, opening)
     });

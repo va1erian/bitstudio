@@ -1,10 +1,10 @@
 # Plan: files of their own for a machine
 
-Status: a study. The effects below ran on both consoles in throwaway code, the last of them in
-Emberfall itself. Phase 1, the files and the check of their interfaces, is
+Status: phases 1 to 4 are done, and the optional phase 5 is not begun. The study below is from before; what
+was built instead is said beside it. Phase 1, the files and the check of their interfaces, is
 [in the language](language.md#files-for-a-machine), and so is `screen.draw_over` of phase 2.
-Emberfall has its ring of sprites on the Mega Drive, which is phase 3. No other effect is in the
-compiler or a runtime yet.
+Emberfall has its ring of sprites on the Mega Drive, which is phase 3, and elsewhere
+[a spotlight](language.md#a-light-in-the-dark), which is phase 4.
 
 ## In short
 
@@ -31,7 +31,7 @@ bar stands for a text.*
 Neither circle is on the grid of tiles. *Measured:* no pixel is lit outside of either, and
 none is black inside. Of five sprites, those in the dark are hidden.
 
-| | Emberfall today | Mega Drive | Super Nintendo |
+| | Emberfall before | Mega Drive | Super Nintendo |
 |---|---|---|---|
 | How | black and dithered tiles in `front` | black tiles far out, and a ring of sprites over everything | two windows, sent by HDMA |
 | Moves by | 8 pixels, over 4 frames | a pixel | a pixel |
@@ -41,7 +41,7 @@ none is black inside. Of five sprites, those in the dark are hidden.
 | Cells for a step of 8 pixels | 92 to 176 | the black ones, under the ring | none |
 | Tops in the twilight | cannot be shown | shown | shown |
 
-The tiles and cells of today are counted from `dusk.rv`. The others are those of the
+The tiles and cells of before are counted from `dusk.rv` as it was. The others are those of the
 prototype, whose circle is about as large as the largest in Emberfall. What was built is
 [below](#the-ring-of-the-mega-drive).
 
@@ -49,10 +49,11 @@ prototype, whose circle is about as large as the largest in Emberfall. What was 
 
 ```text
 src/dark.rv            when it is dark, and how far one sees: for all machines
-src/veil.rv            draws it with tiles, as today: for whoever has no other
-src/veil.md.rv         with sprites
+src/veil.md.rv         draws it with sprites
 src/veil.snes.pc.rv    with windows
 ```
+
+The `veil.rv` of before, with tiles for every machine, is gone: no machine is left for it.
 
 - The names of machines are those of `targets` in `rivet.toml`.
 - A machine gets the file that names it, or else the one that names none. It is an error
@@ -68,15 +69,16 @@ src/veil.snes.pc.rv    with windows
 
 ## The interface
 
-Nothing declares it. It is what files outside of the group use: here five functions, and `VEIL`, a stage that those of dark areas name.
+Nothing declares it. It is what files outside of the group use: here six functions, and `VEIL`, a stage that those of dark areas name.
 
 ```text
-// veil.rv, veil.md.rv, veil.snes.pc.rv
+// veil.md.rv, veil.snes.pc.rv
 fn veil_opens(size: i16, x: i16, y: i16) // before an area is drawn: how wide the light is, and where
 fn veil_follows(x: i16, y: i16)          // in each frame: the pixel in the area that it is at
 fn veil_covers(x: i16, y: i16) -> bool   // draws this cell of `front`, or says that it does not
 fn veil_fills(x: i16, y: i16, w: i16, h: i16) // draws cells that no light reaches
-fn veil_makes_room()                     // before a window opens
+fn veil_makes_room(x: i16, y: i16, w: i16, h: i16) // before a window opens there
+fn veil_closes(x: i16, y: i16, w: i16, h: i16) // takes a window away
 ```
 
 Every file of a group must have these with the same parameters and result; constants,
@@ -116,7 +118,7 @@ use it, like lines and the letters' layer today. Names and shapes are a proposal
 | | Mega Drive | Super Nintendo | PC | Evidence |
 |---|---|---|---|---|
 | `screen.draw_over(IMAGE, frame, x, y, flip)`: a sprite in front of `over()` tiles | priority bit of the sprite | priority 3 of the sprite | yes | **done**, *seen in pixels* on all three, also over each edge and flipped |
-| Windows: a span for each line, two of them, which hide layers and sprites or halve colours | no | `$2123`-`$212E`, HDMA to `$2126`-`$2129` | yes | *seen in pixels* |
+| `screen.spotlight(LIGHT, x, y)`: all but a circle hidden, with a rim that is half as bright | no | windows: `$2123`-`$2131`, HDMA to `$2123`, `$2124` and `$2126`-`$2129` | yes | **done**, *the same pixels* on both |
 | A third playfield that is mixed with `back`: fog, water, clouds, darker and brighter tiles | no | BG3 on the sub screen | yes | *seen in pixels*, for black and white tiles that do not move |
 | Shadow and highlight | register 12 | no | yes | *seen in pixels* |
 
@@ -135,13 +137,16 @@ What excludes what, which the compiler has to report:
 ### What windows cost
 
 HDMA channel 6 is free in every program: 0 is for uploads, 1 to 5 for lines and 7 for the
-canvas. Four bytes a line are 3.6% of a frame (calculated, as for the backdrop in
-[the raster plan](raster-effects-plan.md)).
+canvas. The spotlight has 6 for its spans and 7 for whether `front` is hidden on a line, so a program
+with a canvas cannot have it. *Measured:* both take 6% of a frame, whether the light moves or not.
 
 The list of spans is written again only when the light moves *on the screen*. Mostly the
-camera goes along, and nothing is to be done. At the edge of an area it is about 23% of a
-frame (estimated from the 8.9% of `Lines` with an addition, for four values on 144 lines).
-That has to be measured first.
+camera goes along, and nothing is to be done. At the edge of an area it was estimated as 23% of a
+frame. *Measured:* 32% for a circle with a radius of 72, 33% if the screen cuts it, and 54% with two
+windows for texts. The estimate left out the lines above and below, and that a program puts this together.
+A circle alone, 262 cycles a line, is 21%. In Emberfall no frame is late for it: walks of twelve
+to sixteen cells at the edges of Hearthrow take as long as by day, and one of twelve in the tower at most a
+frame more.
 
 ## The PC
 
@@ -164,17 +169,17 @@ stand-in does has to be tested with a ROM, as `crates/rivet-project/tests` does.
 | `rivet-project/src/versions.rs` | *done:* chooses the files; the only place that knows their names |
 | `rivet-compiler/src/interface.rs` | *done:* compares the versions; for that, `unused.rs` also notes which file uses a name |
 | `rivet-project/src/warnings.rs` | *done:* something is unused only if it is on every machine that has its file |
-| `rivet-mir/src/hal.rs` | new operations, with `is_on` as for others |
-| `completions.rs` | knows for each word the machines, and not only 2D or 3D |
-| `rivet-pc`, `rivet-w65816`, `rivet-m68k` | the operations; `; if windows` and the like in the runtimes |
+| `rivet-mir/src/hal.rs` | *done:* `Spans` and `Spotlight`, with `is_on` as for others |
+| `completions.rs` | *done:* knows for each word the operation it needs, and so the machines |
+| `rivet-pc`, `rivet-w65816` | *done:* the operations; `; if spans` in the runtime |
 | `bitstudio` | *done:* checks a file for a machine that has it, and the others after that; the same name for a sound in all versions. go to definition looks in the file itself first. *Open:* elsewhere it finds one version and does not list all; "new file for a machine" |
-| `docs/language.md`, `docs/keywords.md` | *done:* a section on such files, and `draw_over`. *Open:* the other words |
+| `docs/language.md`, `docs/keywords.md` | *done:* a section on such files, `draw_over` and the spotlight |
 
 ## Emberfall
 
 The dark was not behind one door: five other files looked at `dark_here`, `dusk` or
-`darkened`, and four more had it drawn again. Now `dark.rv` has *when* and *how far*, and `veil.rv`
-*how*. Other files still ask `dark_here` whether it is dark, but only `veil.rv` knows of circles
+`darkened`, and four more had it drawn again. Now `dark.rv` has *when* and *how far*, and the files
+`veil` *how*. Other files still ask `dark_here` whether it is dark, but only those know of circles
 and tiles.
 
 A version can have pictures of its own: a stage can name [another stage](language.md#assets), so the
@@ -204,6 +209,21 @@ dark areas name `VEIL`, and each file says what that is.
 - **Floors with light in the tower** end the ring by rows of tiles, two rows in one picture where it can be.
   Where the ring reaches such a floor, these are sent in the same blank as the steps of the
   party, and now and then that is too much: 4 frames of 3840 were late there.
+
+### The spotlight of the Super Nintendo and the PC
+
+`veil.snes.pc.rv` draws an area as by day, and says each frame where the light is.
+
+- **Three regions from two windows.** Outside of the wide one, layers and sprites are hidden, so there is
+  the black backdrop. The colour window is where only one of them is, and there all is halved. So tops in the
+  rim are never brighter than the rest, and the second channel to `$2131` below was not needed.
+- **Text windows:** on their lines `front` is not hidden, and the light ends where the window begins. If one is
+  over the light, that is left on the side with more of it. The game clears the tops of things that would
+  show in the dark on these lines, and draws them again after. Nothing is left half-dark beside a window.
+- *Measured* on both machines, in the middle of Hearthrow, at three of its edges and beside floors with light: all of
+  the circle is as by day, its rim half as bright, and the rest black. The message box with Yes and
+  No, the windows of a shop and one over the light itself are as by day, and no picture while they come or go
+  shows anything in the dark (`crates/rivet-project/tests/emberfall/spotlight.rs`).
 
 ### Text windows in the dark
 
@@ -240,8 +260,8 @@ in mind:
 
 To be tried in this order, as each could end the plan for this game:
 
-1. **The light at the edge of the screen** beside a narrow window, on a Super Nintendo. *Settled for
-   the Mega Drive:* there are tiles under windows.
+1. **The light at the edge of the screen** beside a narrow window, on a Super Nintendo. *Settled*, see
+   [above](#the-spotlight-of-the-super-nintendo-and-the-pc).
 2. **Sprites on a Mega Drive.** *Settled for the walks above*, with the people of Hearthrow. The ring has up
    to 192 pixels of a line's 320, so a crowd in one row can lose somebody.
 
@@ -259,8 +279,8 @@ Each can be merged alone.
 3. **`veil.md.rv`.** **Done.** *Done when* no frame is late in the tower and on the lantern's way: ten cells
    there and back take the 80 frames of a walk by day, or 81 now and then where the ring reaches a floor
    with light. The walk through Hearthrow takes 436 frames, and 431 by day.
-4. **Windows** on the Super Nintendo and the PC, and `veil.snes.pc.rv`. *Done when* the
-   cost above is measured, and pixels of both machines agree.
+4. **Windows** on the Super Nintendo and the PC, and `veil.snes.pc.rv`. **Done.** *Done when* the
+   cost above is measured, and pixels of both machines agree: see `tests/conformance/spotlight.rs`.
 5. **Optional:** the third playfield with fog in a small demo; shadow and highlight.
 
 **Not verified: real consoles.** All pictures are from the jgenesis cores.

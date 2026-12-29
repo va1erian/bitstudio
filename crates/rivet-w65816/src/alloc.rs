@@ -13,7 +13,7 @@
 //! | `$4800-$FFFF` | the state of streamed sprites, globals |
 //!
 //! Bank `$7F` begins with the tiles that letters are drawn into and what belongs to
-//! their layer, the canvas, the values of single lines and room to unpack pictures.
+//! their layer, the canvas, the values of single lines, a spotlight and room to unpack pictures.
 //! Arrays that do not fit in `$7E` go behind them, smallest first in `$7E`.
 //!
 //! Without recursion every local can have a fixed address. Two functions may
@@ -37,6 +37,8 @@ pub(crate) const TEMPS_SIZE: u16 = 0x40;
 /// What `runtime/lines.s` keeps: two tables of 224 words for each of three kinds
 /// of value.
 const LINE_BYTES: u32 = 3 * 2 * 2 * 224;
+/// What `runtime/spans.s` keeps: two tables of 224 lines with two spans and a mask each.
+const SPAN_BYTES: u32 = 2 * 6 * 224;
 /// What `runtime/unpack.s` unpacks a piece of packed pictures into, and may write behind it.
 const PACK_BYTES: u32 = PIECE_BYTES as u32 + 2;
 /// Where the local variables start, the stack, and the runtime's buffers.
@@ -56,6 +58,8 @@ pub(crate) struct Allocation {
     locals: Vec<Vec<u16>>,
     /// Where in `$7F` the values of single lines are, if there are any.
     pub lines: u32,
+    /// Where in `$7F` the spans of a spotlight are, if there is one.
+    pub spans: u32,
     /// Where in `$7F` a piece of packed pictures is unpacked, if there are any.
     pub pack: u32,
     /// The offset in `$7E` above the last global there.
@@ -110,8 +114,14 @@ impl Allocation {
         order.sort_by_key(|&i| (program.globals[i].len.is_some(), size(i)));
         let letters = letters::ram(&program.assets.lettering);
         let lines = letters + canvas::ram(program.assets.canvas);
-        let has_lines = !program.assets.lines.is_empty();
-        let pack = lines + if has_lines { LINE_BYTES } else { 0 };
+        let has_lines = program.sets_lines() && !program.assets.lines.is_empty();
+        let spans = lines + if has_lines { LINE_BYTES } else { 0 };
+        let pack = spans
+            + if program.has_spotlight() {
+                SPAN_BYTES
+            } else {
+                0
+            };
         let has_packed = program.assets.packed;
         let far_arrays = pack + if has_packed { PACK_BYTES } else { 0 };
         let streams = streams::ram(&program.assets);
@@ -144,7 +154,8 @@ impl Allocation {
             ("Reserved for local variables", u32::from(STACK - LOCALS)),
             ("Letters", letters),
             ("Canvas", lines - letters),
-            ("Lines", pack - lines),
+            ("Lines", spans - lines),
+            ("Spotlight", pack - spans),
             ("Unpacking pictures", far_arrays - pack),
             ("Frames of sprites", streams),
             ("Library", u32::from(library) + variables.library),
@@ -155,6 +166,7 @@ impl Allocation {
             far,
             locals: placed.locals,
             lines,
+            spans,
             pack,
             globals_end: next,
             far_end: next_far,

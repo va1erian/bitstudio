@@ -1,4 +1,7 @@
-"""How the places of the coast are built: see `ways.py`."""
+"""How the places of the coast are built: see `ways.py`.
+
+The strip of sand begins at another `phase` in some places: ends and slopes that show the same part of
+it are made of the same tiles, and there are not many."""
 
 from terrain import SOLID, SEA, Land
 
@@ -29,7 +32,7 @@ def beach() -> Land:
     land.put("wreck", 4, 22)
     for x in (22, 64, 120, 176, 236):
         land.put("palm", x, 22 if x < 90 or x > 200 else 18)
-    land.ground(0, 22, 44, "sand", left=False)
+    land.ground(0, 22, 44, "sand", 2, left=False)
     land.ground(50, 22, 22, "sand", right=False)
     for x, name in ((26, "hedgehog"), (33, "wire"), (56, "stump"), (62, "hedgehog"), (96, "wire"), (104, "stump"), (150, "hedgehog"), (157, "wire"), (211, "stump"), (228, "drums")):
         land.put(name, x, 22 if x < 80 or x > 200 else 18)
@@ -66,14 +69,14 @@ def seawall() -> Land:
     _bags(land, 24, 22)
     for x, y, wide in ((33, 20, 6), (42, 17, 6), (51, 14, 12), (52, 21, 12), (66, 18, 6)):
         land.plank(x, y, wide, "pier")
-    land.ground(74, 18, 34, "sand")
+    land.ground(74, 18, 34, "sand", 2)
     _bunker(land, 84, 18)
     _crate(land, 80, 18)
     _bags(land, 98, 18)
     land.plank(97, 11, 12, "pier")
     for x, y, wide in ((111, 14, 6), (120, 11, 6), (120, 20, 6), (129, 15, 12), (144, 18, 6)):
         land.plank(x, y, wide, "pier")
-    land.ground(152, 21, 60, "sand")
+    land.ground(152, 21, 60, "sand", 10)
     _bunker(land, 162, 21)
     _bunker(land, 174, 21)
     _crate(land, 158, 21)
@@ -86,12 +89,12 @@ def seawall() -> Land:
         land.plank(x, y, 6, "pier")
         if i % 2:
             land.plank(x, y + 6, 6, "pier")
-    land.ground(262, 18, 24, "sand", right=False)
+    land.ground(262, 18, 24, "sand", 2, right=False)
     _crate(land, 270, 18)
     _crate(land, 274, 18)
     _crate(land, 272, 15)
-    land.slope(286, 18, "sanddown", 8, False)
-    land.ground(294, 22, 26, "sand", left=False, right=False)
+    land.slope(286, 18, "sanddown", 8, False, 2)
+    land.ground(294, 22, 26, "sand", 2, left=False, right=False)
     land.put("drums", 300, 22)
     land.put("palm", 310, 22)
     return land

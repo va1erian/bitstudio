@@ -3,6 +3,7 @@
 
 mod lines;
 mod rooms;
+mod spotlight;
 
 use rivet_mir::Target;
 use rivet_mir::assets::{Assets, Lettering, Piece};
@@ -11,6 +12,8 @@ use crate::canvas::Bitmap;
 use crate::image::{TILE_BYTES, VIDEO_TILES};
 use lines::LineTable;
 use rooms::Rooms;
+use spotlight::Spotlight;
+pub(crate) use spotlight::{Span, WINDOWS};
 
 const WIDTH: i32 = Target::Pc.screen().0 as i32;
 const HEIGHT: i32 = Target::Pc.screen().1 as i32;
@@ -62,6 +65,7 @@ pub(crate) struct Video {
     /// By channel of `HalOp::Lines`: the backdrop, and the x of `scroll` of the
     /// back and front layers.
     lines: [LineTable; CHANNELS],
+    pub spotlight: Spotlight,
     palette: [u16; 64],
     /// Brightness, 0..=15.
     fade: u8,
@@ -86,6 +90,7 @@ impl Video {
             maps: [vec![0; MAP_CELLS], vec![0; MAP_CELLS]],
             scroll: [(0, 0); 2],
             lines: [const { LineTable::new() }; CHANNELS],
+            spotlight: Spotlight::new(),
             palette: [0; 64],
             fade: 15,
             sprites: Vec::with_capacity(MAX_PIECES),
@@ -157,13 +162,15 @@ impl Video {
         &mut self.lines[channel]
     }
 
-    /// Checks that the frame gave a channel all its lines or none, or returns
-    /// the first channel and line where it did not.
-    pub(crate) fn finish_lines(&mut self) -> Result<(), (usize, usize)> {
+    /// Checks that the frame gave a channel or a window all its lines or none, or says
+    /// where it did not.
+    pub(crate) fn finish_lines(&mut self) -> Result<(), String> {
         for (channel, lines) in self.lines.iter_mut().enumerate() {
-            lines.finish().map_err(|line| (channel, line))?;
+            lines
+                .finish()
+                .map_err(|line| format!("the frame left out line {line} of channel {channel}"))?;
         }
-        Ok(())
+        self.spotlight.finish()
     }
 
     pub(crate) fn set_color(&mut self, index: usize, color: u16) {
@@ -288,15 +295,26 @@ impl Video {
     /// Turns palette entries into colours. Only the backdrop is entry 0.
     fn color(&mut self) {
         let mut colors = self.palette.map(|color| rgba(color, self.fade));
+        let mut dim = self.palette.map(|color| rgba(halved(color), self.fade));
         let pixels = self.rgba.as_chunks_mut::<4>().0;
         let rows = pixels.as_chunks_mut::<{ WIDTH as usize }>().0;
         let indices = self.indices.as_chunks::<{ WIDTH as usize }>().0;
         for (y, (row, indices)) in rows.iter_mut().zip(indices).enumerate() {
             if let Some(color) = self.lines[BACKDROP_LINES].get(y) {
                 colors[0] = rgba(color, self.fade);
+                dim[0] = rgba(halved(color), self.fade);
             }
             for (pixel, &index) in row.iter_mut().zip(indices) {
                 *pixel = colors[usize::from(index)];
+            }
+            // Light that is added to everything leaves nothing half as bright.
+            if self.fade > 15 {
+                continue;
+            }
+            for part in self.spotlight.dim(y) {
+                for (pixel, &index) in row[part.clone()].iter_mut().zip(&indices[part]) {
+                    *pixel = dim[usize::from(index)];
+                }
             }
         }
     }
@@ -312,7 +330,8 @@ impl Video {
             // Both wrap at 512, so the sign of a line's value does not matter.
             let scroll_x = lines.get(y as usize).map_or(scroll_x, i32::from);
             let my = (y + scroll_y).rem_euclid(MAP_HEIGHT * 8);
-            for (x, out) in (0..).zip(row) {
+            let seen = self.spotlight.shows(y as usize, layer == FRONT);
+            for (x, out) in (seen.start as i32..).zip(&mut row[seen]) {
                 let mx = (x + scroll_x).rem_euclid(MAP_WIDTH * 8);
                 let cell = map[((my / 8) * MAP_WIDTH + mx / 8) as usize];
                 if (cell & over_bit != 0) != over_sprites {
@@ -344,7 +363,8 @@ impl Video {
             for y in sprite.y.max(0)..(sprite.y + h).min(HEIGHT) {
                 let row = y - sprite.y;
                 let row = if sprite.look.flip_y { h - 1 - row } else { row };
-                for x in sprite.x.max(0)..(sprite.x + w).min(WIDTH) {
+                let seen = self.spotlight.shows(y as usize, false);
+                for x in sprite.x.max(seen.start as i32)..(sprite.x + w).min(seen.end as i32) {
                     let col = x - sprite.x;
                     let col = if sprite.look.flip_x { w - 1 - col } else { col };
                     // Sprite tiles run down each column, then across.
@@ -384,6 +404,11 @@ fn tile_pixel(tiles: &[u8], tile: usize, x: i32, y: i32) -> u8 {
     let offset = tile * TILE_BYTES + (y * 4 + x / 2) as usize;
     let byte = tiles.get(offset).copied().unwrap_or(0);
     if x % 2 == 0 { byte >> 4 } else { byte & 15 }
+}
+
+/// Half of each part of such a colour, as a Super Nintendo has it.
+fn halved(color: u16) -> u16 {
+    color >> 1 & 0x3DEF
 }
 
 /// A `0BBBBBGGGGGRRRRR` colour at a brightness, as RGBA bytes. Levels above 15 add light.

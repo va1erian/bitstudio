@@ -282,10 +282,11 @@ pub struct Assets {
     /// notes itself.
     pub score: Score,
     /// The values [`HalOp::Lines`](crate::HalOp::Lines) copies: colours in
-    /// native encoding and distances in pixels, at most [`MAX_LINES`]. They
+    /// native encoding and distances in pixels, at most [`MAX_LINES`]; and the widths
+    /// for [`HalOp::Spans`](crate::HalOp::Spans). They
     /// begin with [`LINES`] zeros, so that lines of one value are a run like any
     /// other, which the consoles have a short way for. Empty in a program
-    /// without that operation.
+    /// without these operations.
     pub lines: Vec<u16>,
     /// Where the maps are, in a program with
     /// [`HalOp::MapLine`](crate::HalOp::MapLine).

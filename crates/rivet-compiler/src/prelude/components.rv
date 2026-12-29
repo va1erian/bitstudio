@@ -2,7 +2,7 @@
 //
 // Names that begin with two underscores are for the compiler, which calls them
 // for `front.put`, `spawn` and so on. `__ENTITIES`, `__GROUP`, `__FONT`, `__LETTERS`,
-// `__LETTER_TILES`, `__COLORS`, `__BANDS` and the tables `__TEXT`, `__MAPS`, `__PLACES`, `__BLOCKS`,
+// `__LETTER_TILES`, `__COLORS`, `__BANDS`, `__SPOTLIGHT` and the tables `__TEXT`, `__MAPS`, `__PLACES`, `__BLOCKS`,
 // `__NOTES`, `__STEPS`, `__FAR_TEXT_0` to `__FAR_TEXT_3`, `__CELLS`, `__RASTERS`, `__WIDTHS` and
 // `__LETTERS_TAKEN` come from the compiler, as do the further tables of those that go over several
 // (`spill.rs`) and the constants and tables of `things.rv`.

@@ -1,4 +1,4 @@
-// Written by tools/emberfall_art/dark.py: the circles of light, for `veil.rv`.
+// Written by tools/emberfall_art/dark.py: the circles of light, for `veil.md.rv`.
 
 // Which tile of the picture each circle has where. 0 is nothing but light.
 let DUSK_TILES: [u8; 2304] = [
@@ -99,13 +99,6 @@ let DUSK_TILES: [u8; 2304] = [
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 ];
-// In each row, the tiles that change when the light goes on by one tile: the first from the
-// middle on, and the one after the last. It is the same on the left of the middle. For each
-// circle there are the rows for a step to the side, and then those for one up or down.
-let DUSK_FIRST: [u8; 192] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 3, 3, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 4, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 4, 5, 5, 5, 5, 4, 4, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 5, 5, 6, 6, 5, 5, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 5, 5, 6, 6, 6, 6, 6, 6, 5, 5, 4, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 5, 6, 6, 7, 7, 7, 7, 6, 6, 5, 3, 0, 0, 0, 0, 0, 0];
-let DUSK_END: [u8; 192] = [0, 0, 0, 0, 0, 0, 0, 4, 5, 6, 6, 6, 6, 6, 6, 5, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 6, 7, 7, 7, 7, 7, 7, 7, 7, 6, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 5, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 6, 7, 8, 8, 9, 9, 9, 9, 9, 9, 8, 8, 7, 6, 4, 0, 0, 0, 0, 0, 0, 0, 3, 5, 6, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 6, 5, 3, 0, 0, 0, 0, 0, 0, 5, 7, 8, 9, 9, 10, 10, 10, 10, 10, 10, 10, 10, 9, 9, 8, 7, 5, 0, 0, 0, 0, 0, 4, 6, 7, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 7, 6, 4, 0, 0];
-// For each of these steps, the row after the last one that each of its frames draws.
-let DUSK_SHARES: [u8; 32] = [9, 12, 15, 24, 9, 12, 15, 24, 8, 11, 15, 24, 8, 12, 16, 24, 7, 11, 16, 24, 7, 11, 17, 24, 7, 12, 17, 24, 5, 10, 18, 24];
 // Under a ring of sprites, how many tiles of each row to either side are not black, from the
 // middle on. It is the same up and down, and 12 rows for each ring.
 let HALO_WIDE: [u8; 48] = [6, 6, 6, 5, 4, 3, 0, 0, 0, 0, 0, 0, 7, 7, 7, 7, 6, 5, 4, 0, 0, 0, 0, 0, 9, 9, 9, 8, 8, 7, 6, 5, 3, 0, 0, 0, 10, 10, 10, 10, 9, 9, 8, 7, 6, 4, 0, 0];

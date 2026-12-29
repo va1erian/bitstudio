@@ -1,6 +1,6 @@
 [package]
 name = "rivet-emu"
-description = "Console programs as machines, on the jgenesis and starpsx cores"
+description = "Console programs as machines, on the jgenesis, starpsx and RustyN64 cores"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,6 +17,7 @@ snes-config.workspace = true
 jgenesis-common.workspace = true
 bincode.workspace = true
 starpsx-core.workspace = true
+rustyn64-core.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]

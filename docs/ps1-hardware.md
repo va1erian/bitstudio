@@ -249,7 +249,7 @@ In PSoXide, for the runtime of `rivet-ps1` (*measured* there, not on a console).
 | The same with a colour each | 30 to 40 more |
 | A point of a mesh with smooth light | 26 more |
 | Three or four corners in one colour, with smooth light | 145; 150 |
-| A part of a figure, before its points and faces | about 2,700, of which 1,250 are those of a mesh above |
+| A part of a figure, before its points and faces | about 2,650, of which 1,250 are those of a mesh above |
 | A mesh with a second light, for all lamps at once | 250, and the prelude's 1,500 for one lamp to 2,300 for four |
 
 So 1,000 textured faces of four corners that are seen, on 1,000 points, take some 160,000 cycles, which is 14% of the

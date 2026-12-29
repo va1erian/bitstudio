@@ -189,11 +189,11 @@ upload_letter_rows:
     .a16
     lda #$1801          ; two registers, to $2118
     sta $4300
-; if lines
+; if hdma
     lda.l $7E0000+HDMA_ON
     tay                 ; STY $420B starts channel 0 and keeps HDMA on
 ; end if
-; if no lines
+; if no hdma
     ldy #$0001          ; STY $420B starts channel 0 and leaves HDMA off
 ; end if
 @row:

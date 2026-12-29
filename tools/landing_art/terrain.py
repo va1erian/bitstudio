@@ -7,11 +7,17 @@ import numpy as np
 from PIL import Image
 
 import casts
+import cliffs
 import inks
 import skies
 
 TILE = 8
 RENDERS = pathlib.Path(__file__).parents[2] / "target/landing_art"
+# Pieces that Nano Banana 3 has painted over their renders: see `tools/pixel_forge`.
+PAINTED = pathlib.Path(__file__).parent / "painted"
+# How deep things sink into the ground, in pixels. Painted ones stand on it instead: where both are in one
+# tile, each thing would need tiles of its own at each place.
+FEET = 4
 DITHER = 0.0
 VIEW_DITHER = 0.03
 # How much stronger the colours of the ground are than in the render, whose light is soft.
@@ -30,7 +36,37 @@ SOIL = 28
 DEEP = 0.55
 
 
+def is_painted(name: str) -> bool:
+    """Whether there is a piece that was painted, which goes before its render."""
+    return (PAINTED / f"{name}.png").is_file()
+
+
 def piece(name: str) -> tuple[np.ndarray, np.ndarray]:
+    """The light of a piece at the size of the game, and where something is."""
+    if not is_painted(name):
+        return rendered(name)
+    dots = _painted_dots(name)
+    return inks.to_linear(dots[..., :3]), dots[..., 3] > 0
+
+
+def painted_strip(name: str) -> tuple[tuple[np.ndarray, np.ndarray], int]:
+    """A painted strip of ground as `cliffs.py` takes it, and the row of its surface."""
+    origin = casts.CASTS[f"{name}-"].at[1]
+    return piece(name), origin
+
+
+def _painted_dots(name: str) -> np.ndarray:
+    return np.asarray(Image.open(PAINTED / f"{name}.png").convert("RGBA"))
+
+
+def inks_of(name: str) -> np.ndarray:
+    """The colours of a painted piece as numbers in `inks.GRID`."""
+    dots = _painted_dots(name)
+    colors = np.unique(dots[dots[..., 3] > 0][:, :3], axis=0)
+    return np.unique(inks.distances(inks.to_lab(inks.to_linear(colors)), inks.GRID_LAB).argmin(1))
+
+
+def rendered(name: str) -> tuple[np.ndarray, np.ndarray]:
     """The light of a render at the size of the game, and where something is."""
     picture = np.asarray(Image.open(RENDERS / f"{name}-0.png").convert("RGBA"), float)
     width, height = casts.CASTS[f"{name}-"].size
@@ -43,17 +79,13 @@ def piece(name: str) -> tuple[np.ndarray, np.ndarray]:
 
 def distant(name: str) -> tuple[np.ndarray, np.ndarray]:
     """A piece of what is far behind, in the colours of its ramp."""
-    if name == "sea":
-        return skies.sea()
     light, there = piece(name)
     return skies.shaded(name, light, there), there
 
 
 def width_of(name: str) -> int:
     """How many cells a piece is wide."""
-    if name not in _known and name == "sea":
-        _known[name] = distant(name)
-    return (_known[name][1].shape[1] if name == "sea" else casts.CASTS[f"{name}-"].size[0]) // TILE
+    return (_painted_dots(name).shape[1] if is_painted(name) else casts.CASTS[f"{name}-"].size[0]) // TILE
 
 
 def joined(parts: tuple[tuple[str, int], ...]) -> tuple[np.ndarray, np.ndarray]:
@@ -76,11 +108,14 @@ def patched(under, over, x: int, y: int) -> tuple[np.ndarray, np.ndarray]:
     return np.where(there[..., None], shine, light), there | seen
 
 
-def lit(light: np.ndarray, there: np.ndarray, middle: float) -> tuple[np.ndarray, np.ndarray]:
+def lit(light: np.ndarray, there: np.ndarray, middle: float | None) -> tuple[np.ndarray, np.ndarray]:
     """A picture in Oklab, so bright that half of it is above `middle`, in lightness from 0 to 1.
     Its darkest parts lose some colour: the consoles have only 8 steps of each colour, of which
-    the first is far from black, and a dark brown would become a bright red."""
+    the first is far from black, and a dark brown would become a bright red. What was painted
+    has its light already: `middle` is None."""
     lab = inks.to_lab(light)
+    if middle is None:
+        return lab, there
     seen = lab[there][:, 0]
     seen = seen[seen > 0.08]
     power = np.log(middle) / np.log(np.clip(np.median(seen), 0.05, 0.95)) if seen.size else 1.0
@@ -108,6 +143,8 @@ class Land:
         cast = casts.CASTS.get(f"{name}-")
         at_x, at_y = cast.at if cast else (0, 0)
         rows, columns = there.shape
+        if is_painted(name) and 0 < rows - at_y <= FEET:
+            rows = at_y
         high = rows - top * TILE if high is None else high * TILE
         wide = columns - left * TILE if wide is None else wide * TILE
         for row in range(high):
@@ -140,6 +177,9 @@ class Land:
     def ground(self, x: int, y: int, wide: int, name: str, phase=0, left=True, right=True, deep=True):
         """A piece of ground from its strip, with the ends that are seen. If it is `deep` it goes on
         below the strip."""
+        if is_painted(name):
+            self._painted_ground(name, x, y, wide, phase, left, right)
+            return
         rows = casts.CASTS[f"{name}-"].size[1] // TILE
         columns = casts.CASTS[f"{name}-"].size[0] // TILE
         for i in range(0, wide, columns):
@@ -150,6 +190,14 @@ class Land:
             self._end(name, "left", x, y)
         if right:
             self._end(name, "right", x + wide, y)
+        self.mark(x, y, wide, self.height - y, SOLID)
+
+    def _painted_ground(self, name, x, y, wide, phase, left, right):
+        strip, origin = painted_strip(name)
+        cliffs.ground(self, strip, origin, x, y, wide, phase)
+        for seen, side, at in ((left, -1, x), (right, 1, x + wide)):
+            if seen:
+                cliffs.end(self, strip, origin, at, y, phase, side)
         self.mark(x, y, wide, self.height - y, SOLID)
 
     def _end(self, name, side, x, y):
@@ -179,16 +227,20 @@ class Land:
             self.light[row, across] = self.light[row - 2 * TILE, across]
             self.there[row, across] = self.there[row - 2 * TILE, across]
 
-    def slope(self, x: int, y: int, name: str, wide: int, up: bool):
+    def slope(self, x: int, y: int, name: str, wide: int, up: bool, phase=0):
         """A slope of `wide` cells, from the height `y` on: every second cell it is one higher, or
         one lower."""
-        self.put(name, x, y)
+        strip, low = name.removesuffix("up" if up else "down"), y if up else y + wide // 2
         for i in range(wide):
             step = i // 2
             row = y - 1 - step if up else y + step
             self.mark(x + i, row, 1, self.height - row, SOLID)
             self.solid[row, x + i] = (UP if up else DOWN) + i % 2
-        self._stand(name.removesuffix("up" if up else "down"), x, y if up else y + wide // 2, wide, up)
+        if is_painted(strip):
+            cliffs.slope(self, *painted_strip(strip), x, low, wide, up, phase)
+        else:
+            self.put(name, x, y)
+            self._stand(strip, x, low, wide, up)
 
     def _stand(self, strip: str, x: int, low: int, wide: int, up: bool):
         """What is below a slope leans like it and goes on like the strips on both sides, the
@@ -287,12 +339,21 @@ class Sheet:
         self.grids = [np.where(grid < 0, -1, numbers[np.maximum(grid, 0)]) for grid in self.grids]
 
 
-def colored(sheets: list[Sheet], fixed: tuple = (), columns=16) -> list[np.ndarray]:
+def own_inks(sheet: Sheet) -> np.ndarray:
+    """The inks of a sheet that was painted in no more than there are, and black, which each has."""
+    points = np.unique(np.concatenate([look[mask] for look, mask in sheet.tiles]).round(5), axis=0)
+    found = np.unique([0, *inks.distances(points, inks.GRID_LAB).argmin(1)])
+    if len(found) > inks.INKS:
+        raise SystemExit(f"what was painted has {len(found)} colours, and there is room for {inks.INKS}")
+    return found
+
+
+def colored(sheets: list[Sheet], fixed: tuple, columns=16) -> list[np.ndarray]:
     """The sheets as pictures, each with a palette of its own: what is far has few colours that are
-    near each other, which something near would take away from it. `fixed` has colours that the last
-    sheet needs, whatever else is in it."""
+    near each other, which something near would take away from it. `fixed` has for each sheet the
+    colours that it needs, whatever else is in it."""
     looks = [tile for sheet in sheets for tile in sheet.tiles]
-    found = [chosen(sheet, fixed if sheet is sheets[-1] else ()) for sheet in sheets]
+    found = [chosen(sheet, needed) for sheet, needed in zip(sheets, fixed)]
     owners = [n for n, sheet in enumerate(sheets) for _ in sheet.tiles]
     # The darkest of each is black, which is what shadows and the inside of the ground are.
     for palette in found:
@@ -329,6 +390,18 @@ def painted(light: np.ndarray, there: np.ndarray, count: int) -> tuple[np.ndarra
     for spot, owner in zip(spots, owners):
         lab[spot] = inks.to_lab(inks.to_linear(inks.paint(soft[spot], palettes[owner])))
     return lab, there
+
+
+def staged(name: str, size: tuple[int, int], at: tuple[int, int]) -> tuple[np.ndarray, np.ndarray]:
+    """A painted piece in Oklab on an empty picture of `size`, with its corner `at` a place in it or beside it."""
+    light, there = piece(name)
+    (wide, high), (x, y) = size, at
+    lab, seen = np.zeros((high, wide, 3)), np.zeros((high, wide), bool)
+    part = np.s_[max(0, -y):high - y, max(0, -x):wide - x]
+    rows, columns = there[part].shape
+    spot = np.s_[max(0, y):max(0, y) + rows, max(0, x):max(0, x) + columns]
+    lab[spot], seen[spot] = inks.to_lab(light)[part], there[part]
+    return lab, seen
 
 
 def placed(sheet: Sheet, columns=16) -> np.ndarray:

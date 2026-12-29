@@ -52,6 +52,9 @@ const SCREEN_METHODS: &[(&str, &str)] = &[
     ("draw_over", "__sprite_over"),
     ("gradient", "__gradient"),
     ("bar", "__bar"),
+    ("spotlight", "__spotlight"),
+    ("spotlight_between", "__spotlight_between"),
+    ("spotlight_off", "__spotlight_off"),
     ("stage", "__stage"),
     ("text", "__screen_text"),
     ("number", "__screen_number"),
@@ -130,6 +133,17 @@ const THINGS_METHODS: &[(&str, &str)] = &[
 /// Whether a prelude function gives lines of a playfield a scroll.
 pub fn scrolls_lines(function: &str) -> bool {
     matches!(function, "__scroll_lines" | "__wave")
+}
+
+/// Whether a prelude function is one of those for a spotlight.
+pub fn lights_a_spot(function: &str) -> bool {
+    function.starts_with("__spotlight")
+}
+
+/// The operation without which a machine has no `owner.word`, though its kind of project does.
+pub fn needed_for(owner: &str, word: &str) -> Option<HalOp> {
+    let mut words = COMPLETIONS.iter();
+    words.find(|c| c.owner == owner && c.word == word)?.needs
 }
 
 /// The buttons of a pad, from the lowest bit on. The last four are for 3D projects.
@@ -248,8 +262,11 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "lamp" => HalOp::Lamp,
         "glow" => HalOp::Glow,
         "sides" => HalOp::Sides,
+        "lack" => HalOp::Lack,
         "draw_letter" => HalOp::DrawLetter,
         "lines" => HalOp::Lines,
+        "spans" => HalOp::Spans,
+        "spotlight" => HalOp::Spotlight,
         "clear_canvas" => HalOp::ClearCanvas,
         "canvas_edge" => HalOp::CanvasEdge,
         "fill_canvas" => HalOp::FillCanvas,

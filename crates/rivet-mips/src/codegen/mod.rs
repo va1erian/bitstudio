@@ -52,6 +52,8 @@ pub const fn routine(op: HalOp) -> &'static str {
         HalOp::Letter => "hal_letter",
         HalOp::DrawLetter => "hal_draw_letter",
         HalOp::Lines => "hal_lines",
+        HalOp::Spans => "hal_spans",
+        HalOp::Spotlight => "hal_spotlight",
         HalOp::ClearCanvas => "hal_clear_canvas",
         HalOp::CanvasEdge => "hal_canvas_edge",
         HalOp::FillCanvas => "hal_fill_canvas",
@@ -75,7 +77,8 @@ pub const fn routine(op: HalOp) -> &'static str {
         HalOp::Lamp => "hal_lamp",
         HalOp::Glow => "hal_glow",
         HalOp::Sides => "hal_sides",
-        // Only a program for the PC has tests.
+        // Only a program for the PC has these.
+        HalOp::Lack => "hal_lack",
         HalOp::TestTurn | HalOp::TestValue | HalOp::TestFail => "hal_test",
     }
 }

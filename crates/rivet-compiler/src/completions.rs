@@ -1,6 +1,6 @@
 //! The words that tools offer when they complete code, and in which kind of project each is.
 
-use rivet_mir::Kind;
+use rivet_mir::{HalOp, Kind};
 
 /// A suggestion for tools that complete code.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,6 +13,8 @@ pub struct Completion {
     pub detail: &'static str,
     /// The kind of project it is in, unless it is in both.
     pub kind: Option<Kind>,
+    /// The operation that a machine needs for it, if not all in that kind of project have it.
+    pub needs: Option<HalOp>,
 }
 
 impl Completion {
@@ -40,6 +42,7 @@ const fn word(owner: &'static str, word: &'static str, detail: &'static str) -> 
         word,
         detail,
         kind: None,
+        needs: None,
     }
 }
 
@@ -50,6 +53,18 @@ const fn flat(owner: &'static str, word: &'static str, detail: &'static str) -> 
         word,
         detail,
         kind: Some(Kind::Flat),
+        needs: None,
+    }
+}
+
+/// A word of 2D projects for machines that can hide all but a part of the picture.
+const fn lit(word: &'static str, detail: &'static str) -> Completion {
+    Completion {
+        owner: "screen",
+        word,
+        detail,
+        kind: Some(Kind::Flat),
+        needs: Some(HalOp::Spotlight),
     }
 }
 
@@ -60,6 +75,7 @@ const fn space(owner: &'static str, word: &'static str, detail: &'static str) ->
         word,
         detail,
         kind: Some(Kind::Space),
+        needs: None,
     }
 }
 
@@ -121,6 +137,18 @@ pub const COMPLETIONS: &[Completion] = &[
         "screen",
         "draw_over",
         "(image, frame: u8, x, y, flip: u8), over tiles that are over()",
+    ),
+    lit(
+        "spotlight",
+        "(spotlight, x, y), for this frame; not on a Mega Drive",
+    ),
+    lit(
+        "spotlight_between",
+        "(y, h, from, to), all of front beside it; not on a Mega Drive",
+    ),
+    lit(
+        "spotlight_off",
+        "(y, h), lines without it; not on a Mega Drive",
     ),
     word("screen", "stage", "(stage)"),
     space(
@@ -294,6 +322,7 @@ pub const COMPLETIONS: &[Completion] = &[
     space("", "level", "(path), as the value of a `let`"),
     flat("", "gradient", "(line, color, line, color, ..) -> gradient"),
     flat("", "wave", "(size, period) -> wave"),
+    flat("", "spotlight", "(bright, all) -> spotlight, two radii"),
     flat("", "blank", "tile"),
     flat("", "Pos", "{ x: fix, y: fix }"),
     flat("", "Sprite", "{ image, frame: u8, flip: u8 }"),

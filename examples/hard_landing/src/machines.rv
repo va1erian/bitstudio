@@ -116,9 +116,9 @@ fn think_pod(e: Entity) {
     e[Foe].x += 1.1;
     e[Foe].y += cos(time as u8 * 2) * 1.2;
     if e[Foe].x as i16 > view.x + screen.width + 40 { e.despawn(); return; }
-    if time & 7 == 0 { bit(Bit::Puff, e[Foe].x - 14.0, e[Foe].y - 10.0, -0.6, 0.0); }
+    if time & 7 == 0 { bit(Bit::Puff, e[Foe].x - 24.0, e[Foe].y - 10.0, -0.6, 0.0); }
     // All of them blink in step, so that they share one picture.
-    if shows(e) { screen.draw(POD, screen.ticks as u8 >> 3 & 1, e[Foe].x as i16 - view.x - 16, e[Foe].y as i16 - view.y - 20, 0); }
+    if shows(e) { screen.draw(POD, screen.ticks as u8 >> 2 & 1, e[Foe].x as i16 - view.x - 28, e[Foe].y as i16 - view.y - 20, 0); }
 }
 
 @place(near, TURRET, 0, -12, -22)

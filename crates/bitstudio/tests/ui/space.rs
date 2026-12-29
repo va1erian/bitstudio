@@ -57,6 +57,46 @@ fn a_game_runs_on_the_playstation() {
     }
 }
 
+/// A game with a fifth lamp, and with somebody who does not know how to run.
+const LACKING: &str = "let CAT = figure(\"cat.figure\"); let DOG = figure(\"dog.figure\");
+on start {
+    camera.at = vec(0.0, 1.0, -4.0);
+    spawn(Pos { }, Figure { figure: CAT, plays: movement(\"run\") });
+    spawn(Pos { at: vec(2.0, 0.0, 0.0) }, Figure { figure: DOG, plays: movement(\"run\") });
+}
+system shine {
+    for n in 0..5 { space.lamp(vec(n as fix, 1.0, -1.0), 6.0, color(90, 60, 30)); }
+}
+";
+
+#[test]
+fn what_a_game_does_without_is_told_beside_it() {
+    for (theme, name) in [(Theme::light(), "light"), (Theme::dark(), "dark")] {
+        let fixture = Fixture::new("space-lacks");
+        let root = project(&fixture);
+        let write = |name: &str, text: &str| std::fs::write(root.join(name), text).unwrap();
+        write(
+            "one.mesh",
+            "point a -1 0 0\npoint b 0 2 0\npoint c 1 0 0\nface a b c #ffffff\n",
+        );
+        write("cat.figure", "part a one.mesh 0 0 0\nmove sit\npose 1\n");
+        write("dog.figure", "part a one.mesh 0 0 0\nmove run\npose 1\n");
+        write("src/main.rv", LACKING);
+        let (image, state) = drive(theme, fixture.config(Some(&root)), |d: &Driver| {
+            d.checked();
+            d.send(Msg::Do(Cmd::Run));
+            d.until("frames", |s| s.frames.is_some_and(|f| f > 10));
+        });
+        let said = "`CAT` has no movement `run`, so it does its first one, `sit`";
+        assert!(
+            state.problems.len() == 1 && state.problems[0].contains(said),
+            "{:?}",
+            state.problems
+        );
+        save(&image, &format!("space-lacks-{name}"));
+    }
+}
+
 #[test]
 fn all_its_machines_are_built_and_no_other() {
     let fixture = Fixture::new("space-all");

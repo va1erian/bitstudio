@@ -1,8 +1,9 @@
 # Plan: Rivet3D, low-poly games for the PlayStation, the PC and later the Nintendo 64
 
-Status: milestones 0 to 4d, 8 and 6 are done: one can make games with levels, lamps, figures that walk, sounds and saves,
+Status: milestones 0 to 6 and 8 are done, and 7 but for a real console: one can make games with levels, lamps, figures that walk, sounds and saves,
 for the PC and the PlayStation, as [the guide](guide/first-3d-game.md) and
-[the language reference](language.md#3d-projects) describe. The movements come from Blender, and the IDE shows them. Next are discs. What was tried is marked *measured*; what
+[the language reference](language.md#3d-projects) describe. The movements come from Blender, and the IDE shows them. The Nintendo 64
+is next, and [its trial](#the-trial) is done. What was tried is marked *measured*; what
 was only read in a source is cited; what is neither is marked *to check*. The facts about the
 console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1-hardware.md).
 
@@ -10,8 +11,8 @@ console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1
 
 - **The PlayStation comes first, beside the PC.** Its picture hardware is simple enough to
   drive and to emulate in plain Rust. The Nintendo 64's wants a program for a second processor
-  to be fast, and both of its accurate emulators that were looked at need Vulkan, which the tests
-  and the IDE cannot count on.
+  to be fast, and both of its accurate emulators that were looked at first need Vulkan, which the
+  tests and the IDE cannot count on. A third one, without it, [was tried since](#the-trial).
 - A project says in `rivet.toml` that it is 3D and which machines it is for. 2D projects
   stay exactly as they are.
 - No SDK, neither a leaked one nor a free one: BitStudio makes PlayStation programs itself, as it
@@ -31,7 +32,7 @@ console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1
 | Depth | None: the program sorts | A depth buffer |
 | Textures | Bend on large faces; 1 MiB of video memory for all | Correct in perspective; 4 KiB of texture memory, loaded for each (libdragon `include/sprite.h`) |
 | Sound | A chip with 24 voices, much like the Super Nintendo's | The program mixes every sample itself |
-| Emulators in Rust | Several, some without any dependency on a graphics card | gopher64: its picture part is C++ and Vulkan, and it links SDL3 (`Cargo.toml`, `build.rs`) |
+| Emulators in Rust | Several, some without any dependency on a graphics card | RustyN64, without one, [tried since](#the-trial). gopher64: its picture part is C++ and Vulkan, and it links SDL3 (`Cargo.toml`, `build.rs`) |
 | Starting a program | Needs a BIOS in most emulators. An open one exists | Clean: libdragon's start code is in the public domain and signed (`boot/README.md`) |
 | On a real console | Needs a modified console, a drive replacement or a loader | A flash cartridge, and it runs |
 
@@ -39,7 +40,7 @@ The Nintendo 64 is better in the last two rows, and will be the more pleasant ma
 to players. But rule one here is *evidence over assertion*: a compiler is checked by running what
 it makes, in CI and on every computer that opens BitStudio. libdragon's README names Ares as the
 only accurate emulator, and says that it needs a discrete graphics card with Vulkan. That alone
-decides the order.
+decided the order. (It also draws on a processor alone, slowly, as [the trial](#the-trial) found.)
 
 The two share more than it seems: the MIPS code generator, meshes, levels, the language and
 the IDE. What the Nintendo 64 needs on its own is in [its section](#the-nintendo-64-later).
@@ -83,9 +84,12 @@ Checked in the licence, the README and the contributing notes of each, on 26 Dec
 | psx-spx, the hardware reference | **none**, and says so | nothing | cited and linked, never copied |
 | libdragon | Unlicense | nothing | reference; its start code for the Nintendo 64 |
 | tiny3d | MIT | nothing | reference |
+| RustyN64 | MIT or Apache-2.0 | made with it, and has instructions for agents; no rule against it was found | proposed as the core for the Nintendo 64 |
+| ares | ISC; its source holds copies of Nintendo's start chip (PIF) | not looked for | the judge of pixels for the Nintendo 64: run on our own machines, never linked, no file copied |
 | gopher64 | GPL-3.0 | **no pull requests written with AI agents** | reference; send nothing upstream that an agent wrote |
 
 - All of the programs fit BitStudio's GPL-3.0-or-later.
+- RustyN64 and ares were looked at on 29 December.
 - Terms change: whoever takes a new revision looks again, and `THIRD_PARTY.md` records it.
 - CoffeePSX, by the author of the jgenesis cores we use now, was read in its GitHub copy of August
   2026. It has since moved to Codeberg, which could not be reached from here.
@@ -268,7 +272,7 @@ Each ends with something that runs, and is one or more pull requests that pass t
 | **7. Discs** | Disc images, stages from the disc, a run on a real console | **Done but for the console:** `rivet-project/tests/conformance/staged.rs` changes between two stages on both machines, and the disc starts through OpenBIOS in one emulator and loads in a second ([how](#what-a-stage-costs)). Still open: a photograph, and measured speed beside the emulator's |
 | **Small ones** | What Emberfall Undergrounds needs beside the milestones: [items 10 to 16 and 22](undergrounds/engine.md) | **Begun:** faces and pictures that are mixed with what is behind them, textures that move, `space.on_screen`, parts of figures that a game changes, a check for models (`rivet models`), and random numbers from a number of the game's. `mixed.rs`, `moving.rs` and `on_screen.rs` in `rivet-project/tests/conformance` compare both machines |
 | **5. Meshes** | The mesh editor, colours at corners, laying on textures; what `rivet models` finds, shown at the faces | **Done:** `bitstudio-editors/tests/mesh.rs` makes a house from an empty file with clicks and keys alone, and [the guide](guide/ide.md#a-mesh-of-your-own) says how |
-| **9. Nintendo 64** | See below | The game of milestone 3 runs on it |
+| **9. Nintendo 64** | [Its five steps](#its-steps) | The game of milestone 3 runs on it. **Tried:** [its pictures can be tested](#the-trial), and it needs microcode |
 
 The milestones are listed in the order they are to be done and keep their numbers, so 8 stands before 6, and 7 before 5:
 [why](#what-emberfall-undergrounds-asks-for).
@@ -308,7 +312,7 @@ for twenty things. These are the answers for those that touch the order of work:
 | 5. Rooms put anywhere | **4c, done** | `space.add`. See below |
 | 4. Flat pictures on the screen | **4c, done** | `screen.draw`. It needed nothing of levels, but a new operation on both machines. A picture of 320x240 is two, as one has at most 256x256 |
 | 7. How full the list is | **4b, done** | The level editor says it for where its camera is, and the game view says when the machine left something out |
-| 2. Lamps | **4d, done** | `space.lamp`, up to four. The trial says that they cost less than the design feared. See below |
+| 2. Lamps | **4d, done** | `space.lamp`, up to four; the game view says when a fifth is left out. The trial says that they cost less than the design feared. See below |
 | 19. Sounds that have a place | **6, done** | `space.play` and `space.play_from`: side and loudness follow the camera while a sound plays |
 | 20. Songs with layers | **6, done** | A track has a `layer`, and `set_layer_volume` turns it down and up. It never loses its place |
 | 3. Models in parts, with 1 and 9 | **8, done**, before 5 | `Figure`, `smooth 60` and `size`. See below |
@@ -326,13 +330,37 @@ of poses. What was decided on the way:
   finished turn, so that a game does not. Poses and turns that are alike are kept once. A figure of 11 parts with 15 poses takes some 3 KiB.
 - *Poses do not glide.* That would need such work for each part and frame, and the games of the time did without. With 15 poses a second,
   as the design asks for, it looks right.
-- *A part costs 2,700 cycles* before its points and faces, 1,250 of them as any mesh (*measured*). For a figure of seven parts that is 19,000 of the
+- *A part costs 2,650 cycles* before its points and faces, 1,250 of them as any mesh (*measured*). For a figure of seven parts that is 19,000 of the
   1.14 million that a picture has at 30 a second; its 300 faces take more.
 - *Movements can be shared:* `moves models/people.figure` takes those of another figure, for the parts with the same names.
 - *What a hand holds* asks `space.part(who, "hand")`. When a blow lands is told by `figure.tick`, and a stop in the middle of one is `figure.still`.
 - *Smooth light* costs 26 cycles for a point and 60 for a face more, and as much room in the list as a colour for each corner. It is worth it on heads and bodies,
   less on crates.
 - *Of another size* is a model or a whole figure, by each axis from 0.25 to 4: a slime that is squashed, a child, a giant. Light stays as it was.
+
+**More poses.** The turns were in one table, nine numbers for each, so 7,281 different ones filled it: some 1,000 poses in seven parts. Now each of the nine numbers has a table, and
+each of the three of a place, and the number of a turn is the index in all of them. A program holds 65,535 different turns and as many parts in all of its poses.
+`rivet-project/tests/conformance/poses.rs` runs 22 figures with 1,760 poses in seven parts, none alike, on both machines. *Measured* in PSoXide, with parts of two faces,
+in cycles for one picture:
+
+| | One table | A table for each number |
+|---|---|---|
+| One figure in seven parts | 29,600 | 29,100 |
+| Nine of them | 222,400 | 219,200 |
+| Nine out of 22 figures with 1,760 poses | refused | 216,900 |
+| Memory of a program with a small figure; with the 22 figures | 230 KB; refused | 230 KB; 620 KB |
+
+- *It is a little faster,* 50 cycles for each part, as nothing is multiplied by nine, and takes no more memory.
+- *A pose in seven parts takes some 230 bytes* if no part is alike: 18 for a turn, 12 for a place and 4 for which of them it is. All 1,760 take 390 KB, a fifth of the
+  PlayStation's memory.
+- *Not a wider index:* arrays are indexed with 16 bits everywhere, so each backend would change, and each part of a pose would take 2 bytes more.
+- *Not a table for each figure:* that needs tables that are found through a pointer, which no backend knows. Figures could no longer share turns.
+- *Not tables that go with a stage:* they would save memory on the PlayStation, but a program for the PC would be as limited as before. That can be added
+  when a game runs out of memory there.
+
+**What a picture lacks.** The list of faces that is full, a fifth lamp, and a figure that is to play a movement which it lacks: below the picture, the game view has a
+line for each. The PC tells it, and a program for the PlayStation is the same to the byte as without. The compiler warns of a movement if `spawn` or `add` is given a constant figure
+that lacks it.
 
 **Figures from Blender (21).** `tools/blender/rivet_figure` is an add-on, and runs without a window too, for many figures at once:
 
@@ -389,7 +417,7 @@ a way 12 units wide, which is three cells. The golem and the sweeper, 6.5 and 6.
 At 30 pictures a second a game goes two steps for each, so somebody who slides with a `reach` of 6 takes 7% of a picture. One or two at a time are
 fine, and a crowd is not.
 
-**Lamps, in 4d.** `space.lamp(at, reach, color)` is light around a place, for one frame, up to four of them. The design estimated
+**Lamps, in 4d.** `space.lamp(at, reach, color)` is light around a place, for one frame, up to four of them; the game view says when there are more. The design estimated
 80,000 cycles for 500 corners and four lamps, 7% of a picture. **The trial says 48,000, or 4%, and 21,000 for up to three.** So nothing
 had to be left out, and every corner gets its light in every picture.
 
@@ -491,18 +519,69 @@ the stones of a wall were visibly jagged.
 
 ## The Nintendo 64, later
 
-A path that puts off the hardest part:
-
-1. `rivet-mips` learns big endian. Programs start with libdragon's IPL3, which loads an ELF file.
-2. The main processor turns the points itself; its clock is almost three times the PlayStation's,
-   and it has floating point. It writes the drawing commands to memory, without any microcode.
-3. Only if that is too slow, a small microcode of our own, with tiny3d (MIT) to learn from.
-4. For tests, gopher64's processor parts are Rust; a drawing part without Vulkan, for just the
-   commands we send, would be ours to write. **This is the largest unknown of the whole plan**, and
-   should be tried for a few days before anything else of milestone 9.
-
 Its gifts, a depth buffer and textures that do not bend, need no change to a game. The limits
 of `targets` cover the rest.
+
+### The trial
+
+The largest unknown of the whole plan was whether its pictures can be tested without a person and a graphics card.
+**They can**, in [RustyN64](https://github.com/doublegate/RustyN64), after a correction.
+
+A program of some 380 lines of C and assembly, compiled with clang and started by libdragon's IPL3, turns the points of a floor and three
+crates with floating point and writes the drawing chip's commands to memory. It has no microcode and links nothing
+but that start; its modes and the arithmetic of its edges follow libdragon (Unlicense, `src/rdpq/rdpq_tri.c`).
+
+![The same three crates on a chequered floor, twice](images/rivet3d-n64.png)
+
+*Left in ares 148, right in RustyN64 with its correction. Two of the crates stand in each other: the depth buffer cuts them.*
+
+- **ares needs no graphics card**, only a Vulkan driver, and there is one that draws on the processor (Mesa's lavapipe). Two
+  runs gave the same pixels (*measured*). But it is a large program in C++ with a window, and nothing to build into BitStudio.
+- **RustyN64 is a library in plain Rust** without `unsafe` in its parts for the console. It took the program from memory, and
+  the main processors of both agree: all 131,912 bytes of commands are the same (*measured*).
+- **Its pictures did not agree at first:** 11,054 of 76,800 pixels differed. Its drawing chip leaves out where in a pixel an edge
+  starts, for textures and light, and what changes at edges that lean outwards; and it uses a bit of the edges that the chip
+  ignores. parallel-rdp, which draws for ares, has all three (`shaders/span_setup.comp`: `xfrac`, `do_offset`;
+  `decode_triangle_setup` in `rdp_device.cpp`). With them **no pixel differs** (*measured*). So we pin a fork, as with `starpsx`:
+  [va1erian/RustyN64](https://github.com/va1erian/RustyN64).
+- On a cloud machine it runs at 43% of the console's speed while the program starts and at 30% once it draws; in its faster mode
+  at 62% and 43% (*measured*, with three pictures drawn). That is enough for tests, and **too slow to play in the IDE**. Whether
+  it is on a usual computer is *to check*.
+
+| The main processor's work, in cycles | RustyN64 | ares, interpreting |
+|---|---|---|
+| Turn a point | 282 | 342 |
+| Write a triangle with light, texture and depth, 176 bytes | 2,921 | 3,427 |
+| Hand 131,912 bytes over to the chip | 41,494 | 59,216 |
+
+- **The main processor alone is too slow.** A picture at 30 a second has 3,125,000 cycles, which is some 900 to 1,070 triangles and
+  nothing else. A room of Undergrounds shows [up to 1,950 faces](undergrounds/engine.md), and one with four corners is two triangles. The
+  program is not tuned, but a tuned one would have to be several times as fast. So the microcode is part of the milestone, not a
+  remedy for later.
+- **The drawing chip's time is not known.** RustyN64 does not count it, nor did ares here. gopher64 has a rough model of it
+  (`parallel-rdp/interface.cpp`), and a console would tell.
+- **A number too large for its register stops the program** with an exception, where the PlayStation goes on. ares showed it: the
+  corners near the camera did it. The runtime has to limit them.
+
+### Textures
+
+The texture memory has 4 KiB, and half of it with a palette: 64 by 64 texels with 16 colours, or 32 by 64 with 256
+(libdragon `include/rdpq.h`). Ours are up to 256 by 256. But no face in the examples' `.mesh` files uses more than 64 by 64
+of them. So the runtime loads the piece that a face needs, faces are sorted by piece when the game is built, and a face
+with a larger piece is cut then, or refused with its line.
+
+### Its steps
+
+1. **The core.** A fork of RustyN64 with the correction, and a test for it against numbers from ares. A console in `rivet-emu`.
+   *Done:* `Nintendo64` there has the picture, two pads with a stick, sound and what the program prints. It draws the scene above as
+   ares does, to the pixel (*measured*). Saves come with step 5, and the target in projects with step 2.
+2. **The processor.** `rivet-mips` learns big endian and what MIPS III has more; the conformance programs of plain Rivet give
+   the same results on it. A cartridge starts with libdragon's IPL3, which is in the public domain and loads an ELF file.
+3. **Space.** The runtime turns points with floating point and writes the commands on the main processor, without microcode:
+   slow, but `examples/crate` can be compared with the PC's.
+4. **Microcode.** A small program of our own for the second processor makes the triangles. libdragon's `rsp_rdpq_tri.inc`
+   (Unlicense) does just that, and tiny3d (MIT) shows the whole way. The assembler for it is ours to write, or it is kept as words.
+5. **The rest**: textures by pieces, levels, figures, sound mixed by the program, saves, and the IDE.
 
 ## Risks
 

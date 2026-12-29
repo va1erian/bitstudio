@@ -2,6 +2,7 @@
 
 use super::msg::Msg;
 use crate::game::Frame;
+use rivet_machine::Lacks;
 use rivet_machine::keys::Key;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -73,30 +74,56 @@ pub fn place(area: Rect, width: u32, height: u32) -> Rect {
 struct Shown {
     picture: Option<Image>,
     focused: bool,
-    /// For how many more pictures it says that something was left out of one.
-    warned: u32,
+    /// For how many more pictures it says each of [`WARNINGS`].
+    warned: [u32; WARNINGS.len()],
+}
+
+/// What it says of a picture that lacks something, in the order of [`lacking`].
+const WARNINGS: [&str; 3] = [
+    "The list of faces was full: some were left out",
+    "More than four lamps: the others were left out",
+    "A figure lacks what it is to play: it does its first movement",
+];
+
+/// Which of the [`WARNINGS`] are due.
+fn lacking(lacks: &Lacks) -> [bool; WARNINGS.len()] {
+    [lacks.faces, lacks.lamps, lacks.movement]
 }
 
 impl Shown {
-    /// The line under the picture, if there is something to say.
-    fn line(&self) -> Option<&'static str> {
-        if self.warned > 0 {
-            return Some("The list of faces was full: some were left out");
+    /// The lines under the picture: what is wrong with it, or else how to play.
+    fn lines(&self) -> Vec<&'static str> {
+        let warned = WARNINGS.iter().zip(self.warned);
+        let warned = warned.filter(|(_, left)| *left > 0);
+        let mut lines: Vec<_> = warned.map(|(said, _)| *said).collect();
+        if lines.is_empty() && !self.focused {
+            lines.push("Click the game to play: arrows, Z X C, Enter");
         }
-        (!self.focused).then_some("Click the game to play: arrows, Z X C, Enter")
+        lines
+    }
+
+    /// Takes note of what another picture lacks.
+    fn note(&mut self, lacks: &Lacks) {
+        for (is_lacking, left) in lacking(lacks).into_iter().zip(&mut self.warned) {
+            *left = if is_lacking {
+                WARNED
+            } else {
+                left.saturating_sub(1)
+            };
+        }
     }
 }
 
-/// Where the picture goes in `bounds`, above the line under it if there is one. In a page
-/// it always leaves room for it: a picture that stands there would not move otherwise.
-fn picture_area(bounds: Rect, line: i32, said: bool) -> Rect {
-    let room = said || cfg!(target_arch = "wasm32");
+/// Where the picture goes in `bounds`, above so many lines of a height. In a page it always
+/// leaves room for one: a picture that stands there would not move otherwise.
+fn picture_area(bounds: Rect, line: i32, lines: usize) -> Rect {
+    let least = usize::from(cfg!(target_arch = "wasm32"));
     let mut area = bounds;
-    area.bottom -= if room { line } else { 0 };
+    area.bottom -= line * lines.max(least) as i32;
     area
 }
 
-/// How high the line under the picture is.
+/// How high a line under the picture is.
 const LINE: Dip = Dip(20.0);
 
 /// The game's screen.
@@ -133,9 +160,12 @@ impl GameView {
             match &shown.picture {
                 Some(picture) => {
                     let (width, height) = picture.size();
-                    let area = picture_area(bounds, line, shown.line().is_some());
-                    if let Some(said) = shown.line() {
-                        canvas.draw_text(said, text(area.bottom, bounds.bottom), &style);
+                    let lines = shown.lines();
+                    let area = picture_area(bounds, line, lines.len());
+                    let mut top = area.bottom;
+                    for said in lines {
+                        canvas.draw_text(said, text(top, top + line), &style);
+                        top += line;
                     }
                     let target = place(area, width, height);
                     canvas.draw_image_sampled(picture, target, ImageSampling::Nearest);
@@ -188,16 +218,12 @@ impl GameView {
         let image = Image::from_rgba(frame.width, frame.height, frame.rgba);
         let mut shown = self.shown.borrow_mut();
         #[cfg(target_arch = "wasm32")]
-        let before = (shown.line(), shown.picture.as_ref().map(Image::size));
+        let before = (shown.lines(), shown.picture.as_ref().map(Image::size));
         shown.picture = image.ok();
-        shown.warned = if frame.left_out {
-            WARNED
-        } else {
-            shown.warned.saturating_sub(1)
-        };
+        shown.note(&frame.lacks);
         #[cfg(target_arch = "wasm32")]
         {
-            let now = (shown.line(), shown.picture.as_ref().map(Image::size));
+            let now = (shown.lines(), shown.picture.as_ref().map(Image::size));
             if self.on_canvas(&shown) && now == before {
                 return;
             }
@@ -229,7 +255,7 @@ impl GameView {
         let (width, height) = canvas.size();
         let bounds = Rect::new(0, 0, width as i32, height as i32);
         let line = LINE.to_px(self.ui.dpi()).value();
-        let area = picture_area(bounds, line, shown.line().is_some());
+        let area = picture_area(bounds, line, shown.lines().len());
         let size = picture.size();
         let to = place(area, size.0, size.1);
         let [x, y] = [to.left, to.top].map(f64::from);
@@ -246,7 +272,7 @@ impl GameView {
             canvas.clear();
         }
         let mut shown = self.shown.borrow_mut();
-        (shown.picture, shown.warned) = (None, 0);
+        (shown.picture, shown.warned) = (None, Default::default());
         drop(shown);
         self.control.invalidate();
     }
@@ -287,10 +313,54 @@ mod tests {
     #[test]
     fn a_warning_stands_in_the_place_of_the_hint() {
         let mut shown = Shown::default();
-        assert!(shown.line().is_some_and(|line| line.starts_with("Click")));
+        assert!(shown.lines()[0].starts_with("Click"));
+        for (lacks, said) in [
+            (
+                Lacks {
+                    faces: true,
+                    ..Lacks::default()
+                },
+                "list of faces was full",
+            ),
+            (
+                Lacks {
+                    lamps: true,
+                    ..Lacks::default()
+                },
+                "More than four lamps",
+            ),
+            (
+                Lacks {
+                    movement: true,
+                    ..Lacks::default()
+                },
+                "lacks what it is to play",
+            ),
+        ] {
+            shown.note(&lacks);
+            let lines = shown.lines();
+            assert!(lines.len() == 1 && lines[0].contains(said), "{lines:?}");
+            // Long enough to be read, and not for ever.
+            for left in (0..WARNED).rev() {
+                assert_eq!(shown.lines(), lines, "{left} pictures before its end");
+                shown.note(&Lacks::default());
+            }
+            assert!(shown.lines()[0].starts_with("Click"));
+        }
         shown.focused = true;
-        assert_eq!(shown.line(), None);
-        shown.warned = 1;
-        assert!(shown.line().is_some_and(|line| line.contains("left out")));
+        assert_eq!(shown.lines(), [""; 0]);
+    }
+
+    #[test]
+    fn each_warning_has_a_line_of_its_own() {
+        let mut shown = Shown::default();
+        shown.note(&Lacks {
+            faces: true,
+            lamps: true,
+            movement: true,
+        });
+        assert_eq!(shown.lines().len(), 3);
+        let bounds = Rect::new(0, 0, 640, 540);
+        assert_eq!(picture_area(bounds, 20, 3), Rect::new(0, 0, 640, 480));
     }
 }

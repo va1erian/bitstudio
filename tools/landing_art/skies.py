@@ -12,11 +12,6 @@ import inks
 # From the shadow to the light. Every colour is one a Mega Drive has. The pieces of one place share
 # some: in an arena the ground needs a few of the 15 as well.
 RAMPS = {
-    "clouds": ("573457", "745774", "905774", "ac7474", "ce9074", "ffac74"),
-    "ridge": ("745774", "905774", "ac7474"),
-    "cliffs": ("343457", "573457", "745774", "ac7474"),
-    "fleet": ("000000", "343434", "343457", "905774"),
-    "sea": ("343457", "345774", "577490", "ac7474", "ffac74"),
     # The farther a tree is, the more mist is before it.
     "junglefar": ("343434", "345734", "345757", "577457", "749074", "90ac74"),
     "fallsfar": ("343434", "343457", "345757", "577474", "5790ac", "90ceff"),
@@ -28,13 +23,27 @@ RAMPS = {
     "hivefar": ("343434", "343457", "573474", "745790", "ac57ac", "ce90ce"),
 }
 # Above 1 most of a piece is in the shadow, and only what turns to the sun is light.
-MOODS = {"clouds": 1.5, "ridge": 1.2, "cliffs": 1.3, "worksfar": 6.0, "nestfar": 1.7, "shaftfar": 1.6, "fallsfar": 0.9, "junglefar": 1.2}
+MOODS = {"worksfar": 6.0, "nestfar": 1.7, "shaftfar": 1.6, "fallsfar": 0.9, "junglefar": 1.2}
 
 
 def numbers(name: str) -> np.ndarray:
     """The colours of a ramp as numbers in `inks.GRID`."""
-    colors = [[int(color[i:i + 2], 16) for i in (0, 2, 4)] for color in RAMPS[name]]
+    return numbered(RAMPS[name])
+
+
+def numbered(names) -> np.ndarray:
+    """Colours like `ac7474` as numbers in `inks.GRID`."""
+    colors = [[int(color[i:i + 2], 16) for i in (0, 2, 4)] for color in names]
     return np.array([int(((inks.GRID - color) ** 2).sum(1).argmin()) for color in colors])
+
+
+def swapped(light: np.ndarray, pairs) -> np.ndarray:
+    """A picture with some colours in the place of others, each pair as in `RAMPS`."""
+    out = light.copy()
+    for old, new in pairs:
+        before, after = inks.to_linear(inks.GRID[numbered((old, new))])
+        out[np.isclose(light, before, atol=1e-6).all(-1)] = after
+    return out
 
 
 def palette(names) -> np.ndarray:
@@ -68,20 +77,3 @@ def _along(name: str, part: np.ndarray) -> np.ndarray:
     ramp = numbers(name)
     step = np.clip(np.floor(part * len(ramp)), 0, len(ramp) - 1).astype(int)
     return inks.to_linear(inks.GRID[ramp[step]])
-
-
-def sea(width=128, height=80) -> tuple[np.ndarray, np.ndarray]:
-    """Water up to the horizon, which is its first row: waves are longer and farther apart the
-    nearer they are. It repeats after `width`."""
-    x = np.arange(width) * 2 * np.pi / width
-    part = np.zeros((height, width))
-    for row in range(height):
-        # What is far is close together.
-        deep = 26 * np.log1p(row / 7)
-        near = min(row / 40, 1.0)
-        waves = np.sin(deep * 1.9 + 1.3 * np.sin(2 * x + row * 0.21) + 0.8 * np.sin(5 * x - row * 0.33))
-        chop = np.sin((9 - 4 * near) // 1 * x + deep * 2.7 + 2 * np.sin(3 * x + row * 0.15))
-        part[row] = 0.42 - 0.22 * near + 0.15 * waves + 0.08 * chop
-        # The sun lies on it.
-        part[row] += 0.34 * np.exp(-row / 9)
-    return _along("sea", part), np.ones((height, width), bool)

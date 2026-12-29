@@ -3,6 +3,8 @@
 mod common;
 #[path = "conformance/figures.rs"]
 mod figures;
+#[path = "conformance/lacks.rs"]
+mod lacks;
 #[path = "conformance/lamps.rs"]
 mod lamps;
 #[path = "conformance/layer.rs"]
@@ -25,6 +27,8 @@ mod on_screen;
 mod over;
 #[path = "conformance/pictures.rs"]
 mod pictures;
+#[path = "conformance/poses.rs"]
+mod poses;
 #[path = "conformance/programs.rs"]
 mod programs;
 #[path = "conformance/rooms.rs"]
@@ -35,6 +39,8 @@ mod smooth;
 mod sorting;
 #[path = "conformance/space.rs"]
 mod space;
+#[path = "conformance/spotlight.rs"]
+mod spotlight;
 #[path = "conformance/staged.rs"]
 mod staged;
 

@@ -3,7 +3,7 @@
 use rivet_mir::Target;
 
 use super::options;
-use crate::{Files, Source, unused};
+use crate::{Files, Source, warnings};
 
 struct Maps;
 
@@ -26,8 +26,10 @@ fn found(target: Target, game: &str, test: Option<&str>) -> Vec<String> {
     };
     let mut sources = vec![source("main.rv", game)];
     sources.extend(test.map(|test| source("tests/a.rv", test)));
-    let warnings = unused(&sources, 1, &Maps, &options(target));
-    let warnings = warnings.unwrap_or_else(|problems| panic!("{problems:#?}"));
+    let warnings = warnings(&sources, 1, &Maps, &options(target));
+    let warnings = warnings
+        .unwrap_or_else(|problems| panic!("{problems:#?}"))
+        .unused;
     let name = |span: rivet_syntax::Span| {
         let text = &sources[usize::from(span.file)].text;
         text[span.start as usize..span.end as usize].to_owned()
@@ -126,7 +128,9 @@ fn sound_files_use_constants() {
         name: name.into(),
         text: text.into(),
     });
-    let warnings = unused(&sources, sources.len(), &Maps, &options(Target::Pc)).unwrap();
+    let warnings = warnings(&sources, sources.len(), &Maps, &options(Target::Pc))
+        .unwrap()
+        .unused;
     let [warning] = &warnings[..] else {
         panic!("{warnings:#?}");
     };

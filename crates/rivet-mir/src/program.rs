@@ -306,6 +306,17 @@ impl Program {
         self.find_operation(|op| op == HalOp::SpriteOver).is_some()
     }
 
+    /// Whether the program gives lines a colour or a scroll of their own.
+    pub fn sets_lines(&self) -> bool {
+        self.find_operation(|op| op == HalOp::Lines).is_some()
+    }
+
+    /// Whether the program shows a part of the picture and hides the rest.
+    pub fn has_spotlight(&self) -> bool {
+        self.find_operation(|op| matches!(op, HalOp::Spans | HalOp::Spotlight))
+            .is_some()
+    }
+
     /// The first operation that is `wanted`.
     fn find_operation(&self, wanted: impl Fn(HalOp) -> bool) -> Option<HalOp> {
         fn find(body: &[Stmt], wanted: &impl Fn(HalOp) -> bool) -> Option<HalOp> {

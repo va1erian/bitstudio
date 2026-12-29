@@ -27,8 +27,8 @@ use crate::trees::Trees;
 use crate::types::Type;
 use crate::unused::{self, Uses};
 use crate::{
-    Files, Options, PRELUDE_FILE, Source, assets, collect, copies, debug, inline, prune, saved,
-    sound, space, testing, things, turns,
+    Files, Options, PRELUDE_FILE, Source, Warnings, assets, collect, copies, debug, inline, prune,
+    saved, sound, space, testing, things, turns,
 };
 
 /// ROM tables are at most 32 KiB, so that every machine can index them.
@@ -53,8 +53,8 @@ pub struct Extras<'t> {
     pub table: Option<&'t mut DebugInfo>,
     /// For a program with tests.
     pub tests: Option<&'t mut Tests>,
-    /// What nothing uses.
-    pub unused: Option<&'t mut Vec<Diagnostic>>,
+    /// What is no mistake, but hardly meant.
+    pub warnings: Option<&'t mut Warnings>,
 }
 
 /// Far more than fits a cartridge, and few enough for 16-bit numbers.
@@ -90,8 +90,9 @@ pub fn lower(
     things::declare(&mut cx, trees, &levels);
     let lines: Vec<LineIndex> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
     let lowered = functions(&mut cx, trees, &lines, table.is_some());
-    if let Some(unused) = extras.unused {
-        *unused = unused::warnings(&cx, &trees[1..], sources);
+    if let Some(warnings) = extras.warnings {
+        warnings.unused = unused::warnings(&cx, &trees[1..], sources);
+        warnings.unable = std::mem::take(&mut cx.figures.unable);
     }
     let Lowered {
         mut funcs,

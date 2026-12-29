@@ -89,7 +89,8 @@ fn windows_leave_nothing_behind() {
         steps(machine.as_mut(), 500);
         lit(machine.as_ref())
     };
-    let window = "veil_makes_room(); window(2, 19, 36, 8); wait(2); close(2, 19, 36, 8);";
+    let window =
+        "veil_makes_room(2, 19, 36, 8); window(2, 19, 36, 8); wait(2); close(2, 19, 36, 8);";
     assert!(ends_with("") == ends_with(window));
 }
 
@@ -115,22 +116,32 @@ fn windows_are_in_front_of_the_dark() {
     assert!(part(&by_day) == part(&in_the_dark));
 }
 
-/// The PC has the circle of tiles, which leaves out such floors tile by tile. While the leader
-/// stands, the two are the same but for the tops of things in the twilight.
+/// A PC hides the dark line by line, so such a floor is easy for it. The ring leaves the same floors
+/// alone, and its dots end within the rim that a PC has.
 #[test]
 fn a_floor_with_light_ends_the_ring() {
     for (x, y) in [(8, 45), (9, 44), (10, 68), (11, 70), (15, 51)] {
-        let opening = format!(
-            "set(Flag::TowerSeen); set(Flag::MirrorLit); alone_in(Area::Tower, {x}, {y});
-            wait(30000);"
-        );
-        let [ring, circle] = [Target::MegaDrive, Target::Pc].map(|target| {
+        let shown = |target: Target, light: &str| {
+            let opening = format!(
+                "set(Flag::TowerSeen); set(Flag::MirrorLit); alone_in(Area::Tower, {x}, {y});
+                {light} wait(30000);"
+            );
             let mut machine = opens_with(target, &opening, WALKS);
             steps(machine.as_mut(), 300);
-            lit(machine.as_ref())
-        });
-        let differ = (0..ring.len()).filter(|at| ring[*at] != circle[*at]);
-        let differ = differ.count();
-        assert!(differ < 40, "{x}, {y}: {differ} pixels");
+            machine
+        };
+        let ring = lit(shown(Target::MegaDrive, "").as_ref());
+        let circle = shown(Target::Pc, "");
+        let day = shown(Target::Pc, "dark_here.on = false; draw_area();");
+        let seen = lit(circle.as_ref());
+        let pixels = |machine: &dyn Machine| machine.picture().as_chunks::<4>().0.to_vec();
+        let (circle, day) = (pixels(circle.as_ref()), pixels(day.as_ref()));
+        let count = |wrong: &dyn Fn(usize) -> bool| (0..ring.len()).filter(|&at| wrong(at)).count();
+        let beyond = count(&|at| ring[at] && !seen[at]);
+        let missing = count(&|at| seen[at] && circle[at] == day[at] && !ring[at]);
+        assert!(
+            beyond < 40 && missing < 40,
+            "{x}, {y}: {beyond}, {missing} pixels"
+        );
     }
 }

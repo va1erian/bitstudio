@@ -233,10 +233,13 @@ fn damaged_files_are_rejected() {
     let mut magic = bytes.clone();
     magic[0] = b'X';
     assert!(Image::from_bytes(&magic).is_err());
-    let mut version = bytes;
-    version[4] = 99;
-    let error = Image::from_bytes(&version).expect_err("unknown version");
-    assert!(error.0.contains("format 99"), "{error}");
+    // In 19 and 20 the operations behind `Lines` had other numbers.
+    for format in [19, 20, 99] {
+        let mut version = bytes.clone();
+        version[4] = format;
+        let error = Image::from_bytes(&version).expect_err("unknown version");
+        assert!(error.0.contains(&format!("format {format}")), "{error}");
+    }
 }
 
 /// Loads mutants of real images and runs those that are accepted: nothing may

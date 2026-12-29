@@ -56,3 +56,40 @@ fn tests_may_name_what_the_version_of_the_pc_has_for_itself() {
     ]);
     assert_eq!(folder.unused(), [""; 0]);
 }
+
+/// A figure that lacks a movement is told on whichever machine it is, and once.
+#[test]
+fn a_figure_that_cannot_do_something_is_told_for_each_machine() {
+    let spawn =
+        |does: &str| format!("spawn(Figure {{ figure: MAN, plays: movement(\"{does}\") }});");
+    let main = format!(
+        "let MAN = figure(\"man.figure\"); let DOG = figure(\"dog.figure\");
+on start {{ spawn(Figure {{ figure: DOG }}); act();
+{}
+}}",
+        spawn("bark")
+    );
+    let files = [
+        ("rivet.toml", "title = \"T\"\nkind = \"3d\"\n".to_owned()),
+        ("man.figure", "part a 0 0 0\nmove stand\npose 1\n".into()),
+        (
+            "dog.figure",
+            "part a 0 0 0\nmove bark\npose 1\nmove bite\npose 1\n".into(),
+        ),
+        ("src/main.rv", main),
+        ("src/act.rv", format!("fn act() {{ {} }}", spawn("stand"))),
+        (
+            "src/act.ps1.rv",
+            format!("fn act() {{ {} }}", spawn("bite")),
+        ),
+    ];
+    let folder = Folder::with(&files.each_ref().map(|(name, text)| (*name, text.as_str())));
+    let said = |at: &str, lacks: &str| {
+        format!("{at}: warning: `MAN` has no movement `{lacks}`, so it does its first one, `stand`")
+    };
+    let wanted = [
+        said("src/main.rv:3:36", "bark"),
+        said("src/act.ps1.rv:1:47", "bite"),
+    ];
+    assert_eq!(folder.unused(), wanted);
+}

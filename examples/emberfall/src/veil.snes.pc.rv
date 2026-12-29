@@ -1,0 +1,165 @@
+// How the dark looks where a spotlight can hide all that is beyond it, layers and sprites alike: a
+// circle that goes along with the light, by the pixel, with a rim that is half as bright. No tile
+// has to change for it, so what stands in an area is drawn as by day.
+//
+// Beside a window the light ends where that begins, as all of `front` is to be seen on its lines. If
+// it is over the light, that is left on one side of it.
+// So the tops of things in the dark go from those rows as long as the window is there.
+
+// There is nothing that the stage of a dark area has to have for this.
+let VEIL = stage();
+
+// As wide as the rings of `veil.md.rv`, whose edge is 12 pixels of dots.
+let CIRCLES: [spotlight; 4] = [spotlight(26, 38), spotlight(36, 48), spotlight(48, 60), spotlight(60, 72)];
+// How far one sees in each.
+let REACH: [i16; 4] = [38, 48, 60, 72];
+// How high the screen is, and a floor of the tower, which has lights of its own.
+let ROWS_HIGH: i16 = 28;
+let FLOOR_HIGH: i16 = 256;
+
+struct Veil {
+    size: i16,
+    // The pixel of the screen that the light is at.
+    x: i16,
+    y: i16,
+    // Whether there are windows.
+    windows: bool,
+}
+let mut veil = Veil {};
+// The columns of the screen that windows have in each row: from one up to another.
+let mut window_from: [i16; 28] = [0; 28];
+let mut window_to: [i16; 28] = [0; 28];
+
+// Before an area is drawn: the size of the light, and the pixel in the area that it is at.
+fn veil_opens(size: i16, x: i16, y: i16) {
+    veil.size = size;
+    veil.windows = false;
+    for row in 0..ROWS_HIGH { window_to[row] = 0; window_from[row] = 0; }
+    veil_follows(x, y);
+}
+
+// Whether the dark is over a tile, which then shows no top: here it is not made of tiles.
+fn veil_covers(x: i16, y: i16) -> bool { false }
+
+// Draws `front` where no light reaches.
+fn veil_fills(x: i16, y: i16, w: i16, h: i16) { draw_mapped_tops(x, y, w, h); }
+
+fn veil_follows(x: i16, y: i16) {
+    veil.x = x - camera.x - screen_shift;
+    veil.y = y - camera.y;
+    show_light();
+}
+
+// All of it for this frame. Whoever changes something says it again.
+fn show_light() {
+    screen.spotlight(CIRCLES[veil.size], veil.x, veil.y);
+    if dark_here.lit != 0 {
+        let above = camera.y >> 3 + FLOOR_BITS;
+        for floor in above..above + 2 {
+            if is_lit_floor(floor << FLOOR_BITS) { screen.spotlight_off(floor * FLOOR_HIGH - camera.y, FLOOR_HIGH); }
+        }
+    }
+    if veil.windows { cut_light(); }
+}
+
+// Rows with the same windows are one band.
+fn cut_light() {
+    let mut first = 0;
+    for row in 1..ROWS_HIGH + 1 {
+        let from = window_from[first];
+        let to = window_to[first];
+        if row < ROWS_HIGH && window_from[row] == from && window_to[row] == to { continue; }
+        if to != 0 {
+            let y = first * 8;
+            let high = (row - first) * 8;
+            if is_left_of_light(first) {
+                screen.spotlight_between(y, high, to * 8, screen.width);
+            } else {
+                screen.spotlight_between(y, high, 0, from * 8);
+            }
+        }
+        first = row;
+    }
+}
+
+// Whether most of the light is to the right of the window in a row.
+fn is_left_of_light(row: i16) -> bool { (window_from[row] + window_to[row]) * 4 <= veil.x }
+
+// Before a window opens at these tiles of the screen. The leader stands, so the light is where
+// four tiles meet.
+fn veil_makes_room(x: i16, y: i16, w: i16, h: i16) {
+    veil.windows = true;
+    let mut changed = false;
+    for row in y..y + h {
+        if is_lit_floor(corner.y + row) { continue; }
+        let had = window_to[row] != 0;
+        let from = if had { x.min(window_from[row]) } else { x };
+        let to = (x + w).max(window_to[row]);
+        if had && from == window_from[row] && to == window_to[row] { continue; }
+        window_from[row] = from;
+        window_to[row] = to;
+        changed = true;
+    }
+    if !changed { return; }
+    veil_follows(light_x(), light_y());
+    for row in y..y + h { clear_dark_tops(row); }
+}
+
+// Takes a window away and shows again what it hid.
+fn veil_closes(x: i16, y: i16, w: i16, h: i16) {
+    for row in y..y + h { close_row(x, row, w); }
+    veil.windows = false;
+    for row in 0..ROWS_HIGH { if window_to[row] != 0 { veil.windows = true; } }
+    veil_follows(light_x(), light_y());
+}
+
+fn close_row(x: i16, row: i16, w: i16) {
+    let from = window_from[row];
+    let to = window_to[row];
+    if to == 0 { draw_tops(x, row, w, 1); return; }
+    if x <= from { window_from[row] = x + w; }
+    if x + w >= to { window_to[row] = x; }
+    if window_from[row] >= window_to[row] {
+        window_from[row] = 0;
+        window_to[row] = 0;
+        draw_tops(-1, row, WIDE + 3, 1);
+        return;
+    }
+    // There is another window beside it, and more light than before.
+    draw_tops(-1, row, window_from[row] + 1, 1);
+    draw_tops(window_to[row], row, WIDE + 2 - window_to[row], 1);
+    clear_dark_tops(row);
+}
+
+// Of a row with a window, `front` keeps only that and the tops of things in the light.
+fn clear_dark_tops(row: i16) {
+    let from = window_from[row];
+    let to = window_to[row];
+    if to == 0 { return; }
+    let middle = veil.x >> 3;
+    let wide = light_in_row(row);
+    if is_left_of_light(row) {
+        clear_tops(-1, from, row);
+        clear_tops(to, middle - wide, row);
+        clear_tops((middle + wide).max(to), WIDE + 2, row);
+    } else {
+        clear_tops(-1, (middle - wide).min(from), row);
+        clear_tops(middle + wide, from, row);
+        clear_tops(to, WIDE + 2, row);
+    }
+}
+
+fn clear_tops(from: i16, to: i16, row: i16) {
+    if from < to { front.fill(corner.x + from, corner.y + row, to - from, 1, blank); }
+}
+
+// How many tiles of a row to each side of the light are in the circle with all of their pixels.
+fn light_in_row(row: i16) -> i16 {
+    let down = (row * 8 - veil.y).abs().max((row * 8 + 8 - veil.y).abs());
+    let reach = REACH[veil.size];
+    if down > reach { return 0; }
+    let most = reach * reach - down * down;
+    let mut wide = 8;
+    while wide * wide <= most { wide += 8; }
+    (wide >> 3) - 1
+}

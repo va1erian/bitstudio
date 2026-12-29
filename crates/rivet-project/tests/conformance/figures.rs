@@ -9,7 +9,7 @@ use rivet_project::Target;
 type Picture = Vec<[u8; 4]>;
 
 /// A box around its middle whose faces have colours of their own.
-const BOX: &str = "smooth 0
+pub const BOX: &str = "smooth 0
 point a -0.3 -0.4 -0.2\npoint b 0.3 -0.4 -0.2\npoint c 0.3 0.4 -0.2\npoint d -0.3 0.4 -0.2
 point e -0.3 -0.4 0.2\npoint f 0.3 -0.4 0.2\npoint g 0.3 0.4 0.2\npoint h -0.3 0.4 0.2
 face d c b a #f0f0f0\nface g h e f #f0c080\nface h d a e #80f0c0\nface c g f b #80c0f0
@@ -17,7 +17,7 @@ face h g c d #f08080\nface a b f e #808080
 ";
 
 /// Something that hangs from its middle.
-const LIMB: &str = "point a -0.1 0 0\npoint b 0.1 0 0\npoint c 0 0 0.15\npoint d 0 -0.8 0
+pub const LIMB: &str = "point a -0.1 0 0\npoint b 0.1 0 0\npoint c 0 0 0.15\npoint d 0 -0.8 0
 face a c b #ffffff\nface b d a #c0c0ff\nface c d b #ffc0c0\nface a d c #c0ffc0
 ";
 

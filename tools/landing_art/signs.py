@@ -34,16 +34,16 @@ def letters() -> np.ndarray:
 
 # Life and no life, whoever is left, what a boss has left and has lost, and an arrow.
 SIGNS = """
-.kkkkkk. .kkkkkk. ..nnnn.. kkkkkkkk kkkkkkkk ....k...
-kwnnnnmk kggggggk .nnnnnn. woyooook gggggggg kkkkyk..
-knnnnnmk kgkkkkgk .dddddd. oooooook gkkkkkkg kyyyyyk.
-knnnnnmk kgkkkkgk .kskks.. rrrrrrrk gkkkkkkg kyyyyyyk
-knnnnnmk kgkkkkgk .ssssss. rrrrrrrk gkkkkkkg koooooyk
-knnnnnmk kgkkkkgk ..ssss.. ddddddmk gkkkkkkg kooooork
-kmmmmmmk kggggggk .nNNNNn. mmmmmmmk gggggggg kkkkrk..
-.kkkkkk. .kkkkkk. nNNNNNNn kkkkkkkk kkkkkkkk ....k...
+.kkkkkk. .kkkkkk. ..hSSh.. kkkkkkkk kkkkkkkk ....k...
+kwnnnnmk kggggggk .hSSSSS. woyooook gggggggg kkkkyk..
+knnnnnmk kgkkkkgk rdddrrr. oooooook gkkkkkkg kyyyyyk.
+knnnnnmk kgkkkkgk d.SsksS. rrrrrrrk gkkkkkkg kyyyyyyk
+knnnnnmk kgkkkkgk ..Sssss. rrrrrrrk gkkkkkkg koooooyk
+knnnnnmk kgkkkkgk ...Sss.. ddddddmk gkkkkkkg kooooork
+kmmmmmmk kggggggk .nNSsNn. mmmmmmmk gggggggg kkkkrk..
+.kkkkkk. .kkkkkk. nNNnnNNn kkkkkkkk kkkkkkkk ....k...
 """
-NAMES = {"k": "k", "w": "w", "y": "y", "o": "o", "r": "r", "d": "d", "g": "g1", "s": "s2", "n": "n2", "N": "n1",
+NAMES = {"k": "k", "w": "w", "y": "y", "o": "o", "r": "r", "d": "d", "g": "g1", "s": "s2", "S": "s1", "h": "g1", "n": "n2", "N": "n1",
          "m": "n1"}
 
 

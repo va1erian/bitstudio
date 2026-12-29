@@ -56,23 +56,24 @@ fn draw_cells(x: i16, y: i16, w: i16, h: i16) {
 // The ground and the tops as the map has them, line by line and not cell by cell, as a
 // frame has little room for them.
 fn draw_as_mapped(x: i16, y: i16, w: i16, h: i16) {
-    let area = map_here;
-    let sheet = sheet_here();
-    let tops = sheet.from(TOPS[here]);
-    back.part(x, y, w, h, area, sheet);
+    back.part(x, y, w, h, map_here, sheet_here());
     if !dark_here.on {
-        front.part_over(x, y, w, h, area, tops);
+        draw_mapped_tops(x, y, w, h);
         return;
     }
     // The light that somebody carries goes along in the middle of the screen, and never
-    // reaches its edge: see `veil.rv`. There only a floor that has light shows its tops.
+    // reaches its edge: see `veil.md.rv`. There only a floor that has light shows its tops.
     if dark_here.lit == 0 {
         veil_fills(x, y, w, h);
         return;
     }
     for row in y..y + h {
-        if is_lit_floor(row) { front.part_over(x, row, w, 1, area, tops); } else { veil_fills(x, row, w, 1); }
+        if is_lit_floor(row) { draw_mapped_tops(x, row, w, 1); } else { veil_fills(x, row, w, 1); }
     }
+}
+
+fn draw_mapped_tops(x: i16, y: i16, w: i16, h: i16) {
+    front.part_over(x, y, w, h, map_here, sheet_here().from(TOPS[here]));
 }
 
 // The rows with the bowl of a brazier, whose fire is in front of it.

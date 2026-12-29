@@ -138,6 +138,51 @@ mod tests {
         assert!(shot.is_file());
     }
 
+    /// Both of what runs a game hand on what the machine says of a picture.
+    #[test]
+    fn a_picture_says_what_it_lacks() {
+        let folder = TempFolder::new("lacks");
+        let write = |name: &str, text: &str| {
+            let file = folder.path().join(name);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, text).unwrap();
+        };
+        write("rivet.toml", "title = \"T\"\nkind = \"3d\"\n");
+        write("a.figure", "part a 0 0 0\nmove stand\npose 1\n");
+        write("b.figure", "part b 0 0 0\nmove run\npose 1\n");
+        let lamp = "space.lamp(vec(0.0, 0.0, 0.0), 5.0, color(255, 0, 0));";
+        let source = format!(
+            "let A = figure(\"a.figure\"); let B = figure(\"b.figure\");
+             on start {{ spawn(Figure {{ figure: A }}); spawn(Figure {{ figure: B }}); }}
+             system each {{ for (who: mut Figure) {{ who.plays = movement(\"run\"); }} {} }}",
+            lamp.repeat(5)
+        );
+        write("src/main.rv", &source);
+        let project = rivet_project::Project::open(folder.path()).unwrap();
+        let wanted = rivet_machine::Lacks {
+            faces: false,
+            lamps: true,
+            movement: true,
+        };
+        let options = Options::default;
+        for session in [
+            GameSession::start(project.build(Target::Pc3d).unwrap(), options(), |_| ()),
+            GameSession::start_debug(
+                project.build_debug().unwrap(),
+                Vec::new(),
+                options(),
+                |_| (),
+            ),
+        ] {
+            let last = RefCell::new(None);
+            wait(|| {
+                last.replace(session.take_frame().map(|frame| frame.lacks));
+                session.frames() > 5 && last.borrow().is_some()
+            });
+            assert_eq!(last.into_inner(), Some(wanted));
+        }
+    }
+
     /// Adds one to a number that it saves.
     const RUNS: &str = "let mut runs: u8 = 0;\non start {\n\
                         if save.open(0, 1) { runs = save.byte(0); }\n\

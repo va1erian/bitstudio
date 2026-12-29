@@ -7,7 +7,6 @@ use super::{Lowerer, Value};
 use crate::builtins;
 use crate::context::{Checked, Symbol};
 use crate::fold;
-use crate::space;
 use crate::tables::Size;
 use crate::types::Type;
 
@@ -65,7 +64,7 @@ impl<'a> Lowerer<'_, 'a> {
         let Some(object) = self.object(value) else {
             return Ok(None);
         };
-        self.in_kind(object, name)?;
+        self.cx.has_word(object, name)?;
         let target = self.cx.target;
         let (width, height) = target.screen();
         let found = match (object, name.text.as_str()) {
@@ -97,16 +96,6 @@ impl<'a> Lowerer<'_, 'a> {
             }
         };
         Ok(Some(found))
-    }
-
-    /// Requires `object.name` not to be one that only the other kind of project has.
-    fn in_kind(&mut self, object: &str, name: &Name) -> Checked<()> {
-        let kind = self.cx.target.kind();
-        let whole = space::missing(kind, "", object);
-        match whole.or_else(|| space::missing(kind, object, &name.text)) {
-            Some(message) => self.cx.error(name.span, message),
-            None => Ok(()),
-        }
     }
 
     /// The variable of the prelude behind `object.name`. Sounds and instruments
@@ -284,7 +273,7 @@ impl<'a> Lowerer<'_, 'a> {
     }
 
     fn object_method(&mut self, object: &str, name: &Name, args: &'a [Expr]) -> Checked<Value> {
-        self.in_kind(object, name)?;
+        self.cx.has_word(object, name)?;
         let Some((function, layer)) = builtins::object_method(object, &name.text) else {
             let message = format!("`{object}` has no method `{}`", name.text);
             return self.cx.not_of(object, true, name, message);
@@ -338,6 +327,7 @@ impl<'a> Lowerer<'_, 'a> {
         }
         self.cx.raster.colored |= builtins::colors_lines(function);
         self.cx.raster.scrolled |= builtins::scrolls_lines(function);
+        self.cx.raster.spotlit |= builtins::lights_a_spot(function);
         let known = layer.map(|layer| Value::constant(Type::U8, i32::from(layer)));
         self.call_with(name, id, known.into_iter().collect(), args)
     }

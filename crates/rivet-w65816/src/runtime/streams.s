@@ -243,11 +243,11 @@ send_frames:
     sta $4302
     lda.l stream_data+2,x
     sta $4304           ; the high byte is overwritten next
-; if lines
+; if hdma
     lda.l $7E0000+HDMA_ON
     tay                 ; STY $420B starts channel 0 and keeps HDMA on
 ; end if
-; if no lines
+; if no hdma
     ldy #$0001          ; STY $420B starts channel 0 and leaves HDMA off
 ; end if
     ldx.b T1

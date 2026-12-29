@@ -64,6 +64,30 @@ pub(crate) fn play_station(exe: &[u8]) -> Result<(), MachineError> {
     Ok(())
 }
 
+/// Checks a Nintendo 64 cartridge.
+///
+/// The first four bytes are the ones that `RomFormat::detect` in
+/// `crates/rustyn64-cart/src/lib.rs` of RustyN64 knows. The core also takes the two orders of
+/// bytes that copiers wrote; nothing of ours makes those. The first 4 KiB are the header and
+/// the program that starts the console (`hle_boot` in its `boot.rs`).
+pub(crate) fn nintendo_64(cartridge: &[u8]) -> Result<(), MachineError> {
+    const START: usize = 0x1000;
+    /// As much of a cartridge as the console can address (`docs/cartridge-format.md` there).
+    const LARGEST: usize = 64 * 1024 * 1024;
+    if !cartridge.starts_with(&[0x80, 0x37, 0x12, 0x40]) {
+        return Err(error(
+            "not a Nintendo 64 cartridge: no $80371240 at its start",
+        ));
+    }
+    if cartridge.len() < START {
+        return Err(error("too short to be a Nintendo 64 cartridge"));
+    }
+    if cartridge.len() > LARGEST {
+        return Err(error("too large to be a Nintendo 64 cartridge"));
+    }
+    Ok(())
+}
+
 /// A place for the header of a Super Nintendo ROM.
 struct Place {
     at: usize,

@@ -51,6 +51,10 @@ impl<'a> Lowerer<'_, 'a> {
             let at = raster::wave(self.cx, name, args)?;
             return Ok(Value::constant(Type::Wave, at));
         }
+        if name.text == "spotlight" {
+            let at = raster::spotlight(self.cx, name, args)?;
+            return Ok(Value::constant(Type::Spotlight, at));
+        }
         match self.cx.symbol(&name.text) {
             Some(Symbol::Function(id)) => self.call_with(name, id, Vec::new(), args),
             Some(Symbol::Event(_)) if self.is_start(&name.text, name.span) => {

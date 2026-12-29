@@ -1,7 +1,8 @@
 // ---- Figures: models in parts that move ----
 //
 // The compiler has worked out how each part is turned in each pose, and where it is. The
-// tables `__FIGURE_..`, `__PART_..`, `__MOVE_..`, `__POSE_..` and `__STANCE_..` say so.
+// tables `__FIGURE_..`, `__PART_..`, `__MOVE_..`, `__POSE_..` and `__STANCE_..` say so. Turns
+// and places have a table for each of their numbers, `__TURN_..` and `__PLACE_..`.
 
 let __NONE: u16 = 0xFFFF;
 
@@ -38,6 +39,9 @@ fn __begin_movements() {
             figure.__played = figure.plays as u16;
             // What was changed was of the figure that it had.
             if figure.__changed_of != figure.figure { figure.__changed = 0; }
+            if __TELLS_LACKS {
+                if __lacks(figure.figure, figure.plays) { hal::lack(__LACKS_MOVEMENT); }
+            }
         }
     }
 }
@@ -112,10 +116,10 @@ fn __draw_figure(
             light = __both_tints(tint, __worn_tint[at]);
         }
         if turn != __NONE && shown != __NONE {
-            let from = __STANCE_PLACE[stances + part - first] * 3;
-            let way = vec(__PLACES[from], __PLACES[from + 1], __PLACES[from + 2]);
+            let from = __STANCE_PLACE[stances + part - first];
+            let way = vec(__PLACE_X[from], __PLACE_Y[from], __PLACE_Z[from]);
             if glows { __send_glow(); }
-            __draw_part(shown as mesh, turn * 9, place + __along_figure(way), light);
+            __draw_part(shown as mesh, turn, place + __along_figure(way), light);
         }
     }
     if is_sized { __shine(); }
@@ -139,18 +143,17 @@ fn __seen_part(row: u16, column: u16) -> i32 {
     seen
 }
 
-// What the camera sees of the figure times the turn of a part, which begins there in
-// `__TURNS`.
+// What the camera sees of the figure times the turn of a part, which has this number.
 fn __draw_part(what: mesh, turn: u16, place: vec, tint: color) {
-    let xx = __TURNS[turn] as i32;
-    let xy = __TURNS[turn + 1] as i32;
-    let xz = __TURNS[turn + 2] as i32;
-    let yx = __TURNS[turn + 3] as i32;
-    let yy = __TURNS[turn + 4] as i32;
-    let yz = __TURNS[turn + 5] as i32;
-    let zx = __TURNS[turn + 6] as i32;
-    let zy = __TURNS[turn + 7] as i32;
-    let zz = __TURNS[turn + 8] as i32;
+    let xx = __TURN_XX[turn] as i32;
+    let xy = __TURN_XY[turn] as i32;
+    let xz = __TURN_XZ[turn] as i32;
+    let yx = __TURN_YX[turn] as i32;
+    let yy = __TURN_YY[turn] as i32;
+    let yz = __TURN_YZ[turn] as i32;
+    let zx = __TURN_ZX[turn] as i32;
+    let zy = __TURN_ZY[turn] as i32;
+    let zz = __TURN_ZZ[turn] as i32;
     hal::transform(
         ((__seen.xx * xx + __seen.xy * yx + __seen.xz * zx) >> 12) as i16,
         ((__seen.xx * xy + __seen.xy * yy + __seen.xz * zy) >> 12) as i16,
@@ -199,10 +202,10 @@ fn __space_part(who: Entity, name: u8) -> vec {
     let tick = __tick_of(who[Figure].plays, who[Figure].__played, who[Figure].tick);
     let stance = __stances_of(what, who[Figure].plays, tick) + part;
     if __STANCE_TURN[stance] == __NONE { return at; }
-    let from = __STANCE_PLACE[stance] * 3;
+    let from = __STANCE_PLACE[stance];
     let size = __held_size(who[Figure].size);
     let way = vec(
-        __PLACES[from] * size.x, __PLACES[from + 1] * size.y, __PLACES[from + 2] * size.z,
+        __PLACE_X[from] * size.x, __PLACE_Y[from] * size.y, __PLACE_Z[from] * size.z,
     );
     if !who.has(Turn) { return at + way; }
     __turn_by(who[Turn].yaw, who[Turn].pitch, who[Turn].roll);
