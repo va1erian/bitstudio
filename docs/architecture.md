@@ -33,7 +33,7 @@ an IDE around them.
 | `rivet-space` | Reads `.mesh`, OBJ and `.level` files, and makes of them and of boards what programs hold; the floors and walls of a level |
 | `rivet-raster` | Turns, lights, sorts and draws faces as a PlayStation does, for the PC |
 | `rivet-machine` | The `Machine` trait; scripted headless runs, and recording scripts; a desktop window with sound |
-| `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx |
+| `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx, a Nintendo 64 on RustyN64 (nothing builds for it yet) |
 | `rivet-project` | `rivet.toml`, templates, which versions of its sources a machine gets, and `build(project, target)` |
 | `rivet-cli`, `rivet-player` | The `rivet` command; the program an exported PC game is attached to |
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |

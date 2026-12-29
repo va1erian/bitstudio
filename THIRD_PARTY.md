@@ -34,6 +34,16 @@ with the changes that `docs/ps1-hardware.md` describes. Git dependencies; not
 copied into this tree. It is started without a BIOS of Sony's: a few
 instructions of our own stand in for it.
 
+## RustyN64
+
+The Nintendo 64 emulator core used by `rivet-emu` (`rustyn64-core`, and its
+`rustyn64-cpu`, `rustyn64-rsp`, `rustyn64-rdp`, `rustyn64-audio`, `rustyn64-cart` and
+`rustyn64-snapshot`): https://github.com/va1erian/RustyN64 at rev
+`eddcade36c7321ab89557539d207939d347a4270`, MIT or Apache-2.0, by DoubleGate. A fork of
+https://github.com/doublegate/RustyN64 at rev `d43e5c9c`, with the changes that the
+fork's `CHANGELOG.md` names. Git dependencies; not copied into this tree. It is started
+without a ROM of Nintendo's.
+
 ## Recordings of the example games
 
 The files in `samples` of the example games are notes of MuseScore_General.sf2, by Frank

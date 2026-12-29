@@ -5,7 +5,7 @@ members = ["crates/*"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.96"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/va1erian/bitstudio"
 
@@ -48,6 +48,9 @@ wdc65816-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d
 
 # The PlayStation core, GPL-3.0 too. Pinned like the others.
 starpsx-core = { git = "https://github.com/va1erian/starpsx", rev = "e764331277bad3c540a281bec16e6a41c0822653" }
+
+# The Nintendo 64 core, MIT or Apache-2.0. Pinned like the others.
+rustyn64-core = { git = "https://github.com/va1erian/RustyN64", rev = "eddcade36c7321ab89557539d207939d347a4270", features = ["fast-exec"] }
 
 # xui is pre-1.0 and moves quickly: always pin a rev, never a branch.
 xui = { git = "https://github.com/va1erian/xui", rev = "9500b114b8eaf76cc43eb141459a162765561a16" }
