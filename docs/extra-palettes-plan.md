@@ -1,6 +1,9 @@
 # Plan: more palettes on the Super Nintendo and the PC
 
-Status: a study with mock-ups. Nothing of it is in the packer or a runtime.
+Status: the palettes are there. A Super Nintendo and the PC have 7 for tiles and 4 others for images,
+and a picture can have a [version of its own](language.md#files-for-a-machine) for them, as nearly all of
+[Emberfall](../examples/emberfall) do. **Variants**, below, are still a plan. What the study says of today is
+of the time before.
 
 ## In short
 
@@ -13,6 +16,9 @@ Status: a study with mock-ups. Nothing of it is in the packer or a runtime.
   clothes. A Mega Drive shows a variant in the colours it has now.
 - **Not worth it: closer colours.** Palettes fitted to the renders are nearer to them in
   numbers, but the picture gets duller, and over half of the gain needs no more palettes.
+- **Worth it, as was found later: colours between those of the game.** The pictures of Emberfall for a Super
+  Nintendo are blends of its own bright colours. They are no nearer to the renders and stay as vivid, but have a
+  shade where a Mega Drive has a pattern of dots. That needs other pixels, so each machine has its picture.
 
 ## What each machine can do
 
@@ -24,8 +30,8 @@ jgenesis paths are below `backend/` at the revision pinned in `Cargo.toml`.
 | Super Nintendo | 8 | 8 others | 256 colours, `snes-core/src/ppu.rs:35`; three bits in a cell, `ppu.rs:754`; three bits in a sprite, `ppu/sprites.rs:319`; sprites use the second half, `ppu.rs:2066` |
 | PC | any number | any number | `crates/rivet-pc/src/video.rs` |
 
-Today `upload_palette` in `crates/rivet-w65816/src/runtime/frame.s` writes the same 64
-colours to both halves, so 128 of the 256 are never used and 64 are there twice.
+At the time of the study a Super Nintendo had the same 64 colours in both halves, so 128 of the 256 were
+never used and 64 were there twice.
 
 ## What it looks like
 
@@ -68,7 +74,7 @@ The numbers say that past 4 there is nothing left to gain in fidelity.
 
 ## What it would take
 
-A stage would keep its 4 palettes, which every machine has, and could name up to 4
+A stage would keep its palettes, and could name up to 4
 **variants**: one of the 4 with some colours replaced. Placing a tile or a sprite in a
 variant adds to its palette number; a Mega Drive ignores that and shows the original.
 No picture is packed twice, and a game needs no code for each machine.
@@ -76,11 +82,7 @@ No picture is packed twice, and a game needs no code for each machine.
 | Where | Change |
 |---|---|
 | `rivet-compiler`, `docs/language.md` | a way to name variants in a stage and to place with one |
-| `rivet-assets` (`palette.rs`, `packer.rs`) | variants after the 4 palettes; `PALETTES` stays the limit of the packing |
-| `rivet-mir` (`assets.rs`) | up to 128 colours in a stage, palettes up to 7 |
-| `rivet-pc` (`video.rs`, `image/validate.rs`) | 128 colours, three bits of palette |
-| `rivet-w65816` (`runtime/frame.s`, `data.rs`, `data/stages.rs`) | upload 128 colours to each half, 512 bytes instead of 256 when the palette changes; three bits in cells and sprites |
+| `rivet-assets` (`palette.rs`, `packer.rs`) | variants in the palettes of `Target::cell_palettes` and `sprite_palettes` that a stage leaves free |
 | `rivet-m68k` | drop the variant |
 
-To be decided first: the syntax, and whether `SetColor` reaches a variant. To be
-measured first: the longer upload in the vertical blank next to a full map row.
+To be decided first: the syntax, and whether `SetColor` reaches a variant.

@@ -8,9 +8,10 @@ import dataclasses
 
 import numpy as np
 
+import blends
 import develop
 import swatch
-from core import INDEX, paste
+from core import INDEX, NUMBER, paste
 from space import CELL, THINGS
 from stage import Stage
 
@@ -40,10 +41,10 @@ class Kit:
         of the game have changed: `colors` says which, and into what."""
         piece = self.piece(source).copy()
         part = piece[:lines]
-        table = np.arange(len(INDEX) + 1, dtype=np.int16)
+        table = np.arange(len(INDEX) + 1, dtype=NUMBER)
         for old, new in colors.items():
             table[INDEX[old]] = INDEX[new]
-        piece[:lines] = self.dots.add(table[self.dots.inks(part)], self.dots.lights(part))
+        piece[:lines] = self.dots.add(blends.changed(self.dots.inks(part), table), self.dots.lights(part))
         self._pieces[name] = piece
 
     def thing(self, name, shadow=True):

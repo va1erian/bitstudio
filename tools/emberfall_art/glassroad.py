@@ -19,7 +19,8 @@ PLACES = {"p": ("glass_pylon", 8), "X": ("shard", 8), "M": ("looking_glass", 16)
 def paint_ground(kit):
     """The dunes and the sea, and the road of glass on them."""
     picture = laid(kit.piece("road_ground", LAND, dither=0.02), "road", PLAN)
-    reeds, pier = kit.piece("reeds", LAND)[8:24, 16:32], kit.piece("pier", LAND)[8:24]
+    # The pier is half as wide as the jetty of the others.
+    reeds, pier = kit.piece("reeds", LAND)[8:24, 16:32], kit.piece("jetty", LAND)[:16, 8:24]
     way = kit.piece("glass_way", GLAZED, dither=0.0)
     for x, y in cells(PLAN, "i"):
         paste(picture, reeds, x * 16, y * 16)

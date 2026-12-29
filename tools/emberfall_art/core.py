@@ -19,15 +19,19 @@ INDEX = {name: number for number, name in enumerate(NAMES)}
 RGBA = np.array([(0, 0, 0, 0)] + [(*COLORS[n], 255) for n in NAMES[1:]], np.uint8)
 
 
+# Room for the numbers of all blends too: see `blends.py`.
+NUMBER = np.int32
+
+
 def ids(names):
     """The numbers of colours: a list, or names with spaces between."""
     names = names.split() if isinstance(names, str) else names
-    return np.array([INDEX[n] for n in names], np.int16)
+    return np.array([INDEX[n] for n in names], NUMBER)
 
 
 def blank(width, height, color=""):
     """A picture of one colour, transparent by default."""
-    return np.full((height, width), INDEX[color], np.int16)
+    return np.full((height, width), INDEX[color], NUMBER)
 
 
 def paste(target, source, x, y):

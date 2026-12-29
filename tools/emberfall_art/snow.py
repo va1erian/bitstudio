@@ -5,6 +5,7 @@ import dataclasses
 
 import numpy as np
 
+import blends
 import inks
 import plans_snow
 from cave import enlarged
@@ -90,9 +91,10 @@ def paste_horizon(kit, picture, high):
     """What one sees from the edge of the land: the evening, a range of mountains, and the
     tower of ice in the last light."""
     wide = picture.shape[1]
-    shades = ids(SKY)
-    tone = np.linspace(0, len(shades) - 1.01, high)[:, None] + np.tile(inks.DITHER, (high // 4, wide // 4)) * 0.8
-    sky = shades[np.clip(tone, 0, len(shades) - 1).astype(int)]
+    pattern = np.tile(inks.DITHER, (high // 4, wide // 4)) * 0.8
+    # A tone is that of its number and of all behind it, up to the next one.
+    tone = np.broadcast_to(np.linspace(0, len(SKY.split()) - 1.01, high)[:, None], pattern.shape)
+    sky = blends.ramp(SKY, tone - 0.5, pattern)
     # Stars, in the same places of every fourth cell.
     for x, y in ((9, 14), (30, 5), (45, 30), (58, 18), (21, 40)):
         sky[y, x::64] = ids("e2")[0]

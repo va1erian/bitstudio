@@ -9,7 +9,7 @@ import numpy as np
 
 import inks
 from awake import map_of
-from core import INDEX
+from core import INDEX, NUMBER
 from develop import DARKER
 from palettes import CANDLELIT, UNLIT, fit
 
@@ -27,7 +27,7 @@ def square(sheet, tops):
     cells, _ = map_of("village")
     cells = cells[TOP : TOP + HIGH, LEFT : LEFT + WIDE]
     wide = sheet.shape[1] // 8
-    out = np.zeros((HIGH * 8, WIDE * 8), np.int16)
+    out = np.zeros((HIGH * 8, WIDE * 8), NUMBER)
     for behind in (0, tops):
         for (y, x), number in np.ndenumerate(cells + behind):
             row, column = divmod(int(number), wide)
@@ -35,6 +35,16 @@ def square(sheet, tops):
             place = out[y * 8 : y * 8 + 8, x * 8 : x * 8 + 8]
             place[tile > 0] = tile[tile > 0]
     return out
+
+
+def aglow(book, day):
+    """The part of the village in blends, lit from its middle without dots."""
+    rows, columns = np.indices(day.shape)
+    away = np.hypot((columns - MIDDLE[0]) / REACH[0], (rows - MIDDLE[1]) / REACH[1])
+    dim, night = book.changed(day, DARKER, 1), book.changed(day, by_night(), 1)
+    # As wide as the dots are spread.
+    part = [np.clip((away - edge) / TWILIGHT + 0.5, 0, 1) for edge in (DAY, SHADE)]
+    return book.mixed(book.mixed(day, dim, part[0]), night, part[1])
 
 
 def by_night():

@@ -3,7 +3,8 @@ The flames beside them are renders of `treasure.py`."""
 
 import numpy as np
 
-from core import INDEX, blank, grid
+import blends
+from core import INDEX, NUMBER, blank, grid
 from develop import person
 from ui import KEY
 
@@ -154,10 +155,10 @@ def cold_flame(turn):
 
 def recolored(picture, colors):
     """The same dots, some of them in other colours."""
-    out = picture.copy()
+    table = np.arange(len(INDEX) + 1, dtype=NUMBER)
     for old, new in colors.items():
-        out[picture == INDEX[old]] = INDEX[new]
-    return out
+        table[INDEX[old]] = INDEX[new]
+    return blends.changed(picture, table)
 
 
 def embers():

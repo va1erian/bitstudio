@@ -16,8 +16,8 @@ from village import cells
 PLACES = {"O": "berg", "o": "ice_rock"}
 
 
-def painted():
-    """The picture, of which a Super Nintendo shows the middle."""
+def composed():
+    """The picture, of which a Super Nintendo shows the middle, put together from its pieces."""
     kit = Kit(HARBOUR)
     ground = snowfield(kit, "snow", np.full(PLAN.shape, "~"))
     for x, y in cells(PLAN, "j"):
@@ -31,7 +31,7 @@ def painted():
     stage = yard.show()
     out = stage.inks(stage.picture)
     add_edge(out, stage.rows == 0)
-    return fit(out, FROST, HARBOUR)
+    return out
 
 
 def add_edge(out, ground):
@@ -44,7 +44,7 @@ def add_edge(out, ground):
 
 def save_strait():
     """Its tiles and its map."""
-    save_paintings("strait", {"strait": painted()})
+    save_paintings("strait", {"strait": fit(composed(), FROST, HARBOUR)})
 
 
 def sprites():
