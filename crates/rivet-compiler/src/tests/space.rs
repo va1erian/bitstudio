@@ -82,10 +82,11 @@ fn letters_have_their_own_width_in_space() {
 
 #[test]
 fn the_target_is_known() {
-    let source = "on start { log(target.ps1 as i32 * 10 + target.pc as i32); }";
-    let [pc, console, flat] = [Target::Pc3d, Target::Ps1, Target::Snes]
+    let source =
+        "on start { log(target.n64 as i32 * 100 + target.ps1 as i32 * 10 + target.pc as i32); }";
+    let logs = [Target::Pc3d, Target::Ps1, Target::Nintendo64, Target::Snes]
         .map(|target| run(&try_compile(source, target).expect("it is right"), 0, &[]).logs);
-    assert_eq!((pc, console, flat), (vec![1], vec![10], vec![0]));
+    assert_eq!(logs, [[1], [10], [100], [0]]);
 }
 
 #[test]

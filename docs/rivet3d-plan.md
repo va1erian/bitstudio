@@ -1,11 +1,11 @@
-# Plan: Rivet3D, low-poly games for the PlayStation, the PC and later the Nintendo 64
+# Plan: Rivet3D, low-poly games for the PlayStation, the PC and the Nintendo 64
 
-Status: milestones 0 to 6 and 8 are done, and 7 but for a real console: one can make games with levels, lamps, figures that walk, sounds and saves,
-for the PC and the PlayStation, as [the guide](guide/first-3d-game.md) and
-[the language reference](language.md#3d-projects) describe. The movements come from Blender, and the IDE shows them. The Nintendo 64
-is next, and [its trial](#the-trial) is done. What was tried is marked *measured*; what
+Status: milestones 0 to 6 and 8 are done, and 7 and 9 but for real consoles: one can make games with levels, lamps, figures that walk, sounds and saves,
+for the PC, the PlayStation and the Nintendo 64, as [the guide](guide/first-3d-game.md) and
+[the language reference](language.md#3d-projects) describe. The movements come from Blender, and the IDE shows them. What was tried is marked *measured*; what
 was only read in a source is cited; what is neither is marked *to check*. The facts about the
-console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1-hardware.md).
+consoles and the choice of the emulators are in [The PlayStation, for Rivet3D](ps1-hardware.md) and
+[The Nintendo 64, for Rivet3D](n64-hardware.md).
 
 ## In short
 
@@ -43,7 +43,7 @@ only accurate emulator, and says that it needs a discrete graphics card with Vul
 decided the order. (It also draws on a processor alone, slowly, as [the trial](#the-trial) found.)
 
 The two share more than it seems: the MIPS code generator, meshes, levels, the language and
-the IDE. What the Nintendo 64 needs on its own is in [its section](#the-nintendo-64-later).
+the IDE. What the Nintendo 64 needs on its own is in [its section](#the-nintendo-64).
 
 ## What was tried
 
@@ -272,7 +272,7 @@ Each ends with something that runs, and is one or more pull requests that pass t
 | **7. Discs** | Disc images, stages from the disc, a run on a real console | **Done but for the console:** `rivet-project/tests/conformance/staged.rs` changes between two stages on both machines, and the disc starts through OpenBIOS in one emulator and loads in a second ([how](#what-a-stage-costs)). Still open: a photograph, and measured speed beside the emulator's |
 | **Small ones** | What Emberfall Undergrounds needs beside the milestones: [items 10 to 16 and 22](undergrounds/engine.md) | **Begun:** faces and pictures that are mixed with what is behind them, textures that move, `space.on_screen`, parts of figures that a game changes, a check for models (`rivet models`), and random numbers from a number of the game's. `mixed.rs`, `moving.rs` and `on_screen.rs` in `rivet-project/tests/conformance` compare both machines |
 | **5. Meshes** | The mesh editor, colours at corners, laying on textures; what `rivet models` finds, shown at the faces | **Done:** `bitstudio-editors/tests/mesh.rs` makes a house from an empty file with clicks and keys alone, and [the guide](guide/ide.md#a-mesh-of-your-own) says how |
-| **9. Nintendo 64** | [Its five steps](#its-steps) | The game of milestone 3 runs on it. **Tried:** [its pictures can be tested](#the-trial), and it needs microcode |
+| **9. Nintendo 64** | [Its five steps](#its-steps) | **Done but for the console:** the examples and all that 3D projects have run on it, and `rivet-project/tests/conformance/nintendo.rs` compares its pictures with the PC's. A microcode of our own draws [5,400 textured triangles a picture](n64-hardware.md#what-it-costs) at 30 a second |
 
 The milestones are listed in the order they are to be done and keep their numbers, so 8 stands before 6, and 7 before 5:
 [why](#what-emberfall-undergrounds-asks-for).
@@ -517,7 +517,9 @@ the stones of a wall were visibly jagged.
   In the crowd that is more, as its ground is made of large faces that all reach into it.
 - **Not all of it is in the machine's hands.** A game keeps people away from trees and from each other by itself, as in 2D.
 
-## The Nintendo 64, later
+## The Nintendo 64
+
+How it draws now, and what that costs, is in [The Nintendo 64, for Rivet3D](n64-hardware.md). This is how it came to be.
 
 Its gifts, a depth buffer and textures that do not bend, need no change to a game. The limits
 of `targets` cover the rest.
@@ -572,16 +574,20 @@ with a larger piece is cut then, or refused with its line.
 
 ### Its steps
 
+All five are done.
+
 1. **The core.** A fork of RustyN64 with the correction, and a test for it against numbers from ares. A console in `rivet-emu`.
-   *Done:* `Nintendo64` there has the picture, two pads with a stick, sound and what the program prints. It draws the scene above as
-   ares does, to the pixel (*measured*). Saves come with step 5, and the target in projects with step 2.
-2. **The processor.** `rivet-mips` learns big endian and what MIPS III has more; the conformance programs of plain Rivet give
+   It draws the scene above as ares does, to the pixel (*measured*).
+2. **The processor.** `rivet-mips` learned big endian and what MIPS III has more; the conformance programs of plain Rivet give
    the same results on it. A cartridge starts with libdragon's IPL3, which is in the public domain and loads an ELF file.
-3. **Space.** The runtime turns points with floating point and writes the commands on the main processor, without microcode:
-   slow, but `examples/crate` can be compared with the PC's.
-4. **Microcode.** A small program of our own for the second processor makes the triangles. libdragon's `rsp_rdpq_tri.inc`
-   (Unlicense) does just that, and tiny3d (MIT) shows the whole way. The assembler for it is ours to write, or it is kept as words.
-5. **The rest**: textures by pieces, levels, figures, sound mixed by the program, saves, and the IDE.
+3. **Space, on the main processor, was left out.** The plan was to turn points and write commands there first, and to replace
+   that by microcode. The trial had shown already that it is too slow, so it would have been written to be thrown away.
+4. **Microcode** does all of it instead: corners, light, lamps, fog, cutting at the near plane, and the triangles, whose
+   calculation follows libdragon's `rsp_rdpq_tri.inc` (Unlicense). Its assembler is ours. The main processor only chooses
+   which parts of which meshes are in the picture.
+5. **The rest**: textures by pieces, levels, figures, sound mixed by the program, saves, stages and the IDE.
+
+What is still open is a run on a console, above all for the time of the drawing chip, which no emulator we have counts.
 
 ## Risks
 

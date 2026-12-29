@@ -5,7 +5,7 @@
 //! [`Inst`] there are `nop`, `move`, `li`, `la`, `beqz`, `bnez`, and loads and stores
 //! with a label in place of an address, which change `at`. The registers of the second
 //! processor are numbers. The directives are `section`
-//! (`text`, `data` or `bss`), `db`, `dw`, `ds`, `align` and `name = value`.
+//! (`text`, `data`, `bss` or `start`), `db`, `dw`, `ds`, `align` and `name = value`.
 
 mod number;
 
@@ -16,8 +16,8 @@ use crate::link::load_address;
 use crate::{Branch, DataMemory, Error, Geometry, Immediate, Inst, Item, Memory, MulDiv, Reg};
 use crate::{Section, Shift, ThreeReg, Transfer, Value};
 
-/// The most zeros one `ds` makes: all the memory there is.
-const MOST_SPACE: i32 = 0x20_0000;
+/// The most zeros one `ds` makes: all the memory of the larger console.
+const MOST_SPACE: i32 = 0x40_0000;
 
 /// Reads a source.
 ///
@@ -163,6 +163,12 @@ impl Parser {
             ("mthi", 1) => Inst::Mthi(reg(0)?),
             ("mtlo", 1) => Inst::Mtlo(reg(0)?),
             ("rfe", 0) => Inst::Rfe,
+            ("eret", 0) => Inst::Eret,
+            ("cache", 2) => {
+                let place = self.place(operands[1])?;
+                let (offset, base) = place.ok_or("`cache` takes a number and a place")?;
+                Inst::Cache(self.data(operands[0])?, offset, base)
+            }
             ("j", 1) => Inst::Jump(label(0)?),
             ("jal", 1) => Inst::Call(label(0)?),
             ("jr", 1) => Inst::JumpReg(reg(0)?),

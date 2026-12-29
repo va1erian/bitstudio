@@ -4,7 +4,9 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use crate::inst::Part;
-use crate::{Error, Immediate, Inst, Reg, Value, delays};
+use rivet_mir::Ty;
+
+use crate::{Error, Immediate, Inst, Processor, Reg, Value, delays};
 
 /// Where something is kept. A program is [`Section::Text`], then [`Section::Data`] and
 /// [`Section::Start`], which shares its place with [`Section::Bss`].
@@ -34,6 +36,8 @@ pub enum Item {
     Inst(Inst),
     /// 32 bits.
     Word(Value),
+    /// Numbers of a type, in the byte order of the processor.
+    Numbers(Ty, Vec<i32>),
     /// Other data.
     Bytes(Vec<u8>),
     /// So many zeros.
@@ -62,9 +66,9 @@ pub struct Linked {
 /// # Errors
 ///
 /// If a label is not there, there twice, or too far away.
-pub fn link(items: Vec<Item>, base: u32) -> Result<Linked, Error> {
+pub fn link(items: Vec<Item>, base: u32, processor: Processor) -> Result<Linked, Error> {
     let [text, data, bss, first] = by_section(items);
-    let text = delays::fill(text);
+    let text = delays::fill(text, processor);
     let mut symbols = HashMap::new();
     let mut at = base;
     at = place(&text, at, &mut symbols)?;
@@ -76,6 +80,7 @@ pub fn link(items: Vec<Item>, base: u32) -> Result<Linked, Error> {
         symbols.insert(name.into(), value);
     }
     let mut writer = Writer {
+        processor,
         base,
         symbols: &symbols,
         bytes: Vec::with_capacity((first_end - base) as usize),
@@ -111,6 +116,7 @@ fn size(item: &Item, at: u32) -> u32 {
     match item {
         Item::Section(_) | Item::Label(_) => 0,
         Item::Inst(_) | Item::Word(_) => 4,
+        Item::Numbers(ty, values) => ty.bytes() * values.len() as u32,
         Item::Bytes(bytes) => bytes.len() as u32,
         Item::Space(bytes) => *bytes,
         Item::Align(to) => at.next_multiple_of(*to) - at,
@@ -135,6 +141,7 @@ fn place(items: &[Item], mut at: u32, symbols: &mut HashMap<String, u32>) -> Res
 }
 
 struct Writer<'s> {
+    processor: Processor,
     base: u32,
     symbols: &'s HashMap<String, u32>,
     bytes: Vec<u8>,
@@ -161,11 +168,16 @@ impl Writer<'_> {
                 Item::Inst(inst) => {
                     let word = self.encode(inst)?;
                     let _ = writeln!(self.listing, "{:08X}  {word:08X}  {inst}", self.at());
-                    self.bytes.extend(word.to_le_bytes());
+                    self.bytes.extend(self.processor.bytes(word));
                 }
                 Item::Word(value) => {
                     let word = self.resolve(value)?;
-                    self.bytes.extend(word.to_le_bytes());
+                    self.bytes.extend(self.processor.bytes(word as u32));
+                }
+                Item::Numbers(ty, values) => {
+                    for value in values {
+                        self.number(*ty, *value as u32);
+                    }
                 }
                 Item::Bytes(bytes) => self.bytes.extend(bytes),
                 Item::Space(_) | Item::Align(_) => {
@@ -177,6 +189,14 @@ impl Writer<'_> {
         let zeros = size(&Item::Align(4), self.at()) as usize;
         self.bytes.resize(self.bytes.len() + zeros, 0);
         Ok(())
+    }
+
+    fn number(&mut self, ty: Ty, value: u32) {
+        match ty.bytes() {
+            1 => self.bytes.push(value as u8),
+            2 => self.bytes.extend(self.processor.half(value as u16)),
+            _ => self.bytes.extend(self.processor.bytes(value)),
+        }
     }
 
     fn resolve(&self, value: &Value) -> Result<i32, Error> {
@@ -241,7 +261,8 @@ mod tests {
     use crate::parse;
 
     fn words(source: &str) -> Vec<u32> {
-        let linked = link(parse(source).expect("the source is right"), 0x8001_0000);
+        let items = parse(source).expect("the source is right");
+        let linked = link(items, 0x8001_0000, Processor::R3000);
         let bytes = linked.expect("it links").bytes;
         let words = bytes.as_chunks::<4>().0.iter();
         words.map(|word| u32::from_le_bytes(*word)).collect()
@@ -349,7 +370,8 @@ mod tests {
 
     #[test]
     fn mistakes_are_reported() {
-        let of = |source: &str| match link(parse(source).expect("it parses"), 0) {
+        let linked = |source: &str| link(parse(source).expect("it parses"), 0, Processor::R3000);
+        let of = |source: &str| match linked(source) {
             Err(Error::Link(what)) => what,
             other => panic!("{other:?}"),
         };

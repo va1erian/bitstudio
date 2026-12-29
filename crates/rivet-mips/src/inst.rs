@@ -1,6 +1,7 @@
 //! The instructions: what they read and write, how they look and their bits.
 //!
-//! Encodings are those of psx-spx, `cpuspecifications.md`, "CPU Opcode Encoding".
+//! Encodings are those of psx-spx, `cpuspecifications.md`, "CPU Opcode Encoding", and of the
+//! VR4300 user's manual, chapter 16, for what only that processor has.
 
 use std::fmt;
 
@@ -152,19 +153,23 @@ operations!(
         Lhu = "lhu", 0x25;
         /// Loads 32 bits.
         Lw = "lw", 0x23;
+        /// Loads 64 bits, on MIPS III.
+        Ld = "ld", 0x37;
         /// Stores a byte.
         Sb = "sb", 0x28;
         /// Stores 16 bits.
         Sh = "sh", 0x29;
         /// Stores 32 bits.
         Sw = "sw", 0x2B;
+        /// Stores 64 bits, on MIPS III.
+        Sd = "sd", 0x3F;
     }
 );
 
 impl Memory {
     /// Whether it brings something into a register.
     pub const fn loads(self) -> bool {
-        self.code() < 0x28
+        !matches!(self, Memory::Sb | Memory::Sh | Memory::Sw | Memory::Sd)
     }
 }
 
@@ -173,6 +178,8 @@ operations!(
     MulDiv {
         /// 64 bits of a product, with signs.
         Mult = "mult", 0x18;
+        /// The same without signs.
+        Multu = "multu", 0x19;
         /// Quotient in `lo` and remainder in `hi`, with signs.
         Div = "div", 0x1A;
         /// The same without signs.
@@ -221,8 +228,12 @@ pub enum Inst {
     Mthi(Reg),
     /// Puts back what [`Inst::Mflo`] fetches.
     Mtlo(Reg),
-    /// Ends an interrupt: the state of the processor is what it was before.
+    /// Ends an interrupt on MIPS I: the state of the processor is what it was before.
     Rfe,
+    /// Ends an interrupt on MIPS III, and goes on where it came. It has no slot behind it.
+    Eret,
+    /// Tells a cache of MIPS III what to do with the line of `offset(base)`.
+    Cache(u8, Value, Reg),
     /// `s, t` and a label up to 128 KiB away.
     Branch(Branch, Reg, Reg, String),
     /// Goes to a label.
@@ -293,11 +304,12 @@ impl Inst {
             | Inst::Mtlo(a)
             | Inst::JumpReg(a) => [*a, Reg::ZERO],
             Inst::Transfer(op, value, _) if !op.fetches() => [*value, Reg::ZERO],
-            Inst::DataMemory(_, _, _, base) => [*base, Reg::ZERO],
+            Inst::DataMemory(_, _, _, base) | Inst::Cache(_, _, base) => [*base, Reg::ZERO],
             Inst::Lui(..)
             | Inst::Mfhi(_)
             | Inst::Mflo(_)
             | Inst::Rfe
+            | Inst::Eret
             | Inst::Jump(_)
             | Inst::Call(_)
             | Inst::Geometry(_)
@@ -348,7 +360,8 @@ impl Inst {
             Inst::Immediate(_, _, _, value)
             | Inst::Lui(_, value)
             | Inst::Memory(_, _, value, _)
-            | Inst::DataMemory(_, _, value, _) => Some(value),
+            | Inst::DataMemory(_, _, value, _)
+            | Inst::Cache(_, value, _) => Some(value),
             _ => None,
         }
     }
@@ -385,6 +398,8 @@ impl Inst {
             Inst::Mthi(s) => registers(*s, Reg::ZERO, Reg::ZERO) | 0x11,
             Inst::Mtlo(s) => registers(*s, Reg::ZERO, Reg::ZERO) | 0x13,
             Inst::Rfe => 0x4200_0010,
+            Inst::Eret => 0x4200_0018,
+            Inst::Cache(op, _, base) => 0x2F << 26 | base.number() << 21 | (*op as u32) << 16,
             // `bltz` and `bgez` share a code and differ in the place of `t`.
             Inst::Branch(op, s, t, _) => {
                 let code = op.code();
@@ -419,6 +434,8 @@ impl fmt::Display for Inst {
             Inst::Mthi(s) => write!(f, "mthi {s}"),
             Inst::Mtlo(s) => write!(f, "mtlo {s}"),
             Inst::Rfe => f.write_str("rfe"),
+            Inst::Eret => f.write_str("eret"),
+            Inst::Cache(op, value, base) => write!(f, "cache {op}, {value}({base})"),
             Inst::Branch(op @ (Branch::Eq | Branch::Ne), s, t, label) => {
                 write!(f, "{} {s}, {t}, {label}", op.text())
             }

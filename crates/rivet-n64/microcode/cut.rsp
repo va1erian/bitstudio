@@ -1,0 +1,183 @@
+; Cutting off what of a face is too near, or farther beside the picture than the RDP can count.
+
+OTHER = 8*CORNER        ; from one of the two rooms for corners to the other
+
+; Does so with the face between a1, a2 and a3, and draws what is left of it.
+cut:
+    lqv     v10, 0(a1)
+    lqv     v11, 16(a1)
+    lqv     v12, 0(a2)
+    lqv     v13, 16(a2)
+    lqv     v14, 0(a3)
+    lqv     v15, 16(a3)
+    li      k0, cutting             ; the corners that there are,
+    sqv     v10, 0(k0)
+    sqv     v11, 16(k0)
+    sqv     v12, CORNER(k0)
+    sqv     v13, CORNER+16(k0)
+    sqv     v14, 2*CORNER(k0)
+    sqv     v15, 2*CORNER+16(k0)
+    li      s1, 3*CORNER            ; the bytes of them,
+    li      k1, cutting+OTHER       ; and where those go that are left
+    ; How much of x and y counts is up to the lens.
+    lqv     v11, planes(zero)
+    lqv     v12, planes+16(zero)
+    lqv     v13, planes+32(zero)
+    lqv     v14, planes+48(zero)
+    vmudh   v11, v11, rest.e3
+    vmudh   v12, v12, rest.e3
+    li      s6, 0                   ; the plane, two for each
+.plane:
+    move    t9, k1
+    move    a1, k0
+    addu    v0, k0, s1              ; the end
+    jal     distance
+    nop
+    move    v1, t1                  ; that of the first is needed twice
+    move    t2, t1
+.corner:
+    move    t3, t2                  ; from here
+    addiu   a2, a1, CORNER
+    bne     a2, v0, .next
+    move    t2, v1
+    b       .both
+    move    a2, k0
+.next:
+    move    at, a1
+    jal     distance
+    move    a1, a2
+    move    a1, at
+    move    t2, t1
+.both:
+    ; Now one is at a1, t3 from the plane, and the next is at a2, t2 from it.
+    bltz    t3, .outside
+    nop
+    lqv     v15, 0(a1)
+    lqv     v16, 16(a1)
+    sqv     v15, 0(t9)
+    sqv     v16, 16(t9)
+    bgez    t2, .on
+    addiu   t9, t9, CORNER
+    ; From the inside to the outside, whichever way the side goes, so that two faces are cut
+    ; in the same place.
+    move    a3, a1
+    move    at, a2
+    move    t4, t3
+    b       .between
+    subu    t5, t3, t2
+.outside:
+    bltz    t2, .on
+    move    a3, a2
+    move    at, a1
+    move    t4, t2
+    subu    t5, t2, t3
+.between:
+    jal     between
+    nop
+.on:
+    addiu   a1, a1, CORNER
+    bne     a1, v0, .corner
+    nop
+    ; What is left is what there is for the next plane.
+    subu    s1, t9, k1
+    slti    t0, s1, 3*CORNER
+    bnez    t0, face_done
+    move    t0, k0
+    move    k0, k1
+    addiu   s6, s6, 2
+    li      t1, 10
+    bne     s6, t1, .plane
+    move    k1, t0
+    ; Each is put where the planes have left it on the screen. Eight times, of which those that
+    ; come after take seven away, and over corners that have been read.
+    move    sp, s2
+    li      s2, cutting
+    addu    s1, s1, k0
+.seen:
+    jal     place_again
+    move    v1, k0
+    addiu   k0, k0, CORNER
+    bne     k0, s1, .seen
+    addiu   s2, s2, CORNER-8*CORNER
+    addiu   k1, s2, -CORNER
+    li      k0, cutting+CORNER
+.fan:
+    li      a1, cutting
+    move    a2, k0
+    jal     face
+    addiu   a3, k0, CORNER
+    addiu   k0, k0, CORNER
+    bne     k0, k1, .fan
+    nop
+    move    s2, sp
+face_done:
+    j       take_batch.done
+    nop
+
+; How far the corner at a1 is on the right side of the plane s6, to t1. Changes t0 and v10 and
+; v15 to v17.
+distance:
+    lqv     v10, SEEN(a1)
+    vmudm   v15, v11, v10.e4
+    vmadh   v15, v11, v10.e0
+    vmadm   v15, v12, v10.e5
+    vmadh   v15, v12, v10.e1
+    vmadm   v15, v13, v10.e6
+    vmadh   v15, v13, v10.e2
+    vmadm   v15, v14, rest.e7
+    vmadh   v15, v14, rest.e6
+    vsar    v16, 0
+    vsar    v17, 1
+    sqv     v16, distances(zero)
+    sqv     v17, distances+16(zero)
+    lh      t1, distances(s6)
+    lhu     t0, distances+16(s6)
+    sll     t1, t1, 16
+    jr      ra
+    or      t1, t1, t0
+
+; Puts a corner at t9 that is t4 of t5 of the way from that at a3 to that at `at`, and moves
+; t9 on. Changes t0, t4, t6, t7 and v10 and v15 to v21.
+between:
+    li      t6, 16
+    li      t7, 0
+.bit:
+    sll     t4, t4, 1
+    sltu    t0, t4, t5
+    bnez    t0, .less
+    sll     t7, t7, 1
+    subu    t4, t4, t5
+    ori     t7, t7, 1
+.less:
+    addiu   t6, t6, -1
+    bnez    t6, .bit
+    nop
+    mtc2    t7, v10.e0
+    ldv     v15, SEEN(a3)
+    ldv     v16, SEEN_F(a3)
+    ldv     v17, SEEN(at)
+    ldv     v18, SEEN_F(at)
+    vsubc   v18, v18, v16
+    vsub    v17, v17, v15
+    vmudl   v19, v18, v10.e0
+    vmadm   v17, v17, v10.e0
+    vmadn   v18, zero_v, zero_v
+    vaddc   v18, v18, v16
+    vadd    v17, v17, v15
+    sdv     v17, SEEN(t9)
+    sdv     v18, SEEN_F(t9)
+    luv     v15, COLOR(a3)
+    luv     v16, COLOR(at)
+    llv     v15.b8, PLACE(a3)
+    llv     v16.b8, PLACE(at)
+    vsub    v16, v16, v15
+    vmudm   v16, v16, v10.e0
+    vadd    v16, v16, v15
+    suv     v16, COLOR(t9)
+    slv     v16.b8, PLACE(t9)
+    jr      ra
+    addiu   t9, t9, CORNER
+section data
+    align   16
+distances: ds 32
+section code

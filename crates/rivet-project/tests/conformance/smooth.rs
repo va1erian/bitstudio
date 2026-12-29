@@ -3,6 +3,7 @@
 use crate::common::machine;
 use crate::levels;
 use crate::meshes::difference;
+use crate::nintendo::looks_like;
 use rivet_machine::Pad;
 use rivet_project::Target;
 use std::fmt::Write as _;
@@ -84,7 +85,9 @@ fn compared(first: &str, size: Size, more: &str) -> Vec<Vec<[u8; 4]>> {
             machine.step([Pad(0); 2]).expect("it runs");
         }
         if frame % 32 == 28 {
-            let [pc, console] = machines.each_ref().map(|m| m.picture().as_chunks::<4>().0);
+            let [pc, console, nintendo] =
+                machines.each_ref().map(|m| m.picture().as_chunks::<4>().0);
+            looks_like(pc, nintendo, 30, &format!("{frame} {first} {more}"));
             let wrong = difference(pc, console).len();
             assert!(wrong <= 500, "{wrong} differ at {frame}: {first} {more}");
             stops.push(pc.to_vec());

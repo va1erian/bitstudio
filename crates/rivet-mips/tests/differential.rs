@@ -1,4 +1,4 @@
-//! Random programs, run compiled on a strict R3000 and by the reference interpreter:
+//! Random programs, run compiled on strict processors and by the reference interpreter:
 //! every global must end up the same.
 
 mod common;
@@ -7,15 +7,17 @@ mod common;
 mod generate;
 
 use common::{BASE, Cpu};
-use rivet_mips::{Item, Linked, MATH, Section, generate as compile, link, parse};
+use rivet_mips::{Item, Linked, MATH, Processor, Section, generate as compile, link, parse};
 use rivet_mir::interp::{Interp, NoHal};
 use rivet_mir::{BinOp, Expr, Func, FuncId, Global, GlobalId, LocalId, Program, Stmt, Ty};
 
-fn build(program: &Program) -> Linked {
+const PROCESSORS: [Processor; 2] = [Processor::R3000, Processor::Vr4300];
+
+fn build(program: &Program, processor: Processor) -> Linked {
     let mut items = compile(program).expect("it compiles");
     items.push(Item::Section(Section::Text));
     items.extend(parse(MATH).expect("the division is right"));
-    link(items, BASE).unwrap_or_else(|e| panic!("{e}\n{program}"))
+    link(items, BASE, processor).unwrap_or_else(|e| panic!("{e}\n{program}"))
 }
 
 fn global(cpu: &Cpu, linked: &Linked, program: &Program, index: usize) -> Vec<i32> {
@@ -31,19 +33,25 @@ fn global(cpu: &Cpu, linked: &Linked, program: &Program, index: usize) -> Vec<i3
 }
 
 fn check(program: &Program, what: &str) {
-    let linked = build(program);
     let mut interp = Interp::new(program, NoHal);
     interp.call(program.entry, &[]);
-    let mut cpu = Cpu::new(&linked.bytes);
+    for processor in PROCESSORS {
+        check_on(processor, program, &interp.globals, what);
+    }
+}
+
+fn check_on(processor: Processor, program: &Program, globals: &[Vec<i32>], what: &str) {
+    let linked = build(program, processor);
+    let mut cpu = Cpu::new(&linked.bytes, processor);
     for word in (linked.bss..linked.end).step_by(4) {
         cpu.write(word, 4, 0);
     }
     cpu.call(&linked.symbols, "game_entry", &[]);
-    for (i, expected) in interp.globals.iter().enumerate() {
+    for (i, expected) in globals.iter().enumerate() {
         let actual = global(&cpu, &linked, program, i);
         assert!(
             actual == *expected,
-            "{what}: global {i} is {actual:?} and not {expected:?}\n{program}\n{}",
+            "{what} on {processor:?}: global {i} is {actual:?} and not {expected:?}\n{program}\n{}",
             linked.listing
         );
     }
@@ -67,8 +75,9 @@ fn fixed_point_division_is_exact() {
     let source = format!(
         "run: move t8, a0\n move t9, a1\n move a2, ra\n jal __fix_div\n move v0, t8\n jr a2\n{MATH}"
     );
-    let linked = link(parse(&source).expect("it parses"), BASE).expect("it links");
-    let mut cpu = Cpu::new(&linked.bytes);
+    let linked =
+        link(parse(&source).expect("it parses"), BASE, Processor::R3000).expect("it links");
+    let mut cpu = Cpu::new(&linked.bytes, Processor::R3000);
     let edges = [
         0,
         1,

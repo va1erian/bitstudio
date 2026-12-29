@@ -267,6 +267,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("target", "megadrive", "bool"),
     word("target", "snes", "bool"),
     word("target", "ps1", "bool"),
+    word("target", "n64", "bool"),
     word("pad", "up", "bool"),
     word("pad", "down", "bool"),
     word("pad", "left", "bool"),

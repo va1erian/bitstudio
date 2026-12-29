@@ -221,7 +221,7 @@ fn many_colors() -> Vec<u8> {
 fn a_game_in_more_palettes_comes_back() {
     let game = "let HERO = image(\"hero.png\", 16, 16);
         let MANY = tiles(\"many.png\");
-        on start { for x in 0..60 { back.put(x, 20, MANY + (x % 6) as u16); } }";
+        on start { for x in 0..60 { back.put(x, 20, MANY.at(x % 6)); } }";
     for inks in [2, 4] {
         let mut files = files(inks, "");
         files.insert("many.png".into(), many_colors());

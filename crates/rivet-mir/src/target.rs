@@ -111,6 +111,8 @@ pub enum Target {
     Pc3d,
     /// Sony PlayStation (R3000).
     Ps1,
+    /// Nintendo 64 (VR4300).
+    Nintendo64,
 }
 
 /// The brightness of the Mega Drive's eight colour levels. The steps of its
@@ -131,13 +133,13 @@ impl Target {
     pub const FLAT: [Target; 3] = [Target::Pc, Target::MegaDrive, Target::Snes];
 
     /// The machines of 3D projects, in the order tools list them.
-    pub const SPACE: [Target; 2] = [Target::Pc3d, Target::Ps1];
+    pub const SPACE: [Target; 3] = [Target::Pc3d, Target::Ps1, Target::Nintendo64];
 
     /// The kind of project it belongs to.
     pub const fn kind(self) -> Kind {
         match self {
             Target::Pc | Target::MegaDrive | Target::Snes => Kind::Flat,
-            Target::Pc3d | Target::Ps1 => Kind::Space,
+            Target::Pc3d | Target::Ps1 | Target::Nintendo64 => Kind::Space,
         }
     }
 
@@ -151,7 +153,7 @@ impl Target {
         match self {
             Target::Pc | Target::MegaDrive => (320, 224),
             Target::Snes => (256, 224),
-            Target::Pc3d | Target::Ps1 => (320, 240),
+            Target::Pc3d | Target::Ps1 | Target::Nintendo64 => (320, 240),
         }
     }
 
@@ -163,6 +165,7 @@ impl Target {
             Target::MegaDrive => "md",
             Target::Snes => "snes",
             Target::Ps1 => "ps1",
+            Target::Nintendo64 => "n64",
         }
     }
 
@@ -173,6 +176,7 @@ impl Target {
             Target::MegaDrive => "Mega Drive",
             Target::Snes => "Super Nintendo",
             Target::Ps1 => "PlayStation",
+            Target::Nintendo64 => "Nintendo 64",
         }
     }
 
@@ -183,6 +187,7 @@ impl Target {
             Target::MegaDrive => "md",
             Target::Snes => "sfc",
             Target::Ps1 => "exe",
+            Target::Nintendo64 => "z64",
         }
     }
 
@@ -201,11 +206,12 @@ impl Target {
     /// [`Program::at_blank`](crate::Program::at_blank), so that music goes on in a
     /// frame that takes long.
     pub const fn calls_at_blanks(self) -> bool {
-        matches!(self, Target::MegaDrive | Target::Ps1)
+        matches!(self, Target::MegaDrive | Target::Ps1 | Target::Nintendo64)
     }
 
     /// Encodes a 24-bit colour the way this machine stores it: Mega Drive
-    /// `0000BBB0GGG0RRR0`, others `0BBBBBGGGGGRRRRR`. Each part becomes the
+    /// `0000BBB0GGG0RRR0`, others `0BBBBBGGGGGRRRRR`, which the runtime of a Nintendo 64
+    /// turns round. Each part becomes the
     /// nearest one the machine can show.
     pub fn color(self, [r, g, b]: [u8; 3]) -> u16 {
         match self {
@@ -216,7 +222,7 @@ impl Target {
                 };
                 level(b) << 9 | level(g) << 5 | level(r) << 1
             }
-            Target::Pc | Target::Snes | Target::Pc3d | Target::Ps1 => {
+            _ => {
                 let level = |c: u8| (u16::from(c) * 31 + 127) / 255;
                 level(b) << 10 | level(g) << 5 | level(r)
             }
@@ -229,7 +235,7 @@ impl Target {
         let bits = |shift: u16, mask: u16| color >> shift & mask;
         match self {
             Target::MegaDrive => [1, 5, 9].map(|shift| MD_LEVELS[usize::from(bits(shift, 7))]),
-            Target::Pc | Target::Snes | Target::Pc3d | Target::Ps1 => [0, 5, 10].map(|shift| {
+            _ => [0, 5, 10].map(|shift| {
                 let level = bits(shift, 31);
                 (level << 3 | level >> 2) as u8
             }),
@@ -247,7 +253,7 @@ impl Target {
     pub const fn cell_palettes(self) -> Range<usize> {
         match self {
             Target::Pc | Target::Snes => 0..7,
-            Target::MegaDrive | Target::Pc3d | Target::Ps1 => 0..4,
+            Target::MegaDrive | Target::Pc3d | Target::Ps1 | Target::Nintendo64 => 0..4,
         }
     }
 
@@ -256,7 +262,7 @@ impl Target {
     pub const fn sprite_palettes(self) -> Range<usize> {
         match self {
             Target::Pc | Target::Snes => 7..11,
-            Target::MegaDrive | Target::Pc3d | Target::Ps1 => 0..4,
+            Target::MegaDrive | Target::Pc3d | Target::Ps1 | Target::Nintendo64 => 0..4,
         }
     }
 

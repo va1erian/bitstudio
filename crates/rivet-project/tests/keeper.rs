@@ -103,9 +103,11 @@ fn the_round_is_heard() {
     }";
     let steps: i32 = played(probe, Target::Pc3d).iter().sum();
     assert!((20..40).contains(&steps), "{steps} steps");
-    let [pc, console] = Target::SPACE.map(|target| round(keeper("", target).as_mut()).1);
-    assert!(
-        pc > 0.03 && (0.85..1.18).contains(&(console / pc)),
-        "{console} and {pc}"
-    );
+    let [pc, consoles @ ..] = Target::SPACE.map(|target| round(keeper("", target).as_mut()).1);
+    for console in consoles {
+        assert!(
+            pc > 0.03 && (0.85..1.18).contains(&(console / pc)),
+            "{consoles:?} and {pc}"
+        );
+    }
 }

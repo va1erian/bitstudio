@@ -7,7 +7,9 @@ mod envelope;
 use rivet_mips::{Item, Part, Section, Value};
 use rivet_mir::assets::Assets;
 use rivet_mir::instruments::{NoteRange, Timbre};
-use rivet_record::{Chip, Length, Quality, Recording, UNCHANGED, Zone, zones};
+use rivet_record::{
+    Chip, Length, NOISES, Quality, Recording, UNCHANGED, Zone, noise, noise_pitch, zones,
+};
 
 use envelope::Envelope;
 
@@ -93,28 +95,6 @@ fn pitches() -> impl Iterator<Item = u16> {
 
 /// The blocks of noise that repeat: two thirds of a second of it at most.
 const NOISE_BLOCKS: usize = 1024;
-/// How loud it is, as on a PC.
-const NOISE_LEVEL: f32 = 0.4;
-/// The pitch at which a PC makes as many samples of noise as the chip has: 32 for each
-/// period of the note.
-const NOISE_AS_IT_IS: i16 = 1420;
-
-/// Noise as a shift register of 15 bits makes it, as on a PC.
-fn noise() -> Vec<u8> {
-    let mut bits = 1u16;
-    let mut next = || {
-        let bit = (bits ^ (bits >> 1)) & 1;
-        bits = bits >> 1 | bit << 14;
-        if bits & 1 == 0 {
-            NOISE_LEVEL
-        } else {
-            -NOISE_LEVEL
-        }
-    };
-    let samples: Vec<f32> = (0..NOISE_BLOCKS * adpcm::BLOCK).map(|_| next()).collect();
-    adpcm::encode(&samples, 0)
-}
-
 /// How the notes up to one are played, as `runtime/sound.s` reads it.
 struct Entry {
     highest: u16,
@@ -193,7 +173,7 @@ impl Sounds {
         let noisy = struck().any(|(i, range)| matches!(i, Timbre::Noise) && range.is_some());
         let noise_at = place(&recordings);
         if noisy {
-            recordings.extend(noise());
+            recordings.extend(adpcm::encode(&noise(NOISE_BLOCKS * adpcm::BLOCK), 0));
         }
         let room = room.min((CAPACITY - OWN) as usize);
         let room = room.saturating_sub(recordings.len() + PACKET);
@@ -283,22 +263,11 @@ fn record(recording: &Recording<Envelope>, highest: u16, recordings: &mut Vec<u8
     }
 }
 
-/// The highest pitches of noise that is so many steps quieter. A PC lets less of it through
-/// the higher it is, and this was measured to come within 2 decibels of it.
-const NOISES: [(u16, u16); 6] = [
-    (1200, 0),
-    (1296, 1),
-    (1424, 2),
-    (1616, 3),
-    (1680, 4),
-    (u16::MAX, 5),
-];
-
 /// The entries of noise, one for each of [`NOISES`].
 fn noises(start: u16) -> Vec<Entry> {
     let entry = |(highest, quieter): (u16, u16)| Entry {
         highest,
-        offset: UNCHANGED as i16 - NOISE_AS_IT_IS,
+        offset: UNCHANGED as i16 - noise_pitch(RATE),
         start,
         envelope: <Envelope as rivet_record::Envelope>::HELD.registers(envelope::release(0.002)),
         fastest: AS_IT_IS,
@@ -326,7 +295,7 @@ mod tests {
 
     #[test]
     fn noise_is_as_long_as_said_and_repeats() {
-        let noise = noise();
+        let noise = adpcm::encode(&noise(NOISE_BLOCKS * adpcm::BLOCK), 0);
         assert_eq!(noise.len(), NOISE_BLOCKS * adpcm::BYTES);
         assert_eq!([noise[1], noise[noise.len() - 15]], [4, 3]);
     }

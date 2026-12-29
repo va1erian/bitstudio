@@ -82,7 +82,7 @@ impl<'a> Lowerer<'_, 'a> {
             ("screen", "ticks") => self.prelude_global("__ticks", name)?,
             ("save", "slots") => self.prelude_constant("__SAVE_SLOTS", name)?,
             ("script", "running") => self.prelude_global("__scripted", name)?,
-            ("target", "pc" | "megadrive" | "snes" | "ps1") => {
+            ("target", "pc" | "megadrive" | "snes" | "ps1" | "n64") => {
                 let id = if name.text == "megadrive" {
                     "md"
                 } else {

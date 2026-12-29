@@ -7,7 +7,12 @@ use crate::model::command;
 use rivet_project::{Manifest, Target};
 
 /// The machines whose programs other emulators can open.
-const CONSOLES: [Target; 3] = [Target::MegaDrive, Target::Snes, Target::Ps1];
+const CONSOLES: [Target; 4] = [
+    Target::MegaDrive,
+    Target::Snes,
+    Target::Ps1,
+    Target::Nintendo64,
+];
 use xui::Ui;
 
 impl Studio {

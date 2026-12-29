@@ -1,5 +1,5 @@
 //! What a 3D game is heard to play: as loud on each side, as high and at the same time on
-//! a PC and on a PlayStation.
+//! a PC and on both consoles.
 
 mod common;
 
@@ -9,7 +9,6 @@ use rivet_project::{MANIFEST, Target, Unsaved};
 use rivet_sample::Wave;
 use std::f64::consts::TAU;
 
-const TARGETS: [Target; 2] = [Target::Pc3d, Target::Ps1];
 const FRAME: usize = SAMPLE_RATE as usize / 60;
 
 /// Held notes of one frequency each, a falling one, noise and a recording.
@@ -79,7 +78,7 @@ fn alike(a: f64, b: f64) -> bool {
 }
 
 #[test]
-fn an_effect_is_as_loud_on_each_side_on_both_machines() {
+fn an_effect_is_as_loud_on_each_side_on_all_machines() {
     let sound = "sound HUM { instrument: SINE, volume: 15, speed: 60, notes: \"A4 -\" }";
     for (at, wanted) in [
         ("0.0, 0.0, 0.0", [1.0, 1.0]),
@@ -88,7 +87,7 @@ fn an_effect_is_as_loud_on_each_side_on_both_machines() {
         ("0.0, 0.0, 9.0", [0.01, 0.01]),
     ] {
         let code = format!("on start {{ space.play(HUM, vec({at}), 10.0); }}");
-        for target in TARGETS {
+        for target in Target::SPACE {
             for (samples, wanted) in heard(sound, &code, target, 60).iter().zip(wanted) {
                 let level = part(&samples[30 * FRAME..], 440.0) * 6.0;
                 let near = (level - wanted).abs() < 0.05 * wanted + 0.003;
@@ -122,7 +121,7 @@ fn sixteen_notes_sound_at_once() {
         code += &format!(" play(S{n});");
     }
     code += " }";
-    for target in TARGETS {
+    for target in Target::SPACE {
         let [left, _] = heard(&sounds, &code, target, 90);
         // The chips have no exact place for every note.
         let level = |note: u8| {
@@ -139,7 +138,7 @@ fn sixteen_notes_sound_at_once() {
 }
 
 #[test]
-fn noise_and_recordings_are_as_loud_on_both_machines() {
+fn noise_and_recordings_are_as_loud_on_all_machines() {
     let sound = |instrument: &str, note: &str| {
         format!("sound HUM {{ instrument: {instrument}, speed: 60, notes: \"{note} -\" }}")
     };
@@ -149,11 +148,12 @@ fn noise_and_recordings_are_as_loud_on_both_machines() {
     for kind in kinds {
         let (instrument, note) = kind.split_once(' ').expect("two words");
         let code = "on start { play(HUM); }";
-        let [pc, console] = TARGETS.map(|target| {
+        let [pc, consoles @ ..] = Target::SPACE.map(|target| {
             let [left, _] = heard(&sound(instrument, note), code, target, 60);
             swing(&left[30 * FRAME..])
         });
-        assert!(pc > 0.01 && alike(pc, console), "{kind}: {pc}, {console}");
+        let are_alike = consoles.iter().all(|console| alike(pc, *console));
+        assert!(pc > 0.01 && are_alike, "{kind}: {pc}, {consoles:?}");
     }
 }
 
@@ -169,7 +169,7 @@ fn a_silent_layer_goes_on_and_comes_back() {
             if now == 60 { set_layer_volume(2, 0); }
             if now == 120 { set_layer_volume(2, 15); }
         }";
-    for target in TARGETS {
+    for target in Target::SPACE {
         let [left, _] = heard(song, code, target, 180);
         let levels = |from: usize| {
             let samples = &left[from * FRAME..(from + 30) * FRAME];
@@ -198,8 +198,7 @@ fn a_song_keeps_its_time_in_a_slow_game() {
             }
             log(sum);
         }";
-    let [left, _] = heard(song, code, Target::Ps1, 330);
-    let [log, wanted] = [(Target::Ps1, 330), (Target::Pc3d, 3)].map(|(target, frames)| {
+    let log = |target, frames| {
         let mut machine = playing(song, code, target);
         let mut log = Vec::new();
         for _ in 0..frames {
@@ -207,11 +206,21 @@ fn a_song_keeps_its_time_in_a_slow_game() {
             log.extend(machine.take_log());
         }
         log
-    });
-    assert!(
-        log.len() > 10 && log.iter().all(|line| *line == wanted[0]),
-        "{log:?}"
-    );
+    };
+    let wanted = &log(Target::Pc3d, 3)[0];
+    for target in [Target::Ps1, Target::Nintendo64] {
+        let log = log(target, 330);
+        assert!(
+            log.len() > 10 && log.iter().all(|line| line == wanted),
+            "{log:?}"
+        );
+        let [left, _] = heard(song, code, target, 330);
+        keeps_its_time(&left);
+    }
+}
+
+/// Whether a note begins once a second.
+fn keeps_its_time(left: &[f64]) {
     // The frames in which it begins to sound.
     let loud: Vec<bool> = left
         .chunks(FRAME)
