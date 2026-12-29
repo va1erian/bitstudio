@@ -183,7 +183,7 @@ The tours of [Emberfall](../../examples/emberfall/tours/areas.rv) have a picture
 ## What tests cost
 
 Nothing: builds do not read the folders `tests` and `tours`, so not a byte of it is in a ROM or in an exported game.
-**Check** and **Build** in BitStudio do not look at it either; `rivet check` does.
+**Check** and **Build** in BitStudio do not report mistakes in them either; `rivet check` does.
 
 Tests run on the PC only. The rules of a game are the same on all machines, but whether a frame takes too
 long on a console, or its memory is full, [has to be seen there](machines.md).

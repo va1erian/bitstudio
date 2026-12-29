@@ -22,7 +22,12 @@ impl Project {
     /// Whether the project has files of tests. A folder that cannot be read may have some, and
     /// reading them says what is wrong with it.
     pub fn has_tests(&self) -> bool {
-        self.names_in(TESTS).map_or(true, |names| !names.is_empty())
+        self.has_any(TESTS)
+    }
+
+    /// The same for the folder `tests` or `tours`.
+    pub(crate) fn has_any(&self, tests: &str) -> bool {
+        self.names_in(tests).map_or(true, |names| !names.is_empty())
     }
 
     /// The names of the files in the folder `tests` or `tours`, in no order.

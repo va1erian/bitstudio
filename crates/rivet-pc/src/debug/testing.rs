@@ -252,6 +252,8 @@ impl Run<'_, '_> {
             if self.go_on("the game stopped")? == Stop::Returned {
                 return Err(self.failure("the game ended".into(), Vec::new()));
             }
+            // A script of the test runs in the game, and may ask for one too.
+            self.take_shot();
             self.note();
             self.machine.switch(&mut self.waiting);
             match self.go_on("the test stopped")? {
@@ -273,7 +275,7 @@ impl Run<'_, '_> {
         }
     }
 
-    /// Hands over the picture of the frame before, if the test has just said where it belongs.
+    /// Hands over the picture of the frame before, if the thread has just said where it belongs.
     fn take_shot(&mut self) {
         let (Some(see), &[x, y]) = (&mut self.viewer, &self.values[..]) else {
             return;

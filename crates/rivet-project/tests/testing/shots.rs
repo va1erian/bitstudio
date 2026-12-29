@@ -2,7 +2,7 @@
 
 use rivet_machine::Panorama;
 use rivet_pc::debug::{Report, TestOptions};
-use rivet_project::run_tours;
+use rivet_project::{Unsaved, run_tours};
 
 use super::super::{Folder, lines, passes};
 
@@ -51,6 +51,37 @@ fn only_a_shot_takes_a_picture() {
     let seen = tours("test \"t\" { expect(lit && frames == 0); wait(3); press(a); }");
     assert!(seen[0].0.failure.is_none(), "{}", seen[0].0);
     assert!(seen[0].1.is_empty());
+}
+
+/// A script runs in the game, and not in the thread of the test.
+#[test]
+fn a_script_of_a_tour_takes_pictures() {
+    let text = "fn goer() { wait(2); shot(0, 0); shot(320, 0); }
+        test \"t\" { run(goer); wait(9); }";
+    let seen = tours(text);
+    assert!(seen[0].0.failure.is_none(), "{}", seen[0].0);
+    assert_eq!(seen[0].1.size(), (640, 224));
+    assert_eq!(red(&seen[0].1, 639, 0), Some(255));
+}
+
+/// A mistake in a tour is found without playing it, and what only a tour uses is used.
+#[test]
+fn a_check_reads_the_tours() {
+    let game = format!("{GAME} fn only_seen() {{ lit = false; }} fn lost() {{}}");
+    let warnings = |tests: &str, tour: &str| {
+        let folder = Folder::with(&[
+            ("src/main.rv", &game),
+            ("tests/main.rv", tests),
+            ("tours/main.rv", tour),
+        ]);
+        folder.project().warnings(&Unsaved::new())
+    };
+    let test = "test \"t\" {}";
+    let unused = warnings(test, "test \"t\" { only_seen(); shot(0, 0); }").expect("no mistake");
+    assert_eq!(unused.len(), 1, "{unused:#?}");
+    assert!(unused[0].message.contains("lost"));
+    let wrong = warnings(test, "test \"t\" { shoot(0, 0); }").expect_err("a mistake");
+    assert!(lines(&wrong)[0].starts_with("tours/main.rv:1:"));
 }
 
 #[test]
