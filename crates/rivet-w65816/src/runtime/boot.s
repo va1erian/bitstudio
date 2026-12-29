@@ -134,8 +134,15 @@ boot:
 ; end if
     jsl init_globals
     jsl rt_sound_init
+; if hdma
+    lda #$0001
+    sta.w HDMA_ON
+; end if
 ; if lines
     jsr.w lines_init
+; end if
+; if spans
+    jsr.w spans_init
 ; end if
 
     sep #$20
@@ -202,13 +209,16 @@ crash_entry:
     .a8
     lda #$00
     sta.l $004200
-; if lines
+; if hdma
     sta.l $00420C
 ; end if
     lda #$80
     sta.l $002100
     lda #$00
     sta.l $00212C
+; if spans
+    sta.l $002131       ; or a part of it would be half as bright
+; end if
     sta.l $002121
     lda #$1F
     sta.l $002122

@@ -40,6 +40,7 @@ pub fn kind(ty: Type) -> Kind {
         Type::Music => Kind::Asset(AssetKind::Music),
         Type::Gradient => Kind::Asset(AssetKind::Gradient),
         Type::Wave => Kind::Asset(AssetKind::Wave),
+        Type::Spotlight => Kind::Asset(AssetKind::Spotlight),
         Type::Text => Kind::Asset(AssetKind::Text),
     }
 }

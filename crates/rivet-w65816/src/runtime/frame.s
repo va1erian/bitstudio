@@ -58,6 +58,9 @@ rt_end_frame:
 ; if lines
     jsr.w show_lines
 ; end if
+; if spans
+    jsr.w show_spans
+; end if
     sep #$20
     .a8
     lda.b BRIGHT
@@ -205,11 +208,11 @@ upload_rows:
     .a16
     lda #$1801          ; two registers, to $2118
     sta $4300
-; if lines
+; if hdma
     lda.l $7E0000+HDMA_ON
     tay                 ; STY $420B starts channel 0 and keeps HDMA on
 ; end if
-; if no lines
+; if no hdma
     ldy #$0001          ; STY $420B starts channel 0 and leaves HDMA off
 ; end if
     lda.l $7E0000+ROW_NEXT

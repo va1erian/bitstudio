@@ -1,9 +1,10 @@
-//! Gradients and waves: lines of the picture that the compiler works out.
+//! Gradients, waves and spotlights: lines of the picture that the compiler works out.
 //!
-//! Their values go to `Assets::lines`, from where `HalOp::Lines` copies them. A
-//! value of either type is a position in the table of rasters, which has
+//! Their values go to `Assets::lines`, from where `HalOp::Lines` copies them and
+//! `HalOp::Spans` reads them. A value of such a type is a position in the table of rasters, which has
 //! `[first line, lines, first colour, last colour]` for a gradient and
-//! `[first line, period]` for a wave. Position 0 is never used, so that it can
+//! `[first line, period]` for a wave. A spotlight has `[first line, lines]` for all of it,
+//! and then the same for its bright part. Position 0 is never used, so that it can
 //! mean "nothing" in the prelude.
 
 use std::collections::HashMap;
@@ -19,6 +20,8 @@ use crate::types::Type;
 const LAST_LINE: i16 = 1023;
 const MAX_PERIOD: i16 = 1024;
 const MAX_SIZE: i16 = 256;
+/// What a Super Nintendo has for the ends of a window is a byte.
+const MAX_RADIUS: i16 = 255;
 
 /// The lines made so far.
 pub struct Raster {
@@ -26,6 +29,8 @@ pub struct Raster {
     pub colored: bool,
     /// Whether it gives them a scroll of their own.
     pub scrolled: bool,
+    /// Whether it lights a part of the picture.
+    pub spotlit: bool,
     /// Begins with a screen of zeros: raised by a number, they fill with it.
     lines: Vec<u16>,
     /// The position in the table by what is there, so that nothing is there
@@ -38,6 +43,8 @@ enum Kind {
     Gradient,
     /// Lines that repeat after so many.
     Wave(u16),
+    /// Two circles by their widths, of which the first has so many lines.
+    Spotlight(u16),
 }
 
 impl Default for Raster {
@@ -45,6 +52,7 @@ impl Default for Raster {
         Raster {
             colored: false,
             scrolled: false,
+            spotlit: false,
             lines: vec![0; LINES],
             made: HashMap::new(),
         }
@@ -54,7 +62,7 @@ impl Default for Raster {
 impl Raster {
     /// The pool of the program, empty if it has no use for one.
     pub fn into_lines(self) -> Vec<u16> {
-        if self.colored || self.scrolled {
+        if self.colored || self.scrolled || self.spotlit {
             self.lines
         } else {
             Vec::new()
@@ -173,6 +181,32 @@ fn sway(size: i16, period: u16, line: u16) -> u16 {
     steady.round() as i16 as u16
 }
 
+/// `spotlight(bright, all)`: the radii of its bright part and of all of it.
+pub fn spotlight<'a>(cx: &mut Context<'a>, name: &Name, args: &'a [Expr]) -> Checked<i32> {
+    let [bright, all] = args else {
+        let help = "as in `spotlight(40, 52)`";
+        let message = "`spotlight` takes 2 values: how far it is bright, and how far one sees";
+        return cx.error_help(name.span, message, help);
+    };
+    let radius = within(cx, all, 1, MAX_RADIUS)?;
+    let bright = within(cx, bright, 0, radius)?;
+    let lines = [radius, bright].into_iter().flat_map(disc).collect();
+    store(cx, name.span, Kind::Spotlight(2 * radius as u16), lines)
+}
+
+/// Each line of a circle whose middle is a corner of four pixels: how many pixels of either half
+/// have their own middle in it. That is never none.
+fn disc(radius: i16) -> impl Iterator<Item = u16> {
+    // In halves of a pixel, so that all of it is whole numbers.
+    let radius = 2 * i32::from(radius);
+    let odd = |n: i32| 2 * n + 1;
+    (0..radius).map(move |line| {
+        let down = odd(line) - radius;
+        let inside = |across: &i32| odd(*across).pow(2) + down.pow(2) <= radius.pow(2);
+        (0..radius).take_while(inside).count() as u16
+    })
+}
+
 fn store(cx: &mut Context<'_>, span: Span, kind: Kind, lines: Vec<u16>) -> Checked<i32> {
     let key = (kind, lines);
     if let Some(at) = cx.raster.made.get(&key) {
@@ -181,7 +215,8 @@ fn store(cx: &mut Context<'_>, span: Span, kind: Kind, lines: Vec<u16>) -> Check
     let lines = &key.1;
     let first = cx.raster.lines.len();
     if first + lines.len() > MAX_LINES {
-        let message = format!("all gradients and waves take more than {MAX_LINES} lines");
+        let message =
+            format!("all gradients, waves and spotlights take more than {MAX_LINES} lines");
         return cx.error(span, message);
     }
     let words = match kind {
@@ -192,6 +227,10 @@ fn store(cx: &mut Context<'_>, span: Span, kind: Kind, lines: Vec<u16>) -> Check
             lines[lines.len() - 1],
         ],
         Kind::Wave(period) => vec![first as u16, period],
+        Kind::Spotlight(all) => {
+            let [first, lines] = [first, lines.len()].map(|n| n as u16);
+            vec![first, all, first + all, lines - all]
+        }
     };
     cx.raster.lines.extend(lines);
     let table = &mut cx.tables[cx.pools.rasters.index()].data;

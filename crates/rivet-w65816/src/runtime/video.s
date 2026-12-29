@@ -70,7 +70,7 @@ rt_stage:
     .a8
     lda #$8F
     sta.l $002100
-; if lines
+; if hdma
     lda #$00
     sta.l $00420C       ; no HDMA during long DMA; EndFrame turns it on again
 ; end if

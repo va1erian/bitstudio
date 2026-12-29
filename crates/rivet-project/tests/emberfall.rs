@@ -69,6 +69,8 @@ mod saves;
 mod shut;
 #[path = "emberfall/smooth.rs"]
 mod smooth;
+#[path = "emberfall/spotlight.rs"]
+mod spotlight;
 #[path = "emberfall/stages.rs"]
 mod stages;
 #[path = "emberfall/story.rs"]

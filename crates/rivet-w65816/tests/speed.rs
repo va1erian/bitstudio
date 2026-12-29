@@ -171,6 +171,35 @@ fn costs_of_lines() {
     }
 }
 
+/// Cost of one `Spans` call for so many lines, with its loop.
+#[test]
+fn costs_of_spans() {
+    use rivet_mir::{Expr, HalOp, Stmt, Ty};
+    for (from, lines, x, to, what) in [
+        (0, 224, 0, 256, "alike"),
+        (224, 144, 100, 256, "of a circle"),
+        (224, 144, 20, 256, "of one at an edge"),
+        (224, 144, 100, 120, "of one beside a window"),
+        (224, 144, 300, 256, "of one beside the picture"),
+    ] {
+        let cost = |n: i32| {
+            let args = [1, 0, lines, from, x, 0, to];
+            let args = args.into_iter().zip(HalOp::Spans.params());
+            let args = args.map(|(value, &ty)| Expr::Const(value, ty)).collect();
+            let on = Stmt::Hal(None, HalOp::Spotlight, vec![Expr::Const(1, Ty::U8)]);
+            let spans = Stmt::Hal(None, HalOp::Spans, args);
+            let body = program::count_up(0, Ty::U16, n, vec![spans]);
+            let main = program::entry(vec![Ty::U16], [vec![on], body.into()].concat());
+            let mut built = program::program(vec![], vec![], vec![main]);
+            built.assets.lines = [[0; 224], [72; 224]].concat();
+            cycles_of(&built)
+        };
+        let each = (cost(32) - cost(16)) / 16;
+        println!("{lines} lines {what:26} {each:6} master cycles");
+        assert!(each < 100_000, "{each}");
+    }
+}
+
 /// One query over 64 entities, by what it wants of them.
 #[test]
 fn costs_of_a_query() {

@@ -72,6 +72,8 @@ impl Gen<'_> {
             // Only runs of no lines are in range, and the runtime lacks it.
             HalOp::Lines if self.program.assets.lines.is_empty() => return,
             HalOp::Lines => "rt_lines",
+            HalOp::Spans => "rt_spans",
+            HalOp::Spotlight => "rt_spotlight",
         };
         for (i, arg) in args.iter().enumerate() {
             let mark = self.mark();

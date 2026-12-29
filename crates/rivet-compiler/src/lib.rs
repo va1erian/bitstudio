@@ -28,6 +28,7 @@ mod limits;
 mod lines;
 mod listing;
 mod lower;
+mod machines;
 mod maps;
 mod meshes;
 mod nearest;
@@ -149,6 +150,7 @@ prelude!(
     "letters.rv",
     "screen.rv",
     "raster.rv",
+    "spotlight.rv",
     "numbers.rv",
     "sound.rv",
     "effects.rv",

@@ -1,0 +1,116 @@
+// ---- A light in the dark ----
+//
+// `raster.rs` describes the format of `__RASTERS`. What a frame says is only noted, as it can say
+// it again, and shown when the frame ends. To tell all lines their part of the light takes a
+// console a while, so that is only done when something is not as in the frame before.
+// `__SPOTLIGHT` is false in a program that has no use for this, which then does not have the
+// code either.
+
+// Whether this frame has a light, and whether the last one had.
+let mut __spot_said: bool = false;
+let mut __spot_on: bool = false;
+let mut __spot_stale: bool = false;
+let mut __spot: u16 = 0;
+let mut __spot_x: i16 = 0;
+let mut __spot_y: i16 = 0;
+
+// The lines on which it is different, how many such bands there are now and were in the last frame,
+// and how far the light goes on them. Without the light they go from 0 to `__WHOLE`.
+let mut __spot_bands: u16 = 0;
+let mut __spot_shown: u16 = 0;
+let mut __spot_top: [i16; 8] = [0; 8];
+let mut __spot_bottom: [i16; 8] = [0; 8];
+let mut __spot_from: [i16; 8] = [0; 8];
+let mut __spot_to: [i16; 8] = [0; 8];
+let __WHOLE: i16 = 32767;
+
+// `screen.spotlight`: for this frame, only what is in a circle around a pixel of the screen is seen.
+// Said again, it takes the place of the one before and of its bands.
+fn __spotlight(look: spotlight, x: i16, y: i16) {
+    __spot_said = look as u16 != 0;
+    __spot_bands = 0;
+    // Farther out nothing of it is on the screen.
+    let x = x.clamp(-600, 900);
+    let y = y.clamp(-600, 900);
+    if look as u16 == __spot && x == __spot_x && y == __spot_y { return; }
+    __spot = look as u16;
+    __spot_x = x;
+    __spot_y = y;
+    __spot_stale = true;
+}
+
+// `screen.spotlight_between`: on `h` lines from `y` on the light goes no farther than from pixel
+// `from` up to `to`, and all of `front` is seen, as for a window beside it.
+fn __spotlight_between(y: i16, h: i16, from: i16, to: i16) {
+    __spot_band(y, h, from.clamp(0, screen.width), to.clamp(0, screen.width));
+}
+
+// `screen.spotlight_off`: these lines are as without it.
+fn __spotlight_off(y: i16, h: i16) { __spot_band(y, h, 0, __WHOLE); }
+
+fn __spot_band(y: i16, h: i16, from: i16, to: i16) {
+    let top = y.max(0);
+    // So that a large number does not wrap.
+    let bottom = (y.min(224) + h.clamp(0, 32000)).min(224);
+    let at = __spot_bands;
+    if !__spot_said || top >= bottom || at == 8 { return; }
+    __spot_bands += 1;
+    if top == __spot_top[at] && bottom == __spot_bottom[at] && from == __spot_from[at] && to == __spot_to[at] { return; }
+    __spot_top[at] = top;
+    __spot_bottom[at] = bottom;
+    __spot_from[at] = from;
+    __spot_to[at] = to;
+    __spot_stale = true;
+}
+
+fn __show_spotlight() {
+    let said = __spot_said;
+    __spot_said = false;
+    if said && (__spot_stale || __spot_bands != __spot_shown) {
+        __spot_stale = false;
+        __spot_shown = __spot_bands;
+        __spot_lines(0, 0, 224, 0, screen.width);
+        for at in 0..__spot_bands { __show_spot_band(at); }
+    }
+    if said != __spot_on {
+        __spot_on = said;
+        hal::spotlight(said as u8);
+    }
+}
+
+// The later covers the earlier.
+fn __show_spot_band(at: u16) {
+    let top = __spot_top[at];
+    let bottom = __spot_bottom[at];
+    if __spot_to[at] == __WHOLE {
+        __same_spans(0, top, bottom, screen.width);
+        __same_spans(1, top, bottom, screen.width);
+    } else {
+        __spot_lines(2, top, bottom, __spot_from[at], __spot_to[at]);
+    }
+}
+
+// The light on some lines: all of it in window `all`, and its bright part.
+fn __spot_lines(all: u8, top: i16, bottom: i16, from: i16, to: i16) {
+    __show_disc(all, __spot, top, bottom, from, to);
+    __show_disc(1, __spot + 2, top, bottom, from, to);
+}
+
+// What there is of a circle between two lines, and nothing above and below it.
+fn __show_disc(window: u8, look: u16, top: i16, bottom: i16, from: i16, to: i16) {
+    if from >= to { __same_spans(window, top, bottom, 0); return; }
+    let lines = __RASTERS[look + 1] as i16;
+    let above = __spot_y - lines / 2;
+    let first = above.clamp(top, bottom);
+    let end = (above + lines).clamp(top, bottom);
+    __same_spans(window, top, first, 0);
+    if first < end {
+        hal::spans(window, first as u16, (end - first) as u16, __RASTERS[look] + (first - above) as u16, __spot_x, from as u16, to as u16);
+    }
+    __same_spans(window, end, bottom, 0);
+}
+
+// Lines that a window has from the left edge up to a pixel, or not at all.
+fn __same_spans(window: u8, top: i16, bottom: i16, to: i16) {
+    if top < bottom { hal::spans(window, top as u16, (bottom - top) as u16, 0 as u16, 0, 0 as u16, to as u16); }
+}

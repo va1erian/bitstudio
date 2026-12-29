@@ -44,6 +44,9 @@ HDMA_ON = $231E         ; what upload_rows stores at $420B: channel 0 for DMA,
                         ; and in the high byte, for $420C, the HDMA channels
 LINE_TABLE = $2320      ; [6] per kind of value: twice the number of the table that
                         ; is not shown
+SPANS_WRITTEN = $23F4   ; nonzero if there are new spans to present (spans.s),
+SPANS_AT = $23F6        ; the offset of the tables that are not shown,
+SPANS_ON = $23F8        ; and nonzero if the windows hold
 CANVAS_TOP = $2326      ; the rows of the shape being given: the first,
 CANVAS_BOTTOM = $2328   ; and the one behind the last
 CANVAS_WAITS = $2390    ; tiles of the canvas still to send,

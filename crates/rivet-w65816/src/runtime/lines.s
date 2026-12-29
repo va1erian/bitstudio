@@ -30,8 +30,6 @@ lines_init:
     tax
     cmp #LINE_CHANNELS*16
     bne @channel
-    lda #$0001
-    sta.w HDMA_ON
     lda #0
     sta.w LINE_TABLE
     lda #4

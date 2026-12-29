@@ -45,6 +45,7 @@ pub fn functions<'a>(
     for (name, used) in [
         ("__COLORS", cx.raster.colored),
         ("__BANDS", cx.raster.scrolled),
+        ("__SPOTLIGHT", cx.raster.spotlit),
     ] {
         let symbol = Symbol::number(Type::Bool, i32::from(used));
         cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));

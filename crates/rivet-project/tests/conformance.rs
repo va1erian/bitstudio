@@ -35,6 +35,8 @@ mod smooth;
 mod sorting;
 #[path = "conformance/space.rs"]
 mod space;
+#[path = "conformance/spotlight.rs"]
+mod spotlight;
 #[path = "conformance/staged.rs"]
 mod staged;
 

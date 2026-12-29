@@ -344,7 +344,7 @@ a layer's scroll. A frame that writes to one of these three channels writes all
 224 lines of it, and later writes cover earlier ones; the PC reports a line left
 out. `EndFrame` presents them. They stay until written again, and from the first
 time on entry 0 of the palette, or the x of `Scroll`, no longer shows. `Fade`
-applies. A program uses lines exactly when `Assets::lines` is not empty, and
+applies. A program uses lines exactly when it has this operation and `Assets::lines` is not empty, and
 others pay for none of this in ROM, RAM or time. The pool begins with 224 zeros:
 raised by a number they fill lines with it, which the consoles do faster.
 
@@ -363,6 +363,18 @@ raised by a number they fill lines with it, which the consoles do faster.
 
 `runtime/lines.s` of each backend has the details, and
 [the plan](raster-effects-plan.md) the reasons and the costs.
+
+**Spotlight.** `Spans` gives lines their part of two windows, and `Spotlight` says whether these hold. Outside of
+the first there is only the backdrop, and what is in the first and not in the second is half as
+bright. On lines of window 2, which is the first with another rule, the front layer is seen everywhere.
+A width for each line comes from `Assets::lines`, so circles are only looked up. As with
+`Lines`, a frame writes all lines of a window or none. `Target::Pc` and `Target::Snes` have it.
+
+- **Super Nintendo:** `runtime/spans.s`. HDMA channel 6 sends the edges of both windows, and 7 which layers
+  the first one hides. The canvas also uses 7, so the compiler refuses a program with
+  both. The rim is where the colour window is, the exclusive or of the two, and is halved with a fixed
+  colour of black. While `Fade` adds light, which is that fixed colour, there is no rim.
+- **PC:** `rivet-pc/src/video/spotlight.rs`, by the pixel.
 
 **Stages.** `Stage` replaces the palettes and the tiles with those of another
 `Stage` of `Assets`. It is the one operation that writes video memory at once: it
@@ -515,7 +527,7 @@ horizontal scroll `$DC00` (to `$DF80` with lines), plane B (back) `$E000`. H40, 
 
 Super Nintendo: HiROM + FastROM. Bank `$7E`: page 0 for hot locals and
 temporaries, stack below `$2000`, then shadow maps, what is known of rooms for sprite frames (10 bytes each) and globals. Bank `$7F`: the
-tiles letters are drawn into, the map of their layer (4 KiB, if used), the canvas, the values of lines (2.6 KiB, if used), a piece of packed tiles (2 KiB, if used), then work arrays that do not fit in `$7E`. VRAM words: background tiles `$0000`, front (BG1) map
+tiles letters are drawn into, the map of their layer (4 KiB, if used), the canvas, the values of lines (2.6 KiB, if used), a spotlight (2.6 KiB, if used), a piece of packed tiles (2 KiB, if used), then work arrays that do not fit in `$7E`. VRAM words: background tiles `$0000`, front (BG1) map
 `$4000`, back (BG2) map `$4800`, tiles of the letters' layer (BG3) `$5000` and its map `$5800`, sprite tiles `$6000`. Mode 1;
 BG3 is off in programs without that layer, which leave its 8 KB unused.
 

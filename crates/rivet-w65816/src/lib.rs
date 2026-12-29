@@ -131,6 +131,10 @@ fn validate(program: &Program) -> Result<(), BuildError> {
     if program.tables.iter().any(|t| t.data.is_empty()) {
         return Err(BuildError::Invalid("a table is empty".into()));
     }
+    // Both have DMA channel 7.
+    if program.has_spotlight() && program.assets.canvas.tiles() != 0 {
+        return Err(BuildError::Invalid("a spotlight beside a canvas".into()));
+    }
     Ok(())
 }
 
@@ -160,13 +164,15 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
     init.push_str(&canvas::code(&program.assets));
     blocks.extend(image);
     let prelude = format!(
-        "{constants}LINE_RAM = {}\nPACK_RAM = {}\nentry_point = {}\n",
+        "{constants}LINE_RAM = {}\nSPAN_RAM = {}\nPACK_RAM = {}\nentry_point = {}\n",
         alloc.lines,
+        alloc.spans,
         alloc.pack,
         codegen::label(program.entry)
     );
     let needs = link::Needs {
-        lines: !program.assets.lines.is_empty(),
+        lines: program.sets_lines() && !program.assets.lines.is_empty(),
+        spans: program.has_spotlight(),
         saves: program.saves(),
         maps: maps::Readers::new(program),
         over: program.draws_over(),

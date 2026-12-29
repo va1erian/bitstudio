@@ -48,6 +48,7 @@ written**: `main.rv` first, then the other files by name.
 | `sound`, `music` | a sound declared in a [sound file](#sound) |
 | `color` | `color(255, 128, 0)`, rounded to what the machine can show |
 | `gradient`, `wave` | [colours or a sway, line by line](#lines-with-a-colour-or-a-scroll-of-their-own) |
+| `spotlight` | [a circle of light](#a-light-in-the-dark) |
 | `text` | a string constant |
 | `script` | a function to [run later](#scripts), or `none` |
 | an `enum` | one of its names |
@@ -613,6 +614,46 @@ While a recording plays, 2 pixels may be late now and then whatever the program 
 
 The border above the picture has the colour of the first line, or in a frame that is
 late, of the last.
+
+### A light in the dark
+
+On a Super Nintendo and a PC, a frame can show only what is in a circle of light. Elsewhere
+there is only the backdrop, so make that black. The rim of the circle is half as bright as its
+middle:
+
+```rust
+// Bright up to 54 pixels from the middle, and 12 more that are half as bright.
+let LANTERN: spotlight = spotlight(54, 66);
+
+system carry_light {
+    screen.spotlight(LANTERN, hero_x, hero_y);
+}
+```
+
+| | |
+|---|---|
+| `spotlight(bright, all)` | made by the compiler: two radii, `all` from 1 to 255 pixels, `bright` from 0 to that |
+| `screen.spotlight(LANTERN, x, y)` | the light is around this corner between four pixels of the screen |
+| `screen.spotlight_between(y, h, from, to)` | on these lines the light goes no farther than from pixel `from` up to `to`, and all of `front` is seen |
+| `screen.spotlight_off(y, h)` | these lines are as without it |
+
+- All of this is for **one frame**, so a system repeats it. A frame without
+  `screen.spotlight` hides nothing. Said again in the same frame, it takes the place of the one before
+  and of its lines.
+- It hides **sprites and letters** too, and tiles that are `over()`.
+- To show **a window for a text**, say `spotlight_between` for its lines, with the part of the screen beside it.
+  Whatever else `front` has on them is also seen, so clear that where it is dark.
+- The other two come after `screen.spotlight`. There can be 8 of them in a frame, and more are
+  ignored. The later covers the earlier.
+- `screen.fade` goes with it. Above 15, while [light](#light-on-everything) is added, the rim is
+  as bright as the middle.
+- A **Mega Drive** has nothing like it, and these methods are an error there. Put them in [a file for
+  the other machines](#files-for-a-machine).
+- On a **Super Nintendo** a program has either this or [a canvas](#the-canvas).
+
+**What it costs.** A light that stays where it is on the screen takes a Super Nintendo about 6% of a frame. When it
+moves there, a radius of 72 takes another third of one, and half with two windows for texts. So let the camera go along
+with whoever carries it: then it only moves on the screen at the edge of a map.
 
 ## The machine
 

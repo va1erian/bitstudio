@@ -45,7 +45,7 @@ pub fn tables(cx: &mut Context<'_>) {
             too_large(match index {
                 1 => "the maps",
                 2 => "the sounds",
-                4 => "the gradients and waves",
+                4 => "the gradients, waves and spotlights",
                 _ if table.name == "__STEPS" => "the sounds",
                 _ if table.name.starts_with("__THING") || table.name == "__LEVELS" => {
                     "the things of the levels"

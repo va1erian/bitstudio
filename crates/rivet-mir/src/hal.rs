@@ -80,6 +80,22 @@ pub enum HalOp {
     /// scroll and 2 that of the front one's. A frame that writes to a channel
     /// writes all its lines; later ones win.
     Lines,
+    /// `(window U8, y U16, count U16, from U16, x I16, left U16, right U16)`: gives `count`
+    /// lines of the picture, from line `y` on, their part of one of the two windows of
+    /// [`HalOp::Spotlight`]. With `from` 0 that is from pixel `left` up to `right`. Else it is
+    /// to each side of `x` as wide as the values of
+    /// [`Assets::lines`](crate::assets::Assets::lines) from `from` on say, 1..=255, and
+    /// no farther than `left` and `right`. A line has nothing of a window that ends where it
+    /// begins or before.
+    ///
+    /// Window 0 is what is seen: elsewhere there is only the backdrop. Window 1 is what is
+    /// bright: the rest of window 0 is half as bright. Window 2 is window 0 on lines on which
+    /// the front layer is seen everywhere. A frame that writes to a window writes all
+    /// its lines; later ones win, and they stay until written again.
+    Spans,
+    /// `(on U8)`: whether the windows of [`HalOp::Spans`] hold. They do not at first. While
+    /// `Fade` adds light, all that is seen is as bright.
+    Spotlight,
     /// `()`: empties the [`Canvas`](crate::assets::Canvas): colour 0 everywhere.
     ClearCanvas,
     /// `(x0 I16, y0 I16, x1 I16, y1 I16)`: a side of the shape to fill next. One
@@ -216,6 +232,9 @@ const TRANSFORM: [Ty; HalOp::MOST_PARAMS] = {
 /// The arguments of [`HalOp::MapLine`].
 const MAP_LINE: [Ty; 7] = [Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::U16, Ty::U16, Ty::U16];
 
+/// The arguments of [`HalOp::Spans`].
+const SPANS: [Ty; 7] = [Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::I16, Ty::U16, Ty::U16];
+
 /// The arguments of [`HalOp::Picture`].
 const PICTURE: [Ty; 9] = [
     Ty::U16,
@@ -257,7 +276,13 @@ impl HalOp {
             HalOp::MapLine => &MAP_LINE,
             HalOp::Scroll => &[Ty::U8, Ty::I16, Ty::I16],
             HalOp::SetColor => &[Ty::U8, Ty::U16],
-            HalOp::Fade | HalOp::Stage | HalOp::Pad | HalOp::Stick | HalOp::Card => &[Ty::U8],
+            HalOp::Spans => &SPANS,
+            HalOp::Fade
+            | HalOp::Stage
+            | HalOp::Pad
+            | HalOp::Stick
+            | HalOp::Card
+            | HalOp::Spotlight => &[Ty::U8],
             HalOp::FillCanvas | HalOp::FlipCanvas => &[Ty::U8],
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
             HalOp::Effect | HalOp::Song | HalOp::Volume | HalOp::ReadSave => &[Ty::U16],
@@ -308,6 +333,8 @@ impl HalOp {
             HalOp::Voice => !target.plays_scores(),
             HalOp::Effect | HalOp::Song | HalOp::Volume => target.plays_scores(),
             HalOp::MapLine => flat && target.is_console(),
+            // A Mega Drive's window is a rectangle at an edge that hides nothing of sprites.
+            HalOp::Spans | HalOp::Spotlight => matches!(target, Target::Pc | Target::Snes),
             HalOp::TestTurn | HalOp::TestValue | HalOp::TestFail => !target.is_console(),
             _ => flat,
         }

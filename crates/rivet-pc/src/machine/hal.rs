@@ -7,7 +7,7 @@ use rivet_raster::Part;
 use super::{Display, LOG_LIMIT, State};
 use crate::image::{Image, TILE_BYTES};
 use crate::space::Scene;
-use crate::video::{CHANNELS, Look, Video};
+use crate::video::{CHANNELS, Look, Span, Video, WINDOWS};
 use crate::vm::HalCall;
 
 fn index_below(value: i32, len: usize, what: &str) -> Result<usize, String> {
@@ -51,9 +51,7 @@ impl State {
             // One blank always passes: the PC never misses a frame.
             H::EndFrame => {
                 if let Display::Flat(video) = &mut self.display {
-                    video.finish_lines().map_err(|(channel, line)| {
-                        format!("the frame left out line {line} of channel {channel}")
-                    })?;
+                    video.finish_lines()?;
                 }
                 Some(1)
             }
@@ -211,6 +209,27 @@ impl State {
                 if !self.video()?.lines(channel).write(y, source, e as u16) {
                     return Err(format!("{count} lines from {y} leave the picture"));
                 }
+                None
+            }
+            H::Spans => {
+                let window = index_below(a, WINDOWS, "window")?;
+                let (y, count, from) = (b as usize, c as usize, d as usize);
+                // From 0 on there are no widths.
+                let widths = (from != 0).then(|| image.assets.lines.get(from..from + count));
+                let widths = widths.map(|widths| {
+                    widths.ok_or_else(|| format!("there are no {count} widths from {from}"))
+                });
+                let part = Span {
+                    lines: y..y + count,
+                    widths: widths.transpose()?,
+                    x: e,
+                    within: args[5]..args[6],
+                };
+                self.video()?.spotlight.set(window, part)?;
+                None
+            }
+            H::Spotlight => {
+                self.video()?.spotlight.on = a != 0;
                 None
             }
             H::ClearCanvas => {

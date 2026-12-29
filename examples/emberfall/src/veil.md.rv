@@ -1,9 +1,9 @@
 // How the dark looks on a Mega Drive: a ring of sprites goes along with the light, by the pixel,
 // in front of all else. Farther out `front` is black, by tiles that follow under the ring. So the
-// tops of things are to be seen in the twilight too, which `veil.rv` cannot show.
+// tops of things are to be seen in the twilight too.
 //
 // The ring is in front of windows as well. Those only open while the leader stands, with the light
-// where four tiles meet: there the circle of tiles that `veil.rv` has looks the same, and takes
+// where four tiles meet: there a circle of tiles looks the same, and takes
 // the place of the ring until the talk is over.
 
 let DARK = tiles("gfx/dark.png");
@@ -101,13 +101,16 @@ fn dusk_at(x: i16, y: i16) -> tile {
 fn veil_fills(x: i16, y: i16, w: i16, h: i16) { front.fill(x, y, w, h, black); }
 
 // The ring is already in this picture, so the window has to wait for the next one.
-fn veil_makes_room() {
+fn veil_makes_room(x: i16, y: i16, w: i16, h: i16) {
     if veil.in_tiles { return; }
     draw_step(veil.left);
     veil.in_tiles = true;
     draw_twilight();
     wait(1);
 }
+
+// Takes a window away and shows again what it hid.
+fn veil_closes(x: i16, y: i16, w: i16, h: i16) { draw_tops(x, y, w, h); }
 
 // The twilight in the circle of tiles, or without them the tops that are under the ring there. The
 // leader stands, so it can be all at once.

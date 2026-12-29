@@ -82,6 +82,8 @@ pub enum AssetKind {
     Gradient,
     /// `wave`
     Wave,
+    /// `spotlight`
+    Spotlight,
     /// `text`
     Text,
 }
@@ -105,6 +107,7 @@ impl AssetKind {
             AssetKind::Music => "music",
             AssetKind::Gradient => "gradient",
             AssetKind::Wave => "wave",
+            AssetKind::Spotlight => "spotlight",
             AssetKind::Text => "text",
         }
     }
