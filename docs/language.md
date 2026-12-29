@@ -371,6 +371,8 @@ when the game is compiled:
   `front` playfield**, in rows that the picture leaves free, on black. That playfield is empty
   when the picture comes and again after `screen.end_picture()`. A picture of the whole screen
   leaves both playfields as they are.
+- A field or a variable of the type `picture` that was never given one shows nothing: `screen.picture`
+  then leaves the screen as it is.
 - Nothing else is seen meanwhile: no sprites, no `back`, no scroll, no gradient, no spotlight.
   All of these go on once the picture is gone.
 - `screen.fade` works as ever. On a Mega Drive the colours are coarser while it is dark or light.

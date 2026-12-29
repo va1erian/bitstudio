@@ -233,6 +233,53 @@ fn a_spotlight_comes_back() {
     }
 }
 
+/// It is 0, the number of the first stage, and not that of a picture.
+#[test]
+fn a_picture_that_was_never_set_changes_nothing() {
+    let source = r#"
+        let HERO = image("hero.png", 16, 16);
+        let GROUND = tiles("ground.png");
+        let FIRST = stage(HERO);
+        let SECOND = stage(GROUND);
+        let TALL = picture("tall.png");
+        struct Scene { shown: picture }
+        let mut scene = Scene {};
+        on start {
+            screen.stage(SECOND);
+            back.fill(0, 0, 64, 32, GROUND.at(1));
+            front.write(4, 10, "What is there");
+        }
+        system go {
+            if pad.pressed.a { screen.picture(scene.shown); }
+            if pad.pressed.b { screen.picture(TALL); front.write(5, 24, "Below a picture"); }
+        }
+    "#;
+    for target in Target::FLAT {
+        let mut machine = machine(source, &files(2, ""), target);
+        run(machine.as_mut(), 90, Pad(0));
+        let game = seen(machine.as_ref());
+        run(machine.as_mut(), 3, held(Button::A));
+        run(machine.as_mut(), 90, Pad(0));
+        let title = target.title();
+        assert_same(
+            &format!("the game on {title}"),
+            &seen(machine.as_ref()),
+            &game,
+        );
+        run(machine.as_mut(), 3, held(Button::B));
+        run(machine.as_mut(), 90, Pad(0));
+        let picture = seen(machine.as_ref());
+        assert!(picture != game, "a picture on {title}");
+        run(machine.as_mut(), 3, held(Button::A));
+        run(machine.as_mut(), 90, Pad(0));
+        assert_same(
+            &format!("a picture on {title}"),
+            &seen(machine.as_ref()),
+            &picture,
+        );
+    }
+}
+
 /// From one picture to the next the screen is dark, and never shows a part of either.
 #[test]
 fn nothing_is_seen_in_between() {

@@ -145,8 +145,10 @@ let mut __has_captions: bool = false;
 
 // `screen.picture`: a picture in place of all else, which for the machine is a stage. The
 // text below it begins empty; behind a picture without room for text, the playfield stays.
+// One that was never set is 0, which is a stage of the game: it changes nothing.
 fn __picture(p: picture) {
     let number = p as u8;
+    if number == 0 { return; }
     if __LEAVES_ROOM[number - __FIRST_PICTURE] {
         __clear(1 as u8);
         __has_captions = true;
