@@ -158,6 +158,7 @@ For the milestones that need them.
 |---|---|
 | Serial port at `$1F801040`, about 250 kHz for controllers | spx `serialinterfacessio.md`; `controllersandmemorycards.md`, "Controller and Memory Card Signals" |
 | Sending `01 42 00 00 00` gives `$5A41` for a digital pad and `$5A73` for an analogue one, then the buttons, 0 being pressed | the same, "Standard Controllers" |
+| One with sticks then says where the right one is, across and down, and the left one. 0 is the left and above, `$80` the middle. At rest one is up to 16 off across and 44 down, 47 together, and some come only to `$0E` and `$ED`. It begins without sticks, until ANALOG is pressed on it | the same, "Standard Digital/Analog Controllers" and "Analog Joypad Range" |
 | Of the port, `$1F801044` tells what has come (bit 1) and whether the pad pulls its wire (bit 7). `$1F80104A` starts it with `$1003` for the first pad and `$3003` for the second; bit 4 forgets the interrupt of the port, which is bit 7 of `$1F801070` | `serialinterfacessio.md` |
 | A pad pulls the wire after each byte but the last. Nothing for 100 microseconds means that there is none | `controllersandmemorycards.md`, "Controller and Memory Card Signals" |
 | A memory card has 1024 sectors of 128 bytes, in 16 blocks. The first is the directory, in which each entry ends with a checksum | the same, "Memory Card Data Format" |
@@ -217,6 +218,8 @@ differ is *to check*.
 
 The core has only the first controller. **Pads were tried in PSoXide:** both are read, also with its
 setting for the slow pads of the first consoles, and with one or none plugged in (*measured*).
+So are the sticks, and those of a pad that has them turned off are not. In `starpsx-core` the PlayStation sees the
+same as the PC in 170 places of a stick.
 
 ## What a face costs
 

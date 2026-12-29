@@ -166,6 +166,7 @@ prelude!(
     "pads.rv",
     "space/frames.rv",
     "space/vectors.rv",
+    "space/stick.rv",
     "space/meshes.rv",
     "space/figures.rv",
     "space/parts.rv",

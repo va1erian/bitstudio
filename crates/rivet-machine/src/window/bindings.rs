@@ -109,7 +109,7 @@ mod tests {
         assert_eq!(bindings.key(0, Button::A), Some(KeyCode::KeyW));
         assert_eq!(bindings.key(1, Button::Up), Some(KeyCode::KeyZ));
         let [one, two] = bindings.pads(|key| key == KeyCode::KeyW);
-        assert_eq!((one, two), (Pad(Button::A as u16), Pad::default()));
+        assert_eq!((one, two), (Pad(Button::A as u32), Pad::default()));
         // The same key again changes nothing.
         let before = bindings.clone();
         bindings.bind(0, Button::A, KeyCode::KeyW);

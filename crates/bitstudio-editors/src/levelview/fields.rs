@@ -12,11 +12,11 @@ use xui_core::backend::WidgetId;
 use xui_core::widget::{ComboBox, Edit, Fill, HasText, Label, ListView, Lucide};
 
 use super::layout::{Lift, on};
-use super::numbers::{Number, angle, color, degrees, find, hex, three};
+use super::numbers::{Number, angle, degrees};
 use super::state::State;
 use super::view::{LevelMsg, LevelView};
 use crate::level::{Next, Stock, Tool};
-use crate::widgets::{Part, SpecFields, life, part, set_value};
+use crate::widgets::{Part, SpecFields, color, find, hex, life, part, set_value, three};
 
 /// How a mesh is there, in the order of the list.
 const PRESENCES: [(Presence, &str); 3] = [

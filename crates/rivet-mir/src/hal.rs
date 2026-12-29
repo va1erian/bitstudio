@@ -200,6 +200,11 @@ pub enum HalOp {
     /// `Voice` says: 256 for all of it, as at first, down to 0. It holds for what sounds and
     /// what comes, until it is told anew.
     Sides,
+    /// `(player U8) -> U16`: where the stick of a pad was when `EndFrame` read it. The low
+    /// byte is how far to the right and the high one how far up, each from -127 to 127 as
+    /// an `i8`. 0 is the middle, and what a pad without a stick says. One at rest is hardly
+    /// ever quite in the middle.
+    Stick,
     /// `(pad U16, pad2 U16)`: a turn begins or is awaited, in a program with tests only.
     /// The game and its test take turns: whichever says this waits until the other does.
     /// The test says which buttons are held in the turn that it waits for; from the game,
@@ -255,6 +260,7 @@ impl HalOp {
             | HalOp::Pad
             | HalOp::CanvasLeft
             | HalOp::ReadSave
+            | HalOp::Stick
             | HalOp::Card => Some(Ty::U16),
             _ => None,
         }
@@ -271,7 +277,12 @@ impl HalOp {
             HalOp::Scroll => &[Ty::U8, Ty::I16, Ty::I16],
             HalOp::SetColor => &[Ty::U8, Ty::U16],
             HalOp::Spans => &SPANS,
-            HalOp::Fade | HalOp::Stage | HalOp::Pad | HalOp::Card | HalOp::Spotlight => &[Ty::U8],
+            HalOp::Fade
+            | HalOp::Stage
+            | HalOp::Pad
+            | HalOp::Stick
+            | HalOp::Card
+            | HalOp::Spotlight => &[Ty::U8],
             HalOp::FillCanvas | HalOp::FlipCanvas => &[Ty::U8],
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
             HalOp::Effect | HalOp::Song | HalOp::Volume | HalOp::ReadSave => &[Ty::U16],
@@ -317,7 +328,8 @@ impl HalOp {
             | HalOp::Paint
             | HalOp::Lamp
             | HalOp::Glow
-            | HalOp::Sides => !flat,
+            | HalOp::Sides
+            | HalOp::Stick => !flat,
             HalOp::Voice => !target.plays_scores(),
             HalOp::Effect | HalOp::Song | HalOp::Volume => target.plays_scores(),
             HalOp::MapLine => flat && target.is_console(),

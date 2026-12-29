@@ -1,7 +1,7 @@
 //! The PlayStation, on the starpsx core.
 
 use crate::{card::Card, disc, log::Log, rom};
-use rivet_machine::{Button, Machine, MachineError, Pad, Resampler};
+use rivet_machine::{Button, Machine, MachineError, Pad, Resampler, Stick};
 use starpsx_core::{Media, PSXBuilder, System};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -152,7 +152,17 @@ fn power_on(game: &Game, card: &Card) -> Result<System, MachineError> {
 fn run_frame(system: &mut System, pad: Pad, rgba: &mut [u8]) -> Result<(), MachineError> {
     let held = BUTTONS.iter().filter(|(button, _)| pad.held(*button));
     let held = held.fold(0, |all, (_, bit)| all | bit);
-    system.gamepad_mut().set_buttons(!held);
+    let gamepad = system.gamepad_mut();
+    gamepad.set_buttons(!held);
+    let Stick { x, up } = pad.stick();
+    if (x, up) != (0, 0) {
+        // The player pushes the button that wakes the sticks before the first use, and lets
+        // it be.
+        gamepad.set_analog_mode(true);
+    }
+    // A pad says 0 for the left and for above, and $80 for the middle.
+    let left = [i16::from(x), -i16::from(up)].map(|part| (part + 0x80) as u8);
+    gamepad.set_stick_axis((left[0], left[1]), (0x80, 0x80));
     system.run_until_vblank(false);
     let frame = system.frame_buffer.take();
     let frame = frame.ok_or_else(|| MachineError("the console shows no picture".into()))?;

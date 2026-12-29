@@ -18,6 +18,8 @@ pub fn prelude_constants(
     let most_things = things::most(levels);
     let widths = graphics.widths.iter().map(|w| i32::from(*w)).collect();
     let widths = cx.table("__WIDTHS".into(), Ty::U8, widths);
+    let lefts = graphics.lefts.iter().map(|x| i32::from(*x)).collect();
+    let lefts = cx.table("__LEFTS".into(), Ty::U8, lefts);
     let tails: Vec<i32> = graphics.tails.iter().map(|n| i32::from(*n)).collect();
     let has_tails = tails.iter().any(|&n| n > 0);
     let tails = cx.table("__TAILS".into(), Ty::U8, tails);
@@ -115,6 +117,7 @@ pub fn prelude_constants(
             Symbol::number(Type::U16, canvas_height.into()),
         ),
         ("__WIDTHS", Symbol::table(Type::U8, widths, LETTERS as u16)),
+        ("__LEFTS", Symbol::table(Type::U8, lefts, LETTERS as u16)),
         (
             "__THINGS",
             Symbol::number(Type::Bool, (most_things > 0).into()),

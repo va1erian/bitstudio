@@ -8,9 +8,6 @@
 
 use rivet_machine::{Button, Pad, Players};
 
-/// How far the stick has to be pushed to count as a direction, of 1.
-const PUSHED: f32 = 0.5;
-
 /// Every button of the standard layout that drives a pad, by its number. The
 /// meanings are those of the desktop player.
 const BINDINGS: [(u32, Button); 12] = [
@@ -57,22 +54,14 @@ fn pad(buttons: u32, x: f32, y: f32) -> Pad {
             pad.set(button, true);
         }
     }
-    for (pushed, button) in [
-        (y <= -PUSHED, Button::Up),
-        (y >= PUSHED, Button::Down),
-        (x <= -PUSHED, Button::Left),
-        (x >= PUSHED, Button::Right),
-    ] {
-        if pushed {
-            pad.set(button, true);
-        }
-    }
+    pad.push(x, -y);
     pad
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rivet_machine::Stick;
 
     fn only(buttons: &[Button]) -> Pad {
         let mut pad = Pad::default();
@@ -92,10 +81,9 @@ mod tests {
     }
 
     #[test]
-    fn the_stick_counts_once_pushed_far_enough() {
-        assert_eq!(pad(0, 0.49, -0.49), Pad::default());
-        assert_eq!(pad(0, 0.0, -1.0), only(&[Button::Up]));
-        assert_eq!(pad(0, -0.7, 0.7), only(&[Button::Down, Button::Left]));
+    fn the_stick_is_that_of_the_pad() {
+        let up = Stick { x: 0, up: 127 };
+        assert_eq!(pad(0, 0.0, -1.0), only(&[Button::Up]).with_stick(up));
         assert_eq!(pad(0, f32::NAN, f32::NAN), Pad::default());
     }
 

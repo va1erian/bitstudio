@@ -1,0 +1,14 @@
+size 16 16
+palette main
+frame low
+> oval 2 4 12 10 r
+> shade r R
+> rect 4 7 2 3 w
+> rect 9 7 2 3 w
+> outline k
+frame high
+> oval 3 2 10 12 r
+> shade r R
+> rect 4 5 2 3 w
+> rect 9 5 2 3 w
+> outline k

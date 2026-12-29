@@ -98,26 +98,9 @@ fn __write(layer: u8, x: i16, y: i16, t: text) -> i16 {
     at
 }
 
-// The digits of a number, the last one first.
-let mut __digits: [u8; 10] = [0; 10];
-
 // `front.write_number`: a number of such letters, without padding. Returns the x after it.
 fn __write_number(layer: u8, x: i16, y: i16, value: i32) -> i16 {
-    let mut rest = value.abs();
-    let mut count = 0 as u16;
-    loop {
-        // Short divisions are much faster, as in `__number`.
-        if rest > 65535 {
-            __digits[count] = (rest % 10) as u8;
-            rest = rest / 10;
-        } else {
-            let short = rest as u16;
-            __digits[count] = (short % 10) as u8;
-            rest = (short / 10) as i32;
-        }
-        count += 1;
-        if rest == 0 { break; }
-    }
+    let mut count = __digits_of(value);
     let mut at = x;
     if value < 0 { at = __write_letter(layer, at, y, 45); }
     while count > 0 {
@@ -125,25 +108,4 @@ fn __write_number(layer: u8, x: i16, y: i16, value: i32) -> i16 {
         at = __write_letter(layer, at, y, __digits[count] + 48);
     }
     at
-}
-
-// How many pixels wide `front.write_letter` draws a letter.
-fn letter_width(code: u8) -> i16 {
-    __WIDTHS[code.clamp(32, 127) - 32] as i16
-}
-
-fn __text_width(t: text) -> i16 {
-    let mut width = 0;
-    // A loop for each kind of text, as in `__text`.
-    if t as u16 < __FAR_TEXTS {
-        let start = t as u16 + 1;
-        for i in 0..__TEXT[start - 1] as u16 {
-            width += __WIDTHS[__TEXT[start + i] - 32] as i16;
-        }
-    } else {
-        for i in 0..__text_len(t) as u16 {
-            width += __WIDTHS[__far_byte(t, 1 + i) - 32] as i16;
-        }
-    }
-    width
 }

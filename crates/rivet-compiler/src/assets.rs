@@ -59,6 +59,9 @@ pub struct Graphics {
     pub letters_taken: Vec<u16>,
     /// The width of each letter in pixels.
     pub widths: Vec<u8>,
+    /// The column of its tile where each of them begins, in a 3D project: its letters are
+    /// drawn from the tiles of the font.
+    pub lefts: Vec<u8>,
     /// The picture with the tail of each letter, or 0.
     pub tails: Vec<u8>,
     /// The palette entry of each colour of the canvas.
@@ -150,6 +153,7 @@ pub fn load<'a>(
         inks: packed.inks,
         assets: packed.assets,
         widths,
+        lefts: vec![0; LETTERS],
         tails,
     }
 }

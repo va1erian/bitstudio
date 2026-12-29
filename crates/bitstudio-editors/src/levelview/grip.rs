@@ -43,7 +43,7 @@ impl State {
     /// Something of the canvas's pointer.
     pub(super) fn pointer(&mut self, pointer: Pointer) {
         match pointer {
-            Pointer::Down { x, y, button } => self.press([x, y], button),
+            Pointer::Down { x, y, button, .. } => self.press([x, y], button),
             Pointer::Move { x, y } => self.move_to([x, y]),
             Pointer::Up => self.release(),
             Pointer::Wheel { x, y, notch, .. } => {
@@ -89,7 +89,7 @@ impl State {
     /// Chooses what is there, to move it. Where nothing is, dragging looks round.
     fn take_hold(&mut self, at: [i32; 2]) -> Does {
         let ray = self.view().ray(self.screen.pixel(at));
-        let bodies = self.looks.bodies(self.editor.document.level(), &self.eye);
+        let bodies = self.looks.bodies(self.editor.document.now(), &self.eye);
         self.editor.press(&ray, &bodies);
         self.touch();
         match self.editor.is_dragging() {
@@ -152,7 +152,7 @@ impl State {
             && !grip.moved
         {
             let ray = self.view().ray(self.screen.pixel(grip.from));
-            let bodies = self.looks.bodies(self.editor.document.level(), &self.eye);
+            let bodies = self.looks.bodies(self.editor.document.now(), &self.eye);
             if let Some((index, _)) = hits(&ray, &bodies).first() {
                 self.editor.pick(*index, &bodies);
             }

@@ -39,7 +39,7 @@ an IDE around them.
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
 | `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |
 | `bitstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
-| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file), tile maps, levels in space, and the things in both; it shows figures while they move |
+| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file), tile maps, meshes, levels in space, and the things in maps and levels; it shows figures while they move |
 | `bitstudio-sound` | The IDE's songs and effects: reading them, their piano roll, hearing them on every machine; previewing WAV files |
 | `bitstudio-page` | What the IDE needs of a web page: workers and their messages, turns, downloads, a canvas for the game |
 | `bitstudio-web` | The IDE as WebAssembly, and the page around it: see [web-ide.md](web-ide.md) |
@@ -162,6 +162,9 @@ deploys to GitHub Pages whenever `main` changes.
 
 `tools/blender/rivet_figure` is an add-on that writes figures from Blender.
 `tools/blender_tests` tests it in Blender as a Python module, and what it writes in a game.
+
+`studio` makes whole games with language models, and stands outside of all crates: it runs the
+`rivet` program as a person would. Its [README](../studio/README.md) says how, and who decides what.
 
 ## MIR rules
 
@@ -398,6 +401,9 @@ blank has passed in, and in the
 vertical interrupt while a turn goes on; the Super Nintendo reads what its automatic
 reading took. That is done only three lines into the blank, so while a turn goes on, the
 vertical interrupt asks for another one at line 229 rather than wait.
+In 3D projects `Stick` is where a stick is, as raw as the machine has it. What counts as rest, how the way from
+there to its end is shared out, and which directions it holds is the prelude's business (`pads.rv`, `space/stick.rv`),
+so that it is the same everywhere. Hosts put both into one `Pad`.
 
 **Saved bytes.** `ReadSave` and `WriteSave` reach 8 KiB (`SAVE_BYTES`) that outlast the
 program, one byte at a time; positions wrap. Slots, copies, versions and checksums are
@@ -635,7 +641,7 @@ be in a game.
   a picture to a window and back closes the editor in one place and builds it in
   the other: a `Picture` carries the file and the session (the layers, the undo
   history, the palette, the view) across, and nothing has to be saved for it.
-- **Maps**, levels, and pictures moved out of their tab, have windows of their own
+- **Maps**, levels, meshes, and pictures moved out of their tab, have windows of their own
   behind the `AssetEditors` trait. A saved file is read again by the check and
   by open maps and levels.
 - **Things in a map** are only words to `rivet-assets`: a kind, a place, values.
@@ -652,6 +658,11 @@ be in a game.
   PlayStation. `level/` is the editor without
   widgets: the document, the camera, what a ray of the pointer meets, and the tools; `levelview/`
   has the widgets. A level that cannot be read opens as text, at the line that is wrong.
+- **The mesh editor** is split in the same way: `mesh/` does things to a `rivet_space::Draft`, which is a mesh together with
+  the lines of its file, so that comments, names and what was not touched stay as they are; `meshview/` has the widgets. Each change is a
+  copy of the draft (`history.rs`, which levels use too), with what was chosen then, and a drag is one step to undo. What is wrong with a mesh is found by the
+  functions that `rivet models` has (`open_edges`, `crossings`, `refused`), not while something is dragged. What one can choose is what one sees
+  (`mesh/sight.rs`): a point that a face hides is not taken.
 - **Figures are only shown** (`figureview/`, over `figure/`), with the same `Shot` as levels and the poses that the compiler works out
   (`Figure::posed`). The window keeps the time and the length of every file that the figure was read from, looks at them each second, and
   reads all again if one is not as it was. A program that writes ten files is seen in between, so the last figure that

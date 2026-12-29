@@ -12,6 +12,7 @@ PATIENCE = 700
 
 section bss
 pads:   ds 8            ; the buttons held on each, as HalOp::Pad returns them
+sticks: ds 8            ; where the left stick of each is, as HalOp::Stick returns it
 section text
 
 start_pads:
@@ -34,6 +35,15 @@ hal_pad:
     lw      v0, 0(t0)
     jr      ra
 
+; HalOp::Stick: a0 is 0 or 1.
+hal_stick:
+    andi    a0, a0, 1
+    sll     a0, a0, 2
+    la      t0, sticks
+    addu    t0, t0, a0
+    lw      v0, 0(t0)
+    jr      ra
+
 read_pads:
     addiu   sp, sp, -4
     sw      ra, 0(sp)
@@ -41,20 +51,24 @@ read_pads:
     li      a2, ON
     jal     read_pad
     sw      v0, pads
+    sw      v1, sticks
     li      a2, ON|SECOND
     jal     read_pad
     sw      v0, pads+4
+    sw      v1, sticks+4
     lw      ra, 0(sp)
     addiu   sp, sp, 4
     jr      ra
 
-; Returns the buttons of the pad that a2 chooses, 0 without one.
+; Returns the buttons of the pad that a2 chooses in v0, 0 without one, and its left stick in
+; v1, 0 without one. Changes a1 and a3 too.
 read_pad:
     addiu   sp, sp, -4
     sw      ra, 0(sp)
     li      t0, IO
     sh      a2, SIO_CTRL(t0)
     li      t1, 500                 ; a pad needs some time to notice
+    li      a1, 0                   ; the stick
 .notice:
     addiu   t1, t1, -1
     bnez    t1, .notice
@@ -68,6 +82,7 @@ read_pad:
     beq     v0, t1, .pad
     li      t1, $73                 ; one with sticks
     bne     v0, t1, .none
+    li      a1, 1
 .pad:
     li      a0, 0
     jal     ask
@@ -77,9 +92,44 @@ read_pad:
     beqz    v1, .none
     move    a3, v0
     li      a0, 0
+    beqz    a1, .last
+    ; Then the right stick and the left one, each its x and its y. What stops halfway is no pad.
+    jal     ask
+    beqz    v1, .none
+    sll     v0, v0, 8
+    or      a3, a3, v0
+    li      a0, 0
+    jal     ask
+    beqz    v1, .none
+    li      a0, 0
+    jal     ask
+    beqz    v1, .none
+    li      a0, 0
+    jal     ask
+    beqz    v1, .none
+    ; 0 is the left and $80 the middle, and -128 has no opposite.
+    addiu   a1, v0, -$80
+    bne     v0, zero, .side
+    li      a1, -$7F
+.side:
+    andi    a1, a1, $FF
+    li      a0, 0
+    jal     send
+    ; 0 is above.
+    li      t1, $80
+    subu    t1, t1, v0
+    bne     v0, zero, .height
+    li      t1, $7F
+.height:
+    andi    t1, t1, $FF
+    sll     t1, t1, 8
+    or      a1, a1, t1
+    j       .buttons
+.last:
     jal     send
     sll     v0, v0, 8
     or      a3, a3, v0
+.buttons:
     ; The buttons that Rivet has, from the last one.
     li      v0, 0
     la      t1, buttons
@@ -96,7 +146,9 @@ read_pad:
     j       .done
 .none:
     li      v0, 0
+    li      a1, 0
 .done:
+    move    v1, a1
     sh      zero, SIO_CTRL(t0)      ; what a pad has not said yet is not wanted
     lw      ra, 0(sp)
     addiu   sp, sp, 4

@@ -1,0 +1,11 @@
+size 8 8
+palette main
+frame ground
+> fill g
+> speckle 1 1 6 6 G 12 3
+frame calm
+> fill g
+frame wall
+> fill s
+> rect 0 6 8 2 S
+> rect 7 0 1 8 S

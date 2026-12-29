@@ -170,7 +170,7 @@ impl Pane {
             self.pointer = (x, y);
         }
         match event {
-            Pointer::Down { x, y, button } => return self.down(x, y, button),
+            Pointer::Down { x, y, button, .. } => return self.down(x, y, button),
             Pointer::Move { x, y } => match self.grab {
                 None => return CellEvent::Move(self.camera.cell_at(x, y)),
                 Some(Grab::Pan(last_x, last_y)) => {

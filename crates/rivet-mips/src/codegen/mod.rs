@@ -46,6 +46,7 @@ pub const fn routine(op: HalOp) -> &'static str {
         HalOp::Fade => "hal_fade",
         HalOp::Stage => "hal_stage",
         HalOp::Pad => "hal_pad",
+        HalOp::Stick => "hal_stick",
         HalOp::Voice => "hal_voice",
         HalOp::Log => "hal_log",
         HalOp::Letter => "hal_letter",

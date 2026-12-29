@@ -153,6 +153,7 @@ fn routine(op: HalOp) -> &'static str {
         | HalOp::Sides
         | HalOp::Spans
         | HalOp::Spotlight
+        | HalOp::Stick
         | HalOp::Card
         | HalOp::TestTurn
         | HalOp::TestValue

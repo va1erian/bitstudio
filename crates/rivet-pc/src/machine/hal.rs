@@ -98,7 +98,10 @@ impl State {
                 }
                 None
             }
-            H::Pad => Some(i32::from(self.pads[index_below(a, 2, "player")?].0)),
+            H::Pad => Some(i32::from(self.pads[index_below(a, 2, "player")?].buttons())),
+            H::Stick => Some(i32::from(
+                self.pads[index_below(a, 2, "player")?].stick_bits(),
+            )),
             H::Voice => {
                 let voice = index_below(a, self.synth.voices(), "voice")?;
                 if d == 0 {

@@ -88,7 +88,7 @@ impl State {
             .filter(is_other)
             .map(str::to_owned)
             .collect();
-        self.looks = Looks::read(&read, catalog, self.editor.document.level(), &paths);
+        self.looks = Looks::read(&read, catalog, self.editor.document.now(), &paths);
         let others = levels.iter().map(String::as_str);
         self.looks.read_levels(&read, others);
         let piece = Piece::new(0);
@@ -111,7 +111,7 @@ impl State {
     }
 
     pub(super) fn level(&self) -> &Level {
-        self.editor.document.level()
+        self.editor.document.now()
     }
 
     /// What the camera shows.

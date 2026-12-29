@@ -122,6 +122,7 @@ impl Studio {
             Cmd::NewPicture => self.new_picture_form(ui),
             Cmd::NewMap => self.new_map_form(ui),
             Cmd::NewLevel => self.new_level_form(ui),
+            Cmd::NewMesh => self.new_mesh_form(ui),
             Cmd::OpenAsText => self.open_as_text(),
             Cmd::Rename => self.rename_form(ui),
             Cmd::Delete => self.delete_form(ui),

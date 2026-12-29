@@ -95,6 +95,7 @@ impl AssetEditors for EditorWindows {
         let saved = move |_: &Path| saved();
         let window = match FileKind::of(&file.name) {
             FileKind::Level => bitstudio_editors::open_level(ui, file.project, path, saved),
+            FileKind::Mesh => bitstudio_editors::open_mesh(ui, file.project, path, saved),
             // Nothing is changed there, and so nothing is saved.
             FileKind::Figure => bitstudio_editors::open_figure(ui, file.project, path),
             _ => bitstudio_editors::open_map(ui, file.project, path, saved),

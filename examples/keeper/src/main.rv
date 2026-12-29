@@ -54,16 +54,12 @@ on start {
 system walk {
     for (pos: mut Pos, turn: mut Turn, figure: mut Figure, own: mut Keeper) {
         if figure.plays != movement("raise") {
-            let mut way = vec(0.0, 0.0, 0.0);
-            if pad.up { way.z += 1.0; }
-            if pad.down { way.z -= 1.0; }
-            if pad.right { way.x += 1.0; }
-            if pad.left { way.x -= 1.0; }
+            let way = pad.stick;
             figure.plays = movement("stand");
             if way != vec(0.0, 0.0, 0.0) {
                 figure.plays = movement("walk");
                 own.faces = way.yaw();
-                pos.at = stepped(pos.at, way.normal() * PACE);
+                pos.at = stepped(pos.at, way * PACE);
             }
             if pad.pressed.a {
                 figure.plays = movement("raise");

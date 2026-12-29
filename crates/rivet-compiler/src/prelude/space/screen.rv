@@ -1,6 +1,7 @@
 // ---- What is behind a scene, and the letters and pictures over it ----
 //
-// Letters are 8 by 8 pixels. Like pictures, they are gone in the next frame.
+// Letters are 8 by 8 pixels, or as wide as they are with `screen.write`. Like pictures,
+// they are gone in the next frame.
 
 // `screen.backdrop`: the colour behind everything.
 fn __backdrop(c: color) {
@@ -50,4 +51,34 @@ fn __screen_number(x: i16, y: i16, value: i32, digits: i16) {
         if at > x || value >= 0 { hal::letter(48 + digit, at, y); }
     }
     if value < 0 && digits > 0 { hal::letter(45 as u8, x, y); }
+}
+
+// `screen.write_letter`: one letter as wide as it is, with its ink at `x`. Returns the x
+// after it, also in a frame that is not shown.
+fn __screen_write_letter(x: i16, y: i16, code: u8) -> i16 {
+    let known = code.clamp(32, 127);
+    let letter = known - 32;
+    if !(__SHOWS_HALF && __unseen) { hal::letter(known, x - __LEFTS[letter] as i16, y); }
+    x + __WIDTHS[letter] as i16
+}
+
+// `screen.write`: a text of such letters. Returns the x after it.
+fn __screen_write(x: i16, y: i16, t: text) -> i16 {
+    let mut at = x;
+    for i in 0..__text_len(t) {
+        at = __screen_write_letter(at, y, __text_at(t, i));
+    }
+    at
+}
+
+// `screen.write_number`: a number of such letters, without padding. Returns the x after it.
+fn __screen_write_number(x: i16, y: i16, value: i32) -> i16 {
+    let mut count = __digits_of(value);
+    let mut at = x;
+    if value < 0 { at = __screen_write_letter(at, y, 45); }
+    while count > 0 {
+        count -= 1;
+        at = __screen_write_letter(at, y, __digits[count] + 48);
+    }
+    at
 }

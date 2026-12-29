@@ -7,7 +7,6 @@ use super::{Lowerer, Value};
 use crate::builtins;
 use crate::context::{Checked, Symbol};
 use crate::fold;
-use crate::space;
 use crate::tables::Size;
 use crate::types::Type;
 
@@ -69,6 +68,8 @@ impl<'a> Lowerer<'_, 'a> {
         let target = self.cx.target;
         let (width, height) = target.screen();
         let found = match (object, name.text.as_str()) {
+            ("pad", "stick") => return self.stick("__held", "__leaned", name).map(Some),
+            ("pad2", "stick") => return self.stick("__held2", "__leaned2", name).map(Some),
             ("pad", _) => return self.button("__held", name).map(Some),
             ("pad2", _) => return self.button("__held2", name).map(Some),
             ("screen", "width") => Value::constant(Type::I16, i32::from(width)),
@@ -99,7 +100,7 @@ impl<'a> Lowerer<'_, 'a> {
 
     /// The variable of the prelude behind `object.name`. Sounds and instruments
     /// are read before variables are declared, where only constants work.
-    fn prelude_global(&mut self, global: &str, name: &Name) -> Checked<Value> {
+    pub(super) fn prelude_global(&mut self, global: &str, name: &Name) -> Checked<Value> {
         match self.cx.symbol(global) {
             Some(Symbol::Global(ty, id, None)) => Ok(Value {
                 ty,
@@ -120,24 +121,6 @@ impl<'a> Lowerer<'_, 'a> {
                 name.text
             ),
         }
-    }
-
-    fn button(&mut self, state: &str, name: &Name) -> Checked<Value> {
-        let kind = self.cx.target.kind();
-        let Some(bit) = builtins::button(kind, &name.text) else {
-            if let Some(message) = space::missing(kind, "pad", &name.text) {
-                return self.cx.error(name.span, message);
-            }
-            return self
-                .cx
-                .error(name.span, format!("a pad has no button `{}`", name.text));
-        };
-        let held = self.prelude_global(state, name)?.one();
-        let bits = fold::binary(BinOp::And, Ty::U16, held, fold::u16(bit));
-        Ok(Value::new(
-            Type::Bool,
-            fold::compare(CmpOp::Ne, Ty::U16, bits, fold::u16(0)),
-        ))
     }
 
     fn map_size(&mut self, map: Mir, name: &Name) -> Checked<Value> {
@@ -229,8 +212,8 @@ impl<'a> Lowerer<'_, 'a> {
             Type::Vec if let Some(function) = Self::vec_method(name) => {
                 Some(self.with_receiver(name, function, owner, args)?)
             }
-            // It is about `front.write`.
-            Type::Text if name.text == "width" && self.cx.target.kind() == Kind::Flat => {
+            // It is about `front.write` and `screen.write`.
+            Type::Text if name.text == "width" => {
                 Some(self.with_receiver(name, "__text_width", owner, args)?)
             }
             _ => None,
@@ -301,7 +284,7 @@ impl<'a> Lowerer<'_, 'a> {
             return Ok(value);
         }
         let id = self.prelude_function(function, name.span)?;
-        if name.text.starts_with("write") && self.cx.letter_tiles == 0 {
+        if layer.is_some() && name.text.starts_with("write") && self.cx.letter_tiles == 0 {
             return self.cx.error_help(
                 name.span,
                 "there are no tiles to draw letters into",

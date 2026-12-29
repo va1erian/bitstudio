@@ -1,0 +1,40 @@
+// Every way from one mode to the next.
+
+fn begin() {
+    start();
+    press(start);
+}
+
+fn put_hero(x: fix, y: fix) {
+    for (pos: mut Pos, Hero) {
+        pos.x = x;
+        pos.y = y;
+    }
+    wait(1);
+}
+
+test "start leads into the game, pauses it and goes on" {
+    begin();
+    expect(mode == Mode::Play);
+    press(start);
+    expect(mode == Mode::Pause);
+    press(start);
+    expect(mode == Mode::Play);
+}
+
+test "all coins win, and start leads back to the title" {
+    begin();
+    put_hero(LEFT_PIXELS + 192.0, 48.0);
+    put_hero(LEFT_PIXELS + 48.0, 96.0);
+    expect(coins == 2 && mode == Mode::Play);
+    put_hero(LEFT_PIXELS + 200.0, 176.0);
+    expect(mode == Mode::Won);
+    press(start);
+    expect(mode == Mode::Title && coins == 0);
+}
+
+test "a foe ends the game" {
+    begin();
+    put_hero(LEFT_PIXELS + 100.0, 72.0);
+    expect(mode == Mode::Lost);
+}

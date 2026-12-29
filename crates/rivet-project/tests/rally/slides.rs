@@ -7,7 +7,7 @@ use crate::laps::leave_the_others_out;
 fn alone(name: &str, buttons: &str, spy: &str) -> Vec<i32> {
     let copy = with_spy(name, spy);
     leave_the_others_out(&copy);
-    let mut machine = until_the_race(start(&copy, Target::Pc), Pad(Button::Start as u16));
+    let mut machine = until_the_race(start(&copy, Target::Pc), Pad(Button::Start as u32));
     let script = Script::parse(buttons).expect("a script");
     let mut told = Vec::new();
     for frame in 0..320 {

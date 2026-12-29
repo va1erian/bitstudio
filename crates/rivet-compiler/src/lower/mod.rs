@@ -15,6 +15,7 @@ mod member;
 mod named;
 mod names;
 mod operator;
+mod pads;
 mod place;
 mod saved;
 mod stmt;

@@ -187,7 +187,9 @@ impl Console {
 
     pub fn run(&mut self, frames: u32, pad: u16) {
         for _ in 0..frames {
-            self.machine.step([Pad(pad), Pad(0)]).expect("it runs");
+            self.machine
+                .step([Pad(pad.into()), Pad(0)])
+                .expect("it runs");
             self.machine.take_audio(&mut self.audio);
         }
     }
