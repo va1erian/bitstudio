@@ -599,6 +599,9 @@ be in a game.
 - **The runner** (`rivet_pc::debug::TestImage`) swaps the program counter and the call stack
   of the two threads. Every test has a `PcMachine` of its own on one shared `Image`, so they run on all
   cores at once. Frames are neither drawn nor heard.
+- **Tours** are tests in the folder `tours`, for `rivet map`. `shot` is two `TestValue` and a turn, so that the
+  runner knows where the last picture belongs; for a tour it draws the frames, and `rivet_machine::Panorama`
+  puts the pictures together. In `rivet test` a `shot` only waits.
 
 `crates/rivet-project/tests/testing` tests all of this, and runs the tests of the examples.
 

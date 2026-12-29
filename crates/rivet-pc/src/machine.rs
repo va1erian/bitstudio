@@ -30,6 +30,8 @@ const LOG_LIMIT: usize = 1000;
 pub(crate) enum Output {
     /// It is drawn, and its sound made.
     Shown,
+    /// It is drawn, and nobody hears it.
+    Silent,
     /// Only what the program can find again happens.
     Unseen,
 }
@@ -204,10 +206,9 @@ impl PcMachine {
     /// Ends the frame: draws it and makes its sound if `output` asks, and moves
     /// what the program drew on towards the screen either way.
     fn present(&mut self, output: Output) {
-        let shown = output == Output::Shown;
         let state = &mut self.state;
-        state.display.end_frame(shown);
-        if shown {
+        state.display.end_frame(output != Output::Unseen);
+        if output == Output::Shown {
             state.synth.render(&mut state.audio);
             let excess = state.audio.len().saturating_sub(AUDIO_LIMIT);
             state.audio.drain(..excess);

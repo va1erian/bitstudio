@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use rivet_compiler::Source;
 use rivet_syntax::TokenKind;
 
-use crate::{Problem, Project, Target, Unsaved};
+use crate::{Problem, Project, TESTS, Target, Unsaved};
 
 /// What one machine's sources have that is of no use there.
 struct Found {
@@ -28,7 +28,7 @@ impl Project {
     /// Everything that is wrong with the game or its tests.
     pub fn warnings(&self, unsaved: &Unsaved) -> Result<Vec<Problem>, Vec<Problem>> {
         let (first, sources, first_test) = if self.has_tests() {
-            self.tested_sources(unsaved)?
+            self.tested_sources(TESTS, unsaved)?
         } else {
             let first = self.manifest.targets.first();
             let sources = self.sources(first, unsaved).map_err(|p| vec![p])?;
