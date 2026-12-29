@@ -146,7 +146,7 @@ load_stage:
     lda #$1801          ; two registers, to $2118
     sta $4300
 ; if packed
-    pea #$7F7F
+    pea #FAR_BANKS
     plb
     plb                 ; data bank $7F for `unpack_piece`
     stz.b PACK_FROM
@@ -176,7 +176,7 @@ load_stage:
     pha
     lda #PACK_RAM
     sta.l $004302
-    lda #$007F
+    lda #^FAR
     sta.l $004304       ; the high byte is overwritten below
     pla
     sta.l $004305
@@ -241,7 +241,7 @@ rt_pad:
     bcs @none
     asl
     tax
-    lda.l $7E0000+TURN,x
+    lda.l WORK+TURN,x
     rtl
 @none:
     lda #0

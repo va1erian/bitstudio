@@ -1336,6 +1336,16 @@ Nintendo, and most stages load in 10 to 12 frames instead of 2 or 3. It takes ab
 work RAM. Frames that are sent while the game runs, as below, stay as they are. A 3D project
 has no such setting.
 
+A game that has to compute a lot can bring a processor with it, on its Super Nintendo cartridge:
+
+```toml
+snes_chip = "sa1"               # above [font] and [canvas]; there is none if left out
+```
+
+The game then runs on an SA-1, which is several times as fast as the console. Other machines
+do not care. This is a prototype: it has no saved games, no values for single lines, no
+spotlight and no images with a number of frames, and `rivet build` says so if a game needs one.
+
 All frames of an `image` are in video memory, although few of them are on the screen
 together. A 4th number says how many *different* ones are, at most, and only those get
 room there:

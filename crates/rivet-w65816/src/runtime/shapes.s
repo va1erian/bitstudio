@@ -83,7 +83,7 @@ rt_canvas_edge:
     sta.b T2
 @signed:
     phb
-    pea #$7F7F
+    pea #FAR_BANKS
     plb
     plb                 ; data bank $7F for the sides
     ; Half a pixel, to round, and half a row, for the middle of the first one.
@@ -117,6 +117,15 @@ rt_canvas_edge:
 ; A / Y, with Y below 256: the quotient in A, the remainder in T4. The result is
 ; there 16 cycles after the divisor (fullsnes, "SNES Maths Multiply/Divide").
 divide_by_rows:
+; if sa1
+    phx
+    tyx
+    jsr.w div16         ; leaves Y alone
+    stx.b T4
+    plx
+    rts
+; end if
+; if no sa1
     sta.l $004204
     sep #$20
     .a8
@@ -134,6 +143,7 @@ divide_by_rows:
     sta.b T4
     lda.l $004214
     rts
+; end if
 
 ; Moves the sides of the shape to the edges of the canvas where they go over.
 cut_canvas_shape:
@@ -153,7 +163,7 @@ cut_sides:
     adc.b T0
     tax
     phb
-    pea #$7F7F
+    pea #FAR_BANKS
     plb
     plb                 ; data bank $7F for the sides
 @row:
@@ -250,7 +260,7 @@ shape_planes:
     asl
     tay
     phb
-    pea #$7F7F
+    pea #FAR_BANKS
     plb
     plb                 ; data bank $7F for the canvas
     cpy.b SHAPE_END

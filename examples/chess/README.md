@@ -51,8 +51,18 @@ machine can do in one.
 | Expert | 3 | 25 s |
 | Master | 5 | 50 s |
 
-A move is one of either side. A console looks at 200 to 280 positions a second, so there
+A move is one of either side. A Mega Drive looks at 200 to 280 positions a second, so there
 the clock ends many searches of the higher levels.
+
+The Super Nintendo cartridge has a second processor,
+[an SA-1](../../docs/architecture.md#the-sa-1), which the whole game runs on. On the emulator:
+
+| | without it | with it |
+|---|---|---|
+| positions a second, Expert | 282 | 693 |
+| positions a second, Master | 210 | 1022 |
+| an answer of the Master after e4 | stopped after 50 s | complete after 30 s |
+| pictures a second while the board turns | 5.0 | 8.7 |
 
 `rivet test examples/chess` runs the tests in `tests`: they count the positions the rules lead
 to, against known numbers, and give the opponent problems with one solution.

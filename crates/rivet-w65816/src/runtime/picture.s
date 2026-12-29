@@ -116,7 +116,7 @@ set_picture:
     sta.l $002116
     ldx #MAP
     ldy #4096
-    lda #$007E
+    lda #^WORK
     jsr.w send_copy
     lda.w PICTURE_KEEPS
     sta.w HDMA_ON
@@ -156,14 +156,14 @@ send_front:
     sta.l $002116
     ldx #MAP+4096
     ldy #4096
-    lda #$007E
+    lda #^WORK
     jsr.w send_copy
 ; if letter layer
     lda #$5800
     sta.l $002116
     ldx #LETTER_MAP
     ldy #4096
-    lda #$007F
+    lda #^FAR
     jsr.w send_copy
     lda #$5000          ; the blank tile
     sta.l $002116
@@ -179,7 +179,7 @@ send_front:
     lda #LETTER_VRAM
     sta.l $002116
     ldx #LETTER_RAM
-    lda #$007F
+    lda #^FAR
     jsr.w send_copy
 @no_letters:
     rts
@@ -221,7 +221,7 @@ hide_back:
 show_picture:
     sep #$20
     .a8
-    lda.l $7E0000+HDMA_ON+1
+    lda.l WORK+HDMA_ON+1
     sta $420C
     rep #$20
     .a16

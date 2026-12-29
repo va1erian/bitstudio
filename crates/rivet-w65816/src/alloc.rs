@@ -17,6 +17,9 @@
 //! their layer, the canvas, the values of single lines, a spotlight and room to unpack pictures.
 //! Arrays that do not fit in `$7E` go behind them, smallest first in `$7E`.
 //!
+//! With an SA-1 the two banks are `$40` and `$41`, on the cartridge, and the first 256 bytes
+//! and the stack in its internal RAM (`cartridge.rs`, `runtime/sa1.s`).
+//!
 //! Without recursion every local can have a fixed address. Two functions may
 //! share one when neither can be active while the other is.
 
@@ -26,6 +29,7 @@ use rivet_mir::footprint::{Area, Memory, Variables};
 use rivet_mir::pack::PIECE_BYTES;
 use rivet_mir::{FuncId, GlobalId, LocalId, Program, Target, Ty};
 
+use crate::cartridge::Cartridge;
 use crate::{BuildError, canvas, letters, streams};
 
 pub(crate) const HAL_ARGS: u16 = 0x00;
@@ -55,6 +59,8 @@ const RAM_BYTES: u32 = 0x2_0000;
 
 /// The addresses of a program's variables.
 pub(crate) struct Allocation {
+    /// Whose memories these are.
+    pub cartridge: Cartridge,
     globals: Vec<u16>,
     /// Which globals are in bank `$7F`.
     far: Vec<bool>,
@@ -89,12 +95,12 @@ impl Allocation {
 
     /// The 24-bit address of a global.
     pub fn address(&self, id: GlobalId) -> u32 {
-        let bank = if self.is_far(id) {
-            0x7F_0000
-        } else {
-            0x7E_0000
-        };
-        bank + u32::from(self.global(id))
+        let at = u32::from(self.global(id));
+        if at < 0x100 && !self.is_far(id) {
+            return self.cartridge.page() + at;
+        }
+        let bank = self.cartridge.work_bank() + u32::from(self.is_far(id));
+        (bank << 16) + at
     }
 
     pub fn local(&self, func: FuncId, id: LocalId) -> u16 {
@@ -102,7 +108,7 @@ impl Allocation {
     }
 
     /// Places every variable, or says why it cannot.
-    pub fn new(program: &Program) -> Result<Allocation, BuildError> {
+    pub fn new(program: &Program, cartridge: Cartridge) -> Result<Allocation, BuildError> {
         let mut globals = vec![0u16; program.globals.len()];
         let mut far = vec![false; program.globals.len()];
         // Scalar globals compete with locals for the direct page.
@@ -165,6 +171,7 @@ impl Allocation {
             ("Stack", u32::from(BUFFERS - STACK)),
         ];
         Ok(Allocation {
+            cartridge,
             globals,
             far,
             locals: placed.locals,

@@ -84,7 +84,7 @@ unpack_piece:
     inc                 ; at least 3, and MVN wants one less
     phy
     ldy.b PACK_TO
-    mvn $7F,$7F
+    mvn ^FAR,^FAR
     tyx
     ply
     bra @part

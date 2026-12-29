@@ -1,6 +1,7 @@
 title = "Chess 3D"
 author = "BitStudio"
 entities = 8
+snes_chip = "sa1"  # its own processor, for the search and the board
 
 [canvas]
 width = 224

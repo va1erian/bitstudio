@@ -15,7 +15,7 @@ boot:
     rep #$30
     ldx #$1FFF
     txs
-    lda #$0000
+    lda #PAGE
     tcd
     sep #$20
     .a8
@@ -26,8 +26,13 @@ boot:
     stz $4200
     stz $420B
     stz $420C
+; if no sa1
     lda #$01
     sta $420D           ; FastROM
+; end if
+; if sa1
+    stz $420D           ; its ROM is not that fast for the console
+; end if
     ldx #$0032
 @ppu:
     stz $2101,x
@@ -54,6 +59,9 @@ boot:
     lda #$01
     sta $420B
     sta $420B           ; and the second half
+; if sa1
+    jsr.w sa1_setup
+; end if
 
     ; Clear video memory.
     lda #$80
@@ -97,7 +105,7 @@ boot:
 ; end if
     sta $212C
 
-    lda #$7E
+    lda #^WORK
     pha
     plb
     rep #$30
@@ -160,27 +168,47 @@ boot:
     lda.b FRAME
     sta.b LAST_FRAME
     cli
+; if sa1
+    jmp sa1_start
+; end if
+; if no sa1
     jml.l entry_point
+; end if
 
 nmi_entry:
     jml.l nmi
 nmi:
     rep #$30
     pha
+; if no sa1
     inc.b FRAME         ; the direct page is always 0
+; end if
+; if sa1
+    lda.l PAGE+FRAME    ; it can be at 0 or PAGE
+    inc
+    sta.l PAGE+FRAME
+; end if
     sep #$20
     .a8
     lda.l $004210       ; acknowledge
-    lda.l $7E0000+PADS_MINE
+    lda.l WORK+PADS_MINE
     bne @pads_mine
     lda #$A1
     sta.l $004200       ; the interrupt at PADS_LINE, too
 @pads_mine:
     rep #$30
     .a16
-    lda.l $7E0000+CANVAS_FREE
+    lda.l WORK+CANVAS_FREE
     beq @done
+; if sa1
+    phd                 ; the SA-1 may be using the scratch words in PAGE
+    pea #$0000
+    pld
+; end if
     jsr.w send_canvas_meanwhile
+; if sa1
+    pld
+; end if
 @done:
     pla
     rti
@@ -198,13 +226,24 @@ irq:
     lda.l $004211       ; acknowledge
     rep #$30
     .a16
+; if sa1
+    phd
+    pea #$0000
+    pld
+; end if
     jsr.w collect_pads
+; if sa1
+    pld
+; end if
     pla
     rti
 
 ; BRK and COP mean the program went astray: stop on a red screen.
 crash_entry:
     sei
+; if sa1
+    jsr.w sa1_crashed
+; end if
     sep #$20
     .a8
     lda #$00

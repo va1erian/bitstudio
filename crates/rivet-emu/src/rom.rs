@@ -123,6 +123,12 @@ fn scores(rom: &[u8], place: Place) -> bool {
     place.modes.contains(&header[0x15]) && matches!(first, Some(&(CLC | SEI)))
 }
 
+/// Whether the core takes the ROM for one with an SA-1 (`check_for_lorom_coprocessor` in
+/// `snes-core/src/memory/cartridge.rs`), whatever is at the other place for a header.
+fn has_sa1(rom: &[u8]) -> bool {
+    rom[LOROM.at + 0x15] == 0x23 && (0x33..0x36).contains(&rom[LOROM.at + 0x16])
+}
+
 /// Checks a Super Nintendo ROM and drops a copier header.
 ///
 /// The header offsets are those of `snes-core/src/memory/cartridge.rs`: LoROM
@@ -140,7 +146,9 @@ pub(crate) fn snes(mut rom: Vec<u8>) -> Result<Vec<u8>, MachineError> {
     }
     // What is at `$7FC0` of a HiROM cartridge is a part of the game, and may look like
     // a header by chance.
-    let places: &[usize] = if scores(&rom, HIROM) && !scores(&rom, LOROM) {
+    let places: &[usize] = if has_sa1(&rom) {
+        &[LOROM.at]
+    } else if scores(&rom, HIROM) && !scores(&rom, LOROM) {
         &[HIROM.at]
     } else {
         &[LOROM.at, HIROM.at]

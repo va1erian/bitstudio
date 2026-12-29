@@ -1,6 +1,7 @@
 ; Multiplication and division. The data bank is $7E here, so the hardware
 ; registers ($4202-$4217, fullsnes "SNES Maths Multiply/Divide") are long.
-; Multiplication takes 8 CPU cycles and division 16 (snes-core memory.rs).
+; Multiplication takes 8 CPU cycles and division 16 (snes-core memory.rs). What is
+; left out with an SA-1 is in sa1_math.s.
 MA = $10                ; 32-bit operands and result
 MB = $14
 MR = $18
@@ -10,6 +11,7 @@ MREM = $26
 MSA = $2C               ; signs
 MSB = $2E
 
+; if no sa1
 ; A * X, low 16 bits.
 rt_mul16:
     sta.b MS
@@ -105,6 +107,7 @@ div16:
     tax
     lda.b MS
     rts
+; end if
 
 rt_udiv16:
     jsr.w div16
@@ -159,6 +162,7 @@ rt_srem16:
     txa
     rtl
 
+; if no sa1
 ; MR = the whole 32-bit product of the words MA and MB, unsigned.
 rt_mul_uu:
     jsr.w wide
@@ -318,6 +322,7 @@ rt_fixmul:
     lda.b MP+4
     sta.b MR+2
     rtl
+; end if
 
 ; Negates the 32-bit value at MA.
 negate_a:

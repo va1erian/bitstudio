@@ -58,7 +58,9 @@ impl Core for SuperNintendo {
 
 /// Takes out of the state of the core what a test wants to see. The registers come first
 /// (`Wdc65816` in wdc65816-emu/src/core.rs), and the work memory is the one part that is
-/// written in one piece of its size (`main_ram` in snes-core/src/memory.rs).
+/// written in one piece of its size (`main_ram` in snes-core/src/memory.rs). The RAM of a
+/// cartridge with an SA-1 is as large and comes before it (`cartridge` there), and that is
+/// where a program on one has its memory.
 #[derive(Default)]
 struct State {
     first: Vec<u8>,
