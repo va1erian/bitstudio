@@ -6,7 +6,7 @@ the same source on a PC, a Mega Drive and a Super Nintendo.
 If you know Rust, C or JavaScript, the code will look familiar. If this is your first
 language, start with [your first game](first-game.md); it assumes nothing.
 
-It can also make [3D games](first-3d-game.md) for the PC and the PlayStation. That is younger. Their people
+It can also make [3D games](first-3d-game.md) for the PC, the PlayStation and the Nintendo 64. That is younger. Their people
 move by [figures](figures.md), which come from Blender.
 
 ## What is in the box

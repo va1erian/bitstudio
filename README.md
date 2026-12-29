@@ -91,13 +91,14 @@ system fall {
 - **Gradients, copper bars and waves**: colours and scroll that change from line
   to line, done by the raster hardware of each console.
 - **Stages** give each scene of a game all of video memory and all colours. In a 3D project
-  they come from a disc on the PlayStation.
-- **3D projects** for the **PlayStation** and the PC: textured and lit meshes, flat
+  they come from a disc on the PlayStation, and from the cartridge on the Nintendo 64.
+- **3D projects** for the **PlayStation**, the **Nintendo 64** and the PC: textured and lit meshes, flat
   pictures that face the camera, fog, lamps, figures that move, sounds that have a place,
-  saves on a memory card, and models from Blender or Blockbench. The
+  saves, and models from Blender or Blockbench. The
   [guide](docs/guide/first-3d-game.md) builds a first game, and the
   [plan](docs/rivet3d-plan.md) says what comes next.
-- **Native code** for the 68000 and the 65816; a fast bytecode on the PC.
+- **Native code** for the 68000, the 65816 and MIPS, and [microcode](docs/n64-hardware.md#how-it-draws) for the Nintendo 64;
+  a fast bytecode on the PC.
 - No external assembler, SDK or emulator is needed.
 
 ## Start

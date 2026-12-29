@@ -14,8 +14,8 @@ A large sprite is made of several pieces. More than fit are not drawn; those
 drawn first stay.
 
 A game that is not for all three says so in `rivet.toml`, with `targets = ["pc", "snes"]`. The
-others are then not checked or built. A game for the PlayStation is a [3D project](../language.md#3d-projects),
-and becomes a program that emulators start. Once it has [stages](../language.md#stages-in-space), it is a disc of two files, `.bin` and `.cue`: open the `.cue`.
+others are then not checked or built. A game for the PlayStation or the Nintendo 64 is a [3D project](../language.md#3d-projects). For the second it becomes a
+cartridge, a `.z64`; for the first, a program that emulators start. Once that has [stages](../language.md#stages-in-space), it is a disc of two files, `.bin` and `.cue`: open the `.cue`.
 
 ## Write for all of them
 

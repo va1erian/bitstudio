@@ -3,7 +3,9 @@
 
 use std::path::Path;
 
+use crate::ALIKE;
 use crate::common::machine;
+use crate::nintendo::looks_like;
 use rivet_machine::{Button, Pad};
 use rivet_project::{MANIFEST, Target, Unsaved};
 
@@ -108,10 +110,17 @@ fn same_but_for(pixels: usize, setup: &str, draw: &str) -> Pixels {
 
 /// The same for a whole program.
 fn compared(pixels: usize, source: &str) -> Pixels {
-    let [pc, console] = Target::SPACE.map(|target| picture(source, target));
+    let [pc, console] = ALIKE.map(|target| picture(source, target));
     let wrong = difference(&pc, &console);
     let first = wrong.first().map(|at| (at % 320, at / 320));
     let count = wrong.len();
+    // The walls of a room bend their textures on a PC where they are near.
+    let most = if source.contains("draw(ROOM") {
+        300
+    } else {
+        10
+    };
+    looks_like(&pc, &picture(source, Target::Nintendo64), most, source);
     assert!(
         count <= pixels,
         "{count} differ, the first {first:?}: {source}"
@@ -301,7 +310,7 @@ fn the_pc_shows_every_picture_and_the_console_every_second() {
         "",
         "space.draw(GEM, vec(0.0, 0.0, 5.0), screen.ticks * 700, 0, 0, WHITE);",
     );
-    let [pc, console] = Target::SPACE.map(|target| {
+    let [pc, console] = ALIKE.map(|target| {
         let mut machine = machine(&source, &files(), target);
         let mut pictures = Vec::new();
         for _ in 0..60 {

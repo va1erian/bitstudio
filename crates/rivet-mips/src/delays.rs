@@ -4,8 +4,11 @@
 //! load before the value has come (psx-spx, `cpuspecifications.md`, "Caution - Load
 //! Delay" and "jumps and branches"). The second processor of a PlayStation wants more of the same. The
 //! code given to [`fill`] ignores all of it.
+//!
+//! The processor of a Nintendo 64 waits by itself for what is not there yet, but for the
+//! slot behind a jump and for `hi` and `lo` (VR4300 user's manual, chapter 4 and "MFHI").
 
-use crate::{Inst, Item, Reg};
+use crate::{Inst, Item, Processor, Reg};
 
 /// How many instructions must stand between fetching a result of `hi` or `lo` and
 /// starting the next such work, or the fetched one may be the new (MIPS R3000
@@ -19,12 +22,13 @@ const AFTER_SUPPLY: usize = 2;
 
 /// Puts the instruction before each jump behind it where that changes nothing, and
 /// `nop` wherever something has to stand.
-pub(crate) fn fill(items: Vec<Item>) -> Vec<Item> {
+pub(crate) fn fill(items: Vec<Item>, processor: Processor) -> Vec<Item> {
+    let waits = processor == Processor::Vr4300;
     let mut out = Vec::with_capacity(items.len() * 5 / 4);
     for item in items {
         match item {
-            Item::Inst(inst) if inst.jumps() => jump(&mut out, inst),
-            Item::Inst(inst) => push(&mut out, inst),
+            Item::Inst(inst) if inst.jumps() => jump(&mut out, inst, waits),
+            Item::Inst(inst) => push(&mut out, inst, waits),
             other => out.push(other),
         }
     }
@@ -40,22 +44,26 @@ fn before(out: &[Item]) -> impl Iterator<Item = &Inst> {
     })
 }
 
-/// Whether `inst` wants what the instruction before it only just loads.
-fn too_soon(out: &[Item], inst: &Inst) -> bool {
+/// Whether `inst` wants what the instruction before it only just loads, on a processor that
+/// does not wait for it.
+fn too_soon(out: &[Item], inst: &Inst, waits: bool) -> bool {
+    if waits {
+        return false;
+    }
     let last = before(out).next().filter(|last| last.is_late());
     let loaded = last.and_then(Inst::writes);
     loaded.is_some_and(|reg| inst.reads(reg) || inst.writes() == Some(reg))
 }
 
-fn push(out: &mut Vec<Item>, inst: Inst) {
-    if too_soon(out, &inst) {
+fn push(out: &mut Vec<Item>, inst: Inst, waits: bool) {
+    if too_soon(out, &inst, waits) {
         out.push(Item::Inst(Inst::NOP));
     }
     if matches!(inst, Inst::MulDiv(..)) {
         let fetch = |i: &Inst| matches!(i, Inst::Mfhi(_) | Inst::Mflo(_));
         keep_away(out, AFTER_FETCH, fetch);
     }
-    if inst.consults() {
+    if inst.consults() && !waits {
         keep_away(out, AFTER_SUPPLY, Inst::supplies);
     }
     out.push(Item::Inst(inst));
@@ -69,29 +77,32 @@ fn keep_away(out: &mut Vec<Item>, distance: usize, is_one: impl Fn(&Inst) -> boo
     }
 }
 
-fn jump(out: &mut Vec<Item>, jump: Inst) {
-    let slot = if can_follow(out, &jump) {
+fn jump(out: &mut Vec<Item>, jump: Inst, waits: bool) {
+    let slot = if can_follow(out, &jump, waits) {
         out.pop()
     } else {
         None
     };
-    push(out, jump);
+    push(out, jump, waits);
     out.push(slot.unwrap_or(Item::Inst(Inst::NOP)));
 }
 
 /// Whether the last instruction may as well run behind `jump`.
-fn can_follow(out: &[Item], jump: &Inst) -> bool {
+fn can_follow(out: &[Item], jump: &Inst, waits: bool) -> bool {
     let [rest @ .., Item::Inst(last)] = out else {
         return false;
     };
     let in_a_slot = matches!(rest.last(), Some(Item::Inst(inst)) if inst.jumps());
-    let elsewhere = last.supplies() || last.consults();
+    let elsewhere = !waits && (last.supplies() || last.consults());
     // What a load brings, or a fetch leaves alone, is not known where the jump goes.
-    let lasting =
-        matches!(last, Inst::Mfhi(_) | Inst::Mflo(_) | Inst::Memory(..)) && last.writes().is_some();
+    let lasting = match last {
+        Inst::Mfhi(_) | Inst::Mflo(_) => true,
+        Inst::Memory(op, ..) => op.loads() && !waits,
+        _ => false,
+    };
     let needed = last.writes().is_some_and(|reg| jump.reads(reg));
     let linked = jump.writes() == Some(Reg::RA) && last.reads(Reg::RA);
-    !(in_a_slot || elsewhere || lasting || needed || linked || too_soon(rest, jump))
+    !(in_a_slot || elsewhere || lasting || needed || linked || too_soon(rest, jump, waits))
 }
 
 #[cfg(test)]
@@ -100,7 +111,11 @@ mod tests {
     use crate::parse;
 
     fn filled(source: &str) -> Vec<String> {
-        let items = fill(parse(source).expect("the source is right"));
+        filled_for(source, Processor::R3000)
+    }
+
+    fn filled_for(source: &str, processor: Processor) -> Vec<String> {
+        let items = fill(parse(source).expect("the source is right"), processor);
         let text = items.iter().filter_map(|item| match item {
             Item::Inst(inst) => Some(inst.to_string()),
             _ => None,
@@ -183,6 +198,16 @@ mod tests {
             "rtpt",
         ];
         assert_eq!(filled(source), expected);
+    }
+
+    #[test]
+    fn a_processor_that_waits_needs_only_the_slot() {
+        let source = "x: lw t0, 0(sp)\n addu t0, t0, t0\n lw t1, 4(sp)\n j x";
+        let expected = ["lw t0, 0(sp)", "addu t0, t0, t0", "j x", "lw t1, 4(sp)"];
+        assert_eq!(filled_for(source, Processor::Vr4300), expected);
+        let source = "mult t0, t1\n mflo t0\n mult t0, t1";
+        let nops = filled_for(source, Processor::Vr4300);
+        assert_eq!(nops.iter().filter(|i| *i == "nop").count(), 2);
     }
 
     #[test]

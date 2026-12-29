@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use rivet_mips::{Error, Item, Part, Section, Value};
+use rivet_mips::{Error, Item, Part, Processor, Section, Value};
 use rivet_mir::space::{Mesh, Space};
 
 use crate::mesh;
@@ -150,7 +150,7 @@ impl<'a> Stages<'a> {
             fill(&mut file);
             let known = |item| resolved(item, symbols);
             let items = self.shapes(stage).into_iter().map(known);
-            let linked = rivet_mips::link(items.collect(), symbols["meshes"])?;
+            let linked = rivet_mips::link(items.collect(), symbols["meshes"], Processor::R3000)?;
             file.extend(linked.bytes);
             fill(&mut file);
         }

@@ -9,6 +9,7 @@
 
 mod blocks;
 mod envelope;
+mod noise;
 mod note;
 mod rate;
 mod recorded;
@@ -18,6 +19,7 @@ use rivet_mir::instruments::{NoteRange, Sample, Timbre};
 
 pub use blocks::{Block, Decoder, blocks, decoded};
 pub use envelope::{Envelope, decibels};
+pub use noise::{NOISES, noise, noise_pitch};
 use note::Note;
 pub use note::{Recording, UNCHANGED};
 use rate::Curve;

@@ -1,13 +1,14 @@
 # Architecture
 
-BitStudio is a game language, **Rivet**, with compilers for four machines and
+BitStudio is a game language, **Rivet**, with compilers for five machines and
 an IDE around them.
 
 ```text
  *.rv, *.snd ──▶ rivet-syntax ─▶ rivet-compiler ──▶ MIR ─┬▶ rivet-pc      bytecode + VM
  *.png, *.map ─▶ rivet-assets ──────┘ (prelude/)         ├▶ rivet-m68k    Mega Drive ROM
                                                          ├▶ rivet-w65816  Super Nintendo ROM
-                                                         └▶ rivet-ps1     PlayStation program
+                                                         ├▶ rivet-ps1     PlayStation program
+                                                         └▶ rivet-n64     Nintendo 64 ROM
  rivet-project   manifest and builds      rivet-machine   the `Machine` trait, headless and window hosts
  rivet-emu       ROMs as `Machine`s       rivet (CLI), rivet-player (exported PC games), bitstudio (IDE)
  rivet-screen    scaling and CRT shader   rivet-web (exported web pages)
@@ -30,10 +31,11 @@ an IDE around them.
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
 | `rivet-mips` | MIPS assembler and code generator; knows no console |
 | `rivet-ps1` | PlayStation runtime, textures and meshes in its formats, and the program file or the image of a disc |
+| `rivet-n64` | Nintendo 64 runtime, the microcode and its assembler, textures and meshes in its formats, and the cartridge |
 | `rivet-space` | Reads `.mesh`, OBJ and `.level` files, and makes of them and of boards what programs hold; the floors and walls of a level |
 | `rivet-raster` | Turns, lights, sorts and draws faces as a PlayStation does, for the PC |
 | `rivet-machine` | The `Machine` trait; scripted headless runs, and recording scripts; a desktop window with sound |
-| `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx, a Nintendo 64 on RustyN64 (nothing builds for it yet) |
+| `rivet-emu` | Mega Drive and Super Nintendo `Machine`s on the jgenesis cores, a PlayStation on starpsx, a Nintendo 64 on RustyN64 |
 | `rivet-project` | `rivet.toml`, templates, which versions of its sources a machine gets, and `build(project, target)` |
 | `rivet-cli`, `rivet-player` | The `rivet` command; the program an exported PC game is attached to |
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
@@ -85,7 +87,8 @@ seen. On the PC, `rivet-raster` draws it; on the PlayStation, `rivet-ps1/runtime
 loop for each kind of face (`faces.rs`) puts the faces in a list, which the drawing chip reads while the game
 works on the next one. Both compute with the same whole numbers, whose limits are in `rivet_mir::space`, and
 `tests/conformance/meshes.rs` compares their pictures. Near faces with a texture are cut into pieces on both
-(`near.rs` and `near.s`), so that it bends less. What a mesh file may say is checked once, in
+(`near.rs` and `near.s`), so that it bends less. The Nintendo 64 goes [a way of its own](n64-hardware.md#how-it-draws),
+with a depth for each pixel, and `conformance/nintendo.rs` looks whether its pictures are alike. What a mesh file may say is checked once, in
 `rivet-space`, which also puts faces that are alike next to each other, since their order counts.
 
 **Lamps are light for the next mesh.** `HalOp::Lamp` gives one to its corners, as the mesh sees it, and `HalOp::Glow` a second
@@ -123,6 +126,7 @@ until the meshes are drawn (`rivet-pc/src/space.rs`).
 that is there has it. The PC only looks the lists up. For the PlayStation, `rivet-ps1/src/stages.rs` puts the pictures and meshes of each on a disc,
 as the console holds them and with their addresses, so that `runtime/cd.s` only copies: pictures to the drawing chip, and the rest to
 one place in memory, which begins with the tables that say where each mesh and texture is. `disc.rs` and `sector.rs` write the image.
+On the Nintendo 64 they lie in the cartridge, and `rivet-n64/runtime/stages.s` copies them.
 
 **A level is tables and nothing else.** The compiler turns a `.level` into constant tables
 (`rivet-compiler/src/levels.rs`): what stands where and how it is turned, the floors and walls that `rivet_space::Touch`
@@ -134,7 +138,8 @@ are read by the same code (`rivet-compiler/src/things/`) and made by the same pa
 
 `crates/rivet-project/tests/conformance/space.rs` runs plain Rivet programs in 3D projects and compares what
 they log with the interpreter. What the PlayStation backend knows about the console, and from
-where, is in [ps1-hardware.md](ps1-hardware.md).
+where, is in [ps1-hardware.md](ps1-hardware.md), and for the Nintendo 64 in [n64-hardware.md](n64-hardware.md): how its
+microcode draws, what that costs, and what looks different.
 
 ## Tables for enums
 
@@ -429,6 +434,7 @@ no word of it in their header.
   PlayStation has it (`Target::saves_on_card`), and only the prelude knows when to call it. The copies
   of the slots have whole sectors (`Kind::save_copy`), so that a sector that is cut off is never one
   of the good copy. For a new file the entry in the directory is written last.
+- **Nintendo 64:** 32 KiB of memory with a battery, announced in the header (`runtime/saves.s`).
 
 **Voices.** Six voices, or sixteen in a 3D project, play the `instruments` of `Assets`, voices of the Mega Drive's
 FM chip as described in `crates/rivet-mir/src/instruments.rs`.
@@ -458,6 +464,7 @@ voice is on the left and on the right, up to 256.
   anything else: until then they lie where the program's variables are afterwards
   (`Section::Start` of `rivet-mips`), so that they only make the file longer. `runtime/sound.s`
   answers `Voice` from tables of what each recording is good for.
+- Nintendo 64: recordings as they are, which the processor mixes (`rivet-n64/runtime/sound.s`), as no chip does.
 
 **Samples.** A `Timbre::Sample` is a recording as its WAV file has it. Every backend
 converts it with `rivet-sample`: `heard_rate` chooses a rate from the notes it is struck

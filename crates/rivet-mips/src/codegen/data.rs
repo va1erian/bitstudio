@@ -1,6 +1,6 @@
 //! Tables and variables.
 
-use rivet_mir::{Global, Program, Ty};
+use rivet_mir::{Global, Program};
 
 use crate::link::REACH;
 use crate::{Item, Section};
@@ -40,18 +40,12 @@ pub fn near(program: &Program) -> Vec<bool> {
     near
 }
 
-fn bytes(ty: Ty, values: &[i32]) -> Vec<u8> {
-    let bytes = values.iter().map(|value| value.to_le_bytes());
-    let each = ty.bytes() as usize;
-    bytes.flat_map(|b| b.into_iter().take(each)).collect()
-}
-
 /// The constant tables, as `t<n>`.
 pub fn tables(program: &Program, out: &mut Vec<Item>) {
     for (id, table) in program.tables.iter().enumerate() {
         out.push(Item::Align(4));
         out.push(Item::Label(format!("t{id}")));
-        out.push(Item::Bytes(bytes(table.ty, &table.data)));
+        out.push(Item::Numbers(table.ty, table.data.clone()));
     }
     out.push(Item::Align(4));
 }
@@ -62,10 +56,9 @@ pub fn globals(program: &Program, out: &mut Vec<Item>) {
     out.push(Item::Section(Section::Data));
     for id in by_size(program, true).into_iter().rev() {
         let global = &program.globals[id];
-        let data = bytes(global.ty, &global.init);
-        let rest = size(global) - data.len() as u32;
+        let rest = size(global) - global.ty.bytes() * global.init.len() as u32;
         out.push(Item::Label(format!("g{id}")));
-        out.push(Item::Bytes(data));
+        out.push(Item::Numbers(global.ty, global.init.clone()));
         out.push(Item::Space(rest));
     }
     out.push(Item::Section(Section::Bss));

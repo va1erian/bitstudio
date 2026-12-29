@@ -10,11 +10,12 @@ use xui::widget::{ComboBox, Menu};
 
 /// The commands that choose a machine, with its [`Target::id`]. "PC" is the one of the
 /// project's kind.
-const COMMANDS: [(Cmd, &str); 4] = [
+const COMMANDS: [(Cmd, &str); 5] = [
     (Cmd::TargetPc, "pc"),
     (Cmd::TargetMegaDrive, "md"),
     (Cmd::TargetSnes, "snes"),
     (Cmd::TargetPs1, "ps1"),
+    (Cmd::TargetNintendo64, "n64"),
 ];
 
 /// The chooser in the toolbar. Its items cannot change, so that it is made anew for

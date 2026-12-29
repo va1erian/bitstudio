@@ -3,7 +3,7 @@
 Rivet is a small language for 2D games. It looks like Rust, has entities,
 components and systems built in, and compiles the same source to a Mega Drive
 ROM, a Super Nintendo ROM and a PC program. [3D projects](#3d-projects) are for the
-PlayStation and the PC.
+PlayStation, the Nintendo 64 and the PC.
 
 ```rust
 let STAR = image("gfx/star.png", 8, 8);
@@ -657,7 +657,7 @@ with whoever carries it: then it only moves on the screen at the edge of a map.
 
 ## The machine
 
-`target.pc`, `target.megadrive`, `target.snes` and `target.ps1` are constants; an `if` on them
+`target.pc`, `target.megadrive`, `target.snes`, `target.ps1` and `target.n64` are constants; an `if` on them
 leaves only one branch in the program.
 
 `targets` in `rivet.toml` names the machines a project is for, of `"pc"`, `"md"` and `"snes"`.
@@ -703,26 +703,26 @@ run on the PC, and so know only its version.
 
 ## 3D projects
 
-3D projects run on a PC and a PlayStation. [Your first 3D game](guide/first-3d-game.md) builds one step by step.
+3D projects run on a PC, a PlayStation and a Nintendo 64. [Your first 3D game](guide/first-3d-game.md) builds one step by step.
 
 A project is for 2D or for 3D, which `kind` in `rivet.toml` says. It is `"2d"` if left out.
 
 ```toml
 title = "Crate Yard"
 kind = "3d"
-targets = ["pc", "ps1"]     # all of these if left out
-rate = 30                   # pictures a second on a PlayStation: 30, or 60 if left out
+targets = ["pc", "ps1", "n64"]  # all of these if left out
+rate = 30                       # pictures a second on a console: 30, or 60 if left out
 ```
 
 **Systems run 60 times a second on every machine**, so a game is as fast on each, and the PC always shows 60
-pictures a second. With a `rate` of 30, a PlayStation shows what every second round of the systems draws, and leaves
+pictures a second. With a `rate` of 30, a console shows what every second round of the systems draws, and leaves
 out what the others draw. Drawing then has twice the time; the systems themselves do not. A game that needs more
 time than there is runs slower.
 
 Values, functions, entities, events, scripts, `pad`, `random`, `log` and [saved games](#saved-games) are the same in
 both, and [sounds](#sound) are as well, with [more of them at once](#sounds-in-space).
 What makes pictures is not: a 3D project has no playfields, sprites or canvas,
-and says so where one is used. Its screen is 320x240 on both machines. It has [stages of its own kind](#stages-in-space).
+and says so where one is used. Its screen is 320x240 on all three machines. It has [stages of its own kind](#stages-in-space).
 
 | | |
 |---|---|
@@ -867,8 +867,8 @@ with 15 colours; `rivet size` tells how much is taken.
 A last value says how a picture is [mixed](#water-glow-and-shadows) with what is behind it:
 `texture("gfx/fire.png", 16, 32, add)`, `texture("gfx/web.png", half)`.
 
-**Textures bend** a little on faces that go away from the camera, because the machine knows nothing of their depth
-while it draws. The PC does the same. Faces with a texture that are nearer than 12 units are cut into pieces while
+**Textures bend** a little on faces that go away from the camera, because a PlayStation knows nothing of their depth
+while it draws. The PC does the same, and a Nintendo 64 does not. Faces with a texture that are nearer than 12 units are cut into pieces while
 the game runs, so that a wall may be made of large faces. Textures do not repeat on a face: 3 or 4 units
 with one picture of 32x32 is a good size.
 
@@ -926,6 +926,7 @@ face e:0,0 f:32,0 g:32,32 h:0,32 texture=water mix=half
 - Light and lamps fall on such faces as on others. A glow that is to shine in the dark is best a board, on which none
   falls.
 - In the fog, what is added fades away, and the rest takes the colour of the fog.
+- On a Nintendo 64 `add` is softer on what is bright already: there a sum beyond the brightest would begin anew at black.
 - The machine draws the farthest first. What is mixed and as deep as something else lies over it; a shadow on a large
   floor needs a floor with some `behind`, like feet.
 - What is behind is drawn as well, so much of the picture seen through several faces takes the drawing chip long.
@@ -1126,7 +1127,7 @@ on enter_tower { screen.stage(TOWER); space.open(TOWER_LEVEL); }
 - The first stage as written, in `main.rv` and then in the other files by name, is there from the start. A program has at most 128, and they are values, as in
   `let PLACES: [stage; 2] = [CAVES, TOWER];`.
 - **What is not there is not drawn**, and nothing says so. Its floors, walls and things are still there, as only meshes and textures come and go.
-- `screen.stage` waits until all has come: at once on the PC, and on the PlayStation a second for each 300 KiB, once the drive has found the place. The last
+- `screen.stage` waits until all has come: at once on the PC, nearly so from the cartridge of a Nintendo 64, and on the PlayStation a second for each 300 KiB, once the drive has found the place. The last
   picture stays meanwhile and the song goes on. What was drawn before in the same round is not shown, and no time passes for the game.
   A stage that is there already does not come again.
 
@@ -1379,7 +1380,8 @@ drew what it is not meant for: a list that must not take it waits a turn first.
 `pad2` is the second pad.
 
 A 3D project also has `pad.y`, `pad.l`, `pad.r` and `pad.select`. On a PlayStation A, B, C and Y are cross,
-circle, square and triangle, and L and R are L1 and R1.
+circle, square and triangle, and L and R are L1 and R1. On a Nintendo 64 A, B, L, R and start are what they say, C is the
+trigger Z, and Y and select are the yellow buttons up and down.
 
 Its `pad.stick` is where somebody wants to go: a `vec` with `x` to the right and `z` away, at most 1 long. It is the stick
 of a controller, the left one where there are two. Where that rests, or where there is none, the four directions give it, so
@@ -1398,7 +1400,7 @@ controller is C too.
 ## Saved games
 
 What has `@saved` before it is kept for the next time the game is played: in the battery memory
-of a cartridge, on the memory card of a PlayStation, in a file on a PC, in the browser's storage on a
+of a cartridge, also on a Nintendo 64, on the memory card of a PlayStation, in a file on a PC, in the browser's storage on a
 web page. There are three slots, and `save.slots` is that number.
 
 ```rust
@@ -1655,7 +1657,7 @@ second if they fill it, so a program with many instruments starts later there.
 
 A PlayStation has 512 KiB for the recordings of a program, and those of FM instruments and of
 its noise, 16 KiB, are among them. They are part of the program as well, and are made like those of the Super
-Nintendo: with more instruments than fit, all get shorter.
+Nintendo: with more instruments than fit, all get shorter. On a Nintendo 64 they get what the rest of the program leaves of its 4 MiB.
 
 The language's own are written the same way, in
 [instruments.snd](../crates/rivet-compiler/src/prelude/instruments.snd).
@@ -1686,6 +1688,7 @@ The compiler converts a recording for each machine:
 - **Super Nintendo**: it is one of the 64 recordings, at up to 22 kHz. If all do not fit into
   the 64 KiB, their rate is lowered, so short ones sound better.
 - **PlayStation**: the same, at up to 44 kHz and in 512 KiB.
+- **Nintendo 64**: the same, at up to 32 kHz and in the memory that is left.
 - **Mega Drive**: it is played with 8 bits at about 10.5 kHz, and is as large in the ROM as
   that takes, or twice that if it is struck at several notes. One that goes on while it is held has at most 32 KB. Two sound at a
   time, one of which is a drum: an instrument that all notes of the program strike at the

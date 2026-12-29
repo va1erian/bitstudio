@@ -6,6 +6,7 @@ use std::fmt::Write as _;
 use rivet_machine::{Machine, Pad, encode_png};
 use rivet_project::{Game, Target, Unsaved};
 
+use crate::ALIKE;
 use crate::common::{game, machine, project};
 use crate::levels;
 
@@ -107,7 +108,7 @@ fn lit(picture: &[[u8; 4]], part: usize, lines: std::ops::Range<usize>) -> usize
 fn each_stage_shows_what_it_has() {
     let files = files();
     let source = format!("{NAMES}\n{TOUR}");
-    let [pc, console] = Target::SPACE.map(|target| {
+    let [pc, console] = ALIKE.map(|target| {
         let mut machine = machine(&source, &files, target);
         shown(machine.as_mut(), 4)
     });

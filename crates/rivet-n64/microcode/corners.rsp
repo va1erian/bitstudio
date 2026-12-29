@@ -1,0 +1,302 @@
+; From the corners of a mesh to those on the screen, eight at a time.
+
+; What comes in, for eight corners after each other: x, y and z in 256ths of a unit, the places
+; on the texture in 32nds of a pixel, and with a byte each where the corner looks and its colour.
+IN_X = 0
+IN_Y = 16
+IN_Z = 32
+IN_S = 48
+IN_T = 64
+IN_LOOK = 80            ; x, y and z
+IN_COLOR = 104          ; red, green and blue
+
+BEHIND = 40             ; in the state: how much farther something is than it is, two halves
+
+xi = $v24
+yi = $v25
+zi = $v26
+wi = $v27               ; 1 through z
+xf = $v28
+yf = $v29
+zf = $v30
+wf = $v31
+red = $v13
+green = $v14
+blue = $v15
+s_out = $v22
+t_out = $v23
+
+; Takes a block at s1 and puts its corners at s2, and moves both on. Changes t8, t9 and v10 to
+; v31.
+see_block:
+    lqv     v10, IN_X(s1)
+    lqv     v11, IN_Y(s1)
+    lqv     v12, IN_Z(s1)
+    vmudh   v13, v10, turn_1.e0     | lpv v16, IN_LOOK(s1)
+    vmadh   v13, v11, turn_1.e1     | lpv v17, IN_LOOK+8(s1)
+    vmadh   v13, v12, turn_1.e2     | lpv v18, IN_LOOK+16(s1)
+    vsar    xf, 1                   | lqv s_out, IN_S(s1)
+    vsar    xi, 0                   | lqv t_out, IN_T(s1)
+    vmudh   v13, v10, turn_1.e4     | lhu t9, state+LAMPS(zero)
+    vmadh   v13, v11, turn_1.e5     | li t8, state+112
+    vmadh   v13, v12, turn_1.e6
+    vsar    yf, 1
+    vsar    yi, 0
+    vmudh   v13, v10, turn_2.e0
+    vmadh   v13, v11, turn_2.e1
+    vmadh   v13, v12, turn_2.e2
+    vsar    zf, 1
+    vsar    zi, 0
+    vaddc   xf, xf, rest.e0
+    vadd    xi, xi, turn_2.e4
+    vaddc   yf, yf, rest.e1
+    vadd    yi, yi, turn_2.e5
+    vaddc   zf, zf, rest.e2
+    vadd    zi, zi, turn_2.e6
+    ; How much a corner looks to where the two lights come from.
+    vmulf   v19, v16, light.e0
+    vmacf   v19, v17, light.e1
+    vmacf   v19, v18, light.e2
+    vmulf   v20, v16, glow.e0
+    vmacf   v20, v17, glow.e1
+    vmacf   v20, v18, glow.e2
+    vge     v19, v19, zero_v
+    vge     v20, v20, zero_v
+    vmulf   red, v19, light.e4
+    vmacf   red, v20, glow.e4
+    vmulf   green, v19, light.e5
+    vmacf   green, v20, glow.e5
+    vmulf   blue, v19, light.e6
+    vmacf   blue, v20, glow.e6
+    vadd    red, red, shade.e0
+    vadd    green, green, shade.e1
+    beqz    t9, .colors
+    vadd    blue, blue, shade.e2
+    ; Lamps have 1 - (d / reach)^2 of their light at a distance of d. All in halves of the
+    ; steps of the points, so that a lamp may be far beside them.
+    vmudm   v10, v10, half
+    vmudm   v11, v11, half
+    vmudm   v12, v12, half
+.lamp:
+    lqv     v19, 0(t8)              ; where it is, and 1 through its reach in two halves
+    addiu   t8, t8, 16
+    vsub    v16, v10, v19.e0
+    vsub    v17, v11, v19.e1
+    vsub    v18, v12, v19.e2
+    vmudm   v20, v16, v19.e7
+    vmadh   v16, v16, v19.e3
+    vmudm   v20, v17, v19.e7
+    vmadh   v17, v17, v19.e3
+    vmudm   v20, v18, v19.e7
+    vmadh   v18, v18, v19.e3
+    vmulf   v20, v16, v16
+    vmacf   v20, v17, v17
+    vmacf   v20, v18, v18
+    vxor    v20, v20, most          ; 1 less that
+    vmulf   v16, v20, v19.e4
+    vmulf   v17, v20, v19.e5
+    vmulf   v18, v20, v19.e6
+    vadd    red, red, v16           | addiu t9, t9, -1
+    vadd    green, green, v17
+    bnez    t9, .lamp
+    vadd    blue, blue, v18
+.colors:
+    luv     v16, IN_COLOR(s1)
+    luv     v17, IN_COLOR+8(s1)
+    luv     v18, IN_COLOR+16(s1)
+    vmulf   red, v16, red
+    vmudh   red, red, eight
+    vmulf   green, v17, green
+    vmudh   green, green, eight
+    vmulf   blue, v18, blue
+    vmudh   blue, blue, eight
+    vlt     red, red, shade.e3
+    vlt     green, green, shade.e3
+    vlt     blue, blue, shade.e3
+    addiu   s1, s1, BLOCK
+    ; Goes on in `project`.
+
+; Puts eight corners at s2 that the camera sees in x, y and z, and moves s2 on. Changes t8,
+; t9 and v10 to v31. Eight in a row, so all lanes at once.
+project:
+    ; Someone else is behind where it is, for the depth alone. That needs 1 through another z.
+    lw      t9, state+BEHIND(zero)
+    beqz    t9, .there
+    move    t8, ra
+    vaddc   v20, zf, rest.e5
+    jal     through
+    vadd    v21, zi, rest.e4
+    jal     deepen
+    nop
+.there:
+    vaddc   v20, zf, zero_v
+    jal     through
+    vadd    v21, zi, zero_v
+    bnez    t9, .deep
+    nop
+    jal     deepen
+    nop
+.deep:
+    move    ra, t8
+    ; Now v11 and v10 are four times the lens through z.
+    vmudl   v12, xf, v10
+    vmadm   v12, xi, v10
+    vmadn   v12, xf, v11
+    vmadh   v16, xi, v11
+    vmudl   v12, yf, v10
+    vmadm   v12, yi, v10
+    vmadn   v12, yf, v11
+    vmadh   v17, yi, v11
+    ; What is odd is put together in v12.
+    vabs    v20, v16, v16
+    vabs    v21, v17, v17
+    vadd    v16, v16, middle_x
+    vge     v20, v20, v21
+    vadd    v17, v17, middle_y
+    vlt     v21, v20, wide
+    vmrg    v12, zero_v, wide_flag
+    vge     v20, v16, zero_v
+    vmrg    v21, zero_v, one
+    vor     v12, v12, v21
+    vlt     v20, v16, width
+    vmrg    v21, zero_v, two
+    vor     v12, v12, v21
+    vge     v20, v17, zero_v
+    vmrg    v21, zero_v, k2.e4
+    vor     v12, v12, v21
+    vlt     v20, v17, height
+    vmrg    v21, zero_v, eight
+    vor     v12, v12, v21
+    ; How clear of fog: from where it begins on, less by as much for each step.
+    vsubc   v20, zf, shade.e5
+    vsub    v21, zi, shade.e4
+    vmudl   v10, v20, shade.e7
+    vmadm   v10, v21, shade.e7
+    vmadn   v10, v20, shade.e6
+    vmadh   v10, v21, shade.e6
+    vge     v10, v10, zero_v
+    vne     v20, v10, zero_v
+    vmrg    v21, zero_v, gone_flag
+    vor     v12, v12, v21
+    ; What takes light away does so as much as the brightest part of its colour adds.
+    vge     v20, red, green
+    vge     v20, v20, blue
+    vor     v20, v20, is_seen
+    vmulf   v10, v10, v20
+    ; Where a corner is that is too near is not known.
+    vsubc   v20, zf, rest.e7
+    vge     v20, zi, rest.e6
+    vmrg    v12, v12, near_flag
+    vor     v19, v19, v12
+    ; Two colours in each lane.
+    vmudn   v20, red, two
+    vand    v20, v20, high_byte
+    vmudl   v11, green, down_7
+    vor     v20, v20, v11
+    vmudn   v21, blue, two
+    vand    v21, v21, high_byte
+    vmudl   v11, v10, down_7
+    vor     v21, v21, v11
+    ; From a number of each corner in a vector to a corner in a vector, by way of its room.
+    stv     v16.b0, 0(s2)
+    stv     v16.b2, 16(s2)
+    stv     v16.b4, 32(s2)
+    stv     v16.b6, 48(s2)
+    stv     v16.b8, 64(s2)
+    stv     v16.b10, 80(s2)
+    stv     v16.b12, 96(s2)
+    stv     v16.b14, 112(s2)
+    stv     v24.b0, 128(s2)
+    stv     v24.b2, 144(s2)
+    stv     v24.b4, 160(s2)
+    stv     v24.b6, 176(s2)
+    stv     v24.b8, 192(s2)
+    stv     v24.b10, 208(s2)
+    stv     v24.b12, 224(s2)
+    stv     v24.b14, 240(s2)
+    ltv     v16.b0, 0(s2)
+    ltv     v16.b14, 16(s2)
+    ltv     v16.b12, 32(s2)
+    ltv     v16.b10, 48(s2)
+    ltv     v16.b8, 64(s2)
+    ltv     v16.b6, 80(s2)
+    ltv     v16.b4, 96(s2)
+    ltv     v16.b2, 112(s2)
+    ltv     v24.b0, 128(s2)
+    ltv     v24.b14, 144(s2)
+    ltv     v24.b12, 160(s2)
+    ltv     v24.b10, 176(s2)
+    ltv     v24.b8, 192(s2)
+    ltv     v24.b6, 208(s2)
+    ltv     v24.b4, 224(s2)
+    ltv     v24.b2, 240(s2)
+    sqv     v16, 0(s2)
+    sqv     v24, 16(s2)
+    sqv     v17, 32(s2)
+    sqv     v25, 48(s2)
+    sqv     v18, 64(s2)
+    sqv     v26, 80(s2)
+    sqv     v19, 96(s2)
+    sqv     v27, 112(s2)
+    sqv     v20, 128(s2)
+    sqv     v28, 144(s2)
+    sqv     v21, 160(s2)
+    sqv     v29, 176(s2)
+    sqv     v22, 192(s2)
+    sqv     v30, 208(s2)
+    sqv     v23, 224(s2)
+    sqv     v31, 240(s2)
+    jr      ra
+    addiu   s2, s2, 8*CORNER
+
+; 32768 through z, which is in v21 and v20, to `wi` and `wf`, and four times the lens through
+; z to v11 and v10. Changes v12, v16 and v17.
+through:
+    ; The reciprocal is good for 9 bits. It and what it is of have about as many bits each if
+    ; z has 8 less.
+    vmudl   v10, v20, upper
+    vmadm   v11, v21, upper
+    vmadn   v10, zero_v, zero_v
+    vrcph   v12.e0, v11.e0
+    vrcpl   v16.e0, v10.e0
+    vrcph   v12.e0, v11.e1
+    vrcpl   v16.e1, v10.e1
+    vrcph   v12.e1, v11.e2
+    vrcpl   v16.e2, v10.e2
+    vrcph   v12.e2, v11.e3
+    vrcpl   v16.e3, v10.e3
+    vrcph   v12.e3, v11.e4
+    vrcpl   v16.e4, v10.e4
+    vrcph   v12.e4, v11.e5
+    vrcpl   v16.e5, v10.e5
+    vrcph   v12.e5, v11.e6
+    vrcpl   v16.e6, v10.e6
+    vrcph   v12.e6, v11.e7
+    vrcpl   v16.e7, v10.e7
+    vrcph   v12.e7, zero_v.e0
+    ; Newton's step: r (2 - z r) is twice as good. The product with z is near half of 1 here.
+    vmudl   v17, v10, v16
+    vmadm   v17, v11, v16
+    vmadn   v17, v10, v12
+    vmudn   v17, v17, less_two
+    vsar    v10, 1
+    vadd    v10, v10, two
+    vmudn   v20, v16, upper
+    vmadh   v21, v12, upper
+    vmudl   v11, v20, v17
+    vmadm   v11, v21, v17
+    vmadn   wf, v20, v10
+    vmadh   wi, v21, v10
+    vmudl   v10, wf, rest.e3
+    vmadm   v11, wi, rest.e3
+    jr      ra
+    vmadn   v10, zero_v, zero_v
+
+; The depth for the RDP of that, to v18 and v19. Changes v12 and v16.
+deepen:
+    vmudn   v12, v10, upper
+    vmadh   v16, v11, upper
+    vsubc   v19, zero_v, v12
+    vsub    v18, zero_v, v16
+    jr      ra
+    vadd    v18, v18, most

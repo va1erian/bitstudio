@@ -167,7 +167,11 @@ impl Studio {
             Cmd::Reset => self.reset_game(),
             Cmd::Screenshot => self.screenshot(),
             Cmd::Emulator => self.external_emulator(ui),
-            Cmd::TargetPc | Cmd::TargetMegaDrive | Cmd::TargetSnes | Cmd::TargetPs1 => {
+            Cmd::TargetPc
+            | Cmd::TargetMegaDrive
+            | Cmd::TargetSnes
+            | Cmd::TargetPs1
+            | Cmd::TargetNintendo64 => {
                 self.choose_target(command);
             }
             Cmd::Light => self.choose_theme(ThemeChoice::Light, ui),

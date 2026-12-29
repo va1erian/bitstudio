@@ -150,8 +150,8 @@ To **look around**, drag with the right button. W, A, S, D walk, Q and E go down
 goes to where the pointer is, and the middle button drags the level along. **Look at it** (F) goes
 to what is chosen, or shows all, and **From above** is the best place to begin.
 
-What is drawn is what the PC and the PlayStation draw, pixel by pixel, and the thin lines are the edges of
-their screen. The status bar says **how full the list of faces is** from where the camera is. Go to
+What is drawn is what the PC and the PlayStation draw, pixel by pixel, and nearly what a Nintendo 64 does. The thin lines are the edges of
+their screen. The status bar says, for the PC and the PlayStation, **how full the list of faces is** from where the camera is. Go to
 where a player will be and look: over 100% the machine leaves something out, and the
 game's panel says so too when it happens there.
 

@@ -4,7 +4,9 @@
 use rivet_machine::Pad;
 use rivet_project::{MANIFEST, Target, Unsaved};
 
+use crate::ALIKE;
 use crate::common::machine;
+use crate::nintendo::looks_like;
 
 type Pixels = Vec<[u8; 4]>;
 
@@ -87,6 +89,18 @@ fn picture(source: &str, files: &Unsaved, target: Target) -> Pixels {
     machine.picture().as_chunks::<4>().0.to_vec()
 }
 
+/// Checks that a Nintendo 64 shows about the same where it can.
+///
+/// The ground begins behind the camera, so that both cut it there. The colours between its
+/// corners are then even in space on this console, and even on the screen on a PC.
+fn on_nintendo(pc: &Pixels, source: &str, files: &Unsaved, mix: &str) {
+    let nintendo = picture(source, files, Target::Nintendo64);
+    // It cannot add light like the others: see `added_light_only_makes_things_brighter`.
+    if !mix.contains("add") {
+        looks_like(pc, &nintendo, 550, source);
+    }
+}
+
 /// What the PC shows of all looks, if the console shows the same but for `most` pixels.
 fn compared(mix: &str, most: usize, setup: &str, draw: &str) -> Pixels {
     let names: String = (0..LOOKS.len())
@@ -101,7 +115,8 @@ fn compared(mix: &str, most: usize, setup: &str, draw: &str) -> Pixels {
          system show {{ space.draw(BEHIND, vec(0.0, 0.0, 0.0), 0, 0, 0, WHITE); {draw} }}"
     );
     let files = files(mix);
-    let [pc, console] = Target::SPACE.map(|target| picture(&source, &files, target));
+    let [pc, console] = ALIKE.map(|target| picture(&source, &files, target));
+    on_nintendo(&pc, &source, &files, mix);
     let wrong = difference(&pc, &console);
     let first = wrong
         .first()
@@ -160,7 +175,11 @@ fn what_is_mixed_lies_over_what_is_as_deep() {
         );
         for target in Target::SPACE {
             let middle = picture(source, &files, target)[120 * 320 + 160];
-            assert_eq!(middle, [123, 0, 123, 255], "on {}", target.title());
+            // One of the 32 steps of a colour, which a Nintendo 64 also rounds up in places.
+            let step = if target == Target::Nintendo64 { 9 } else { 0 };
+            let near = |(shown, half): (&u8, u8)| shown.abs_diff(half) <= step;
+            let is_half = middle.iter().zip([123, 0, 123, 255]).all(near);
+            assert!(is_half, "{middle:?} on {}", target.title());
         }
     }
 }
@@ -257,6 +276,33 @@ fn a_full_frame_leaves_out_the_same_mixed_faces() {
     }
 }
 
+/// Each of these meshes is drawn with something else, which takes most of the room that a
+/// Nintendo 64 has for a frame. The orders to draw them come last, and need some as well.
+#[test]
+fn more_mixed_meshes_than_fit_leave_room_to_draw_them() {
+    let source = "let LOOK = mesh(\"look0.mesh\"); let mut turns: i32 = 0;
+        system show {
+            for row in 0..40 { for at in 0..30 {
+                let place = vec(at as fix * 0.5 - 7.0, row as fix * 0.3 - 6.0, 9.0 + at as fix * 0.1);
+                space.draw(LOOK, place, 100, 200, 0, color(40, 30, 20));
+            } }
+            turns += 1;
+            log(turns);
+        }";
+    for mix in MIXES {
+        let mut machine = machine(source, &files(mix), Target::Nintendo64);
+        let mut turns = Vec::new();
+        for _ in 0..30 {
+            machine.step([Pad(0); 2]).expect("it runs");
+            turns.extend(machine.take_log());
+        }
+        assert!(turns.len() > 6, "{mix}: only {turns:?}");
+        let pixels = machine.picture().as_chunks::<4>().0;
+        let lit = pixels.iter().filter(|p| p[..3] != [0; 3]).count();
+        assert!(lit > 40_000, "{mix}: only {lit} pixels");
+    }
+}
+
 #[test]
 fn pictures_and_boards_are_mixed_too() {
     for mix in ["half", "add"] {
@@ -277,7 +323,58 @@ fn pictures_and_boards_are_mixed_too() {
              }}"
         );
         let files = files("");
-        let [pc, console] = Target::SPACE.map(|target| picture(&source, &files, target));
+        let [pc, console] = ALIKE.map(|target| picture(&source, &files, target));
+        on_nintendo(&pc, &source, &files, mix);
         assert!(difference(&pc, &console).len() <= 100, "{mix}");
     }
+}
+
+/// The sums of a Nintendo 64 begin anew at black beyond the brightest. So it takes as much
+/// light away from what is behind as it adds, which gives less than the sum, but never less
+/// than what is added alone.
+#[test]
+fn added_light_only_makes_things_brighter() {
+    let boards = "space.board(TREE, 0, vec(-1.0, 1.0, 0.0), 2.0, WHITE);
+        space.board(WISP, 1, vec(1.0, 1.0, 0.0), 2.0, WHITE);
+        screen.draw(TREE, 0, 20, 30, WHITE); screen.draw(TREE, 0, 240, 50, color(255, 100, 40));
+        screen.draw(WISP, 2, 200, 60, WHITE);";
+    let white = "space.light(vec(0.0, -1.0, 0.0), WHITE, WHITE);";
+    let fog = "space.fog(3.0, 9.0);";
+    for setup in ["", white, fog] {
+        for add in [&all_looks("0.0", "WHITE"), boards] {
+            let behind = "space.draw(BEHIND, vec(0.0, 0.0, 0.0), 0, 0, 0, WHITE);";
+            let [behind, alone, both] =
+                [behind, add, &format!("{behind} {add}")].map(|draw| added(setup, draw));
+            let mut lit = 0;
+            for at in 0..both.len() {
+                for part in 0..3 {
+                    let [behind, alone, both] =
+                        [&behind, &alone, &both].map(|p| i32::from(p[at][part]));
+                    let most = (behind + alone).min(255);
+                    let is_between = both >= alone - 17 && both <= most + 17;
+                    let place = (at % 320, at / 320);
+                    assert!(
+                        is_between,
+                        "{both} of {behind} and {alone} at {place:?}: {setup} {add}"
+                    );
+                    lit += usize::from(both > behind + 17);
+                }
+            }
+            assert!(lit > 10_000, "only {lit} are brighter: {setup} {add}");
+        }
+    }
+}
+
+/// What a Nintendo 64 draws where all that is mixed is added.
+fn added(setup: &str, draw: &str) -> Pixels {
+    let names: String = (0..LOOKS.len())
+        .map(|n| format!("let L{n} = mesh(\"look{n}.mesh\");\n"))
+        .collect();
+    let source = format!(
+        "{names} let BEHIND = mesh(\"behind.mesh\"); let WHITE = color(255, 255, 255);
+         let TREE = texture(\"gfx/tree.png\", add); let WISP = texture(\"gfx/wisp.png\", 16, 16, add);
+         on start {{ camera.at = vec(0.0, 1.0, -4.0); {setup} }}
+         system show {{ {draw} }}"
+    );
+    picture(&source, &files("mix=add"), Target::Nintendo64)
 }

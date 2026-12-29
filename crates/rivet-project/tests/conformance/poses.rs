@@ -7,6 +7,7 @@ use crate::common::{machine, project};
 use crate::figures::{BOX, LIMB};
 use crate::levels;
 use crate::meshes::difference;
+use crate::nintendo::looks_like;
 use rivet_machine::{Machine, Pad};
 use rivet_project::{Target, Unsaved};
 
@@ -94,11 +95,12 @@ fn pictures(machine: &mut dyn Machine, poses: usize) -> Vec<Picture> {
 #[test]
 fn the_figures_of_a_whole_game_are_alike_on_both_machines() {
     let (source, files) = game(0..FIGURES, &SHOWN);
-    let [pc, console] = Target::SPACE.map(|target| {
+    let [pc, console, nintendo] = Target::SPACE.map(|target| {
         let mut machine = machine(&source, &files, target);
         pictures(machine.as_mut(), SHOWN.len())
     });
     for (at, (pc, console)) in pc.iter().zip(&console).enumerate() {
+        looks_like(pc, &nintendo[at], 15, &format!("{:?}", SHOWN[at]));
         let wrong = difference(pc, console).len();
         assert!(wrong <= 200, "{wrong} differ in {:?}", SHOWN[at]);
         assert!(pc.iter().any(|pixel| *pixel != pc[0]), "nothing is there");

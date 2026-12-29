@@ -87,8 +87,8 @@ here. Its file and its note are written on the Code face.
 
 ## Hear it
 
-- **PC**, **Mega Drive** and **Super Nintendo** choose the machine you hear; in a 3D project, **PC** and
-  **PlayStation**.
+- **PC**, **Mega Drive** and **Super Nintendo** choose the machine you hear; in a 3D project, **PC**,
+  **PlayStation** and **Nintendo 64**.
 - Play the piano with the mouse, or click it and use the computer's keyboard:
   <kbd>Z</kbd> to <kbd>M</kbd> for one octave and <kbd>Q</kbd> to <kbd>P</kbd> for the
   ones above, with the black keys in the row over each. <kbd>Page Up</kbd> and

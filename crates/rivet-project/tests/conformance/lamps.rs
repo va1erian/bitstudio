@@ -3,6 +3,7 @@
 use crate::common::machine;
 use crate::levels;
 use crate::meshes::difference;
+use crate::nintendo::looks_like;
 use rivet_machine::Pad;
 use rivet_project::Target;
 
@@ -70,7 +71,10 @@ fn compared(pixels: usize, source: &str) -> Vec<Vec<[u8; 4]>> {
             machine.step([Pad(0); 2]).expect("it runs");
         }
         if frame % 32 == 28 {
-            let [pc, console] = machines.each_ref().map(|m| m.picture().as_chunks::<4>().0);
+            let [pc, console, nintendo] =
+                machines.each_ref().map(|m| m.picture().as_chunks::<4>().0);
+            // Faces that reach into each other: the PC draws one of them last.
+            looks_like(pc, nintendo, 200, &format!("{frame} {source}"));
             let wrong = difference(pc, console).len();
             assert!(wrong <= pixels, "{wrong} differ at {frame}: {source}");
             stops.push(pc.to_vec());

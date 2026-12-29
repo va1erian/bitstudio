@@ -27,7 +27,7 @@ impl Options {
     /// How many vertical blanks a picture lasts on the target. The PC has time for each.
     pub(crate) const fn blanks(&self) -> u8 {
         match self.target {
-            Target::Ps1 => self.rate.blanks(),
+            Target::Ps1 | Target::Nintendo64 => self.rate.blanks(),
             _ => 1,
         }
     }

@@ -10,8 +10,11 @@ use rivet_project::{MANIFEST, Target, Unsaved};
 /// just pressed. A fraction below 0 counts as one more.
 type Turn = [i32; 4];
 
+/// Begins what a turn tells, as a frame may end in the middle of that.
+const BEGIN: i32 = 99_999;
+
 const TELLS: &str = "system tell {
-    let way = pad.stick;
+    let way = pad.stick; log(99999);
     log((way.x * 1000.0) as i32); log((way.z * 1000.0) as i32);
     log(pad.up as i32 | (pad.down as i32 << 1) | (pad.left as i32 << 2) | (pad.right as i32 << 3));
     log(pad.pressed.up as i32 | (pad.pressed.right as i32 << 3));
@@ -37,7 +40,8 @@ fn turns(machine: &mut dyn Machine, pad: Pad, frames: u32) -> Vec<Turn> {
         .iter()
         .map(|line| line.parse().expect("a number"))
         .collect();
-    log.as_chunks::<4>().0.to_vec()
+    let whole = log.split(|told| *told == BEGIN).skip(1);
+    whole.filter_map(|turn| turn.try_into().ok()).collect()
 }
 
 /// What a machine sees of a pad once it has it.
@@ -57,14 +61,25 @@ fn a_stick_is_the_same_on_all_machines() {
         .flat_map(|x| places.map(|up| at(*x, up)))
         .collect();
     pads.push(at(5, 5) | Pad(Button::Up as u32));
-    let [pc, console] = Target::SPACE.map(|target| {
+    let [pc, consoles @ ..] = Target::SPACE.map(|target| {
         let mut machine = started(target);
         pads.iter()
             .map(|pad| seen(machine.as_mut(), *pad))
             .collect::<Vec<Turn>>()
     });
-    for ((pad, pc), console) in pads.iter().zip(&pc).zip(&console) {
-        assert_eq!(pc, console, "{:?}", pad.stick());
+    for (at, (pad, pc)) in pads.iter().zip(&pc).enumerate() {
+        for (console, target) in consoles.iter().zip(&Target::SPACE[1..]) {
+            // A stick of a Nintendo 64 goes 90 steps to each side and not 127, which can be
+            // on the other side of where a direction begins to be held.
+            let rough = *target == Target::Nintendo64;
+            let step = if rough { 16 } else { 0 };
+            let console = console[at];
+            let near = (0..2).all(|part| pc[part].abs_diff(console[part]) <= step);
+            let Stick { x, up } = pad.stick();
+            let between = [x, up].iter().any(|part| [63, 64].contains(&part.abs()));
+            let same = near && (rough && between || pc[2..] == console[2..]);
+            assert!(same, "{:?}: {pc:?} and {console:?}", pad.stick());
+        }
         let far = f64::from(pc[0]).hypot(f64::from(pc[1]));
         assert!(far <= 1002.0, "{:?} is {far} long", pad.stick());
     }

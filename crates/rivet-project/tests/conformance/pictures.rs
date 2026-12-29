@@ -5,6 +5,7 @@ use rivet_project::{Target, Unsaved};
 
 use crate::common::machine;
 use crate::levels;
+use crate::nintendo::looks_like;
 
 const NAMES: &str =
     "let TREE = texture(\"gfx/tree.png\"); let WISP = texture(\"gfx/wisp.png\", 16, 16);
@@ -13,13 +14,14 @@ const NAMES: &str =
 /// What both show of a program that draws the same in all frames.
 fn same(files: &Unsaved, draw: &str) -> Vec<[u8; 4]> {
     let source = format!("{NAMES} system show {{ {draw} }}");
-    let [pc, console] = Target::SPACE.map(|target| {
+    let [pc, console, nintendo] = Target::SPACE.map(|target| {
         let mut machine = machine(&source, files, target);
         for _ in 0..60 {
             machine.step([Pad(0); 2]).expect("it runs");
         }
         machine.picture().as_chunks::<4>().0.to_vec()
     });
+    looks_like(&pc, &nintendo, 20, draw);
     let wrong = (0..pc.len()).find(|at| pc[*at] != console[*at]);
     let wrong = wrong.map(|at| (at % 320, at / 320, pc[at], console[at]));
     assert_eq!(wrong, None, "{draw}");
@@ -123,7 +125,7 @@ fn a_full_frame_takes_no_more_pictures() {
             screen.draw(WISP, 0, (n % 100) * 3, (n / 100) * 8, WHITE);
             n += 1;
         }
-        screen.text(0, 230, \"NO ROOM FOR THIS\");";
+        screen.text(0, 230, \"LATE\");";
     let shown = same(&files, draw);
     let row = |y: usize| lit(&shown[y * 320..(y + 8) * 320]);
     assert!(row(180) > 0 && row(230) == 0);

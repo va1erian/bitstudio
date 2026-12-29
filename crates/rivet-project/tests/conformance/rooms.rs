@@ -4,6 +4,7 @@
 use crate::common::machine;
 use crate::levels;
 use crate::meshes::difference;
+use crate::nintendo::looks_like;
 use rivet_machine::Pad;
 use rivet_project::{Target, Unsaved};
 
@@ -93,7 +94,7 @@ fn files() -> Unsaved {
 fn one_goes_through_a_door_into_a_mirrored_room_as_on_the_other_machine() {
     let files = files();
     let mut machines = Target::SPACE.map(|target| machine(WALK, &files, target));
-    let mut logs = [const { Vec::new() }; 2];
+    let mut logs = [const { Vec::new() }; 3];
     for frame in 0..500 {
         for (machine, log) in machines.iter_mut().zip(&mut logs) {
             machine.step([Pad(0); 2]).expect("it runs");
@@ -101,15 +102,18 @@ fn one_goes_through_a_door_into_a_mirrored_room_as_on_the_other_machine() {
             log.extend(lines.map(|line| line.parse::<i32>().expect("a number")));
         }
         if frame % 64 == 60 {
-            let [pc, console] = machines.each_ref().map(|m| m.picture().as_chunks::<4>().0);
+            let [pc, console, nintendo] =
+                machines.each_ref().map(|m| m.picture().as_chunks::<4>().0);
+            looks_like(pc, nintendo, 40, &format!("{frame} rooms"));
             let wrong = difference(pc, console).len();
             // As many as in the fog of `meshes.rs`.
             assert!(wrong <= 700, "{wrong} pixels differ at {frame}");
         }
     }
-    let [pc, console] = logs;
-    let long = pc.len().min(console.len());
+    let [pc, console, nintendo] = logs;
+    let long = pc.len().min(console.len()).min(nintendo.len());
     assert_eq!(pc[..long], console[..long]);
+    assert_eq!(pc[..long], nintendo[..long]);
     // The gem of the second room is on the other side, and turned with it.
     assert_eq!(pc[..4], [5000, -512, 32768 - 5000, -384]);
     let places: Vec<&[i32]> = pc[4..long].chunks(3).collect();

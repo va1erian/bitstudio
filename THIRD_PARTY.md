@@ -39,10 +39,22 @@ instructions of our own stand in for it.
 The Nintendo 64 emulator core used by `rivet-emu` (`rustyn64-core`, and its
 `rustyn64-cpu`, `rustyn64-rsp`, `rustyn64-rdp`, `rustyn64-audio`, `rustyn64-cart` and
 `rustyn64-snapshot`): https://github.com/va1erian/RustyN64 at rev
-`eddcade36c7321ab89557539d207939d347a4270`, MIT or Apache-2.0, by DoubleGate. A fork of
+`21c65846943f5ee17f2408e0920a5a1cabcaa2e1`, MIT or Apache-2.0, by DoubleGate. A fork of
 https://github.com/doublegate/RustyN64 at rev `d43e5c9c`, with the changes that the
 fork's `CHANGELOG.md` names. Git dependencies; not copied into this tree. It is started
 without a ROM of Nintendo's.
+
+## libdragon
+
+https://github.com/DragonMinded/libdragon at rev `e356bf3`, the Unlicense, by Giovanni Bajo
+and others:
+
+- `crates/rivet-n64/boot/ipl3.z64` is its `boot/bin/ipl3_prod.z64`, the code that every
+  cartridge we build begins with. The console starts nothing that is not signed.
+- `crates/rivet-n64/microcode/triangle.rsp` calculates a triangle as `include/rsp_rdpq_tri.inc`
+  does, with most of its instructions.
+- The numbers of instructions and commands in `src/rsp/ops.rs` and `src/rdp.rs` there are those
+  of `include/rsp.inc` and `include/rdpq_macros.h`.
 
 ## Recordings of the example games
 

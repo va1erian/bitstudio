@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use rivet_mips::{Item, Linked, MATH, Section};
+use rivet_mips::{Item, Linked, MATH, Processor, Section};
 use rivet_mir::footprint::{Area, Footprint, Memory, Variables};
 use rivet_mir::space::{
     BENDS, CLOSE, DEPTHS, FRAME_WORDS, MOST_BEHIND, MOST_WORDS, PAINT_WORDS, PICTURE_WORDS,
@@ -78,7 +78,7 @@ pub fn build(program: &Program) -> Result<Executable, BuildError> {
     let sounds = sounds(program, &items)?;
     items.extend(sounds.tables());
     items.extend(sounds.uploads());
-    let linked = rivet_mips::link(items, BASE)?;
+    let linked = rivet_mips::link(items, BASE, Processor::R3000)?;
     let excess = linked.end.saturating_sub(END);
     if excess > 0 {
         return Err(BuildError::OutOfMemory(excess));
@@ -105,7 +105,7 @@ fn sounds(program: &Program, items: &[Item]) -> Result<Sounds, BuildError> {
         let mut items = items.to_vec();
         items.extend(Sounds::none().tables());
         items.extend(Sounds::none().uploads());
-        let linked = rivet_mips::link(items, BASE)?;
+        let linked = rivet_mips::link(items, BASE, Processor::R3000)?;
         let taken = linked.symbols["recordings"] + sound::table_bytes(assets);
         END.saturating_sub(taken)
     };

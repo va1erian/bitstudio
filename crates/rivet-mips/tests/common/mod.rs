@@ -1,7 +1,10 @@
 //! An R3000 that is stricter than the real one: what a program may not count on, such
-//! as a register right after it is loaded, stops the test.
+//! as a register right after it is loaded, stops the test. As a VR4300 it has the bytes of
+//! its numbers the other way round, and waits for a load.
 
 use std::collections::HashMap;
+
+use rivet_mips::Processor;
 
 /// Where programs are put, as on a PlayStation.
 pub const BASE: u32 = 0x8001_0000;
@@ -11,6 +14,7 @@ const SENTINEL: u32 = 0x8000_0100;
 const STACK: u32 = 0x801F_FF00;
 
 pub struct Cpu {
+    processor: Processor,
     regs: [u32; 32],
     /// `None` while the work on them may still be undone by an earlier fetch.
     hi: u32,
@@ -29,10 +33,11 @@ pub struct Cpu {
 
 impl Cpu {
     /// A machine with a program at [`BASE`].
-    pub fn new(program: &[u8]) -> Cpu {
+    pub fn new(program: &[u8], processor: Processor) -> Cpu {
         let mut memory = vec![0xA5; MEMORY];
         memory[(BASE & 0x1F_FFFF) as usize..][..program.len()].copy_from_slice(program);
         Cpu {
+            processor,
             regs: std::array::from_fn(|i| if i == 0 { 0 } else { 0xDEAD_0000 | i as u32 }),
             hi: 0,
             lo: 0,
@@ -56,14 +61,22 @@ impl Cpu {
 
     pub fn read(&self, address: u32, bytes: u32) -> u32 {
         let at = self.at(address, bytes);
-        let all = self.memory[at..][..bytes as usize].iter().rev();
-        all.fold(0, |value, byte| value << 8 | u32::from(*byte))
+        let all = self.memory[at..][..bytes as usize].iter();
+        let more = |value, byte: &u8| value << 8 | u32::from(*byte);
+        match self.processor {
+            Processor::R3000 => all.rev().fold(0, more),
+            Processor::Vr4300 => all.fold(0, more),
+        }
     }
 
     pub fn write(&mut self, address: u32, bytes: u32, value: u32) {
         let at = self.at(address, bytes);
         let bytes = bytes as usize;
-        self.memory[at..][..bytes].copy_from_slice(&value.to_le_bytes()[..bytes]);
+        let to = &mut self.memory[at..][..bytes];
+        match self.processor {
+            Processor::R3000 => to.copy_from_slice(&value.to_le_bytes()[..bytes]),
+            Processor::Vr4300 => to.copy_from_slice(&value.to_be_bytes()[4 - bytes..]),
+        }
     }
 
     /// Calls a routine with arguments and returns what it does. The registers that it
@@ -182,7 +195,7 @@ impl Cpu {
                     _ => self.read(address, 2),
                 };
                 result = Some((t, value));
-                self.loaded = Some(t);
+                self.loaded = (self.processor == Processor::R3000).then_some(t);
             }
             op @ (0x28 | 0x29 | 0x2B) => {
                 let (address, value) = (read(s).wrapping_add(signed), read(t));

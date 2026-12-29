@@ -1,0 +1,16 @@
+[package]
+name = "rivet-n64"
+description = "Nintendo 64 runtime and cartridges for Rivet"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rivet-mips = { workspace = true }
+rivet-mir = { workspace = true }
+rivet-record = { workspace = true }
+
+[lints]
+workspace = true
