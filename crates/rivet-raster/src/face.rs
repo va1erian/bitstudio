@@ -5,8 +5,9 @@ use rivet_mir::space::{DEPTH, DEPTHS, Face, Mix};
 use crate::cut::{Vertex, cut};
 use crate::fog::{Fog, faded};
 use crate::light::Shine;
+use crate::look::Look;
 use crate::near::{At, Piece, is_bent, looks_here, pieces};
-use crate::sheet::Sheet;
+use crate::sheet::{self, Pin, Sheet};
 use crate::triangle::{Corner, Style};
 use crate::view::{Seen, View, odd};
 
@@ -53,6 +54,7 @@ impl Placed {
 
 /// What a mesh is drawn with.
 pub(crate) struct Around<'a> {
+    pub look: Look,
     pub view: &'a View,
     pub fog: &'a Fog,
     pub shine: Shine,
@@ -66,7 +68,41 @@ pub(crate) struct Around<'a> {
 impl Around<'_> {
     /// The parts that a face is drawn in, if it is seen, with the depth of each. Those in
     /// front come first. Two belong together if both are of a face with a texture in the fog.
-    pub fn place(&self, face: &Face) -> Vec<(usize, Vec<Placed>)> {
+    /// How its texture lies on them is added to `sheets`.
+    pub fn place(&self, face: &Face, sheets: &mut Vec<Sheet>) -> Vec<(usize, Vec<Placed>)> {
+        if self.look == Look::Console || face.texture.is_none() {
+            return self.parts(face, None);
+        }
+        let points = face.corners.iter().map(|corner| usize::from(corner.point));
+        let points: Option<Vec<_>> = points.map(|n| self.points.get(n).copied()).collect();
+        let Some(points) = points else {
+            return Vec::new();
+        };
+        if sheet::is_bent(&points) {
+            return self.parts(face, Some(sheets));
+        }
+        let mut parts = self.parts(face, None);
+        if !parts.is_empty() {
+            let pin = |(point, corner): (&[i16; 3], &rivet_mir::space::Corner)| Pin {
+                at: self.view.place_finely(*point),
+                place: sheet::fine(corner.place),
+            };
+            let pins: Vec<Pin> = points.iter().zip(&face.corners).map(pin).collect();
+            let number = self.add_sheet(&pins, sheets);
+            let layers = parts.iter_mut().flat_map(|(_, layers)| layers);
+            layers.for_each(|layer| layer.sheet = number);
+        }
+        parts
+    }
+
+    /// Adds how a texture lies between some corners, and tells its number.
+    fn add_sheet(&self, pins: &[Pin], sheets: &mut Vec<Sheet>) -> Option<usize> {
+        sheets.push(Sheet::new(pins, self.view)?);
+        Some(sheets.len() - 1)
+    }
+
+    /// The parts of [`Around::place`], each with a sheet of its own if there are some.
+    fn parts(&self, face: &Face, mut sheets: Option<&mut Vec<Sheet>>) -> Vec<(usize, Vec<Placed>)> {
         let corner = |corner: &rivet_mir::space::Corner| {
             let point = usize::from(corner.point);
             Some(At {
@@ -78,6 +114,7 @@ impl Around<'_> {
                     self.lit.get(point).copied().unwrap_or_default(),
                 ),
                 place: corner.place,
+                exact: sheet::fine(corner.place),
             })
         };
         let Some(whole) = face.corners.iter().map(corner).collect::<Option<Piece>>() else {
@@ -92,7 +129,7 @@ impl Around<'_> {
             let pieces = pieces(whole, self.view, self.fog);
             return pieces
                 .iter()
-                .flat_map(|piece| self.piece(piece, face, Style::Shaded))
+                .flat_map(|piece| self.piece(piece, face, Style::Shaded, sheets.as_deref_mut()))
                 .collect();
         }
         let style = if face.is_plain() && self.lit.is_empty() {
@@ -100,23 +137,19 @@ impl Around<'_> {
         } else {
             Style::Shaded
         };
-        self.piece(&whole, face, style)
-    }
-
-    /// How the texture lies on a face that has one.
-    pub fn sheet(&self, face: &Face) -> Option<Sheet> {
-        face.texture?;
-        let corners = face.corners.iter();
-        let corner = |corner: &rivet_mir::space::Corner| {
-            Some((*self.points.get(usize::from(corner.point))?, corner.place))
-        };
-        Sheet::new(&corners.map(corner).collect::<Option<Vec<_>>>()?, self.view)
+        self.piece(&whole, face, style, sheets)
     }
 
     /// The same for a piece that is not cut any more because of its texture. If nothing else
     /// is odd about it, it is drawn in this style. All others have a colour in each corner,
     /// as on the console, where they take as much room.
-    fn piece(&self, piece: &[At], face: &Face, style: Style) -> Vec<(usize, Vec<Placed>)> {
+    fn piece(
+        &self,
+        piece: &[At],
+        face: &Face,
+        style: Style,
+        mut sheets: Option<&mut Vec<Sheet>>,
+    ) -> Vec<(usize, Vec<Placed>)> {
         let any = any(piece) & !odd::CLOSE;
         let depth = mean(piece);
         if any & (odd::NEAR | odd::BESIDE) != 0 {
@@ -124,19 +157,32 @@ impl Around<'_> {
                 at: self.view.place(at.point),
                 color: at.color,
                 place: at.place,
+                exact: at.exact,
             };
             let left = cut(piece.iter().map(vertex).collect(), self.view);
-            let left = left.into_iter().map(|vertex| At {
+            let seen = |vertex: Vertex| At {
                 point: [0; 3],
                 seen: self.view.see(vertex.at, self.fog),
                 color: vertex.color,
                 place: vertex.place,
-            });
-            let left: Piece = left.collect();
+                exact: vertex.exact,
+            };
             let fan = left.windows(2).skip(1).map(|two| [left[0], two[0], two[1]]);
-            let fan = fan.filter(|corners| looks_here(corners, self.view));
+            let fan = fan.map(|corners| (corners, corners.map(seen)));
+            let fan = fan.filter(|(_, corners)| looks_here(corners, self.view));
             return fan
-                .map(|corners| (depth, self.drawn(&corners, face, any)))
+                .map(|(vertices, corners)| {
+                    let mut layers = self.drawn(&corners, face, any);
+                    if let Some(sheets) = sheets.as_deref_mut() {
+                        let pins = vertices.map(|vertex| Pin {
+                            at: vertex.at.map(f64::from),
+                            place: vertex.exact,
+                        });
+                        let number = self.add_sheet(&pins, sheets);
+                        layers.iter_mut().for_each(|layer| layer.sheet = number);
+                    }
+                    (depth, layers)
+                })
                 .collect();
         }
         if !looks_here(piece, self.view) {
@@ -147,12 +193,21 @@ impl Around<'_> {
             [a, b, c, d] => vec![a, b, d, c],
             _ => piece.to_vec(),
         };
-        if any == 0 {
+        let mut layers = if any == 0 {
             let corners: Vec<Corner> = corners.iter().map(|at| at.colored(at.color)).collect();
-            let placed = Placed::new(&corners, style, face, face.mix);
-            return vec![(depth, vec![placed])];
+            vec![Placed::new(&corners, style, face, face.mix)]
+        } else {
+            self.drawn(&corners, face, any)
+        };
+        if let Some(sheets) = sheets {
+            let pin = |at: &At| Pin {
+                at: self.view.place_finely(at.point),
+                place: at.exact,
+            };
+            let number = self.add_sheet(&piece.iter().map(pin).collect::<Vec<_>>(), sheets);
+            layers.iter_mut().for_each(|layer| layer.sheet = number);
         }
-        vec![(depth, self.drawn(&corners, face, any))]
+        vec![(depth, layers)]
     }
 
     /// A part of a face about which something is odd.

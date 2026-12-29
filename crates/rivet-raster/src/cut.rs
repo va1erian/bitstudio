@@ -16,6 +16,8 @@ pub(crate) struct Vertex {
     pub at: [i32; 3],
     pub color: [u8; 3],
     pub place: [u8; 2],
+    /// The same in parts of a texel, as [`crate::sheet::fine`] has them, for a PC.
+    pub exact: [i32; 2],
 }
 
 /// What is left of a face, with its corners in the same order. Fewer than three are none.
@@ -63,6 +65,7 @@ fn between(inside: &Vertex, outside: &Vertex, here: i32, there: i32) -> Vertex {
         at: [0, 1, 2].map(|n| mix(inside.at[n], outside.at[n])),
         color: [0, 1, 2].map(|n| byte(inside.color[n], outside.color[n])),
         place: [0, 1].map(|n| byte(inside.place[n], outside.place[n])),
+        exact: [0, 1].map(|n| mix(inside.exact[n], outside.exact[n])),
     }
 }
 
@@ -81,6 +84,7 @@ mod tests {
             at,
             color: [200, 100, 0],
             place: [0, 64],
+            exact: [0, 64 << 8],
         }
     }
 

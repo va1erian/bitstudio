@@ -158,6 +158,7 @@ impl Scene {
         }
         let lit = on_points(&lamps, &shine, mesh, tint);
         let around = Around {
+            look: self.look,
             view: &view,
             fog: &fog,
             shine,
@@ -167,20 +168,12 @@ impl Scene {
         };
         for face in &mesh.faces {
             let before = self.faces.len();
-            let parts = around.place(face);
-            let has_sheet = self.look == Look::Pc && !parts.is_empty();
-            let sheet = has_sheet.then(|| around.sheet(face)).flatten();
-            let number = sheet.map(|_| self.sheets.len());
-            self.sheets.extend(sheet);
-            for (depth, layers) in parts {
+            for (depth, layers) in around.place(face, &mut self.sheets) {
                 if self.take(layers.iter().map(Placed::words).sum()) {
                     // What is mixed comes after all that is as deep, also in other meshes.
                     let covers = usize::from(face.mix.is_none());
                     let depth = depth + usize::from(behind) + covers;
-                    let layers = layers.into_iter().map(|layer| {
-                        let sheet = number;
-                        (depth, Placed { sheet, ..layer })
-                    });
+                    let layers = layers.into_iter().map(|face| (depth, face));
                     self.faces.extend(layers);
                 }
             }
