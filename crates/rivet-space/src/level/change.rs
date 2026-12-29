@@ -1,6 +1,7 @@
 //! Changes that an editor makes to a level. Lines that it does not touch stay as they are.
 
 use super::{Level, Light, Line, MAX_PLACED, MeshFile, PARTS, Place, Placed, Setting, What};
+use crate::text::free_name;
 
 /// Which of the settings a line is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -85,28 +86,12 @@ impl Level {
     pub fn mesh_of(&mut self, path: &str) -> usize {
         let known = self.meshes.iter().position(|line| line.what.path == path);
         known.unwrap_or_else(|| {
-            let name = self.name_for(path);
+            let is_free = |name: &str| self.meshes.iter().all(|line| line.what.name != name);
+            let name = free_name(path, "mesh", is_free);
             let path = path.to_owned();
             self.meshes.push(Line::new(MeshFile { name, path }));
             self.meshes.len() - 1
         })
-    }
-
-    /// A free name like that of the file.
-    fn name_for(&self, path: &str) -> String {
-        let file = path.rsplit('/').next().unwrap_or(path);
-        let stem = file.split('.').next().unwrap_or(file);
-        let letter = |c: char| if c.is_ascii_alphanumeric() { c } else { '_' };
-        let mut name: String = stem.chars().map(letter).collect();
-        if name.is_empty() {
-            name.push_str("mesh");
-        }
-        let is_free = |name: &str| self.meshes.iter().all(|line| line.what.name != name);
-        let mut tries = (2..).map(|number| format!("{name}_{number}"));
-        if is_free(&name) {
-            return name;
-        }
-        tries.find(|name| is_free(name)).unwrap_or(name)
     }
 
     /// Whether one more of the same sort can be placed.

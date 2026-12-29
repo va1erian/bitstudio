@@ -26,67 +26,80 @@ impl Mesh {
     /// Looks for holes, and for faces that go through each other. Faces that are mixed with
     /// what is behind them are no skin, and are left out.
     pub fn flaws(&self) -> Flaws {
-        let faces: Vec<&Face> = self
-            .faces
-            .iter()
-            .filter(|face| face.mix.is_none())
-            .collect();
+        let line = |face: usize| self.faces[face].line;
+        let name = |[face, corner]: [usize; 2]| {
+            let corners = &self.faces[face].corners;
+            &self.points[corners[corner % corners.len()].point].name
+        };
+        let open = |[face, corner]: [usize; 2]| {
+            let ends = [name([face, corner]), name([face, corner + 1])];
+            Error {
+                line: line(face),
+                message: format!(
+                    "no face goes on at the edge from `{}` to `{}`",
+                    ends[0], ends[1]
+                ),
+            }
+        };
+        let crossing = |[one, other]: [usize; 2]| Error {
+            line: line(one),
+            message: format!("the face goes through that of line {}", line(other)),
+        };
         Flaws {
-            open: self.open_edges(&faces),
-            crossing: self.crossings(&faces),
+            open: self.open_edges().into_iter().map(open).collect(),
+            crossing: self.crossings().into_iter().map(crossing).collect(),
         }
+    }
+
+    /// The faces that are a skin, with their numbers.
+    fn skin(&self) -> Vec<(usize, &Face)> {
+        let faces = self.faces.iter().enumerate();
+        faces.filter(|(_, face)| face.mix.is_none()).collect()
     }
 
     fn at(&self, face: &Face, corner: usize) -> Place {
         self.points[face.corners[corner % face.corners.len()].point].at
     }
 
+    /// Edges at which no other face goes on, as [`Flaws::open`] has them: the number of a face
+    /// and that of its corner where the edge begins.
+    ///
     /// In a closed skin, each edge has one face for either way along it. Places count and not
     /// points, as two of these may be at one place.
-    fn open_edges(&self, faces: &[&Face]) -> Vec<Error> {
+    pub fn open_edges(&self) -> Vec<[usize; 2]> {
+        let faces = self.skin();
         let edges = |face: &Face| -> Vec<[Place; 2]> {
             (0..face.corners.len())
                 .map(|corner| [self.at(face, corner), self.at(face, corner + 1)])
                 .collect()
         };
         let mut ways: HashMap<[Place; 2], usize> = HashMap::new();
-        for edge in faces.iter().flat_map(|face| edges(face)) {
+        for edge in faces.iter().flat_map(|(_, face)| edges(face)) {
             *ways.entry(edge).or_default() += 1;
         }
         let mut open = Vec::new();
-        for face in faces {
+        for (number, face) in faces {
             for (corner, [from, to]) in edges(face).into_iter().enumerate() {
                 let back = ways.get(&[to, from]).copied().unwrap_or(0);
                 if from != to && ways[&[from, to]] > back {
-                    let name = |corner: usize| {
-                        let corner = &face.corners[corner % face.corners.len()];
-                        &self.points[corner.point].name
-                    };
-                    open.push(Error {
-                        line: face.line,
-                        message: format!(
-                            "no face goes on at the edge from `{}` to `{}`",
-                            name(corner),
-                            name(corner + 1)
-                        ),
-                    });
+                    open.push([number, corner]);
                 }
             }
         }
         open
     }
 
-    fn crossings(&self, faces: &[&Face]) -> Vec<Error> {
-        let flats: Vec<Vec<Flat>> = faces.iter().map(|face| self.flats(face)).collect();
+    /// The numbers of each two faces that go through each other, as [`Flaws::crossing`] has
+    /// them.
+    pub fn crossings(&self) -> Vec<[usize; 2]> {
+        let flats = self.skin().into_iter();
+        let flats: Vec<_> = flats.map(|(n, face)| (n, self.flats(face))).collect();
         let mut crossing = Vec::new();
-        for (number, (one, face)) in flats.iter().zip(faces).enumerate() {
-            for (other, other_face) in flats.iter().zip(faces).skip(number + 1) {
+        for (place, (number, one)) in flats.iter().enumerate() {
+            for (other_number, other) in &flats[place + 1..] {
                 let cross = |a: &Flat| other.iter().any(|b| a.crosses(b));
                 if one.iter().any(cross) {
-                    crossing.push(Error {
-                        line: face.line,
-                        message: format!("the face goes through that of line {}", other_face.line),
-                    });
+                    crossing.push([*number, *other_number]);
                 }
             }
         }

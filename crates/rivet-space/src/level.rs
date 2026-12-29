@@ -40,6 +40,8 @@ pub use change::SettingKind;
 
 use rivet_assets::ThingSpec;
 
+use crate::note::Note;
+
 /// The parts of a unit that lengths in a level are counted in. A person writes `0.8` or
 /// `0.125`, and that is what is written back.
 pub const PARTS: i32 = 1000;
@@ -78,17 +80,6 @@ pub struct Line<T> {
     /// What it says.
     pub what: T,
     pub(crate) note: Note,
-}
-
-/// What only a person reads.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Note {
-    /// The comments and blank lines above.
-    above: Vec<String>,
-    /// The line as it was read, with its comment.
-    written: String,
-    /// The line of the file, counted from 1; 0 for a new one.
-    number: usize,
 }
 
 /// Light, fog and what else a level is seen in.

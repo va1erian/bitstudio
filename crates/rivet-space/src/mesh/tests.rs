@@ -1,3 +1,5 @@
+use rivet_mir::space::{MAX_FACES, MAX_POINTS};
+
 use super::*;
 
 const TILE: &str = "# A tile

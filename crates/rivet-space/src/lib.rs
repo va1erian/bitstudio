@@ -4,14 +4,16 @@
 //! program. [`Mesh::build`] turns either into what programs hold, once the sizes of its
 //! textures are known. [`Shapes`] does all of that for the files of a project.
 //! [`Level::parse`] reads a `.level` file, and [`Level::to_text`] writes
-//! it again. A problem is an [`Error`] with its line.
+//! it again; a [`Draft`] does so for a mesh that is changed. A problem is an [`Error`] with its line.
 
 mod board;
 mod build;
+mod draft;
 pub mod figure;
 mod imported;
 pub mod level;
 mod mesh;
+mod note;
 mod obj;
 mod shapes;
 mod skin;
@@ -22,6 +24,7 @@ mod turn;
 
 pub use board::{BOARD_HEIGHT, Frame, board};
 pub use build::Skin;
+pub use draft::Draft;
 pub use imported::is_obj;
 pub use level::Level;
 pub use mesh::{Corner, Face, Frames, Mesh, Point, Texture};
