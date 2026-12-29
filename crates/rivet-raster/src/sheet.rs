@@ -24,21 +24,18 @@ pub(crate) struct Sheet {
     first: Half,
     /// What is on the other side of the diagonal of a face with four corners.
     second: Option<Half>,
-    /// The least and the last texel of the face, across and down.
-    ends: [[i32; 2]; 2],
+    /// The last texel across and down.
+    last: [i32; 2],
 }
 
-/// The same for three corners. What is on a texture changes evenly over the screen once it
-/// is divided by the depth, and so does 1 by the depth.
+/// The same for three corners.
 #[derive(Clone, Copy, Debug)]
 struct Half {
-    places: [Plane; 2],
-    near: Plane,
-    /// The least that `near` is on the face. Corners are on whole pixels, so that some
-    /// pixels are beside it, maybe beyond the horizon.
-    least: f64,
-    /// How much of the first corner is in a pixel: less than nothing beyond the other two.
-    own: Plane,
+    /// How much of each corner is in what a pixel shows, divided by its depth: that is what
+    /// changes evenly. Less than nothing of a corner is in what is beyond the other two.
+    shares: [Plane; 3],
+    /// Where the corners are on the texture.
+    places: [[f64; 2]; 3],
 }
 
 /// A corner where the camera has it, with its place on the texture.
@@ -52,9 +49,9 @@ impl Sheet {
     /// That of a face whose corners go around, each with its point in the mesh and its place
     /// on the texture. There is none if the camera sees it from its edge.
     pub fn new(corners: &[([i16; 3], [u8; 2])], view: &View) -> Option<Sheet> {
-        let ends = [0, 1].map(|axis| {
+        let last = [0, 1].map(|axis| {
             let places = corners.iter().map(|(_, place)| i32::from(place[axis]));
-            [places.clone().min().unwrap_or(0), places.max().unwrap_or(0)]
+            places.max().unwrap_or(0)
         });
         let pin = |(point, place): &([i16; 3], [u8; 2])| Pin {
             at: view.place_finely(*point),
@@ -75,23 +72,49 @@ impl Sheet {
         Some(Sheet {
             first,
             second,
-            ends,
+            last,
         })
     }
 
-    /// The texel of a pixel.
+    /// The texel of a pixel. The first half is drawn over the second. A bent face may be folded
+    /// on the screen, with both halves on the same side of its diagonal.
     pub fn at(&self, x: i32, y: i32) -> [i32; 2] {
         let pixel = [f64::from(x), f64::from(y)];
-        let half = match &self.second {
-            Some(second) if value(self.first.own, pixel) < 0.0 => second,
-            _ => &self.first,
-        };
-        let depth = 1.0 / value(half.near, pixel).max(half.least);
+        let shares = self.first.at(pixel);
+        if is_inside(shares) {
+            return self.texel(&self.first, shares);
+        }
+        if let Some(second) = &self.second {
+            let shares = second.at(pixel);
+            if is_inside(shares) {
+                return self.texel(second, shares);
+            }
+        }
+        self.beside(pixel)
+    }
+
+    /// The same for one that is not on the face: corners are drawn on whole pixels, so that
+    /// some are beside it, maybe beyond the horizon. They take what is at its edge.
+    #[cold]
+    fn beside(&self, pixel: [f64; 2]) -> [i32; 2] {
+        let mut half = &self.first;
+        let (away, mut nearest) = half.nearest(pixel);
+        if let Some(second) = &self.second {
+            let other = second.nearest(pixel);
+            if other.0 < away {
+                (half, nearest) = (second, other.1);
+            }
+        }
+        // Beyond two edges it is a corner.
+        self.texel(half, half.at(nearest).map(|share| share.max(0.0)))
+    }
+
+    fn texel(&self, half: &Half, [a, b, c]: [f64; 3]) -> [i32; 2] {
+        let depth = 1.0 / (a + b + c);
+        let [of_a, of_b, of_c] = half.places;
         [0, 1].map(|axis| {
-            let [least, last] = self.ends[axis];
-            let place = value(half.places[axis], pixel) * depth;
-            // Rounds to 0, but no texel is below that.
-            (place as i32).clamp(least, last)
+            let place = (a * of_a[axis] + b * of_b[axis] + c * of_c[axis]) * depth;
+            (place as i32).min(self.last[axis])
         })
     }
 }
@@ -105,19 +128,35 @@ impl Half {
         if volume == 0.0 {
             return None;
         }
-        // How much of each corner is in what a pixel shows, divided by its depth.
-        let shares = across.map(|way| view.over_screen(way.map(|part| part / volume)));
-        let sum = |much: [f64; 3]| -> Plane {
-            [0, 1, 2].map(|part| (0..3).map(|n| shares[n][part] * much[n]).sum())
-        };
-        let farthest = a[2].max(b[2]).max(c[2]);
         Some(Half {
-            places: [0, 1].map(|axis| sum(pins.map(|pin| pin.place[axis]))),
-            near: sum([1.0; 3]),
-            least: 1.0 / farthest.max(1.0),
-            own: shares[0],
+            shares: across.map(|way| view.over_screen(way.map(|part| part / volume))),
+            places: pins.map(|pin| pin.place),
         })
     }
+
+    fn at(&self, pixel: [f64; 2]) -> [f64; 3] {
+        self.shares.map(|share| value(share, pixel))
+    }
+
+    /// How far a pixel is beyond an edge, squared, for the one that it is farthest beyond, and
+    /// the place on that edge which is nearest to it. In the half it is nothing.
+    fn nearest(&self, pixel: [f64; 2]) -> (f64, [f64; 2]) {
+        let mut nearest = (0.0, pixel);
+        for (share, [right, down, _]) in self.at(pixel).into_iter().zip(self.shares) {
+            // The square of how much it changes with a pixel across the edge.
+            let steep = right * right + down * down;
+            let away = share * share / steep;
+            if share < 0.0 && steep > 0.0 && away > nearest.0 {
+                let back = share / steep;
+                nearest = (away, [pixel[0] - right * back, pixel[1] - down * back]);
+            }
+        }
+        nearest
+    }
+}
+
+fn is_inside([a, b, c]: [f64; 3]) -> bool {
+    a >= 0.0 && b >= 0.0 && c >= 0.0
 }
 
 /// In this order, what a row has in common is only counted once for it.
@@ -138,6 +177,10 @@ mod tests {
     use super::*;
 
     const LENS: f64 = 200.0;
+
+    fn least([a, b, c]: [f64; 3]) -> f64 {
+        a.min(b).min(c)
+    }
 
     /// A camera that is one unit above the ground.
     fn view() -> View {
@@ -203,25 +246,38 @@ mod tests {
     }
 
     #[test]
-    fn both_halves_of_a_bent_face_meet_at_its_diagonal() {
-        let mut face = ground(1, 9);
-        face[2].0[1] = 100;
-        let sheet = Sheet::new(&face, &view()).expect("it is seen");
-        let second = sheet.second.expect("it has four corners");
-        // Where nothing of the first corner is left, both say the same.
-        let [right, down, start] = sheet.first.own;
-        for y in 150..240 {
-            let y = f64::from(y);
-            let x = -(start + down * y) / right;
-            let place = |half: &Half| {
-                let near = value(half.near, [x, y]);
-                half.places.map(|place| value(place, [x, y]) / near)
-            };
-            let (one, other) = (place(&sheet.first), place(&second));
-            for axis in 0..2 {
-                assert!((one[axis] - other[axis]).abs() < 0.001, "{one:?} {other:?}");
+    fn beside_a_triangle_nothing_else_of_the_texture_is_seen() {
+        let [a, b, _, d] = ground(1, 9);
+        let sheet = Sheet::new(&[a, b, d], &view()).expect("it is seen");
+        // What is on the other half of the texture belongs to somebody else.
+        for y in 100..240 {
+            for x in 0..320 {
+                let [across, down] = sheet.at(x, y);
+                assert!(across + down <= 32, "{x}, {y}: {across}, {down}");
             }
         }
+    }
+
+    #[test]
+    fn a_folded_face_shows_each_half_where_it_is() {
+        // The third corner is up in the air, on the screen beside the first one.
+        let mut face = ground(2, 9);
+        face[2].0 = [-512, 700, 2304];
+        let sheet = Sheet::new(&face, &view()).expect("it is seen");
+        let second = sheet.second.expect("it has four corners");
+        let mut seen = 0;
+        for y in 0..240 {
+            for x in 0..320 {
+                let pixel = [f64::from(x), f64::from(y)];
+                if least(second.at(pixel)) > 0.0 && least(sheet.first.at(pixel)) < 0.0 {
+                    let [a, b, d] = [face[2], face[3], face[1]];
+                    let alone = Sheet::new(&[a, b, d], &view()).expect("it is seen");
+                    assert_eq!(sheet.at(x, y), alone.at(x, y), "{x}, {y}");
+                    seen += usize::from(value(sheet.first.shares[0], pixel) > 0.0);
+                }
+            }
+        }
+        assert!(seen > 1000, "{seen} pixels on the side of the first half");
     }
 
     #[test]
