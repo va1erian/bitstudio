@@ -18,6 +18,7 @@ the errors of the first that has some. The exit code is 0 only if there are none
 Without errors it tells what the project declares and nothing uses: functions, constants and
 variables that neither the code, nor a map or level, nor a test comes to. These are warnings.
 Of a [file for certain machines](../language.md#files-for-a-machine) it is told what is of no use on any of them.
+So is a [figure that is to begin with a movement](../language.md#a-movement-that-is-lacking) which its file does not have.
 They do not change the exit code, and the project can be built:
 
 ```text

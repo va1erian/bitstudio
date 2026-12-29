@@ -250,35 +250,48 @@ pub fn compile_tests(
     let extras = Extras {
         table: Some(&mut table),
         tests: Some(&mut tests),
-        unused: None,
+        warnings: None,
     };
     let program = build(sources, first_test, files, options, extras)?;
     Ok((program, table, tests))
 }
 
-/// The functions, constants and variables of a program that nothing uses: neither the
-/// game with its maps nor its tests, which are the `sources` from `first_test` on. Those
-/// with a name that begins with `_` are left out. For the same sources they are the same
-/// whatever the target is, but tests need a PC.
+/// What is no mistake in a program, but hardly meant, in source order.
+#[derive(Debug, Default)]
+pub struct Warnings {
+    /// The functions, constants and variables that nothing uses. Those with a name that
+    /// begins with `_` are left out. For the same sources they are the same whatever the
+    /// target is.
+    pub unused: Vec<Diagnostic>,
+    /// Figures that are made to do a movement which their files do not have.
+    pub unable: Vec<Diagnostic>,
+}
+
+/// The warnings about a program: neither the game with its maps nor its tests, which are the
+/// `sources` from `first_test` on, use what is unused. Tests need a PC.
 ///
 /// # Errors
 ///
 /// Those of [`compile_tests`]: only a program without mistakes says what it uses.
-pub fn unused(
+pub fn warnings(
     sources: &[Source],
     first_test: usize,
     files: &dyn Files,
     options: &Options,
-) -> Result<Vec<Diagnostic>, Vec<Diagnostic>> {
-    let (mut tests, mut unused) = (Tests::default(), Vec::new());
+) -> Result<Warnings, Vec<Diagnostic>> {
+    let (mut tests, mut warnings) = (Tests::default(), Warnings::default());
     let extras = Extras {
         table: None,
         tests: (first_test < sources.len()).then_some(&mut tests),
-        unused: Some(&mut unused),
+        warnings: Some(&mut warnings),
     };
     build(sources, first_test, files, options, extras)?;
-    unused.sort_by(|a, b| a.at.cmp(&b.at));
-    Ok(unused)
+    for found in [&mut warnings.unused, &mut warnings.unable] {
+        found.sort_by(|a, b| a.at.cmp(&b.at));
+        // Code that is lowered several times has its mistakes as often.
+        found.dedup();
+    }
+    Ok(warnings)
 }
 
 fn build(

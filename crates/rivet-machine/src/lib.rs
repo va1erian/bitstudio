@@ -41,6 +41,18 @@ impl std::fmt::Display for MachineError {
 
 impl std::error::Error for MachineError {}
 
+/// What a picture lacks of what the program asked for. It is for whoever makes the game: the
+/// program goes on as if nothing were missing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Lacks {
+    /// Faces, letters or pictures for which the frame had no room.
+    pub faces: bool,
+    /// Lamps beyond the most that shine at once.
+    pub lamps: bool,
+    /// A movement that a figure is to play and does not have: it does its first one.
+    pub movement: bool,
+}
+
 /// What only the processor of a console sees: see [`Machine::look_inside`].
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Inside {
@@ -79,10 +91,9 @@ pub trait Machine: Send {
     /// The last picture: `width * height` RGBA pixels, row by row.
     fn picture(&self) -> &[u8];
 
-    /// Whether the last picture lacks something that the program drew, as there was no room
-    /// for it. Machines that cannot tell say no.
-    fn left_out(&self) -> bool {
-        false
+    /// What the last picture lacks. Machines that cannot tell say nothing.
+    fn lacks(&self) -> Lacks {
+        Lacks::default()
     }
 
     /// Moves the sound produced since the last call to the end of `out`:

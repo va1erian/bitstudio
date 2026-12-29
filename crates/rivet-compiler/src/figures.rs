@@ -6,11 +6,11 @@
 //! them is in `prelude/space/figures.rv`.
 
 use std::collections::{HashMap, HashSet};
-use std::hash::Hash;
 
 use rivet_mir::Kind;
 use rivet_mir::space::UNIT;
 use rivet_space::figure::{Figure, Move, Posed};
+use rivet_syntax::{Diagnostic, Span};
 
 use crate::context::{Checked, Context, Symbol};
 use crate::declared::Declared;
@@ -21,7 +21,7 @@ use crate::types::{ONE, Type};
 use crate::{Files, PRELUDE_FILE};
 
 /// The tables of the library.
-const TABLES: [(&str, Type); 15] = [
+const TABLES: [(&str, Type); 25] = [
     // Where the parts of a figure begin, and where they end.
     ("__FIGURE_PARTS", Type::U16),
     // How far any of it gets from its middle.
@@ -42,9 +42,37 @@ const TABLES: [(&str, Type); 15] = [
     // How each part stands in it: which turn, or `NONE`, and which place.
     ("__STANCE_TURN", Type::U16),
     ("__STANCE_PLACE", Type::U16),
-    ("__TURNS", Type::I16),
-    ("__PLACES", Type::Fix),
+    // A turn is one number of each, and a place too. So a table is only full with as many
+    // turns as a 16-bit number counts, and a game looks them up without multiplying.
+    (TURN[0], Type::I16),
+    (TURN[1], Type::I16),
+    (TURN[2], Type::I16),
+    (TURN[3], Type::I16),
+    (TURN[4], Type::I16),
+    (TURN[5], Type::I16),
+    (TURN[6], Type::I16),
+    (TURN[7], Type::I16),
+    (TURN[8], Type::I16),
+    (PLACE[0], Type::Fix),
+    (PLACE[1], Type::Fix),
+    (PLACE[2], Type::Fix),
 ];
+
+/// The tables with the parts of a turn, row by row.
+const TURN: [&str; 9] = [
+    "__TURN_XX",
+    "__TURN_XY",
+    "__TURN_XZ",
+    "__TURN_YX",
+    "__TURN_YY",
+    "__TURN_YZ",
+    "__TURN_ZX",
+    "__TURN_ZY",
+    "__TURN_ZZ",
+];
+
+/// Those with the parts of a place.
+const PLACE: [&str; 3] = ["__PLACE_X", "__PLACE_Y", "__PLACE_Z"];
 
 /// In place of a mesh for a part that is only a place, of a turn for one that is left out,
 /// and of a movement that a figure lacks.
@@ -59,8 +87,41 @@ const MOST_NAMES: usize = 255;
 pub struct Names {
     pub movements: Vec<String>,
     pub parts: Vec<String>,
+    /// What each figure can do, by its number.
+    pub able: Vec<Able>,
+    /// Where one is given a movement that it does not have.
+    pub unable: Vec<Diagnostic>,
     /// Whether the file of a figure could not be read, so that names may be missing.
     pub lacks_some: bool,
+}
+
+/// The movements of a figure.
+pub struct Able {
+    /// What a program calls it.
+    name: String,
+    /// The numbers of their names, in the order of its file.
+    moves: Vec<usize>,
+}
+
+impl Names {
+    /// Warns that a figure is given a movement at `at`, both by their numbers, if it does not
+    /// have it. The first one is `0`, which all have.
+    pub fn check(&mut self, figure: usize, movement: usize, at: Span) {
+        let (Some(able), Some(number)) = (self.able.get(figure), movement.checked_sub(1)) else {
+            return;
+        };
+        if able.moves.contains(&movement) {
+            return;
+        }
+        let name = |number: usize| &self.movements[number];
+        let (figure, lacks) = (&able.name, name(number));
+        let first = able.moves.first().map(|first| name(first - 1));
+        let first = first.map_or_else(String::new, |first| format!(", `{first}`"));
+        let message =
+            format!("`{figure}` has no movement `{lacks}`, so it does its first one{first}");
+        let help = format!("write `move {lacks}` and its poses in its file");
+        self.unable.push(Diagnostic::new(at, message).help(help));
+    }
 }
 
 /// What is loaded so far.
@@ -119,7 +180,8 @@ impl Figures {
         let path = asset.file(cx)?;
         let added = meshes.load_figure(files, &path.text).and_then(|loaded| {
             let (figure, numbers) = loaded;
-            self.add(&mut cx.figures, &figure, &numbers, meshes)
+            let named = &mut cx.figures;
+            self.add(named, &asset.variable.name.text, &figure, &numbers, meshes)
                 .map_err(|message| format!("`{}`, {message}", path.text))?;
             Ok(numbers.into_iter().flatten().collect())
         });
@@ -127,10 +189,12 @@ impl Figures {
         added.or_else(|message| cx.error(path.span, message))
     }
 
-    /// Adds a figure whose parts have the meshes with these numbers.
+    /// Adds a figure that a program calls `called`, whose parts have the meshes with these
+    /// numbers.
     fn add(
         &mut self,
         names: &mut Names,
+        called: &str,
         figure: &Figure,
         numbers: &[Option<usize>],
         meshes: &Meshes,
@@ -152,10 +216,12 @@ impl Figures {
         let begins = self.tables.len("__MOVE_FIRST");
         let mut farthest: f64 = 0.0;
         let mut moves = HashMap::new();
+        let mut able = Vec::new();
         for one in &figure.moves {
             let number = self.tables.len("__MOVE_FIRST");
             let name = name(&mut names.movements, &one.name)?;
             moves.insert(name, number);
+            able.push(name);
             if one.once {
                 self.once.insert(name);
             }
@@ -166,6 +232,10 @@ impl Figures {
         let farthest = (farthest * f64::from(ONE)).ceil() as i32;
         self.tables.push("__FIGURE_REACH", farthest);
         self.moves.push((begins, moves));
+        names.able.push(Able {
+            name: called.to_owned(),
+            moves: able,
+        });
         Ok(())
     }
 
@@ -203,36 +273,23 @@ impl Figures {
                 stances.push([NONE, 0]);
                 continue;
             };
-            let turn = stance.rows().into_iter().flatten().map(i32::from).collect();
-            let turn = place(&mut self.turns, &turn, self.tables.len("__TURNS") / 9);
-            if turn == self.tables.len("__TURNS") / 9 {
-                let rows = stance.rows().into_iter().flatten().map(i32::from);
-                self.tables.extend("__TURNS", rows);
-            }
+            let rows = stance.rows().into_iter().flatten().map(i32::from);
+            let turn = place(&mut self.turns, &mut self.tables, &TURN, rows.collect());
             // As fine as points, so that parts which hardly move share their place.
             let steps = f64::from(UNIT);
-            let at = stance
-                .at
-                .map(|part| (part * steps).round() as i32 * (ONE / UNIT));
-            let known = place(
-                &mut self.places,
-                &at.to_vec(),
-                self.tables.len("__PLACES") / 3,
-            );
-            if known == self.tables.len("__PLACES") / 3 {
-                self.tables.extend("__PLACES", at);
-            }
-            stances.push([turn, known]);
+            let at = stance.at.iter();
+            let at = at.map(|part| (part * steps).round() as i32 * (ONE / UNIT));
+            let at = place(&mut self.places, &mut self.tables, &PLACE, at.collect());
+            stances.push([turn, at]);
         }
         let end = self.tables.len("__STANCE_TURN");
-        let first = place(&mut self.stances, &stances, end);
-        if first == end {
+        *self.stances.entry(stances).or_insert_with_key(|stances| {
             for [turn, at] in stances {
-                self.tables.push("__STANCE_TURN", turn);
-                self.tables.push("__STANCE_PLACE", at);
+                self.tables.push("__STANCE_TURN", *turn);
+                self.tables.push("__STANCE_PLACE", *at);
             }
-        }
-        first
+            end
+        })
     }
 
     /// Declares the tables, how many names of movements there are, and whether there is any
@@ -255,9 +312,20 @@ impl Figures {
     }
 }
 
-/// Where something is, which is `next` if it is new.
-fn place<T: Clone + Eq + Hash>(known: &mut Known<T>, what: &T, next: i32) -> i32 {
-    *known.entry(what.clone()).or_insert(next)
+/// The number of a turn or a place, whose parts go to the end of `columns` if it is new.
+fn place(
+    known: &mut Known<Vec<i32>>,
+    tables: &mut Growing,
+    columns: &[&str],
+    parts: Vec<i32>,
+) -> i32 {
+    let next = tables.len(columns[0]);
+    *known.entry(parts).or_insert_with_key(|parts| {
+        for (column, part) in columns.iter().zip(parts) {
+            tables.push(column, *part);
+        }
+        next
+    })
 }
 
 /// The number of a name.

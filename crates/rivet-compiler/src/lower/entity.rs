@@ -311,7 +311,11 @@ impl<'a> Lowerer<'_, 'a> {
         }
         let globals: Vec<_> = given.iter().map(|(global, ..)| *global).collect();
         let values = self.operands(given, |l, (_, ty, value)| l.typed(value, ty))?;
-        Ok(globals.into_iter().zip(values).chain(defaults).collect())
+        let all: Vec<_> = globals.into_iter().zip(values).chain(defaults).collect();
+        for &(id, written) in inits {
+            self.check_movement(id, written, &all);
+        }
+        Ok(all)
     }
 
     /// Makes values independent of the components that are about to change.

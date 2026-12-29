@@ -1,4 +1,5 @@
-//! What a project declares and nothing uses, on whatever machine.
+//! What is hardly meant in a project: what it declares and nothing uses, on whatever machine,
+//! and figures that lack a movement.
 
 use std::collections::HashSet;
 
@@ -7,10 +8,12 @@ use rivet_syntax::TokenKind;
 
 use crate::{Problem, Project, Target, Unsaved};
 
-/// What one machine's sources have that is of no use there.
+/// What one machine's sources have that is of no use there, or does not go together.
 struct Found {
     sources: Vec<Source>,
     unused: Vec<Problem>,
+    /// Figures that are to do what they cannot.
+    unable: Vec<Problem>,
 }
 
 impl Found {
@@ -21,7 +24,8 @@ impl Found {
 
 impl Project {
     /// Checks the game together with its tests, if it has some, and gives what the project
-    /// declares and neither of them uses, on any machine that has the file.
+    /// declares and neither of them uses, on any machine that has the file, and which figures
+    /// some machine makes do what they do not have.
     ///
     /// # Errors
     ///
@@ -36,12 +40,12 @@ impl Project {
             (first, sources, count)
         };
         let tested = words(&sources[first_test..]);
-        let mut all = vec![self.unused(first, sources, first_test, unsaved)?];
+        let mut all = vec![self.found(first, sources, first_test, unsaved)?];
         let machines = self.machines_from(first).map_err(|p| vec![p])?;
         for &target in &machines[1..] {
             let sources = self.sources(target, unsaved).map_err(|p| vec![p])?;
             let count = sources.len();
-            let mut found = self.unused(target, sources, count, unsaved)?;
+            let mut found = self.found(target, sources, count, unsaved)?;
             // Tests run on the PC. What they name, they may use in this version too. Of a file
             // that the PC has as well, it is known there.
             let (sources, first) = (&found.sources, &all[0]);
@@ -51,24 +55,35 @@ impl Project {
             });
             all.push(found);
         }
-        Ok(everywhere(&all))
+        let mut left = everywhere(&all);
+        for problem in all.into_iter().flat_map(|found| found.unable) {
+            if !left.contains(&problem) {
+                left.push(problem);
+            }
+        }
+        Ok(left)
     }
 
-    /// What nothing in `sources` uses, of which those from `first_test` on are tests.
-    fn unused(
+    /// What there is to say of `sources`, of which those from `first_test` on are tests.
+    fn found(
         &self,
         target: Target,
         sources: Vec<Source>,
         first_test: usize,
         unsaved: &Unsaved,
     ) -> Result<Found, Vec<Problem>> {
-        let unused = self.compiled_from(&sources, target, unsaved, |sources, files, options| {
-            rivet_compiler::unused(sources, first_test, files, options)
-        })?;
-        let unused = Problem::placed(unused, &sources);
+        let warnings =
+            self.compiled_from(&sources, target, unsaved, |sources, files, options| {
+                rivet_compiler::warnings(sources, first_test, files, options)
+            })?;
+        let placed = |found| {
+            let placed = Problem::placed(found, &sources).into_iter();
+            placed.map(Problem::warning).collect()
+        };
         Ok(Found {
+            unused: placed(warnings.unused),
+            unable: placed(warnings.unable),
             sources,
-            unused: unused.into_iter().map(Problem::warning).collect(),
         })
     }
 }

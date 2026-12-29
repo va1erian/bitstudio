@@ -189,6 +189,10 @@ pub enum HalOp {
     /// an `i8`. 0 is the middle, and what a pad without a stick says. One at rest is hardly
     /// ever quite in the middle.
     Stick,
+    /// `(what U8)`: the program does without something that it asked for in this frame, a
+    /// [number of a `Lack`](crate::space::Lack::number). It changes nothing: it is for
+    /// whoever makes the game, so only the PC has it.
+    Lack,
     /// `(pad U16, pad2 U16)`: a turn begins or is awaited, in a program with tests only.
     /// The game and its test take turns: whichever says this waits until the other does.
     /// The test says which buttons are held in the turn that it waits for; from the game,
@@ -262,6 +266,7 @@ impl HalOp {
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
             HalOp::Effect | HalOp::Song | HalOp::Volume | HalOp::ReadSave => &[Ty::U16],
             HalOp::WriteSave => &[Ty::U16, Ty::U8],
+            HalOp::Lack => &[Ty::U8],
             HalOp::Log => &[Ty::I32],
             HalOp::Letter => &[Ty::U8, Ty::I16, Ty::I16],
             HalOp::DrawLetter => &[Ty::U16, Ty::U8, Ty::I16],
@@ -305,6 +310,7 @@ impl HalOp {
             | HalOp::Glow
             | HalOp::Sides
             | HalOp::Stick => !flat,
+            HalOp::Lack => !flat && !target.is_console(),
             HalOp::Voice => !target.plays_scores(),
             HalOp::Effect | HalOp::Song | HalOp::Volume => target.plays_scores(),
             HalOp::MapLine => flat && target.is_console(),

@@ -48,7 +48,7 @@ has two regions.
 
 ### Lamps in a room
 
-Four shine at once, and [a fifth is left out without a word](engine.md#what-figures-still-lack). The lantern is one, so **a room has three at most that shine by themselves**, braziers and given lamps together:
+Four shine at once, and [a fifth is left out](engine.md#what-figures-still-lack), which only the game view tells. The lantern is one, so **a room has three at most that shine by themselves**, braziers and given lamps together:
 
 - The game sorts them, and lights the lantern first and then the nearest. No pattern may have more than three places for them that are seen at once.
 - While the camera slides there are two rooms. Those of the room that is entered go first.

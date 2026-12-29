@@ -248,6 +248,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "lamp" => HalOp::Lamp,
         "glow" => HalOp::Glow,
         "sides" => HalOp::Sides,
+        "lack" => HalOp::Lack,
         "draw_letter" => HalOp::DrawLetter,
         "lines" => HalOp::Lines,
         "clear_canvas" => HalOp::ClearCanvas,

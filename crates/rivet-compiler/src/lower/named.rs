@@ -1,10 +1,12 @@
 //! Names that come from files: of meshes in levels, and of the movements and parts of
 //! figures. A program writes them as strings, and they are numbers when it runs.
 
+use rivet_mir::{Expr as Mir, GlobalId};
 use rivet_syntax::ast::{Expr, ExprKind, Name};
 
 use super::{Lowerer, Value};
 use crate::context::{Checked, Reported};
+use crate::parts::Parts;
 use crate::types::Type;
 
 /// A list of names that programs may write.
@@ -50,6 +52,32 @@ impl<'a> Lowerer<'_, 'a> {
         let found = named.number(value, "\"walk\"", help);
         let number = self.reported(value, found)?;
         Ok(Value::constant(Type::Movement, number))
+    }
+
+    /// Warns if a new `Figure` is to do what its file does not have, where both are known
+    /// already. `values` are those of its fields, by the arrays that they go to. Whatever is
+    /// only known when the game runs is told by `__begin_movements`.
+    pub(super) fn check_movement(
+        &mut self,
+        component: usize,
+        written: &[(Name, Expr)],
+        values: &[(Parts<GlobalId>, Value)],
+    ) {
+        let component = &self.cx.components[component];
+        let known = |name: &str, ty: Type| {
+            let field = component.fields.iter().find(|field| field.name == name)?;
+            let (_, value) = values.iter().find(|(global, _)| *global == field.global)?;
+            match value.parts {
+                Parts::One(Mir::Const(number, _)) if value.ty == ty => Some(number as usize),
+                _ => None,
+            }
+        };
+        let figure = known("figure", Type::Figure);
+        let plays = known("plays", Type::Movement);
+        let at = written.iter().find(|(name, _)| name.text == "plays");
+        if let (Some(figure), Some(plays), Some((_, at))) = (figure, plays, at) {
+            self.cx.figures.check(figure, plays, at.span);
+        }
     }
 
     /// The number of the parts of figures that have the name `value`.

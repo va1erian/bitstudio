@@ -66,6 +66,7 @@ impl Gen<'_> {
             | HalOp::Glow
             | HalOp::Sides
             | HalOp::Stick
+            | HalOp::Lack
             | HalOp::TestTurn
             | HalOp::TestValue
             | HalOp::TestFail => return,

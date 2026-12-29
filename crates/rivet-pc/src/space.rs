@@ -1,7 +1,8 @@
 //! The picture of a 3D project: meshes, and letters and flat pictures over them.
 
+use rivet_machine::Lacks;
 use rivet_mir::Target;
-use rivet_mir::space::{LETTER_WORDS, Mix, PAINT_WORDS, PICTURE_WORDS, Space};
+use rivet_mir::space::{LETTER_WORDS, Lack, Mix, PAINT_WORDS, PICTURE_WORDS, Space};
 use rivet_raster::{Part, Picture};
 
 use crate::video::rgba;
@@ -41,8 +42,10 @@ pub(crate) struct Scene {
     over: Vec<Placed>,
     drawn: Picture,
     rgba: Vec<u8>,
-    /// Whether the picture lacks something for which there was no room.
-    left_out: bool,
+    /// What the program does without in the frame, as far as it said so.
+    lacking: Lacks,
+    /// What the picture lacks.
+    lacks: Lacks,
 }
 
 /// What a stage has: for each mesh and for each texture whether it is there.
@@ -74,7 +77,8 @@ impl Scene {
             over: Vec::new(),
             drawn: Picture::new(WIDTH, HEIGHT),
             rgba: vec![0; usize::from(WIDTH) * usize::from(HEIGHT) * 4],
-            left_out: false,
+            lacking: Lacks::default(),
+            lacks: Lacks::default(),
         };
         scene.render();
         scene
@@ -101,8 +105,16 @@ impl Scene {
         &self.rgba
     }
 
-    pub(crate) fn left_out(&self) -> bool {
-        self.left_out
+    pub(crate) fn lacks(&self) -> Lacks {
+        self.lacks
+    }
+
+    /// The program does without something in this frame.
+    pub(crate) fn lack(&mut self, what: Lack) {
+        match what {
+            Lack::Lamp => self.lacking.lamps = true,
+            Lack::Movement => self.lacking.movement = true,
+        }
     }
 
     /// Adds a mesh to the frame if the stage has it, or returns `false` if there is none
@@ -185,6 +197,7 @@ impl Scene {
     pub(crate) fn clear(&mut self) {
         self.over.clear();
         self.meshes.clear();
+        self.lacking = Lacks::default();
     }
 
     /// Draws the frame that ended, and begins an empty one.
@@ -204,7 +217,10 @@ impl Scene {
         for (pixel, color) in pixels.iter_mut().zip(self.drawn.pixels()) {
             *pixel = rgba(*color, 15);
         }
-        self.left_out = self.meshes.overflowed();
+        self.lacks = Lacks {
+            faces: self.meshes.overflowed(),
+            ..self.lacking
+        };
         self.clear();
     }
 }

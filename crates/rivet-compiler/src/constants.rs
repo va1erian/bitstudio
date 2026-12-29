@@ -1,7 +1,8 @@
 //! What the prelude knows of the machine, the project and its files.
 
 use rivet_mir::assets::LETTERS;
-use rivet_mir::{Kind, Target, Ty};
+use rivet_mir::space::Lack;
+use rivet_mir::{HalOp, Kind, Target, Ty};
 
 use crate::context::{Context, Symbol};
 use crate::lower::entity::GROUP;
@@ -88,6 +89,18 @@ pub fn prelude_constants(
         (
             "__SHOWS_HALF",
             Symbol::number(Type::Bool, (options.blanks() == 2).into()),
+        ),
+        (
+            "__TELLS_LACKS",
+            Symbol::number(Type::Bool, HalOp::Lack.is_on(options.target).into()),
+        ),
+        (
+            "__LACKS_LAMP",
+            Symbol::number(Type::U8, Lack::Lamp.number().into()),
+        ),
+        (
+            "__LACKS_MOVEMENT",
+            Symbol::number(Type::U8, Lack::Movement.number().into()),
         ),
         // At least one, for the array that is as long.
         (

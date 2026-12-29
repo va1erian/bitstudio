@@ -7,6 +7,7 @@ mod declarations;
 mod errors;
 mod figures;
 mod instruments;
+mod lacks;
 mod lamps;
 mod levels;
 mod limits;

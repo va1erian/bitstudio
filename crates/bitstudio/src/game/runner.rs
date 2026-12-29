@@ -11,7 +11,7 @@ use rivet_files::time::{Duration, Instant};
 use rivet_machine::audio::Audio;
 use rivet_machine::gamepad::Gamepads;
 use rivet_machine::pace::Pacer;
-use rivet_machine::{SaveFile, encode_png};
+use rivet_machine::{Lacks, SaveFile, encode_png};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::rc::Rc;
@@ -60,8 +60,8 @@ pub(super) trait Engine {
     fn size(&self) -> (u32, u32);
     /// The picture of the last whole frame.
     fn picture(&self) -> &[u8];
-    /// Whether it lacks something for which the machine had no room.
-    fn left_out(&self) -> bool;
+    /// What it lacks of what the program asked for.
+    fn lacks(&self) -> Lacks;
     /// Moves out what the program logged.
     fn take_log(&mut self) -> Vec<String>;
     /// Moves out the sound made.
@@ -274,7 +274,7 @@ impl Runner {
             width,
             height,
             rgba: self.engine.picture().to_vec(),
-            left_out: self.engine.left_out(),
+            lacks: self.engine.lacks(),
         };
         if self.shared.put_frame(frame) {
             (self.notify)(Signal::Frame);

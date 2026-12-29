@@ -33,7 +33,7 @@ pose 7
 moves walker.figure
 ";
 
-struct Figures;
+pub(super) struct Figures;
 
 impl Files for Figures {
     fn read(&self, path: &str) -> Result<Vec<u8>, String> {

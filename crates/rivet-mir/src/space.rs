@@ -3,11 +3,13 @@
 //! All machines of 3D projects draw alike, so that what they have in common is here
 //! too: the measures, and how much fits in a frame.
 
+mod lack;
 mod mix;
 mod moving;
 
 use crate::assets::{Assets, Glyphs};
 
+pub use lack::Lack;
 pub use mix::Mix;
 pub use moving::{MAX_MOVING, Moving, PAINT_STEP, PAINT_WORDS};
 
