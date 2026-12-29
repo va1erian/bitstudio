@@ -226,7 +226,8 @@ pub(crate) fn blocks(program: &Program, sound: &Image) -> Result<(String, Vec<Bl
         places("song_places", &sound.songs),
     ];
     blocks.extend(all(Kind::Sounds, sounds));
-    if !assets.lines.is_empty() {
+    // A spotlight looks there even if all its spans are alike.
+    if !assets.lines.is_empty() || program.has_spotlight() {
         let lines = words("line_values", assets.lines.iter().copied());
         blocks.extend(all(Kind::Pictures, [lines]));
     }

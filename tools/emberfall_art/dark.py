@@ -1,7 +1,5 @@
-"""The dark around the light of the Emberblade: a circle in four sizes, which `veil.rv` lays over
-everything, and what it has to know of each tile. For `veil.md.rv` it is a ring of sprites over black tiles."""
-
-import itertools
+"""The dark around the light of the Emberblade, for `veil.md.rv`: in four sizes, a ring of sprites over
+black tiles, and beside windows a circle of tiles. `veil.snes.pc.rv` needs no pictures."""
 
 import numpy as np
 
@@ -15,8 +13,6 @@ ACROSS = 24
 # How far, in pixels, the black tiles under a ring of sprites may be behind the light, and how
 # many tiles wide a quarter of the largest ring is.
 BEHIND, REACH = 8, 12
-# In how many frames a step is drawn: as many as the leader takes for a tile.
-FRAMES = 4
 
 
 def circle(radius):
@@ -47,24 +43,6 @@ def circles():
     out = blank(dark.shape[1], dark.shape[0])
     out[dark] = ids("ink")[0]
     return out
-
-
-def spans(shown, axis):
-    """For each row, the tiles from the middle on that look different after a step to either
-    side of an axis: the first, and the one after the last. A circle is the same on the left."""
-    changes = (np.roll(shown, 1, axis) != shown) | (np.roll(shown, -1, axis) != shown)
-    changes |= changes[:, ::-1]
-    edges = [np.flatnonzero(row[ACROSS // 2:]) for row in changes]
-    return [(int(edge[0]), int(edge[-1]) + 1) if len(edge) else (0, 0) for edge in edges]
-
-
-def shares(rows):
-    """After which rows each of the four frames of a step ends, so that the fullest has as few
-    tiles as can be."""
-    wide = [end - first for first, end in rows]
-    cuts = itertools.combinations_with_replacement(range(ACROSS + 1), FRAMES - 1)
-    fullest = lambda ends: max(sum(wide[a:b]) for a, b in itertools.pairwise((0, *ends, ACROSS)))
-    return (*min(cuts, key=fullest), ACROSS)
 
 
 def seen(dark):
@@ -136,24 +114,14 @@ def halo_tables():
 
 
 def write_tables(found):
-    """`src/dusk.rv`: where there is light, and what a step changes."""
-    steps = [spans(shown, axis) for shown in found for axis in (1, 0)]
-    changed = [span for rows in steps for span in rows]
-    ends = [end for rows in steps for end in shares(rows)]
+    """`src/dusk.rv`: where there is light."""
     text = "\n".join([
-        "// Written by tools/emberfall_art/dark.py: the circles of light, for `veil.rv`.",
+        "// Written by tools/emberfall_art/dark.py: the circles of light, for `veil.md.rv`.",
         "",
         "// Which tile of the picture each circle has where. 0 is nothing but light.",
         f"let DUSK_TILES: [u8; {len(found) * ACROSS ** 2}] = [",
         *("    " + ", ".join(str(tile) for tile in row) + "," for shown in found for row in shown),
         "];",
-        "// In each row, the tiles that change when the light goes on by one tile: the first from the",
-        "// middle on, and the one after the last. It is the same on the left of the middle. For each",
-        "// circle there are the rows for a step to the side, and then those for one up or down.",
-        f"let DUSK_FIRST: [u8; {len(changed)}] = [{', '.join(str(first) for first, _ in changed)}];",
-        f"let DUSK_END: [u8; {len(changed)}] = [{', '.join(str(end) for _, end in changed)}];",
-        "// For each of these steps, the row after the last one that each of its frames draws.",
-        f"let DUSK_SHARES: [u8; {len(ends)}] = [{', '.join(map(str, ends))}];",
         *halo_tables(),
     ])
     (GFX.parent / "src" / "dusk.rv").write_text(text + "\n", newline="\n")

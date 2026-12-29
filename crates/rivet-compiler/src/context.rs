@@ -129,7 +129,7 @@ pub struct Pools {
     pub steps: TableId,
     /// All tables of the places of blocks, the blocks and the cells.
     pub spill: crate::spill::Spill,
-    /// Where the lines of gradients and waves are; see `raster.rs`.
+    /// Where the lines of gradients, waves and spotlights are; see `raster.rs`.
     pub rasters: TableId,
     /// The texts that do not fit in `text`; see `texts.rs`.
     pub far_texts: [TableId; FAR_TABLES],

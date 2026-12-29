@@ -33,10 +33,11 @@ pub enum Type {
     Level,
     Sound,
     Music,
-    /// Lines of colours, by their place in the table of `raster.rs`; so is a
-    /// wave. 0 is neither.
+    /// Lines of colours, by their place in the table of `raster.rs`; so are a
+    /// wave and a spotlight. 0 is none of them.
     Gradient,
     Wave,
+    Spotlight,
     Text,
     /// A script, by its number; 0 is `none`.
     Script,
@@ -76,6 +77,7 @@ impl Type {
             "music" => Type::Music,
             "gradient" => Type::Gradient,
             "wave" => Type::Wave,
+            "spotlight" => Type::Spotlight,
             "text" => Type::Text,
             "script" => Type::Script,
             _ => return None,

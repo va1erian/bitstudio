@@ -286,13 +286,17 @@ fn every_line_scrolls_on_its_own_and_the_other_layer_does_not() {
 
 #[test]
 fn programs_without_lines_have_nothing_of_them() {
-    let mut program = with_lines(vec![], vec![]);
+    let mut program = with_lines(vec![], vec![full(BACK_X, WAVE, 5)]);
     let with = rivet_w65816::build(&program).expect("it builds");
-    program.assets.lines.clear();
-    let plain = rivet_w65816::build(&program).expect("it builds");
-    assert!(!plain.listing.contains("rt_lines"));
+    assert!(with.listing.contains("rt_lines"));
     assert_eq!(with.ram_used - 0x1_0000, 2688);
-    assert!(plain.ram_used < 0x1_0000);
+    program.assets.lines.clear();
+    // The values alone need nothing either: a spotlight has some too.
+    for program in [&program, &with_lines(vec![], vec![])] {
+        let plain = rivet_w65816::build(program).expect("it builds");
+        assert!(!plain.listing.contains("rt_lines"));
+        assert!(plain.ram_used < 0x1_0000);
+    }
     program.assets.lines = vec![0; 0x4001];
     assert!(rivet_w65816::build(&program).is_err(), "too many");
 }

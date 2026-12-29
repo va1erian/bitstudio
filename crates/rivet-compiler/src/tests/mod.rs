@@ -23,6 +23,7 @@ mod scripts;
 mod sound_files;
 mod space;
 mod space_sounds;
+mod spotlight;
 mod stages;
 mod tables;
 mod things;
