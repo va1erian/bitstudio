@@ -188,6 +188,7 @@ fn models_can_have_textures_with_versions_only() {
         ("floor.mesh", floor.as_bytes()),
         ("gfx/stone.pc.png", &stone),
         ("gfx/stone.ps1.png", &stone),
+        ("gfx/stone.n64.png", &stone),
     ]);
     let models = folder.project().models().expect("they are right");
     assert_eq!(models.len(), 1);
