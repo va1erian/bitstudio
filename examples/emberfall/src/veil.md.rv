@@ -48,13 +48,16 @@ struct Veil {
     left: i16,
     across: bool,
     ahead: bool,
-    // Whether the circle of tiles is there and not the ring.
+    // Whether the circle of tiles is there and not the ring, and whether it has just come.
     in_tiles: bool,
+    fresh: bool,
 }
 let mut veil = Veil {};
 let mut black: tile = blank;
 
 // Before an area is drawn: the size of the light, and the pixel in the area that it is at.
+// The circle of tiles comes first: a blank has no time for the pictures of another ring and for
+// all rows of tiles that change with it. In the next one the ring lies over the same pattern.
 fn veil_opens(size: i16, x: i16, y: i16) {
     black = DARK.at(DUSK_TILES[0] as i16).over();
     veil.size = size;
@@ -63,7 +66,8 @@ fn veil_opens(size: i16, x: i16, y: i16) {
     veil.x = x + 4 >> 3;
     veil.y = y + 4 >> 3;
     veil.left = 0;
-    veil.in_tiles = false;
+    veil.in_tiles = true;
+    veil.fresh = true;
 }
 
 // How many tiles to each side are not black in a row, or in a column up and down.
@@ -96,11 +100,13 @@ fn dusk_at(x: i16, y: i16) -> tile {
 // Lays it over tiles that no light reaches, all at once.
 fn veil_fills(x: i16, y: i16, w: i16, h: i16) { front.fill(x, y, w, h, black); }
 
+// The ring is already in this picture, so the window has to wait for the next one.
 fn veil_makes_room() {
     if veil.in_tiles { return; }
     draw_step(veil.left);
     veil.in_tiles = true;
     draw_twilight();
+    wait(1);
 }
 
 // The twilight in the circle of tiles, or without them the tops that are under the ring there. The
@@ -133,6 +139,7 @@ fn veil_follows(x: i16, y: i16) {
     let across = corner_ahead(x, veil.leftward) - veil.x;
     let down = corner_ahead(y, veil.upward) - veil.y;
     if veil.in_tiles {
+        if veil.fresh { veil.fresh = false; return; }
         // The next window of a talk needs them again.
         if script.running && across == 0 && down == 0 { return; }
         veil.in_tiles = false;
