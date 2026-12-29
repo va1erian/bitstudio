@@ -251,6 +251,9 @@ name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+dependencies = [
+ "serde_core",
+]
 
 [[package]]
 name = "bitreader"
@@ -2724,6 +2727,7 @@ dependencies = [
  "rivet-machine",
  "rivet-mir",
  "rivet-ps1",
+ "rustyn64-core",
  "snes-config",
  "snes-core",
  "starpsx-core",
@@ -2989,6 +2993,85 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
+name = "rustyn64-audio"
+version = "0.8.0"
+source = "git+https://github.com/va1erian/RustyN64?rev=eddcade36c7321ab89557539d207939d347a4270#eddcade36c7321ab89557539d207939d347a4270"
+dependencies = [
+ "bitflags 2.13.2",
+ "serde",
+ "serde-big-array",
+]
+
+[[package]]
+name = "rustyn64-cart"
+version = "0.8.0"
+source = "git+https://github.com/va1erian/RustyN64?rev=eddcade36c7321ab89557539d207939d347a4270#eddcade36c7321ab89557539d207939d347a4270"
+dependencies = [
+ "bitflags 2.13.2",
+ "rustyn64-snapshot",
+ "serde",
+ "serde-big-array",
+]
+
+[[package]]
+name = "rustyn64-core"
+version = "0.8.0"
+source = "git+https://github.com/va1erian/RustyN64?rev=eddcade36c7321ab89557539d207939d347a4270#eddcade36c7321ab89557539d207939d347a4270"
+dependencies = [
+ "rustyn64-audio",
+ "rustyn64-cart",
+ "rustyn64-cpu",
+ "rustyn64-rdp",
+ "rustyn64-rsp",
+ "rustyn64-snapshot",
+ "serde",
+ "serde-big-array",
+]
+
+[[package]]
+name = "rustyn64-cpu"
+version = "0.8.0"
+source = "git+https://github.com/va1erian/RustyN64?rev=eddcade36c7321ab89557539d207939d347a4270#eddcade36c7321ab89557539d207939d347a4270"
+dependencies = [
+ "bitflags 2.13.2",
+ "rustyn64-snapshot",
+ "serde",
+ "serde-big-array",
+]
+
+[[package]]
+name = "rustyn64-rdp"
+version = "0.8.0"
+source = "git+https://github.com/va1erian/RustyN64?rev=eddcade36c7321ab89557539d207939d347a4270#eddcade36c7321ab89557539d207939d347a4270"
+dependencies = [
+ "bitflags 2.13.2",
+ "rustyn64-cart",
+ "rustyn64-snapshot",
+ "serde",
+ "serde-big-array",
+]
+
+[[package]]
+name = "rustyn64-rsp"
+version = "0.8.0"
+source = "git+https://github.com/va1erian/RustyN64?rev=eddcade36c7321ab89557539d207939d347a4270#eddcade36c7321ab89557539d207939d347a4270"
+dependencies = [
+ "bitflags 2.13.2",
+ "rustyn64-snapshot",
+ "serde",
+ "serde-big-array",
+]
+
+[[package]]
+name = "rustyn64-snapshot"
+version = "0.8.0"
+source = "git+https://github.com/va1erian/RustyN64?rev=eddcade36c7321ab89557539d207939d347a4270#eddcade36c7321ab89557539d207939d347a4270"
+dependencies = [
+ "serde",
+ "serde-big-array",
+]
+
+[[package]]
 name = "ruzstd"
 version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3075,6 +3158,15 @@ checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
  "serde_derive",
+]
+
+[[package]]
+name = "serde-big-array"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "11fc7cc2c76d73e0f27ee52abbd64eec84d46f370c88371120433196934e4b7f"
+dependencies = [
+ "serde",
 ]
 
 [[package]]

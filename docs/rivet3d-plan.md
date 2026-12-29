@@ -516,9 +516,10 @@ but that start; its modes and the arithmetic of its edges follow libdragon (Unli
 - **RustyN64 is a library in plain Rust** without `unsafe` in its parts for the console. It took the program from memory, and
   the main processors of both agree: all 131,912 bytes of commands are the same (*measured*).
 - **Its pictures did not agree at first:** 11,054 of 76,800 pixels differed. Its drawing chip leaves out where in a pixel an edge
-  starts, for textures and light, and what changes at edges that lean outwards. parallel-rdp, which draws for ares, has both
-  (`shaders/span_setup.comp`: `xfrac`, `do_offset`). With them, in a copy, **69 pixels differ, by at most 2 steps of 31**
-  (*measured*). So we would pin a fork, as with `starpsx`.
+  starts, for textures and light, and what changes at edges that lean outwards; and it uses a bit of the edges that the chip
+  ignores. parallel-rdp, which draws for ares, has all three (`shaders/span_setup.comp`: `xfrac`, `do_offset`;
+  `decode_triangle_setup` in `rdp_device.cpp`). With them **no pixel differs** (*measured*). So we pin a fork, as with `starpsx`:
+  [va1erian/RustyN64](https://github.com/va1erian/RustyN64).
 - On a cloud machine it runs at 43% of the console's speed while the program starts and at 30% once it draws; in its faster mode
   at 62% and 43% (*measured*, with three pictures drawn). That is enough for tests, and **too slow to play in the IDE**. Whether
   it is on a usual computer is *to check*.
@@ -548,6 +549,8 @@ with a larger piece is cut then, or refused with its line.
 ### Its steps
 
 1. **The core.** A fork of RustyN64 with the correction, and a test for it against numbers from ares. A console in `rivet-emu`.
+   *Done:* `Nintendo64` there has the picture, two pads with a stick, sound and what the program prints. It draws the scene above as
+   ares does, to the pixel (*measured*). Saves come with step 5, and the target in projects with step 2.
 2. **The processor.** `rivet-mips` learns big endian and what MIPS III has more; the conformance programs of plain Rivet give
    the same results on it. A cartridge starts with libdragon's IPL3, which is in the public domain and loads an ELF file.
 3. **Space.** The runtime turns points with floating point and writes the commands on the main processor, without microcode:
