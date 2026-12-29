@@ -61,6 +61,9 @@ python tools/pixel_forge/make.py tools/pixel_forge/recipes/hard_landing.toml cra
 python tools/landing_art/make.py --reduce coast gunship crab                                    # builds the first stage of it
 ```
 
+What stands before a `scene` is painted on the canvas of that scene, with the scene shown in `like`: on a smaller canvas it gets coarser than
+what is behind it, although its pixels are as large. A coarser picture in `like` has the same effect.
+
 With `scratch = true` there is no template: the model designs the pieces, and only their place and size are given. That is for
 what a rough render would spoil, as its blotches are seen through the paint. Such a piece stands in the middle of its box, on
 the last row; a strip has its canvas alone, and `top` is the row on which its level edge comes to lie.

@@ -19,6 +19,9 @@ iron = ["#000000", "#343434", "#575757", "#747474", "#acacac", "#ffffff", "#3457
 # The scenes before the stage: the inside of the plane together with what is seen through its ramp, as tiles with
 # palettes of their own show as squares where the two meet; and the plane itself.
 hold = ["#000000", "#343434", "#343457", "#573457", "#573434", "#905734", "#745774", "#905774", "#ac7474", "#ce9074", "#ffac74", "#ffce90", "#345774", "#577490", "#ce3434"]
+# The hero before the ramp has the light of the hold on them, and so its warm colours. The skin needs #ac7457 between
+# its light and its shade, or it is flat.
+ramp = ["#000000", "#343434", "#573434", "#905734", "#ce9074", "#ffac74", "#ffce90", "#345734", "#577434", "#90ac57", "#740000", "#ce3434", "#ac7457", "#747474", "#acacac"]
 plane = ["#000000", "#343434", "#345734", "#577434", "#747457", "#90ac57", "#ceac74", "#573457", "#747474", "#acacac", "#ffce90", "#ffac74", "#905734", "#ce3434", "#573434"]
 
 [[picture]]
@@ -336,19 +339,20 @@ Great towering cumulus clouds with bright peach upper rims and violet undersides
 Far below, in the lowest quarter, lie the sea (#345774, #577490) with a glittering path of light and, small at the right on the horizon, a mountainous coast in violet, from which ONE thin dark column of smoke rises and leans to the left: something fell from the sky there.
 No aeroplane, no ships, no people, no birds, no sun disc cut by an edge."""
 
-# What is kept was painted when its box was smaller here: --paint asks for a new one.
 [[picture]]
 name = "plane"
+take = 3
 kind = "pieces"
 scratch = true
 palettes = ["plane"]
 folder = "tools/landing_art/painted"
-like = ["../../tools/landing_art/painted/gunship.png"]
-canvas = [256, 192]
-what = """The other picture shows a finished machine of the same game: match its style and how rich in detail it is, but this one is not of the army.
-The light is a low warm sun from the upper left: upper edges are pale peach (#ffce90, #ffac74), undersides are dark violet and black."""
+like = ["../../tools/landing_art/painted/dropview.png"]
+canvas = [320, 180]
+what = """The other picture is the finished BACKGROUND of the same scene, 320 pixels wide. Paint what flies before it, as one artist would have painted both in one picture: on the same grid of pixels, exactly as fine,
+with details of one and two pixels, clusters as small and shades as many as in its clouds, and no thick outline: the outline is one pixel thin and only as dark as what is beside it needs. Do not paint the background.
+The light is that of the background: a low warm sun from the upper left. Upper edges are pale peach (#ffce90, #ffac74), sides are olive (#747457, #577434, #90ac57), undersides are dark violet and black (#573457, #343434)."""
 pieces = [
-    { name = "plane", at = [4, 40], size = [248, 104], what = "a heavy military transport aeroplane with four propeller engines, flying to the RIGHT, seen from the side and a little from the front, 200 pixels long and 80 high: a stout olive fuselage (#345734, #577434, #747457) with panel lines, a nose with cockpit windows that glow, a high straight wing with four grey engines whose propellers are thin blurred discs, a tall tail fin with a crimson stripe at the left, and its loading ramp open below the tail" },
+    { name = "plane", at = [24, 32], size = [272, 112], what = "a heavy military transport aeroplane with four propeller engines, flying to the RIGHT, seen exactly from the side, about 236 pixels long and 84 high: a stout olive fuselage with fine panel lines and rivets, a high wing, four engines with propellers that turn, each a thin blurred disc, a cockpit with small windows that shine in the sun, a tall tail fin with a red band, and its loading ramp at the back lowered" },
 ]
 
 [[picture]]
@@ -373,14 +377,17 @@ Nobody is there: no people and no weapons."""
 name = "cabinhero"
 kind = "pieces"
 scratch = true
-palettes = ["hero"]
+palettes = ["ramp"]
 folder = "tools/landing_art/painted"
-like = ["../../tools/pixel_forge/designs/hero_design.png"]
-canvas = [256, 192]
-what = """The other picture shows the hero of the game. Paint the same person: the same wild brown hair, red headband with two long tails, dark green vest, bandolier, bare muscular arms, black gloves and steel rifle.
-The light comes from the right, from an open door at sunset: strong warm rims (#ffac00, #ff5700 and #ce9074) on the right edges, and deep shadow (#343434, #345734, #905734, #570000) on the left side. Clean clusters of pixels, no dithering."""
+# Not the design: next to that the hero gets coarser pixels than the background.
+like = ["../../tools/landing_art/painted/cabinview.png"]
+canvas = [320, 180]
+what = """The other picture is the finished BACKGROUND of the same scene, 320 pixels wide. Paint who stands before it, as one artist would have painted both in one picture: on the same grid of pixels, exactly as fine,
+with details of one and two pixels, clusters as small and shades as many as in its clouds and its floor, and no thick outline: the outline is one pixel thin and only as dark as what is beside it needs. Do not paint the background.
+It is the hero of a run and gun game of 1993: a broad-shouldered muscular commando with wild brown hair (#573434, #905734) that stands up over a RED headband (#ce3434, #740000) whose two long tails blow to the left, a strong jaw and a determined look, a dark green sleeveless combat vest (#345734, #577434) with a bandolier of brass rounds (#ffac74, #905734), bare arms (#ce9074, #905734), fingerless black gloves, a belt with pouches, green trousers, and a steel assault rifle (#343434, #747474, #acacac).
+The light comes from the right, from the open ramp at sunset: warm rims of one or two pixels (#ffce90, #ffac74, #ce9074) on the right edges, and calm deep shadow (#343434, #573434, #345734) on the left side. Smooth large shapes of light and shadow, no speckles, no dithering."""
 pieces = [
-    { name = "cabinhero", at = [48, 24], size = [160, 160], what = "the hero from the head down to the thighs, large, 128 pixels high, cut off level at the lower edge: seen from behind at a slant, turned away to the right, the face in profile looking to the RIGHT with a determined look, the tails of the headband blown to the left by the wind, and the rifle held ready across the chest, its muzzle up to the right" },
+    { name = "cabinhero", at = [16, 4], size = [200, 176], what = "the hero from the head down to the thighs, about 146 pixels high, cut off level at the lower edge: seen from behind at a slant, turned away to the right, the face in profile looking out to the right, the rifle held upright in the right hand before the chest, its muzzle up to the right" },
 ]
 
 # What is kept was painted when its box was smaller here: --paint asks for a new one.

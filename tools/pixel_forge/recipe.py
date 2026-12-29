@@ -13,7 +13,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 KINDS = ("walk", "props", "ground", "pieces", "poses", "design", "scene")
 # More pixels than this on a side, and the model has too few dots for each to paint it as a square.
 LARGEST = 256
-# A scene fills a screen, and the widest one of the consoles has this many pixels. It is painted for them one to one.
+# The widest screen of the consoles. A scene is painted for it one to one, and so is what stands before the scene:
+# on another canvas the two would differ in how fine they are.
 LARGEST_SCENE = 320
 # The sides of a picture that the model paints, as it calls them.
 ASPECTS = {"1:1": 1, "3:4": 3 / 4, "4:3": 4 / 3, "2:3": 2 / 3, "3:2": 3 / 2, "9:16": 9 / 16, "16:9": 16 / 9}
@@ -216,10 +217,10 @@ def part(table, canvas, scratch):
 
 def pieces(table, common, base):
     """Pieces of a level, painted over a template so that each stays where it is."""
-    canvas = canvas_of(table)
     listed = field(table, "pieces", list)
     # Nothing is painted over: a rough template shows through whatever is painted on it.
     scratch = flag(table, "scratch", False)
+    canvas = canvas_of(table, LARGEST_SCENE if scratch else LARGEST)
     parts = tuple(part(one, canvas, scratch) for one in listed)
     if not parts or len({one.name for one in parts}) < len(parts):
         raise Fault(f"{table['name']}: `pieces` needs at least one, and each a name of its own")
