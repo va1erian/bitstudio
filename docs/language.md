@@ -43,7 +43,7 @@ written**: `main.rv` first, then the other files by name.
 | `fix` | a fixed-point number, 16 bits before and 16 after the point |
 | `Entity` | an entity, or `none` |
 | `tile` | a playfield tile: `BRICKS`, `BRICKS + 3`, `blank` |
-| `image`, `tiles`, `map`, `stage` | a picture, a [painted](#assets) tile sheet, a map, a set of graphics |
+| `image`, `tiles`, `map`, `stage`, `picture` | a picture, a [painted](#assets) tile sheet, a map, a set of graphics, a [picture that fills the screen](#a-picture-that-fills-the-screen) |
 | `vec`, `mesh`, `texture` | three `fix`, a solid shape and a picture in a [3D project](#3d-projects) |
 | `sound`, `music` | a sound declared in a [sound file](#sound) |
 | `color` | `color(255, 128, 0)`, rounded to what the machine can show |
@@ -339,9 +339,49 @@ Super Nintendo; `screen.height` is 224. Lay things out from these constants.
 | `screen.draw_over(STAR, frame, x, y, flip)` | the same in front of [tiles that are `over()`](#tiles-over-sprites) |
 | `screen.fade(level)` | brightness from 0 (black) to 15, and on to 30 (white): [light](#light-on-everything) on all that is seen |
 | `screen.stage(STAGE)` | loads the graphics of a [stage](#assets); do it while the screen is dark |
+| `screen.picture(DAWN)`, `screen.end_picture()` | shows [one picture](#a-picture-that-fills-the-screen) in place of the game, in as many colours as there are, and the game again |
 | `screen.backdrop(color)` | the colour behind everything; ends a gradient |
 | `screen.ticks` | frames since the start, wrapping (`u16`) |
 | `t.over()`, `t.flip_x()`, `t.flip_y()` | a tile drawn over sprites, or mirrored |
+
+### A picture that fills the screen
+
+For a title, or a scene between two chapters, a game can show a picture in more colours than
+its tiles and sprites have:
+
+```rust
+let DAWN = picture("gfx/dawn.png");
+
+screen.picture(DAWN);
+front.write(4, 24, "Dawn over the lake, long ago.");
+// ... and after a while
+screen.end_picture();
+```
+
+The file is 320 pixels wide and may have any number of colours. Each machine makes the best of it
+when the game is compiled:
+
+| | |
+|---|---|
+| PC | all colours, as they are in the file |
+| Super Nintendo | 256 colours, chosen for the picture; it shows the middle 256 pixels |
+| Mega Drive | 58 colours, each also darker and, in places, lighter (its shadow and highlight); near ones are mixed in patterns of dots |
+
+- The height is 224 for the whole screen, or a multiple of 8 up to 184. Below a lower one, **text goes on the
+  `front` playfield**, in rows that the picture leaves free, on black. That playfield is empty
+  when the picture comes and again after `screen.end_picture()`. A picture of the whole screen
+  leaves both playfields as they are.
+- Nothing else is seen meanwhile: no sprites, no `back`, no scroll, no gradient, no spotlight.
+  All of these go on once the picture is gone.
+- `screen.fade` works as ever. On a Mega Drive the colours are coarser while it is dark or light.
+- For the machine, a picture is a [stage](#assets): loading it turns the screen off for some
+  frames, letters of the game are to be written again afterwards, and so is the backdrop
+  to be set. `screen.end_picture()` loads the stage of before, `screen.stage(NEXT)` another
+  one, and one picture can follow another. Stages and pictures are at most 128
+  together; without stages, the game counts as one.
+- [`examples/lake`](../examples/lake/src/main.rv) goes through three of them with a script.
+- One picture takes up to 60 KiB of the cartridge, or less with [`pack_pictures`](#assets).
+- A project with a [`[canvas]`](#the-canvas) or a 3D project cannot have any.
 
 ### Light on everything
 
@@ -1180,8 +1220,8 @@ let BRICKS = tiles("gfx/bricks.png");       // 8x8 tiles, numbered row by row
 let LEVEL_1 = map("maps/level1.map");
 ```
 
-A value of an asset type is made by calling the type's name. `image`, `tiles`, `map`
-and `stage` can only be the whole value of a `let` at the top of a file, without `mut`;
+A value of an asset type is made by calling the type's name. `image`, `tiles`, `map`,
+`stage` and `picture` can only be the whole value of a `let` at the top of a file, without `mut`;
 the type may be written, as in `let BALL: image = image("gfx/ball.png", 8, 8);`. A path
 is written as a string, and the numbers of an `image` as plain numbers. The names
 are constants like any other: they can be elements of an array.
@@ -1223,7 +1263,7 @@ screen.stage(CASTLE);
 ```
 
 Each stage has video memory and the 4 palettes for itself. Whatever no stage names
-is in all of them, and so is the font if it is used. The first stage as written, in
+is in all of them, and so is the font if it is used. A [picture that fills the screen](#a-picture-that-fills-the-screen) is a stage for itself. The first stage as written, in
 `main.rv` and then in the other files by name, is there from the start.
 `screen.stage` turns the picture off while it loads, which takes some frames.
 Stages are values: `let PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has at

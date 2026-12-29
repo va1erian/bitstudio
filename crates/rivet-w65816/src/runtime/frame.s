@@ -3,6 +3,9 @@
 rt_end_frame:
     stz.w CANVAS_FREE   ; this blank belongs to the frame
     jsr.w drop_full_list
+; if pictures
+    jsr.w hide_back
+; end if
 ; if streams
     jsr.w send_frames_ahead
 ; end if
@@ -50,6 +53,13 @@ rt_end_frame:
     sta $420B
     rep #$20
     .a16
+; if pictures
+    lda.l $7E0000+PICTURE
+    beq @playfields
+    jsr.w show_picture
+    bra @light
+@playfields:
+; end if
     lda.b CG_DIRTY
     beq @colours_done
     jsr.w upload_palette
@@ -61,6 +71,7 @@ rt_end_frame:
 ; if spans
     jsr.w show_spans
 ; end if
+@light:
     sep #$20
     .a8
     lda.b BRIGHT
@@ -73,6 +84,11 @@ rt_end_frame:
 ; if streams
     lda.l $7E0000+STREAM_BUDGET
     jsr.w send_frames
+; end if
+; if pictures
+    lda.l $7E0000+PICTURE
+    cmp #ALL_ROWS
+    beq @rows_done      ; all of video memory is the picture's
 ; end if
     jsr.w upload_canvas
     jsr.w upload_letters

@@ -58,6 +58,8 @@ pub enum AssetKind {
     Tiles,
     /// `stage`
     Stage,
+    /// `picture`
+    Picture,
     /// `color`
     Color,
     /// `image`
@@ -95,6 +97,7 @@ impl AssetKind {
             AssetKind::Tile => "tile",
             AssetKind::Tiles => "tiles",
             AssetKind::Stage => "stage",
+            AssetKind::Picture => "picture",
             AssetKind::Color => "color",
             AssetKind::Image => "image",
             AssetKind::Map => "map",

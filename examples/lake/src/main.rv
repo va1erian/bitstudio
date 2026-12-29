@@ -1,0 +1,69 @@
+// Three Hours by the Lake: pictures that fill the screen, in as many colours as each machine
+// has for one.
+//
+// A small book: a cover, and three pictures that a script goes through. On the cover, A
+// opens it, and in the book A turns the page at once.
+
+let DAWN = picture("gfx/dawn.png");
+let NOON = picture("gfx/noon.png");
+let NIGHT = picture("gfx/night.png");
+
+// How long a page stays, in frames, and how long it takes to come or go.
+let PAGE: u16 = 300;
+let STEP: u16 = 2;
+
+on start {
+    screen.fade(0);
+    run(read);
+}
+
+fn read() {
+    cover();
+    page(DAWN, "The mist is gone before the birds are.", "Somebody rowed out while it was dark.");
+    page(NOON, "The mountains look at themselves.", "Nobody rows. It is too warm to.");
+    // This one is as high as the screen, so there are no words.
+    show(NIGHT);
+    screen.end_picture();
+    run(read);
+}
+
+fn cover() {
+    screen.backdrop(color(0, 0, 87));
+    front.clear();
+    front.write(52, 11, "Three Hours by the Lake");
+    front.write(76, 15, "A opens the book.");
+    come();
+    while !pad.pressed.a { wait(1); }
+    go();
+}
+
+fn page(shown: picture, above: text, below: text) {
+    screen.picture(shown);
+    front.write(8, 24, above);
+    front.write(8, 26, below);
+    stay();
+}
+
+fn show(shown: picture) {
+    screen.picture(shown);
+    stay();
+}
+
+// The page that is there comes out of the dark, and goes when it is time, or with A.
+fn stay() {
+    come();
+    let mut left = PAGE;
+    while left > 0 && !pad.pressed.a {
+        wait(1);
+        left -= 1;
+    }
+    go();
+}
+
+fn come() {
+    for level in 1..16 { screen.fade(level as u8); wait(STEP); }
+}
+
+fn go() {
+    for level in 0..15 { screen.fade(14 - level as u8); wait(STEP); }
+}

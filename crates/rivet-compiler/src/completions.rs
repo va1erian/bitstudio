@@ -151,6 +151,12 @@ pub const COMPLETIONS: &[Completion] = &[
         "(y, h), lines without it; not on a Mega Drive",
     ),
     word("screen", "stage", "(stage)"),
+    flat(
+        "screen",
+        "picture",
+        "(picture), and nothing else but text below it",
+    ),
+    flat("screen", "end_picture", "(), back to the stage before"),
     space(
         "screen",
         "draw",
@@ -305,6 +311,7 @@ pub const COMPLETIONS: &[Completion] = &[
     ),
     flat("", "tiles", "(path), as the value of a `let`"),
     flat("", "map", "(path), as the value of a `let`"),
+    flat("", "picture", "(path), as the value of a `let`"),
     flat("", "stage", "(IMAGE, TILES, ..), as the value of a `let`"),
     space(
         "",

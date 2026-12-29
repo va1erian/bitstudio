@@ -60,12 +60,17 @@ hal_scroll:
 
 ; (index, color)
 hal_set_color:
+; if pictures
+    tst.w (rt_picture).w
+    bne .ignored
+; end if
     move.w (rt_args).w,d0
     andi.w #63,d0
     add.w d0,d0
     lea (rt_palette).w,a0
     move.w (rt_args+2).w,(a0,d0.w)
     move.w #1,(rt_pal_dirty).w
+.ignored:
     rts
 
 ; (level)
@@ -104,7 +109,8 @@ hal_stage:
     clr.w (rt_uploads).w                ; what comes now is no matter of time
 ; end if
 ; Loads the stage in rt_args with the display off. stage_table has a pointer
-; for each stage to 64 colours, the number of loads, and for each load its
+; for each stage to 64 colours, the rows of its picture if there are any in
+; the program, the number of loads, and for each load its
 ; source, the VDP command that sets the address, and the tiles less one. The
 ; source is the first of the pieces with these tiles if pictures are packed.
 load_stage:
@@ -121,6 +127,10 @@ load_stage:
 .colour:
     move.w (a0)+,(a1)+
     dbra d0,.colour
+; if pictures
+    move.w (a0)+,d0
+    jsr set_picture
+; end if
     move.w #1,(rt_pal_dirty).w
     ; Letters drawn for the last stage must not go up over the tiles of this one.
     move.w #$FFFF,(rt_letters_from).w
@@ -175,6 +185,9 @@ load_stage:
     dbra d1,.tile
 .next:
     dbra d0,.load
+; end if
+; if pictures
+    jsr keep_first_sprite
 ; end if
     movea.l (sp)+,a2
     rts

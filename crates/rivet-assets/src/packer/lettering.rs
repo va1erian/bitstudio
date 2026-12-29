@@ -78,13 +78,26 @@ impl Room {
         Ok(())
     }
 
+    /// Leaves the letters in stage `number` only `most` tiles, and at least one, as there
+    /// is always one to draw into. Returns those they keep.
+    pub fn shrink(&mut self, number: usize, most: usize) -> std::ops::Range<usize> {
+        if self.apart || self.tiles == 0 {
+            return 0..0;
+        }
+        let taken = self.tiles.saturating_sub(most.max(1));
+        self.taken[number] = taken as u16;
+        self.first + taken..self.first + self.tiles
+    }
+
     /// The first of the stages that leave letters the fewest tiles, if the
     /// program has letters and stages.
     pub fn tightest(&self, packer: &Packer) -> Option<Tightest> {
         if self.tiles == 0 || self.apart {
             return None;
         }
+        // Pictures leave what their text needs.
         let rooms = packer.stages.iter().zip(&self.taken);
+        let rooms = rooms.filter(|(stage, _)| stage.still.is_none());
         let rooms = rooms.map(|(stage, &taken)| (&stage.name, self.tiles as u16 - taken));
         rooms
             .min_by_key(|&(_, tiles)| tiles)

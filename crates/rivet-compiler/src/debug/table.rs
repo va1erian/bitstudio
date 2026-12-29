@@ -28,6 +28,7 @@ pub fn kind(ty: Type) -> Kind {
         Type::Tile => Kind::Asset(AssetKind::Tile),
         Type::Sheet => Kind::Asset(AssetKind::Tiles),
         Type::Stage => Kind::Asset(AssetKind::Stage),
+        Type::Picture => Kind::Asset(AssetKind::Picture),
         Type::Color => Kind::Asset(AssetKind::Color),
         Type::Image => Kind::Asset(AssetKind::Image),
         Type::Map => Kind::Asset(AssetKind::Map),

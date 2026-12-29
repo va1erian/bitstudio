@@ -16,6 +16,7 @@ use crate::declared::{self, Declared};
 use crate::figures::Figures;
 use crate::levels::Levels;
 use crate::meshes::Meshes;
+use crate::pictures::Shown;
 use crate::types::Type;
 use crate::{Files, Options, builtins, companies};
 
@@ -92,6 +93,7 @@ pub fn load<'a>(
         font: 0,
         letters: 0,
         letters_taken: vec![0],
+        shown: Shown::default(),
         widths,
         lefts,
         tails: vec![0; LETTERS],
