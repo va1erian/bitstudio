@@ -350,6 +350,12 @@ class Work(unittest.TestCase):
         self.work(self.good)
         self.assertTrue(self.target.is_file())
 
+    def test_folders_that_are_not_there_yet_are_made(self):
+        deep = self.root / "new" / "deep"
+        with mock.patch.object(make, "outputs", lambda *_: {deep / "tinker.png": self.good}):
+            self.work(self.good)
+        np.testing.assert_array_equal(opened(deep / "tinker.png"), self.good)
+
     def test_a_bad_take_leaves_the_good_one(self):
         self.work(self.good)
         bad = self.good.copy()

@@ -167,7 +167,7 @@ def work(path, names, paint, replace):
             source.parent.mkdir(parents=True, exist_ok=True)
             Image.fromarray(small, "RGBA").save(source, optimize=True)
         for target, dots in done.items():
-            target.parent.mkdir(exist_ok=True)
+            target.parent.mkdir(parents=True, exist_ok=True)
             Image.fromarray(dots, "RGBA").save(target, optimize=True)
             print(f"{name}: {target.relative_to(nano.ROOT)}")
         print(f"{name}: look at {preview.save(wish, small, list(done.values()))}")
