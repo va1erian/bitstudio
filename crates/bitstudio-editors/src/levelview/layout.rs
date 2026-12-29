@@ -17,7 +17,7 @@ use super::settings::{Settings, settings_panel};
 use super::state::State;
 use super::view::LevelMsg;
 use crate::level::Tool;
-use crate::widgets::{Part, Surface, part};
+use crate::widgets::{self, Part, Surface, part};
 
 /// The width that the panel's fields need.
 const PANEL: Dip = Dip(280.0);
@@ -59,7 +59,7 @@ const STATUS: [PartWidth; 4] = [
     PartWidth::Fill(2),
 ];
 
-pub(super) type Lift<M> = Rc<dyn Fn(LevelMsg) -> M>;
+pub(super) type Lift<M> = widgets::Lift<M, LevelMsg>;
 
 pub(super) fn build<M: 'static>(
     state: &Rc<RefCell<State>>,

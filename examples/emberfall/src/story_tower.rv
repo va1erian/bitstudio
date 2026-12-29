@@ -5,7 +5,7 @@
 let SPIRE = tiles("gfx/spire.png");
 let TOWER_MAP = map("maps/tower.map");
 let TOWER_GALLERY_MAP = map("maps/tower_gallery.map");
-let IN_TOWER = stage(SPIRE, DARK, HEROES, STREET_FOLK, THINGS, GLIMMER, DIE);
+let IN_TOWER = stage(SPIRE, VEIL, HEROES, STREET_FOLK, THINGS, GLIMMER, DIE);
 let AMONG_LANTERNS = stage(SPIRE, HEROES, VAIL, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT, DIE);
 
 fn enter_tower() {

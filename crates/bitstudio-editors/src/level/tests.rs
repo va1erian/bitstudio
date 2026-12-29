@@ -60,7 +60,7 @@ fn eye() -> Eye {
 }
 
 fn at(editor: &Editor, index: usize) -> [i32; 3] {
-    editor.document.level().placed[index].what.at
+    editor.document.now().placed[index].what.at
 }
 
 #[test]
@@ -100,7 +100,7 @@ fn a_view_shows_what_the_game_does() {
 #[test]
 fn what_is_drawn_is_where_the_ray_meets_it() {
     let (editor, looks) = editor(TEXT);
-    let level = editor.document.level();
+    let level = editor.document.now();
     let shot = Shot {
         level,
         textures: looks.textures(),
@@ -138,13 +138,13 @@ fn clicking_again_chooses_what_is_behind() {
     let middle = view.ray([160.0, 120.0]);
     let mut chosen = Vec::new();
     for _ in 0..3 {
-        let bodies = looks.bodies(editor.document.level(), &view.eye);
+        let bodies = looks.bodies(editor.document.now(), &view.eye);
         editor.press(&middle, &bodies);
         editor.release();
         chosen.push(editor.selected());
     }
     assert_eq!(chosen, [Some(1), Some(2), Some(1)]);
-    let bodies = looks.bodies(editor.document.level(), &view.eye);
+    let bodies = looks.bodies(editor.document.now(), &view.eye);
     editor.press(&view.ray([160.0, 1.0]), &bodies);
     assert_eq!(editor.selected(), None);
     assert!(!editor.is_dragging() && !editor.document.is_dirty());
@@ -156,7 +156,7 @@ fn what_is_hidden_is_chosen_last() {
     editor.select(Some(1));
     editor.change_piece("presence", |piece| piece.presence = Presence::Hidden);
     let view = View::new(eye(), 320, 240);
-    let bodies = looks.bodies(editor.document.level(), &view.eye);
+    let bodies = looks.bodies(editor.document.now(), &view.eye);
     let met = hits(&view.ray([160.0, 120.0]), &bodies);
     assert_eq!(met.iter().map(|(n, _)| *n).collect::<Vec<_>>(), [2, 1]);
 }
@@ -168,7 +168,7 @@ fn a_drag_moves_along_the_ground_in_one_step() {
     eye.at[1] = 8.0;
     eye.look(0, 0x1C00);
     let view = View::new(eye, 320, 240);
-    let bodies = looks.bodies(editor.document.level(), &view.eye);
+    let bodies = looks.bodies(editor.document.now(), &view.eye);
     let start = view.pixel([0.3, 2.0, 0.3]).expect("it is seen");
     let end = view.pixel([2.2, 2.0, 1.1]).expect("it is seen");
     editor.press(&view.ray(start), &bodies);
@@ -198,7 +198,7 @@ fn things_are_put_on_what_is_there() {
         stock: Stock::Mesh { path, piece },
         lift: 250,
     });
-    let bodies = looks.bodies(editor.document.level(), &view.eye);
+    let bodies = looks.bodies(editor.document.now(), &view.eye);
     let landing = |[x, high, z]: Spot| {
         let pixel = view.pixel([x, high, z]).expect("it is seen");
         editor.landing(&view.ray(pixel), &bodies)
@@ -209,7 +209,7 @@ fn things_are_put_on_what_is_there() {
     assert_eq!(landing([0.1, 2.0, 0.1]), Some([0, 2250, 0]));
     assert_eq!(landing([-25.0, 0.0, 3.0]), Some([-25000, 250, 3000]));
     editor.put([1, 2, 3]).expect("there is room");
-    let last = editor.document.level().placed.last().expect("it is there");
+    let last = editor.document.now().placed.last().expect("it is there");
     assert_eq!(
         last.what.what,
         What::Piece(Piece::new(1)),
@@ -224,7 +224,7 @@ fn things_are_put_on_what_is_there() {
 fn one_more_like_it_is_as_high_over_the_ground() {
     let (mut editor, looks) =
         editor("mesh g ground.mesh\nput g 0 0 0\nthing gem 9 1.8 0 high=2.0\n");
-    let bodies = looks.bodies(editor.document.level(), &eye());
+    let bodies = looks.bodies(editor.document.now(), &eye());
     editor.pick(1, &bodies);
     let next = editor.next.clone().expect("it was there");
     assert_eq!((next.lift, editor.tool), (800, Tool::Place));
@@ -250,7 +250,7 @@ fn what_is_chosen_can_be_changed_and_taken_away() {
     assert_eq!(editor.piece().map(|(_, piece)| piece.turn), Some([0; 3]));
     editor.remove();
     assert_eq!((editor.selected(), editor.piece()), (None, None));
-    assert_eq!(editor.document.level().placed.len(), 3);
+    assert_eq!(editor.document.now().placed.len(), 3);
     editor.document.undo();
     editor.document.undo();
     assert!(!editor.document.is_dirty());
@@ -282,7 +282,7 @@ fn a_step_that_adds_or_removes_something_keeps_the_choice() {
 fn letting_go_is_no_click() {
     let (mut editor, looks) = editor(TEXT);
     let view = View::new(eye(), 320, 240);
-    let bodies = looks.bodies(editor.document.level(), &view.eye);
+    let bodies = looks.bodies(editor.document.now(), &view.eye);
     editor.select(Some(1));
     editor.press(&view.ray([160.0, 120.0]), &bodies);
     editor.let_go();
@@ -303,7 +303,7 @@ fn another_text_of_the_file_keeps_the_choice() {
 
 fn budget(text: &str) -> Budget {
     let (editor, looks) = editor(text);
-    let level = editor.document.level();
+    let level = editor.document.now();
     looks.budget(level, eye(), &looks.bodies(level, &eye()))
 }
 
@@ -374,7 +374,7 @@ fn lamps_light_the_corners_of_what_the_level_puts() {
 #[test]
 fn lamps_light_the_corners_of_what_other_levels_put() {
     let (editor, mut looks) = editor("thing gem 0 0 0\n");
-    let level = editor.document.level();
+    let level = editor.document.now();
     let mut is_lit = |other| {
         looks.read_levels(&files, [other].into_iter());
         let budget = looks.budget(level, eye(), &looks.bodies(level, &eye()));
@@ -408,7 +408,7 @@ fn what_cannot_be_read_is_still_there_to_be_chosen() {
             .problem("more.mesh")
             .is_some_and(|p| p.contains("it is not there"))
     );
-    let bodies = looks.bodies(editor.document.level(), &eye());
+    let bodies = looks.bodies(editor.document.now(), &eye());
     let above = |x| Ray::down([x, 5.0, 0.0]);
     assert!(bodies[0].meets(&above(0.0)).is_some());
     assert!(bodies[1].meets(&above(3.0)).is_some());
@@ -441,7 +441,7 @@ fn places_become_whole_parts() {
 #[test]
 fn a_figure_is_shown_as_it_first_stands() {
     let (editor, looks) = editor("mesh g ground.mesh\nthing twins 0 0 0\n");
-    let bodies = looks.bodies(editor.document.level(), &eye());
+    let bodies = looks.bodies(editor.document.now(), &eye());
     assert!(!bodies[0].is_mark);
     // Two cubes in a row that is turned to the right.
     let (middle, reach) = bodies[0].middle();

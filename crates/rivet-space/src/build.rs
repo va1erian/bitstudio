@@ -30,8 +30,7 @@ impl Mesh {
     /// there may be, as those with [smooth](Mesh::smooth) light count for each way they look.
     pub fn build(&self, skins: &[Skin]) -> Result<space::Mesh, Error> {
         let faces = self.faces.iter().map(|face| {
-            let skin = face.texture.and_then(|number| skins.get(number));
-            let built = self.face(face, skin.copied());
+            let built = self.face(face, skins);
             built.map_err(|message| Error {
                 line: face.line,
                 message,
@@ -51,8 +50,16 @@ impl Mesh {
         Ok(mesh)
     }
 
-    fn face(&self, face: &Face, skin: Option<Skin>) -> Result<space::Face, String> {
+    /// The faces that [`build`](Mesh::build) would refuse, by their numbers, and why.
+    pub fn refused(&self, skins: &[Skin]) -> Vec<(usize, String)> {
+        let faces = self.faces.iter().enumerate();
+        let refused = faces.filter_map(|(n, face)| Some((n, self.face(face, skins).err()?)));
+        refused.collect()
+    }
+
+    fn face(&self, face: &Face, skins: &[Skin]) -> Result<space::Face, String> {
         let corners = &face.corners;
+        let skin = face.texture.and_then(|number| skins.get(number)).copied();
         if let Some(Skin { size: [w, h], .. }) = skin
             && let Some([x, y]) = (corners.iter().map(|c| c.place)).find(|[x, y]| *x > w || *y > h)
         {
@@ -201,6 +208,17 @@ mod tests {
             problem.to_string(),
             "line 7: 9,0 is not on the texture, which is 8x8"
         );
+    }
+
+    #[test]
+    fn what_would_be_refused_is_known_by_its_number() {
+        let faces = "face a b c\nface a e b\nface a:0,0 b:9,0 c:0,1 texture=t\nface b c d";
+        let mesh = Mesh::parse(&format!("{POINTS}{faces}")).expect("it is right");
+        let size = [8, 8];
+        let refused = mesh.refused(&[Skin { number: 0, size }]);
+        let numbers: Vec<usize> = refused.iter().map(|(number, _)| *number).collect();
+        assert_eq!(numbers, [1, 2]);
+        assert!(refused[1].1.contains("9,0 is not on the texture"));
     }
 
     #[test]

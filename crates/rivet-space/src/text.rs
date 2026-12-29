@@ -65,6 +65,34 @@ pub fn color(word: &str) -> Read<[u8; 3]> {
     Ok([r, g, b])
 }
 
+/// A colour as [`color`] reads it.
+pub fn hex([r, g, b]: [u8; 3]) -> String {
+    format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+/// A number without the digits behind its dot that say nothing, and without the dot if it
+/// needs none.
+pub fn short(number: &str) -> String {
+    let digits = number.trim_end_matches('0').trim_end_matches('.');
+    if digits == "-0" { "0" } else { digits }.to_owned()
+}
+
+/// A free name like that of the file at `path`, or `other` if that has none.
+pub fn free_name(path: &str, other: &str, is_free: impl Fn(&str) -> bool) -> String {
+    let file = path.rsplit('/').next().unwrap_or(path);
+    let stem = file.split('.').next().unwrap_or(file);
+    let letter = |c: char| if c.is_ascii_alphanumeric() { c } else { '_' };
+    let mut name: String = stem.chars().map(letter).collect();
+    if name.is_empty() {
+        name.push_str(other);
+    }
+    let mut tries = (2..).map(|number| format!("{name}_{number}"));
+    if is_free(&name) {
+        return name;
+    }
+    tries.find(|name| is_free(name)).unwrap_or(name)
+}
+
 #[cfg(test)]
 mod tests {
     use super::split_comment;

@@ -19,11 +19,11 @@ let GATE_ROAD_AT_NIGHT = stage(NIGHT_GATE_ROAD, HEROES, THINGS, CRYSTAL, CRYSTAL
 let LANDING_AT_NIGHT = stage(NIGHT_SHORE, HEROES, VAIL, THINGS);
 // With the lantern the areas have the stages of the day, but for this one: Mister Vail is there
 // only that night.
-let LANDING_BY_LANTERN = stage(SHORE, DARK, HEROES, VAIL, THINGS);
+let LANDING_BY_LANTERN = stage(SHORE, VEIL, HEROES, VAIL, THINGS);
 let MOUNTAINS_AT_NIGHT = stage(NIGHT_MOUNTAINS, NIGHT_CLIFF_FALL, HEROES, HALVARD, TRACKS, GLIMMER, THINGS, CRYSTAL, CRYSTAL_FOOT, GLINT);
 
 // Whether this area is shown so. The lantern brings the colours of the day with it, as far as it
-// reaches: then the stage is that of the day, which has `DARK` for what is beyond.
+// reaches: then the stage is that of the day, which has `VEIL` for what is beyond.
 let mut moonlit: bool = false;
 // The same for the first morning in Hearthrow.
 let mut thawed: bool = false;

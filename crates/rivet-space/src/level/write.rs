@@ -1,8 +1,9 @@
 //! Writes a level as a person would have.
 
 use super::read::{Said, said};
-use super::{Level, Line, MeshFile, Note, PARTS, Piece, Placed, Setting, What};
-use crate::text::{WHITE, split_comment};
+use super::{Level, Line, MeshFile, PARTS, Piece, Placed, Setting, What};
+use crate::note::{Note, push};
+use crate::text::{WHITE, hex, short};
 
 impl Level {
     /// The text of the level's file. Lines that say what they said when they were read are as
@@ -26,18 +27,9 @@ impl Level {
         text
     }
 
-    /// Adds a line: the old one if it says the same, and otherwise a new one with the old
-    /// comment.
     fn line(&self, text: &mut String, note: &Note, says: Said, new: impl FnOnce() -> String) {
-        push(text, &note.above);
-        let (content, comment) = split_comment(&note.written);
-        if said(content, &self.meshes).is_ok_and(|said| said == says) {
-            text.push_str(&note.written);
-        } else {
-            text.push_str(&new());
-            text.push_str(comment);
-        }
-        text.push('\n');
+        let the_same = |line: &str| said(line, &self.meshes).is_ok_and(|said| said == says);
+        note.write(text, the_same, new);
     }
 
     fn placed(&self, line: &Line<Placed>) -> String {
@@ -50,13 +42,6 @@ impl Level {
                 format!("put {name} {x} {y} {z}{}", surface(piece))
             }
         }
-    }
-}
-
-fn push(text: &mut String, lines: &[String]) {
-    for line in lines {
-        text.push_str(line);
-        text.push('\n');
     }
 }
 
@@ -103,13 +88,5 @@ fn surface(piece: &Piece) -> String {
 fn number(parts: i32) -> String {
     let sign = if parts < 0 { "-" } else { "" };
     let (whole, rest) = (parts.abs() / PARTS, parts.abs() % PARTS);
-    let digits = format!("{sign}{whole}.{rest:03}");
-    digits
-        .trim_end_matches('0')
-        .trim_end_matches('.')
-        .to_owned()
-}
-
-fn hex([r, g, b]: [u8; 3]) -> String {
-    format!("#{r:02x}{g:02x}{b:02x}")
+    short(&format!("{sign}{whole}.{rest:03}"))
 }

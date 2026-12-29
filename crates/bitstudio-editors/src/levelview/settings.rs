@@ -10,10 +10,11 @@ use xui_core::backend::WidgetId;
 use xui_core::widget::{CheckBox, Edit, HasText};
 
 use super::layout::Lift;
-use super::numbers::{Number, color, find, hex};
+use super::numbers::Number;
 use super::state::State;
 use super::view::{LevelMsg, LevelView};
 use crate::level::{angles, direction, place, spot};
+use crate::widgets::{color, find, hex};
 
 /// The light that a level gets which had none.
 const LIGHT: Light = Light {

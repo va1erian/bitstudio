@@ -30,6 +30,12 @@ pub fn letter_widths(font: &Picture) -> Vec<u8> {
     extents(font).iter().map(|e| e.width).collect()
 }
 
+/// The columns of their tiles where a font's letters begin.
+/// The font has at least 96 tiles.
+pub fn letter_lefts(font: &Picture) -> Vec<u8> {
+    extents(font).iter().map(|e| e.left as u8).collect()
+}
+
 /// The number of the picture with the tail of each letter: what hangs below the
 /// line, as with a `g`. They are numbered on from the letters; 0 is for a letter
 /// without one. A font has tails in 96 more tiles, in the order of the letters.
@@ -113,7 +119,8 @@ fn brightness(shade: Shade) -> u16 {
 
 fn letter(font: &Picture, index: usize) -> Pixels {
     let mut pixels = tile(font, index).to_vec();
-    if font.width * font.height >= 2 * 64 * LETTERS as u32 {
+    // Of a picture with odd sides only whole tiles count.
+    if (font.width / 8 * (font.height / 8)) as usize >= 2 * LETTERS {
         pixels.extend(tile(font, index + LETTERS));
     }
     pixels
@@ -130,6 +137,19 @@ fn tile(font: &Picture, index: usize) -> [Shade; 64] {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_font_with_odd_sides_has_no_tails_in_tiles_that_are_not_whole() {
+        for (width, height) in [(15, 824), (100, 128), (129, 127)] {
+            let pixels = vec![[0; 4]; (width * height) as usize];
+            let font = Picture {
+                width,
+                height,
+                pixels,
+            };
+            assert_eq!(letter_widths(&font), [SPACE; LETTERS], "{width}x{height}");
+        }
+    }
+
     fn width(widths: &[u8], letter: u8) -> u8 {
         widths[usize::from(letter - b' ')]
     }
@@ -143,6 +163,13 @@ mod tests {
         assert_eq!(width(&widths, b'!'), 3);
         assert_eq!(width(&widths, b'A'), 7);
         assert_eq!(width(&widths, b'M'), 8);
+    }
+
+    #[test]
+    fn letters_begin_at_their_ink() {
+        let lefts = letter_lefts(&crate::font());
+        let left = |letter: u8| width(&lefts, letter);
+        assert_eq!((*b" !(A").map(left), [0, 2, 1, 0]);
     }
 
     #[test]

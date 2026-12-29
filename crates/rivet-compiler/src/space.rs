@@ -3,8 +3,9 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+use rivet_assets::{letter_lefts, letter_widths};
 use rivet_mir::Kind;
-use rivet_mir::assets::{Assets, LETTERS};
+use rivet_mir::assets::{Assets, Glyphs, LETTERS};
 use rivet_mir::space::{Face, Mesh, Mix, Space, UNIT};
 use rivet_space::Shapes;
 use rivet_syntax::ast::File;
@@ -16,7 +17,7 @@ use crate::figures::Figures;
 use crate::levels::Levels;
 use crate::meshes::Meshes;
 use crate::types::Type;
-use crate::{Files, Options, builtins};
+use crate::{Files, Options, builtins, companies};
 
 /// That a project of a kind has no `owner.word`, or `word` alone if `owner` is empty,
 /// if only the other kind does.
@@ -70,12 +71,16 @@ pub fn load<'a>(
     }
     let glyphs = assets::about(cx, "`[font]`", |cx| {
         let picture = assets::font_picture(cx, &options.font, files)?;
-        assets::asset_result(cx, MANIFEST, rivet_assets::glyphs(&picture, cx.target))
+        let glyphs = rivet_assets::glyphs(&picture, cx.target);
+        let glyphs = assets::asset_result(cx, MANIFEST, glyphs)?;
+        Ok((glyphs, letter_widths(&picture), letter_lefts(&picture)))
     });
+    let (glyphs, widths, lefts) =
+        glyphs.unwrap_or_else(|_| (Glyphs::default(), vec![8; LETTERS], vec![0; LETTERS]));
     Graphics {
         assets: Assets {
             space: Space {
-                glyphs: glyphs.unwrap_or_default(),
+                glyphs,
                 textures: meshes.shapes.textures,
                 meshes: meshes.shapes.meshes,
                 stages,
@@ -87,7 +92,8 @@ pub fn load<'a>(
         font: 0,
         letters: 0,
         letters_taken: vec![0],
-        widths: vec![8; LETTERS],
+        widths,
+        lefts,
         tails: vec![0; LETTERS],
         inks: Vec::new(),
     }
@@ -103,33 +109,40 @@ fn stages<'a>(cx: &mut Context<'a>, stages: &[Declared<'a>], found: &Members<'a>
         let message = format!("a program has at most {} stages", Assets::MAX_STAGES);
         let _ = cx.error::<()>(one.constructor.span, message);
     }
-    let mut named = HashSet::new();
-    let mut lists = Vec::new();
     for (number, asset) in stages.iter().enumerate() {
         let _ = asset.typed(cx, Type::Stage);
         cx.declare(
             &asset.variable.name,
             Symbol::number(Type::Stage, number as i32),
         );
+    }
+    let companies = companies::of(cx, stages);
+    let mut named = HashSet::new();
+    let mut own: Vec<BTreeSet<usize>> = Vec::new();
+    for company in &companies {
         let mut list = BTreeSet::new();
-        for member in asset.members(cx) {
+        for member in &company.own {
             let known = found.get_key_value(member.text.as_str());
             let Some((name, meshes)) = known else {
-                let _ = cx.not_for_stage(&member, "`level`, `figure`, `mesh` or `texture`");
+                let _ = cx.not_for_stage(member, "`level`, `figure`, `mesh`, `texture` or `stage`");
                 continue;
             };
             named.insert(*name);
             list.extend(meshes);
         }
-        lists.push(list);
+        own.push(list);
     }
+    let lists = companies.iter().map(|company| {
+        let lists = company.stages.iter().flat_map(|stage| &own[*stage]);
+        lists.copied().collect::<BTreeSet<_>>()
+    });
     let others = found.iter().filter(|(name, _)| !named.contains(*name));
     let always: HashSet<usize> = others.flat_map(|(_, meshes)| meshes).copied().collect();
     let only = |list: BTreeSet<usize>| {
         let numbers = list.into_iter().filter(|number| !always.contains(number));
         numbers.map(|number| number as u16).collect()
     };
-    lists.into_iter().map(only).collect()
+    lists.map(only).collect()
 }
 
 /// Tells the prelude how far each mesh reaches from its middle, how many frames a board has

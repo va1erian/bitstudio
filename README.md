@@ -2,8 +2,8 @@
 
 Write a game once, and run it on a **Mega Drive**, a **Super Nintendo**, a **PC**
 and in a **browser**. BitStudio is a small language, **Rivet**, with compilers that make real
-cartridge images, and an IDE with a code editor, a pixel editor, editors for maps and
-levels in space, a music and instrument editor and built-in emulators.
+cartridge images, and an IDE with a code editor, a pixel editor, editors for maps,
+meshes and levels in space, a music and instrument editor and built-in emulators.
 
 **[Play the demos](https://va1erian.github.io/bitstudio/)**
 
@@ -165,6 +165,7 @@ pressed.
 - [The language](docs/language.md) and [its keywords](docs/keywords.md)
 - [The sound editor](docs/sound-editor.md)
 - [Architecture](docs/architecture.md)
+- [The game maker](studio/README.md): say what you want to play, and a team of language models builds it in Rivet
 - [BitStudio in a browser](docs/web-ide.md)
 - [Conventions for contributors](AGENTS.md)
 - [Third-party code](THIRD_PARTY.md)

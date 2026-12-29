@@ -35,6 +35,8 @@ mod idle;
 mod journeys;
 #[path = "emberfall/letters.rs"]
 mod letters;
+#[path = "emberfall/light_changes.rs"]
+mod light_changes;
 #[path = "emberfall/loud.rs"]
 mod loud;
 #[path = "emberfall/low.rs"]
@@ -73,6 +75,8 @@ mod stages;
 mod story;
 #[path = "emberfall/tops.rs"]
 mod tops;
+#[path = "emberfall/veil.rs"]
+mod veil;
 #[path = "emberfall/waterfalls.rs"]
 mod waterfalls;
 #[path = "emberfall/whole.rs"]

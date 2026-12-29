@@ -29,6 +29,8 @@ pub enum Cmd {
     NewMap,
     /// New level of a 3D project.
     NewLevel,
+    /// New mesh of a 3D project.
+    NewMesh,
     /// Open the file selected in the explorer in the code editor.
     OpenAsText,
     /// Rename the file selected in the explorer.
@@ -156,6 +158,7 @@ pub const COMMANDS: &[Cmd] = &[
     Cmd::NewPicture,
     Cmd::NewMap,
     Cmd::NewLevel,
+    Cmd::NewMesh,
     Cmd::OpenAsText,
     Cmd::Rename,
     Cmd::Delete,

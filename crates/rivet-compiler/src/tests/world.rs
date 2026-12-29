@@ -166,6 +166,30 @@ fn only_3d_projects_have_all_twelve_buttons() {
 }
 
 #[test]
+fn a_stick_is_where_the_directions_go() {
+    let source = "system s {
+        let way = pad.stick;
+        log((way.x * 100.0) as i32); log((way.z * 100.0) as i32); log((pad2.stick.x + way.y) as i32);
+    }";
+    let program = try_compile(source, Target::Ps1).expect("it is right");
+    let logs = run(&program, 3, &[0, 1 | 8, 2]).logs;
+    assert_eq!(logs, [0, 0, 0, 70, 70, 0, 0, -100, 0]);
+    for (source, problem) in [
+        ("on start { pad.stick = vec(0.0, 0.0, 0.0); }", ""),
+        (
+            "system s { if pad.pressed.stick { log(1); } }",
+            "a pad has no button `stick`",
+        ),
+    ] {
+        let problems = try_compile(source, Target::Pc3d).expect_err(source);
+        assert!(problems[0].message.contains(problem), "{problems:?}");
+    }
+    let problems = try_compile("system s { let way = pad.stick; }", Target::Pc);
+    let problems = problems.expect_err("it has none");
+    assert_eq!(problems[0].message, "a 2D project has no `pad.stick`");
+}
+
+#[test]
 fn sprites_are_drawn_where_they_are() {
     let source = "let S = image(\"a.png\", 8, 8);
         on start { log(S.frames as i32); spawn(Pos { x: 10.7, y: -3.2 }, Sprite { image: S, frame: 2, flip: 1 }); }";
@@ -284,15 +308,18 @@ fn letters_have_their_own_width() {
         log(letter_width(105) as i32); log(letter_width(77) as i32);
         log(\"iM\".width() as i32); log(front.write(3, 0, \"iM\") as i32);
         log(front.write_number(0, 1, -105) as i32); log(\"-105\".width() as i32);
+        // The lowest number has no opposite.
+        log(front.write_number(0, 2, -2147483647 - 1) as i32);
+        log(\"-2147483648\".width() as i32);
     }";
     let program = try_with(source, &options).expect("it compiles");
     let found = run(&program, 0, &[]).logs;
-    let [i, m, both, end, number, digits] = found[..] else {
+    let [i, m, both, end, number, digits, lowest, all] = found[..] else {
         panic!("{found:?}")
     };
     assert!(0 < i && i < m && m <= 8, "{found:?}");
     assert_eq!((both, end), (i + m, 3 + i + m));
-    assert_eq!(number, digits);
+    assert_eq!((number, lowest), (digits, all));
 }
 
 #[test]

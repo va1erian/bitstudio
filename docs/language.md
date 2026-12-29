@@ -688,13 +688,19 @@ and says so where one is used. Its screen is 320x240 on both machines. It has [s
 | `screen.backdrop(color)` | what is behind everything, black at first |
 | `screen.text(x, y, "HELLO")` | letters for this frame only, 8 pixels wide and in front of everything; `x` and `y` are pixels, and may be off the screen |
 | `screen.number(x, y, value, digits)` | right-aligned, padded with 0; a `-` takes the first place |
+| `screen.write(x, y, "Hello")` | letters as wide as their ink and a gap of one pixel, so an `i` takes less than an `M`; else as `screen.text`. Returns the `x` behind them |
+| `screen.write_letter(x, y, code)` | one of these, for a text that appears bit by bit. Returns the `x` behind it |
+| `screen.write_number(x, y, value)` | a number of these, without padding. Returns the `x` behind it |
+| `words.width()`, `letter_width(code)` | the pixels that `screen.write` takes, to centre a text or to wrap it |
 | `screen.draw(TEXTURE, frame, x, y, tint)` | a frame of a [`texture`](#textures-and-boards) as large as it is, with its corner at a pixel, for this frame only. White leaves its colours as they are |
 | `screen.ticks` | frames of the display since the start, wrapping (`u16`) |
 
 Letters and pictures lie over all meshes, and what is drawn later lies over what came before. A picture has at most 256x256
 pixels, so one that fills the screen is two: 256x240 and 64x240.
 
-`[font]` can name a [`file`](#assets) of its own, with up to 15 colours and none.
+`[font]` can name a [`file`](#assets) of its own, with up to 15 colours and none. For `screen.write`, the pixels around its
+letters should be clear, as each is drawn with all 8 columns of its tile. Letters are measured
+[as in 2D](#letters-of-their-own-width), but need no `letters` set aside, and tails in a second half of the font are not drawn.
 
 ### Places and ways
 
@@ -827,7 +833,7 @@ with one picture of 32x32 is a good size.
 
 ### Meshes
 
-`let CRATE = mesh("models/crate.mesh");` is a solid shape from a text file:
+`let CRATE = mesh("models/crate.mesh");` is a solid shape from a text file, which [the mesh editor](guide/ide.md#a-mesh-of-your-own) writes too:
 
 ```text
 # A box without most of its sides.
@@ -1064,7 +1070,7 @@ on enter_tower { screen.stage(TOWER); space.open(TOWER_LEVEL); }
 ```
 
 - A level brings all meshes that are put in it, a figure its parts, and a mesh its textures. **What no stage names is always there**,
-  such as the hero. What several name is in each of them.
+  such as the hero. What several name is in each of them. A stage can name others, and has all that is in them.
 - The first stage as written, in `main.rv` and then in the other files by name, is there from the start. A program has at most 128, and they are values, as in
   `let PLACES: [stage; 2] = [CAVES, TOWER];`.
 - **What is not there is not drawn**, and nothing says so. Its floors, walls and things are still there, as only meshes and textures come and go.
@@ -1170,6 +1176,14 @@ is in all of them, and so is the font if it is used. The first stage as written,
 `screen.stage` turns the picture off while it loads, which takes some frames.
 Stages are values: `let PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has at
 most 128.
+
+A stage can name others, before or after them, and has all that is in them. So what goes together
+has one name, which can stand for something else in a [file for a machine](#files-for-a-machine):
+
+```rust
+let RAIN = stage(DROPS, CLOUDS);           // in another file, it could be `stage(DROPS, PUDDLES)`
+let FOREST = stage(TREES, WOLF, RAIN);
+```
 
 A recoloured copy of a sheet, such as a forest by night, is stored once on every
 machine, so it costs almost nothing. The two pictures have the same size and, for
@@ -1313,7 +1327,20 @@ drew what it is not meant for: a list that must not take it waits a turn first.
 `pad2` is the second pad.
 
 A 3D project also has `pad.y`, `pad.l`, `pad.r` and `pad.select`. On a PlayStation A, B, C and Y are cross,
-circle, square and triangle, and L and R are L1 and R1. A 2D project has only the first eight: there the Y of a
+circle, square and triangle, and L and R are L1 and R1.
+
+Its `pad.stick` is where somebody wants to go: a `vec` with `x` to the right and `z` away, at most 1 long. It is the stick
+of a controller, the left one where there are two. Where that rests, or where there is none, the four directions give it, so
+a program need only ask for this one:
+
+```rust
+let way = pad.stick.turned(camera.yaw);
+```
+
+A stick that is pushed halfway also holds `pad.up` and the others, for menus. On a PlayStation a pad with sticks
+has to be told to use them with its button ANALOG.
+
+A 2D project has only the first eight: there the Y of a
 controller is C too.
 
 ## Saved games

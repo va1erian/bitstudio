@@ -193,7 +193,7 @@ def main():
              "ash": effects.ash(people.monsters()["wisp"]), "odos_flag": pennant.odos_flag(), "draped": np.hstack([effects.draped(), effects.grandfather()]),
              "ysra": effects.ysra(people.sheets()["captain"]),
              "slash": effects.slashes(), "logo": title.logo(), "the_end": title.logo("the_end"),
-             "dead_hearth": haven.dead_hearth(), "dark": dark.circles(), "eye": dark.eye(),
+             "dead_hearth": haven.dead_hearth(), "dark": dark.circles(), **dark.halos(), "eye": dark.eye(),
              "foam": atlas.foam(), "pins": atlas.pins(), "ring": atlas.rings(),
              "track": track.track(), "bridge_fall": pour.pour(), "cliff_fall": pour.cliff(),
              "beam": lamphouse.beam(), "mirrors": lamphouse.sprites(), "gaze": saloons.gaze()}

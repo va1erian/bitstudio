@@ -47,8 +47,8 @@ def edits(browser: Browser, url: str) -> None:
         page.mouse.click(*EDITOR)
         studio.keys("Control+End", "Enter")
         page.keyboard.type("let mut _oops: u8 = nothing;")
-        state = studio.until("a mistake is found", lambda s: s["problems"])
-        assert "nothing" in state["problems"][0], state["problems"]
+        # A slow computer checks half of the line first, and finds another mistake in that.
+        studio.until("a mistake is found", lambda s: "nothing" in "".join(s["problems"]))
         studio.keys(*["Backspace"] * len("nothing;"))
         page.keyboard.type("7;")
         studio.until("it is mended", lambda s: not s["problems"] and not s["checking"])

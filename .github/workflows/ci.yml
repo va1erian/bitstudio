@@ -66,6 +66,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # Recipes of pictures are TOML, which Python reads since 3.11.
       - uses: actions/setup-python@v5
         with:
@@ -76,6 +79,9 @@ jobs:
       - run: python tools/test_art.py
       - run: python tools/test_pixels.py
       - run: python tools/test_landing.py
+      # Whole games with workers that are not real, on the real rivet.
+      - run: cargo build -p rivet-cli
+      - run: python -m unittest discover -s studio/tests -t .
   # The check that main requires, for all the tests above. It has to run whatever became
   # of them, because one that is skipped counts as passed.
   test:

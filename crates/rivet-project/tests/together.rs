@@ -238,7 +238,7 @@ fn play(large: bool, target: Target) -> [Seen; 3] {
     };
     [0, 1, 2].map(|scene| {
         if scene > 0 {
-            run(4, Pad(Button::Start as u16));
+            run(4, Pad(Button::Start as u32));
             run(150, Pad(0));
         } else {
             // The Super Nintendo first sends the songs to its sound processor.

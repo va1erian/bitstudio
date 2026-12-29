@@ -62,11 +62,13 @@ impl std::ops::AddAssign for Order {
     }
 }
 
-/// Looks at a model from all [`SIDES`], or not at all if it is empty or too large to be seen
-/// as a whole. Faces that are mixed with what is behind them are left out, and one that hides
+/// Looks at a model from all [`SIDES`], or not at all if it is too large to be seen as a
+/// whole. Faces that are mixed with what is behind them are left out, and one that hides
 /// another of the same colours or texture is not wrong.
 pub fn order(parts: &[Standing<'_>]) -> Option<Order> {
-    let (middle, reach) = bounds(parts)?;
+    let Some((middle, reach)) = bounds(parts) else {
+        return Some(Order::default());
+    };
     if reach > LARGEST {
         return None;
     }
@@ -79,11 +81,15 @@ pub fn order(parts: &[Standing<'_>]) -> Option<Order> {
     Some(all)
 }
 
-/// The middle of all points, and how far the farthest is from it.
+/// The middle of all faces that are looked at, and how far their farthest corner is from it.
 fn bounds(parts: &[Standing<'_>]) -> Option<([f64; 3], f64)> {
     let points: Vec<[f64; 3]> = parts
         .iter()
-        .flat_map(|part| part.mesh.points.iter().map(|point| part.place(*point)))
+        .flat_map(|part| {
+            let faces = part.mesh.faces.iter().filter(|face| face.mix.is_none());
+            let corners = faces.flat_map(|face| &face.corners);
+            corners.map(|corner| part.place(part.mesh.points[usize::from(corner.point)]))
+        })
         .collect();
     let end = |end: fn(f64, f64) -> f64, axis: usize| {
         let along = points.iter().map(|point| point[axis]);
@@ -119,13 +125,23 @@ struct Known {
     /// Upright on it, and the distance of its plane, as the camera sees both.
     up: [f64; 3],
     plane: f64,
+    /// How far away its nearest corner is, and its farthest.
+    ends: [f64; 2],
 }
 
 impl Known {
-    /// How far away the face is at a pixel.
+    /// How far away the face is at a pixel. Its corners were moved to whole pixels, so that
+    /// a pixel of a face that is seen from its edge may be far outside of the real one.
     fn depth(&self, x: usize, y: usize) -> f64 {
         let beside = |at: usize| (at as f64 - f64::from(WIDE / 2)) / LENS;
-        self.plane / dot(self.up, [beside(x), beside(y), 1.0])
+        let depth = self.plane / dot(self.up, [beside(x), beside(y), 1.0]);
+        let [near, far] = self.ends;
+        // An edge has no depth of its own, and neither has a place behind the camera.
+        if depth > 0.0 {
+            depth.clamp(near, far)
+        } else {
+            far
+        }
     }
 }
 
@@ -184,10 +200,15 @@ impl Eyes {
             let mut colors: Vec<[u8; 3]> = face.corners.iter().map(|c| c.color).collect();
             colors.dedup();
             let sum: f64 = corners.iter().map(|corner| dot(up, *corner)).sum();
+            let depths = corners.iter().map(|corner| corner[2]);
             known.push(Known {
                 look: (face.texture, colors),
                 up,
                 plane: sum / corners.len() as f64,
+                ends: [
+                    depths.clone().fold(f64::MAX, f64::min),
+                    depths.fold(0.0, f64::max),
+                ],
             });
             let color = colored(known.len());
             let mut face = face.clone();
@@ -292,7 +313,7 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rivet_mir::space::Face;
+    use rivet_mir::space::{Face, Mix};
 
     const RED: [u8; 3] = [255, 0, 0];
     const BLUE: [u8; 3] = [0, 0, 255];
@@ -382,6 +403,22 @@ mod tests {
     }
 
     #[test]
+    fn a_face_seen_from_its_edge_is_as_far_as_its_corners() {
+        // Flat on the way that the camera looks, but for a hair: its plane goes anywhere.
+        let known = Known {
+            look: (None, vec![RED]),
+            up: [1.0, 0.0, 0.0001],
+            plane: 0.0018,
+            ends: [17.0, 19.0],
+        };
+        for x in [0, 79, 80, 81, 159] {
+            let depth = known.depth(x, 80);
+            assert!((17.0..=19.0).contains(&depth), "{x}: {depth}");
+        }
+        assert!((known.depth(80, 80) - 18.0).abs() < 0.001);
+    }
+
+    #[test]
     fn a_turn_changes_what_is_seen() {
         let bar = block([-64, -512, -64], [64, 512, 64], RED);
         let up = standing(&bar, [0.0; 3]);
@@ -394,10 +431,17 @@ mod tests {
     }
 
     #[test]
-    fn what_cannot_be_seen_has_no_order() {
-        assert_eq!(order(&[]), None);
+    fn what_is_too_large_has_no_order() {
+        assert_eq!(order(&[]), Some(Order::default()));
         let cube = cube(RED);
         let far = [standing(&cube, [0.0; 3]), standing(&cube, [70.0, 0.0, 0.0])];
         assert_eq!(order(&far), None);
+        // A beam of light is not looked at, however far away it is.
+        let mut beam = cube.clone();
+        for face in &mut beam.faces {
+            face.mix = Some(Mix::Add);
+        }
+        let light = standing(&beam, [70.0, 0.0, 0.0]);
+        assert_eq!(order(&[far[0], light]), order(&far[..1]));
     }
 }

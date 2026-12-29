@@ -4,22 +4,16 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 
 use rivet_mir::space::Mesh;
-use rivet_space::Level;
 use rivet_space::figure::Move;
-use rivet_space::level::{Light, Setting};
 use xui_core::message::MouseButton;
 
 use super::watched::Watched;
 use crate::figure::{Model, Orbit, Player, floor};
-use crate::level::{Body, Shot, View, place};
+use crate::level::{Body, View};
 use crate::widgets::{Pointer, Screen};
 
 /// How far one goes around the figure when the pointer goes over the whole width.
 const TURN: i32 = 0x8000;
-
-/// The way of the light, as the camera has it: from over its left shoulder. So the side that
-/// one looks at is never in the shade.
-const LIGHT: [f64; 3] = [0.5, -0.8, 1.0];
 
 pub(super) struct State {
     root: PathBuf,
@@ -182,7 +176,7 @@ impl State {
     /// Something of the canvas's pointer. Says whether the camera sees something else then.
     pub(super) fn pointer(&mut self, pointer: Pointer) -> bool {
         match pointer {
-            Pointer::Down { x, y, button } if button != MouseButton::Middle => {
+            Pointer::Down { x, y, button, .. } if button != MouseButton::Middle => {
                 self.grip = Some([x, y]);
                 return false;
             }
@@ -209,24 +203,14 @@ impl State {
         self.screen.view(self.orbit.eye())
     }
 
-    /// Draws the figure in the light that a new level has, but from the camera's side.
+    /// Draws the figure.
     pub(super) fn picture(&self, view: &View) -> rivet_raster::Picture {
-        let mut level = Level::begun();
-        if let Some(light) = level.light() {
-            let way = place(view.eye.turn().of(LIGHT));
-            level.set(Setting::Light(Light { way, ..light }));
-        }
         let mut bodies = vec![Body::floor(&self.floor)];
         let mut textures: &[_] = &[];
         if let (Some(model), Some((movement, pose))) = (&self.model, self.pose()) {
             bodies.extend(model.bodies(movement, pose));
             textures = model.textures();
         }
-        let shot = Shot {
-            level: &level,
-            textures,
-            closer: self.orbit.closer(),
-        };
-        shot.draw(view, &bodies, false)
+        self.orbit.draw(view, &bodies, textures)
     }
 }

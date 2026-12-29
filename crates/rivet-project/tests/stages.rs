@@ -106,9 +106,16 @@ fn each_stage_has_its_own_tiles_and_colours() {
         ("sun.png".into(), picture(8, 8, 60)),
         ("moon.png".into(), picture(8, 8, 160)),
     ]);
-    for target in Target::FLAT {
+    // A stage can also have its pictures by way of another one.
+    let by_another = PROGRAM.replace(
+        "stage(NIGHT, MOON)",
+        "stage(SKY, NIGHT); let SKY = stage(MOON)",
+    );
+    assert_ne!(by_another, PROGRAM);
+    let programs = [PROGRAM, &by_another];
+    for (target, program) in Target::FLAT.iter().flat_map(|t| programs.map(|p| (*t, p))) {
         println!("{}", target.title());
-        let mut machine = machine(PROGRAM, &files, target);
+        let mut machine = machine(program, &files, target);
         for (frames, tiles, sprite) in [(30, 0, 60), (35, 100, 160), (40, 0, 60)] {
             run(machine.as_mut(), frames);
             shows(machine.as_ref(), (16, 16), (24, 8), tiles);

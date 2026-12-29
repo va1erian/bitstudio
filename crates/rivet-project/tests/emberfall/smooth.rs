@@ -8,7 +8,7 @@ const STEPS: u32 = 80;
 
 /// Straight free ways, long enough for the camera to move all the time: the area, what
 /// is set before, the cell to start at, and the way out and back.
-const WAYS: [(&str, &str, i16, i16, [Button; 2]); 9] = [
+const WAYS: [(&str, &str, i16, i16, [Button; 2]); 14] = [
     ("Village", "", 21, 17, [Button::Down, Button::Up]),
     (
         "Village",
@@ -50,7 +50,34 @@ const WAYS: [(&str, &str, i16, i16, [Button; 2]); 9] = [
         13,
         [Button::Left, Button::Right],
     ),
+    // In the tower, with the smallest and the widest light of the blade, and beside a floor that has
+    // its own.
+    (
+        "Tower",
+        "set(Flag::TowerSeen); glow = 0;",
+        4,
+        89,
+        [Button::Right, Button::Left],
+    ),
+    (
+        "Tower",
+        "set(Flag::TowerSeen); glow = 5;",
+        4,
+        89,
+        [Button::Right, Button::Left],
+    ),
+    (
+        "Tower",
+        "set(Flag::TowerSeen); glow = 5;",
+        2,
+        83,
+        [Button::Down, Button::Up],
+    ),
+    ("Tower", LIT, 2, 45, [Button::Right, Button::Left]),
+    ("Tower", LIT, 6, 78, [Button::Up, Button::Down]),
 ];
+
+const LIT: &str = "set(Flag::TowerSeen); glow = 5; set(Flag::MirrorLit);";
 
 fn party_at(target: Target, area: &str, before: &str, x: i16, y: i16) -> Box<dyn Machine> {
     let opening = format!(
@@ -59,6 +86,7 @@ fn party_at(target: Target, area: &str, before: &str, x: i16, y: i16) -> Box<dyn
             for i in 0..3 {{ ready(i); }}
             {before}
             enter_area(Area::{area}, {x}, {y}, Dir::Down);
+            for (e: Entity, Prowler) {{ e.despawn(); }}
             lights_on();
         }}
         fn first_opening() {{"

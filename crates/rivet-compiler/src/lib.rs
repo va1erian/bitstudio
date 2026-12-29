@@ -8,6 +8,7 @@
 mod assets;
 mod builtins;
 mod collect;
+mod companies;
 mod completions;
 mod constants;
 mod context;
@@ -163,6 +164,7 @@ prelude!(
     "pads.rv",
     "space/frames.rv",
     "space/vectors.rv",
+    "space/stick.rv",
     "space/meshes.rv",
     "space/figures.rv",
     "space/parts.rv",

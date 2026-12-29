@@ -66,6 +66,8 @@ fn dark_shows(size: i16) {
 
 // Before an area is drawn.
 fn look_for_dark() {
+    light_asked = false;
+    light_fails = false;
     dark_here.on = is_dark_here();
     if !dark_here.on { return; }
     dark_here.lit = lit_floors();
@@ -73,13 +75,43 @@ fn look_for_dark() {
     veil_opens(dark_here.size, light_x(), light_y());
 }
 
-// When the light has changed in the area that is shown.
+// Whether a script wants the light of the area that is shown as it is now.
+let mut light_asked: bool = false;
+
+// When the light has changed. Scripts run after `carry_light`, whose sprites would still have the
+// old size in a picture with new tiles. So they leave it to that, in the next frame.
 fn show_new_light() {
-    look_for_dark();
-    draw_all_tops();
+    light_asked = true;
+    wait(1);
 }
 
-system carry_light if view == View::Explore && dark_here.on { veil_follows(light_x(), light_y()); }
+// Whether the light has got as small as it can be. One has to know that at once.
+let mut light_fails: bool = false;
+
+// A light that has got smaller is shown before it goes on, so that all of a picture has the same
+// size of it. That draws over windows, so it waits for the end of a talk. And to draw all of the
+// dark takes a console long enough to stumble, so mostly it waits for the leader to stand still.
+system carry_light if view == View::Explore && (dark_here.on || light_asked) {
+    let may_change = !script.running && (light_fails || !stepping);
+    if light_asked || may_change && light_size() != dark_here.size {
+        draw_new_light();
+    }
+    if dark_here.on { veil_follows(light_x(), light_y()); }
+}
+
+// If nothing but its size is new, only the rows around it change, and that is over sooner.
+fn draw_new_light() {
+    let was_on = dark_here.on;
+    let was_lit = dark_here.lit;
+    let was_size = dark_here.size;
+    look_for_dark();
+    if !dark_here.on || !was_on || dark_here.lit != was_lit { draw_all_tops(); return; }
+    // One more, as the light may just have set off.
+    let high = HALO_HIGH[dark_here.size.max(was_size)] + 1;
+    let middle = (light_y() + 4 >> 3) - corner.y;
+    let from = (middle - high).max(-1);
+    draw_tops(-1, from, WIDE + 3, (middle + high).min(30) - from);
+}
 
 // The pixel in the area that the light is at: the middle of the leader's cell.
 fn light_x() -> i16 { leader[At].x + 8 }
@@ -87,3 +119,9 @@ fn light_x() -> i16 { leader[At].x + 8 }
 fn light_y() -> i16 { leader[At].y + 8 }
 
 fn draw_all_tops() { draw_tops(-1, -1, WIDE + 3, 31); }
+
+// Where it gets light, the top is as the map has it: nothing else changes one in the dark.
+fn draw_lit_top(x: i16, y: i16) {
+    if bridge_here && show_water(x, y) { return; }
+    front.put(x, y, area_tile(AREA_MAPS[here].at(x, y) + TOPS[here]).over());
+}

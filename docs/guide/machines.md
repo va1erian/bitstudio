@@ -88,7 +88,9 @@ the game logs. `rivet test --script run.keys --frames 1893` plays that again wit
 and prints the log; the last line of the list has the number of frames. So a mistake that
 took minutes to reach is there again in a moment, and `log` at the start and the end of a
 level tells how long somebody took for it. A recording starts without saved games, and
-<kbd>F5</kbd> begins another one in a file of its own.
+<kbd>F5</kbd> begins another one in a file of its own. Such a list can be written by hand, too: `30 1 right+a` holds
+these from frame 30 on, by the first player, and `90 1 none` lets go. In a 3D project `30 1 stick:64,-127` is a stick halfway to
+the right and all the way down.
 
 ## When it gets big
 

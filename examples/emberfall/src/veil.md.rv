@@ -1,0 +1,279 @@
+// How the dark looks on a Mega Drive: a ring of sprites goes along with the light, by the pixel,
+// in front of all else. Farther out `front` is black, by tiles that follow under the ring. So the
+// tops of things are to be seen in the twilight too, which `veil.rv` cannot show.
+//
+// The ring is in front of windows as well. Those only open while the leader stands, with the light
+// where four tiles meet: there the circle of tiles that `veil.rv` has looks the same, and takes
+// the place of the ring until the talk is over.
+
+let DARK = tiles("gfx/dark.png");
+// A quarter of each ring, which is mirrored for the others. Many sprites in one picture cost far
+// less time than as many pictures, so it is in bands of 32 rows: two for each of the small rings.
+// The large ones have a wider hole and three bands, and a picture for the inner end of the second.
+let HALO = image("gfx/halo.png", 64, 32, 3);
+let HALO_SIDE = image("gfx/halo_side.png", 32, 32, 1);
+// The same by two rows of tiles and by one, for the band in which a floor with light ends the dark.
+let HALO_PAIR = image("gfx/halo.png", 64, 16, 2);
+let HALO_ROW = image("gfx/halo.png", 64, 8, 2);
+let HALO_SIDE_PAIR = image("gfx/halo_side.png", 32, 16, 2);
+let HALO_SIDE_ROW = image("gfx/halo_side.png", 32, 8, 2);
+let VEIL = stage(DARK, HALO, HALO_PAIR, HALO_ROW, HALO_SIDE, HALO_SIDE_PAIR, HALO_SIDE_ROW);
+
+// The circle of tiles: how wide it is, half of it, and how many tiles it has.
+let CIRCLE_WIDE: i16 = 24;
+let CIRCLE_HALF: i16 = 12;
+let CIRCLE_CELLS: i16 = 576;
+// The rows of a ring's half in the lists of `dusk.rv`.
+let HALO_ROWS: i16 = 12;
+// The first of the large rings.
+let LARGE: i16 = 2;
+// In how many frames the black tiles take a step: as many as the leader takes for a tile. The ring
+// is wide enough for that and no more.
+let VEIL_STEP_FRAMES: i16 = 4;
+// When the light is more tiles than this ahead, the black tiles do not follow but jump.
+let FAR_AHEAD: i16 = 2;
+
+struct Veil {
+    size: i16,
+    // The tile in the area to the right of the middle of what is not black, and below it.
+    x: i16,
+    y: i16,
+    // The pixel that the light was at, and whether it went to the left or up to get there.
+    light_x: i16,
+    light_y: i16,
+    leftward: bool,
+    upward: bool,
+    // The last step: how many of its rows or columns are still to be drawn, whether it was to the
+    // side, and whether to the right or down.
+    left: i16,
+    across: bool,
+    ahead: bool,
+    // Whether the circle of tiles is there and not the ring, and whether it has just come.
+    in_tiles: bool,
+    fresh: bool,
+}
+let mut veil = Veil {};
+let mut black: tile = blank;
+
+// Before an area is drawn: the size of the light, and the pixel in the area that it is at.
+// The circle of tiles comes first: a blank has no time for the pictures of another ring and for
+// all rows of tiles that change with it. In the next one the ring lies over the same pattern.
+fn veil_opens(size: i16, x: i16, y: i16) {
+    black = DARK.at(DUSK_TILES[0] as i16).over();
+    veil.size = size;
+    veil.light_x = x;
+    veil.light_y = y;
+    veil.x = x + 4 >> 3;
+    veil.y = y + 4 >> 3;
+    veil.left = 0;
+    veil.in_tiles = true;
+    veil.fresh = true;
+}
+
+// How many tiles to each side are not black in a row, or in a column up and down.
+fn light_beside(y: i16) -> i16 {
+    let row = if y < 0 { -1 - y } else { y };
+    if row >= HALO_ROWS { 0 } else { HALO_WIDE[veil.size * HALO_ROWS + row] as i16 }
+}
+
+// Lays the dark over a tile, and says whether there is any.
+fn veil_covers(x: i16, y: i16) -> bool {
+    if is_lit_floor(y) { return false; }
+    let mut look = black;
+    let across = x - veil.x;
+    let wide = light_beside(y - veil.y);
+    if across >= -wide && across < wide {
+        if !veil.in_tiles { return false; }
+        look = dusk_at(across, y - veil.y);
+        if look == blank { return false; }
+    }
+    front.put(x, y, look);
+    true
+}
+
+// A tile of the circle, counted from its middle.
+fn dusk_at(x: i16, y: i16) -> tile {
+    let number = DUSK_TILES[veil.size * CIRCLE_CELLS + (y + CIRCLE_HALF) * CIRCLE_WIDE + x + CIRCLE_HALF] as i16;
+    if number == 0 { blank } else { DARK.at(number).over() }
+}
+
+// Lays it over tiles that no light reaches, all at once.
+fn veil_fills(x: i16, y: i16, w: i16, h: i16) { front.fill(x, y, w, h, black); }
+
+// The ring is already in this picture, so the window has to wait for the next one.
+fn veil_makes_room() {
+    if veil.in_tiles { return; }
+    draw_step(veil.left);
+    veil.in_tiles = true;
+    draw_twilight();
+    wait(1);
+}
+
+// The twilight in the circle of tiles, or without them the tops that are under the ring there. The
+// leader stands, so it can be all at once.
+fn draw_twilight() {
+    for row in -HALO_HIGH[veil.size]..HALO_HIGH[veil.size] {
+        if !is_dark_row(veil.y + row) { continue; }
+        let mut x = light_beside(row) - 1;
+        // From the outside in, up to where there is nothing but light.
+        while x >= 0 && dusk_at(x, row) != blank {
+            draw_twilight_at(x, row);
+            draw_twilight_at(-1 - x, row);
+            x -= 1;
+        }
+    }
+}
+
+fn draw_twilight_at(x: i16, y: i16) {
+    if !is_dark_column(veil.x + x) { return; }
+    if veil.in_tiles { front.put(veil.x + x, veil.y + y, dusk_at(x, y)); } else { draw_lit_top(veil.x + x, veil.y + y); }
+}
+
+// Whether a row of the area is drawn now, and has no light of its own. `front` goes round, and
+// what is beyond the screen would come in elsewhere.
+fn is_dark_row(y: i16) -> bool { y >= camera.row - 1 && y <= camera.row + 29 && !is_lit_floor(y) }
+
+fn veil_follows(x: i16, y: i16) {
+    if x != veil.light_x { veil.leftward = x < veil.light_x; veil.light_x = x; }
+    if y != veil.light_y { veil.upward = y < veil.light_y; veil.light_y = y; }
+    let across = corner_ahead(x, veil.leftward) - veil.x;
+    let down = corner_ahead(y, veil.upward) - veil.y;
+    if veil.in_tiles {
+        if veil.fresh { veil.fresh = false; return; }
+        // The next window of a talk needs them again.
+        if script.running && across == 0 && down == 0 { return; }
+        veil.in_tiles = false;
+        draw_twilight();
+    }
+    draw_halo(x, y);
+    if across != 0 || down != 0 { step_to_light(across, down); }
+    if veil.left > 0 { draw_step((HALO_HIGH[veil.size] * 2 + VEIL_STEP_FRAMES - 1) / VEIL_STEP_FRAMES); }
+}
+
+// The corner of tiles that a step should be under way to when the light is at a pixel: the next one
+// as soon as it has gone 2 pixels there. Four frames later it is 8 away from the last one, or 10
+// where the camera has gone on, which the ring does not know yet. Any more is seen beyond the ring.
+fn corner_ahead(at: i16, back: bool) -> i16 { if back { at + 1 >> 3 } else { at + 6 >> 3 } }
+
+// By how many tiles the light is ahead.
+fn step_to_light(x: i16, y: i16) {
+    if x.abs() + y.abs() > FAR_AHEAD {
+        veil.x += x;
+        veil.y += y;
+        veil.left = 0;
+        draw_all_tops();
+        return;
+    }
+    // One is over before the next.
+    draw_step(veil.left);
+    veil.across = x != 0;
+    veil.ahead = x > 0 || x == 0 && y > 0;
+    let by = if veil.ahead { 1 } else { -1 };
+    if veil.across { veil.x += by; } else { veil.y += by; }
+    veil.left = HALO_HIGH[veil.size] * 2;
+}
+
+// Draws so many rows of a step to the side, or columns of one up or down. In each, light comes
+// in at one end and goes at the other.
+fn draw_step(count: i16) {
+    let from = HALO_HIGH[veil.size] - veil.left;
+    let to = from + count.min(veil.left);
+    veil.left -= to - from;
+    for at in from..to {
+        let wide = light_beside(at);
+        let mut comes = wide - 1;
+        let mut goes = -1 - wide;
+        if !veil.ahead { comes = -wide; goes = wide; }
+        if veil.across {
+            let y = veil.y + at;
+            if !is_dark_row(y) { continue; }
+            if is_dark_column(veil.x + comes) { draw_lit_top(veil.x + comes, y); }
+            if is_dark_column(veil.x + goes) { front.put(veil.x + goes, y, black); }
+        } else {
+            let x = veil.x + at;
+            if !is_dark_column(x) { continue; }
+            if is_dark_row(veil.y + comes) { draw_lit_top(x, veil.y + comes); }
+            if is_dark_row(veil.y + goes) { front.put(x, veil.y + goes, black); }
+        }
+    }
+}
+
+fn is_dark_column(x: i16) -> bool { x >= camera.column - 1 && x <= camera.column + WIDE + 1 }
+
+// ---- The ring ----
+
+let BAND: i16 = 32;
+let HALF_HALO: i16 = 96;
+
+// Whether a floor with light is under the upper or the lower half of the ring.
+let mut lit_above: bool = false;
+let mut lit_below: bool = false;
+
+// The band with the rest of the second one, and what each is drawn with: whole, by two rows and
+// by one.
+enum Band { Wide, Side }
+let BAND_ALL: [image; Band] = [Wide: HALO, Side: HALO_SIDE];
+let BAND_PAIR: [image; Band] = [Wide: HALO_PAIR, Side: HALO_SIDE_PAIR];
+let BAND_ROW: [image; Band] = [Wide: HALO_ROW, Side: HALO_SIDE_ROW];
+let BAND_WIDE: [i16; Band] = [Wide: 64, Side: 32];
+
+fn draw_halo(x: i16, y: i16) {
+    let middle = x - camera.x - screen_shift;
+    // A floor is higher than half of a ring, so the ends of that tell whether it reaches one.
+    let on_lit = is_lit_floor(y >> 3);
+    lit_above = on_lit || is_lit_floor(y - HALF_HALO >> 3);
+    lit_below = on_lit || is_lit_floor(y + HALF_HALO - 1 >> 3);
+    if veil.size < LARGE {
+        let first = veil.size * 2;
+        draw_band(Band::Wide, first, middle, 0, y, 0);
+        draw_band(Band::Wide, first + 1, middle, 0, y, BAND);
+        return;
+    }
+    let large = veil.size - LARGE;
+    let first = LARGE * 2 + large * 3;
+    draw_band(Band::Wide, first, middle, 32, y, 0);
+    draw_band(Band::Wide, first + 1, middle, 32, y, BAND);
+    draw_band(Band::Side, large, middle, 0, y, BAND);
+    draw_band(Band::Wide, first + 2, middle, 0, y, BAND * 2);
+}
+
+// A band that is `right` and `down` from the light, and the same mirrored in the other quarters.
+fn draw_band(band: Band, number: i16, middle: i16, right: i16, y: i16, down: i16) {
+    let from = middle + right;
+    let to = middle - right - BAND_WIDE[band];
+    draw_beside(band, number, from, to, y + down, 0, lit_below);
+    draw_beside(band, number, from, to, y - down - BAND, 2, lit_above);
+}
+
+// The band on the right and mirrored on the left, whose upper edge is at the pixel `y` in the
+// area, and whether there can be a floor with light.
+fn draw_beside(band: Band, number: i16, from: i16, to: i16, y: i16, flip: u8, near_lit: bool) {
+    let top = y - camera.y;
+    if near_lit && (is_lit_floor(y >> 3) || is_lit_floor(y + BAND - 1 >> 3)) {
+        draw_rows(band, number * 2, from, to, y, flip);
+        return;
+    }
+    screen.draw_over(BAND_ALL[band], number as u8, from, top, flip);
+    screen.draw_over(BAND_ALL[band], number as u8, to, top, flip + 1);
+}
+
+// Those rows of a band that are on no floor with light, two at once where both are.
+fn draw_rows(band: Band, first: i16, from: i16, to: i16, y: i16, flip: u8) {
+    for i in 0..2 {
+        // Between two tiles a row is on the one that has more of it.
+        let at = y + i * 16;
+        let upper = !is_lit_floor(at + 4 >> 3);
+        let lower = !is_lit_floor(at + 12 >> 3);
+        if !upper && !lower { continue; }
+        let pair = first + if flip == 0 { i } else { 1 - i };
+        if upper && lower {
+            screen.draw_over(BAND_PAIR[band], pair as u8, from, at - camera.y, flip);
+            screen.draw_over(BAND_PAIR[band], pair as u8, to, at - camera.y, flip + 1);
+            continue;
+        }
+        let row = (pair * 2 + if upper == (flip == 0) { 0 } else { 1 }) as u8;
+        let top = at - camera.y + if upper { 0 } else { 8 };
+        screen.draw_over(BAND_ROW[band], row, from, top, flip);
+        screen.draw_over(BAND_ROW[band], row, to, top, flip + 1);
+    }
+}

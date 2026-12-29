@@ -67,6 +67,7 @@ pub fn find(
     let index = token_at(&tokens, at)?;
     let search = Search {
         known: &Known::read(kind, sources),
+        own: &Declarations::read([(file, text)]),
         file,
         text,
         tokens: &tokens,
@@ -141,6 +142,8 @@ impl Known {
 /// A search for the token at `index`.
 struct Search<'a> {
     known: &'a Known,
+    /// What the file itself declares. Its versions for other machines have the same names.
+    own: &'a Declarations,
     file: &'a str,
     text: &'a str,
     tokens: &'a [Token<'a>],
@@ -162,14 +165,20 @@ impl Search<'_> {
         self.tokens.get(self.index + 1).map_or("", |t| t.text)
     }
 
-    /// The place that a look into the project's declarations gives, or else one
-    /// into the language's.
+    /// The place that a look into the file's own declarations gives, or else one into the
+    /// project's or the language's.
     fn declared<'s>(
         &'s self,
         look: impl Fn(&'s Declarations) -> Option<&'s Place>,
     ) -> Option<Destination> {
-        let place = look(&self.known.project).or_else(|| look(&self.known.library))?;
+        let place = self
+            .in_project(&look)
+            .or_else(|| look(&self.known.library))?;
         Some(Destination::Source(place.clone()))
+    }
+
+    fn in_project<'s, T>(&'s self, look: impl Fn(&'s Declarations) -> Option<T>) -> Option<T> {
+        look(self.own).or_else(|| look(&self.known.project))
     }
 
     fn in_code(&self) -> Option<Destination> {
@@ -217,7 +226,7 @@ impl Search<'_> {
             (_, Some(field), ":") => {
                 let brace = open_brace(&self.tokens[..bracket - 2])?;
                 let owner = self.tokens.get(brace.checked_sub(1)?)?.text;
-                self.known.project.length_of(owner, field)?
+                self.in_project(|d| d.length_of(owner, field))?
             }
             _ => return None,
         };
@@ -297,8 +306,8 @@ impl Search<'_> {
         match self.index.checked_sub(2).and_then(|i| self.binding(i)) {
             Some(binding) => owned(binding.of.as_deref()),
             // The names of objects cannot be declared.
-            None => match self.known.project.place(owner) {
-                Some(_) => owned(self.known.project.type_of(owner)),
+            None => match self.in_project(|d| d.place(owner)) {
+                Some(_) => owned(self.in_project(|d| d.type_of(owner))),
                 None => topics::word(owner).or_else(|| topics::member(None, word)),
             },
         }

@@ -52,7 +52,7 @@ fn program() -> Vec<u8> {
 
 /// Runs a console until the program has logged a number.
 fn number(console: &mut PlayStation, button: Option<Button>) -> i32 {
-    let pad = Pad(button.map_or(0, |button| button as u16));
+    let pad = Pad(button.map_or(0, |button| button as u32));
     for _ in 0..60 {
         console.step([pad; 2]).expect("it runs");
         if let Some(line) = console.take_log().first() {

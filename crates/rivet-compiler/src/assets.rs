@@ -14,7 +14,7 @@ use crate::letter_use::LetterUse;
 use crate::rows::{Listed, Row};
 use crate::screens::Screens;
 use crate::types::Type;
-use crate::{Canvas, Files, Font, MANIFEST_FILE, Options, maps, space};
+use crate::{Canvas, Files, Font, MANIFEST_FILE, Options, companies, maps, space};
 
 /// Where problems of the manifest are.
 pub const MANIFEST: Span = Span {
@@ -59,6 +59,9 @@ pub struct Graphics {
     pub letters_taken: Vec<u16>,
     /// The width of each letter in pixels.
     pub widths: Vec<u8>,
+    /// The column of its tile where each of them begins, in a 3D project: its letters are
+    /// drawn from the tiles of the font.
+    pub lefts: Vec<u8>,
     /// The picture with the tail of each letter, or 0.
     pub tails: Vec<u8>,
     /// The palette entry of each colour of the canvas.
@@ -150,6 +153,7 @@ pub fn load<'a>(
         inks: packed.inks,
         assets: packed.assets,
         widths,
+        lefts: vec![0; LETTERS],
         tails,
     }
 }
@@ -255,19 +259,29 @@ fn stages<'a>(
     pictures: &Pictures<'a>,
     packer: &mut Packer,
 ) {
-    let stages = assets.filter(|asset| asset.constructor.text == "stage");
-    for (number, asset) in stages.enumerate() {
+    let stages: Vec<_> = assets
+        .filter(|asset| asset.constructor.text == "stage")
+        .collect();
+    let companies = companies::of(cx, &stages);
+    let mut own = Vec::new();
+    for company in &companies {
         let (mut tiles, mut sprites) = (Vec::new(), Vec::new());
-        for member in asset.members(cx) {
+        for member in &company.own {
             match pictures.pending.iter().find(|p| p.name() == member.text) {
                 Some(Pending::Tiles(_, id)) => tiles.push(*id),
                 Some(Pending::Sprite(_, id, _)) => sprites.push(*id),
                 None if pictures.broken.contains(&member.text.as_str()) => {}
                 None => {
-                    let _ = cx.not_for_stage(&member, "`image` or `tiles`");
+                    let _ = cx.not_for_stage(member, "`image`, `tiles` or `stage`");
                 }
             }
         }
+        own.push((tiles, sprites));
+    }
+    for (number, (asset, company)) in stages.iter().zip(&companies).enumerate() {
+        let own = || company.stages.iter().map(|stage| &own[*stage]);
+        let tiles: Vec<_> = own().flat_map(|(tiles, _)| tiles).copied().collect();
+        let sprites: Vec<_> = own().flat_map(|(_, sprites)| sprites).copied().collect();
         let name = &asset.variable.name;
         let added = packer.stage(&name.text, &tiles, &sprites);
         let _ = asset_result(cx, name.span, added);
