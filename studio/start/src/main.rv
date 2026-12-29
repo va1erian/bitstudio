@@ -1,0 +1,78 @@
+// What happens when: the modes, and what leads from one to the next.
+//
+//   hero.rv     the figure that the player moves
+//   things.rv   what stands in the field: coins and foes
+//   hud.rv      words and numbers
+//   sound.snd   song and effects
+
+enum Mode { Title, Play, Pause, Won, Lost }
+
+// The field is as wide as a Super Nintendo's screen, and stands in the middle of a wider one.
+let COLUMNS: i16 = 32;
+let LEFT: i16 = (screen.width / 8 - COLUMNS) / 2;
+let LEFT_PIXELS: fix = (LEFT * 8) as fix;
+
+let LAND = tiles("gfx/land.png");
+let FIELD = map("maps/field.map");
+
+let mut mode: Mode = Mode::Title;
+
+on start { enter(Mode::Title); }
+
+// Everything that a mode needs is made on the way in, so nothing is left from the one before.
+fn enter(next: Mode) {
+    mode = next;
+    front.clear();
+    match next {
+        Mode::Title => {
+            clear_field();
+            centre(8, "NEW GAME");
+            centre(18, "PRESS START");
+            play_music(WALK);
+        }
+        Mode::Play => {
+            clear_field();
+            things.open(FIELD);
+            make_hero();
+            show_coins();
+        }
+        Mode::Won => finish("YOU WON"),
+        Mode::Lost => finish("GAME OVER"),
+        Mode::Pause => {}
+    }
+}
+
+fn clear_field() {
+    things.clear();
+    for (hero: Entity, Hero) { hero.despawn(); }
+    coins = 0;
+    back.map(LEFT, 0, FIELD, LAND);
+}
+
+fn finish(words: text) {
+    centre(12, words);
+    centre(18, "PRESS START");
+    stop_music();
+}
+
+// Before all others, so that a press which changes the mode is spent in this frame.
+system flow {
+    if pad.pressed.start {
+        match mode {
+            Mode::Title => enter(Mode::Play),
+            Mode::Play => pause(),
+            Mode::Pause => go_on(),
+            Mode::Won | Mode::Lost => enter(Mode::Title),
+        }
+    }
+}
+
+fn pause() {
+    mode = Mode::Pause;
+    centre(12, "PAUSE");
+}
+
+fn go_on() {
+    mode = Mode::Play;
+    front.fill(LEFT, 12, COLUMNS, 1, blank);
+}

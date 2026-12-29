@@ -1,0 +1,31 @@
+# The settings of the game maker. A file named by STUDIO_CONFIG replaces single values.
+
+[models]
+# Any model that `opencode models` lists, or that stands under [unlisted]. A role without a line of its own uses `default`.
+default = "fireworks-ai/accounts/fireworks/models/deepseek-v4p1-flash-1214"
+# designer = "fireworks-ai/accounts/fireworks/models/glm-5p3"
+
+# Models that are newer than the list of OpenCode. They see pictures, use tools, and know the
+# variants low, high and max. Dollars for a million tokens are from https://docs.fireworks.ai/serverless/pricing
+[unlisted."fireworks-ai/accounts/fireworks/models/deepseek-v4p1-flash-1214"]
+input = 0.15
+cached = 0.003
+output = 0.60
+context = 1048576
+
+[efforts]
+# How long a model thinks, if it can be told: `opencode models --verbose` lists its variants.
+# Empty is what the model does by itself.
+talk = "low"           # answers in the interview, for which somebody waits
+work = ""              # designs, reviews, plans, playtests
+make = "low"           # code, pictures and sound, where the tools tell what is wrong
+
+[limits]
+workers = 3            # of one game at a time
+all_agents = 4         # OpenCode agents on this computer, those of other programs included
+rounds = 4             # how often a worker may mend what the checks found
+playtests = 2          # rounds of playing and mending before a game is done
+tasks = 12             # in one plan
+turn_minutes = 25      # for one turn of a worker
+silent_seconds = 600   # without a sign of life, before a turn is taken up again; sound thinking took up to 200
+budget_dollars = 5.0   # for one game. It stops there and asks

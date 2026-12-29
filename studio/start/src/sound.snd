@@ -1,0 +1,8 @@
+sound TAKEN { instrument: lead, volume: 11, speed: 3, notes: "C6 G6" }
+sound HURT { instrument: noise, volume: 12, speed: 5, decay: 2, priority: 2, notes: "C4 G3" }
+
+music WALK {
+    speed: 8,
+    track { instrument: harp, volume: 11, notes: "A4 . C5 . E5 . C5 . | F4 . A4 . C5 . A4 ." }
+    track { instrument: bass, volume: 13, notes: "A2 - - . A2 . E2 . | F2 - - . F2 . C2 ." }
+}

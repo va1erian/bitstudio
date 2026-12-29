@@ -1,0 +1,35 @@
+// The figure that the player moves.
+
+let HERO = image("gfx/hero.png", 16, 16);
+
+let SPEED: fix = 1.5;
+let STEP_FRAMES: u8 = 8;
+// Walls are one tile of 8 pixels thick.
+let WALL: fix = 8.0;
+let SIZE: fix = 16.0;
+
+struct Hero { walked: u8 }
+
+fn make_hero() {
+    spawn(
+        Pos { x: LEFT_PIXELS + 32.0, y: 160.0 },
+        Sprite { image: HERO },
+        Hitbox { w: 14.0, h: 14.0 },
+        Hero,
+    );
+}
+
+system walk if mode == Mode::Play {
+    for (pos: mut Pos, sprite: mut Sprite, hero: mut Hero) {
+        let old_x = pos.x;
+        let old_y = pos.y;
+        if pad.left { pos.x -= SPEED; sprite.flip = 1; }
+        if pad.right { pos.x += SPEED; sprite.flip = 0; }
+        if pad.up { pos.y -= SPEED; }
+        if pad.down { pos.y += SPEED; }
+        pos.x = pos.x.max(LEFT_PIXELS + WALL).min(LEFT_PIXELS + 256.0 - WALL - SIZE);
+        pos.y = pos.y.max(24.0).min(224.0 - WALL - SIZE);
+        if pos.x != old_x || pos.y != old_y { hero.walked += 1; } else { hero.walked = 0; }
+        sprite.frame = hero.walked / STEP_FRAMES % 2;
+    }
+}

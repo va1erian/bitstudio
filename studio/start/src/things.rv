@@ -1,0 +1,61 @@
+// What stands in the field. art/field.lay places it by the names of the functions here.
+
+let COIN = image("gfx/coin.png", 16, 16);
+let FOE = image("gfx/foe.png", 16, 16);
+
+let FOE_SPEED: fix = 1.0;
+
+let mut coins: i16 = 0;
+
+struct Coin;
+struct Foe { vx: fix }
+
+@place(always, COIN)
+fn coin(x: i16, y: i16) -> Entity {
+    spawn(
+        Pos { x: x as fix + LEFT_PIXELS, y: y as fix },
+        Sprite { image: COIN },
+        Hitbox { w: 14.0, h: 14.0 },
+        Coin,
+    )
+}
+
+@place(always, FOE)
+fn foe(x: i16, y: i16) -> Entity {
+    spawn(
+        Pos { x: x as fix + LEFT_PIXELS, y: y as fix },
+        Sprite { image: FOE },
+        Hitbox { w: 12.0, h: 12.0 },
+        Foe { vx: FOE_SPEED },
+    )
+}
+
+system patrol if mode == Mode::Play {
+    for (pos: mut Pos, sprite: mut Sprite, foe: mut Foe) {
+        pos.x += foe.vx;
+        if pos.x < LEFT_PIXELS + WALL { foe.vx = FOE_SPEED; }
+        if pos.x > LEFT_PIXELS + 256.0 - WALL - SIZE { foe.vx = -FOE_SPEED; }
+        sprite.frame = (screen.ticks / 16 % 2) as u8;
+    }
+}
+
+system touch if mode == Mode::Play {
+    for (hero: Entity, Hero) {
+        for (coin: Entity, Coin) {
+            if touching(hero, coin) {
+                coin.despawn();
+                coins += 1;
+                show_coins();
+                play(TAKEN);
+            }
+        }
+        for (foe: Entity, Foe) {
+            if touching(hero, foe) {
+                play(HURT);
+                enter(Mode::Lost);
+                return;
+            }
+        }
+    }
+    if coins as i32 == things.count(FIELD, coin) { enter(Mode::Won); }
+}
