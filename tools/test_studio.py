@@ -6,37 +6,56 @@ Needs `pip install playwright` and `playwright install chromium`.
 usage: python tools/test_studio.py [path of a Chromium]
 """
 
+import base64
 import io
 import pathlib
 import sys
 import tempfile
 import time
 import zipfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 
-from playwright.sync_api import Browser, Route, sync_playwright
+from playwright.sync_api import Browser, BrowserContext, Page, Route, sync_playwright
 
 import studio_trouble
 from studio_page import (BUILD, CONSOLES, EDITOR, FILE, FLAGS, PROJECT, RUN, SIZE, TARGET,
                          Studio, put, served, speed, visitor, watch_turns)
 
-# How long each run of equal pixels is in the row of the game's canvas at `part` of its
-# height, without those at its ends. A row of enlarged pixels has multiples of a factor.
-RUNS = """(part) => {
+# How long each run of equal pixels is in the row of the screenshot `shot` that goes through
+# the middle of the game, without those at its ends. A row of enlarged pixels has multiples
+# of a factor. Nothing while the game's canvas is hidden.
+RUNS = """async (shot) => {
   const canvas = document.querySelector("canvas[data-raw-handle]");
-  const place = canvas.getBoundingClientRect(), scale = devicePixelRatio;
   if (getComputedStyle(canvas).display === "none") return null;
-  const row = Math.round(canvas.height * part);
-  const pixels = canvas.getContext("2d").getImageData(0, row, canvas.width, 1).data;
+  const place = canvas.getBoundingClientRect(), scale = devicePixelRatio;
+  const image = new Image();
+  image.src = "data:image/png;base64," + shot;
+  await image.decode();
+  const [width, middle] = [place.width * scale, (place.top + place.height / 2) * scale];
+  const row = new OffscreenCanvas(Math.round(width), 1).getContext("2d");
+  row.drawImage(image, -Math.round(place.left * scale), -Math.round(middle));
+  const pixels = row.getImageData(0, 0, row.canvas.width, 1).data;
   const runs = [];
   let length = 1;
-  for (let x = 1; x < canvas.width; x++) {
-    const same = [0, 1, 2, 3].every((i) => pixels[x * 4 + i] === pixels[x * 4 - 4 + i]);
+  for (let x = 1; x < row.canvas.width; x++) {
+    const same = [0, 1, 2].every((i) => pixels[x * 4 + i] === pixels[x * 4 - 4 + i]);
     if (same) length++;
     else { runs.push(length); length = 1; }
   }
-  return { runs: runs.slice(1), width: canvas.width,
-           shown: Math.round(place.width * scale) };
+  // Without the frame around a game that is played.
+  return { runs: runs.slice(2, -1), pixels: canvas.width * canvas.height };
 }"""
+
+
+def runs(page: Page) -> dict | None:
+    return page.evaluate(RUNS, base64.b64encode(page.screenshot()).decode())
+
+
+def even(found: dict | None) -> bool:
+    """Whether all pixels of the game are as large as each other."""
+    return bool(found) and len(found["runs"]) > 8 and any(
+        all(run % n == 0 for run in found["runs"]) for n in range(2, 12))
 
 
 def edits(browser: Browser, url: str) -> None:
@@ -294,24 +313,38 @@ def moves(browser: Browser, url: str) -> None:
         studio.fine()
 
 
+@contextmanager
+def display(browser: Browser, scale: float) -> Iterator[BrowserContext]:
+    """A visitor whose display has this scale. A context only pretends to have one: elements
+    are then put on whole pixels of the style sheet and not of the display."""
+    flags = [*FLAGS, f"--force-device-scale-factor={scale}",
+             f"--window-size={SIZE['width']},{SIZE['height']}"]
+    path = sys.argv[1] if len(sys.argv) > 1 else None
+    real = browser.browser_type.launch(args=flags, executable_path=path)
+    try:
+        yield real.new_context(no_viewport=True)
+    finally:
+        real.close()
+
+
 def scales(browser: Browser, url: str) -> None:
     """Every pixel of a game is as large as the others, whatever the display."""
     for scale in (1, 1.25, 1.5, 2, 3):
-        with visitor(browser, device_scale_factor=scale) as context:
+        with display(browser, scale) as context:
             studio = Studio(context, url, "bricks")
             studio.run()
             studio.page.wait_for_timeout(150)
-            found = studio.page.evaluate(RUNS, 0.5)
+            found = runs(studio.page)
             assert found, f"the game has no canvas at {scale}"
-            assert found["width"] == found["shown"], f"the game is stretched at {scale}: {found}"
-            factors = [n for n in range(2, 12) if all(run % n == 0 for run in found["runs"])]
-            assert factors and len(found["runs"]) > 8, f"uneven pixels at {scale}: {found}"
+            assert even(found), f"uneven pixels at {scale}: {found}"
+            # A frame must not cost more on a finer display.
+            assert found["pixels"] <= 320 * 240, f"a large canvas at {scale}: {found}"
             # The picture stays when a menu lies over it, and after it.
             studio.page.mouse.click(*TARGET)
             studio.until("the list is over the game",
-                         lambda _: studio.page.evaluate(RUNS, 0.5) is None, 5)
+                         lambda _: runs(studio.page) is None, 5)
             studio.keys("Escape")
-            studio.until("the game comes back", lambda _: studio.page.evaluate(RUNS, 0.5), 5)
+            studio.until("the game comes back", lambda _: even(runs(studio.page)), 5)
             studio.fine()
 
 
@@ -325,14 +358,7 @@ def rescales(browser: Browser, url: str) -> None:
         for scale in (2, 1.5, 3, 1):
             display.send("Emulation.setDeviceMetricsOverride",
                          {**SIZE, "deviceScaleFactor": scale, "mobile": False})
-            page.wait_for_function("""(scale) => {
-              const canvas = document.querySelector("canvas[data-raw-handle]");
-              const width = canvas.getBoundingClientRect().width;
-              return canvas.width === Math.round(width * scale);
-            }""", arg=scale, timeout=5000)
-            page.wait_for_timeout(150)
-            found = page.evaluate(RUNS, 0.5)
-            assert any(all(run % n == 0 for run in found["runs"]) for n in range(2, 12)), found
+            studio.until(f"even pixels at {scale}", lambda _: even(runs(page)), 5)
             # A click is where it was: on the start of the fifth line, then the ninth.
             for line in (5, 9):
                 page.mouse.click(256, 110 + 16 * (line - 1))

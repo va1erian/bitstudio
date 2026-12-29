@@ -18,8 +18,9 @@ use xui::widget::HasText;
 /// How the game thread tells the window that there is news.
 type Notify = Box<dyn Fn(Signal) + Send>;
 
-/// How often the status under the game is refreshed, in frames.
-const STATUS_EVERY: u64 = 15;
+/// How often the status under the game is refreshed, in frames. A page passes the whole
+/// window on to the graphics card for it, 33 MB on a 4K display.
+const STATUS_EVERY: u64 = if cfg!(target_arch = "wasm32") { 60 } else { 15 };
 
 /// The running game and the build that may start it.
 #[derive(Default)]

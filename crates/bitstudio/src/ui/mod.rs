@@ -6,6 +6,8 @@ mod clipboard;
 mod custom;
 mod debugger;
 mod documents;
+#[cfg(any(test, target_arch = "wasm32"))]
+mod enlarged;
 mod explorer;
 mod form;
 mod game_view;
