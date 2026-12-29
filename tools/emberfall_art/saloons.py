@@ -1,18 +1,19 @@
-"""The rooms of Low Harbour, put together from the renders of `saloon.py` and `room.py`: a
-cabin for all houses but one, and the house of the Harbourmaster on the night of her ball."""
+"""The rooms of Low Harbour, put together from the renders of `saloon.py` and `room.py`: the
+cabins of `plans_rooms.py`, and the house of the Harbourmaster on the night of her ball."""
 
 import numpy as np
 
 import plans_low
 from core import blank, ids
-from house import counter
+from house import COUNTER, WALL, furnish
 from kit import Kit, Yard
 from low import SHADES, laid
 from palettes import BELOW, HULLS
+from plans_rooms import CABINS
 from village import cells, grounds
 
 GROUND = {"_": "open", ",": "open", "=": "path", "u": "counter"}
-WALL = 48
+CABIN_GROUND = {"_": "open", "=": "path", **dict.fromkeys(COUNTER, "counter")}
 FLOORS = {".": "parquet", "_": "parquet", "=": "parquet", ",": "dance_floor", "k": "decking", "|": "bulkhead"}
 # What stands on the first cell of its letters: how many cells those are wide, and high.
 FURNITURE = {
@@ -68,24 +69,19 @@ class Saloon:
 
 
 class Cabin:
-    """The inside of any other house."""
+    """One of the rooms of all other houses."""
 
-    @staticmethod
-    def paint():
-        plan = plans_low.CABIN
+    def __init__(self, name):
+        self.room = CABINS[name]
+
+    def paint(self):
+        plan = self.room.plan
         kit = Kit(HULLS, BELOW, shades=SHADES)
-        yard = Yard(kit, shaded(kit, plan, laid(kit, plan, {**FLOORS, "_": "decking", ".": "decking"}, {"#": "cabin_wall"})))
-        x, y = cells(plan, "b")[-2]
-        yard.add("bed", x * 16 + 16, y * 16 + 15)
-        yard.add("shelf", 9 * 16, WALL)
-        add_furniture(yard, plan)
-        goods = cells(plan, "u")
-        x, y = goods[0]
-        yard.add(counter(kit, len(goods)), x * 16, y * 16 + 15)
-        for name, cell in (("jar", 0), ("book", 2), ("potion", len(goods) - 1)):
-            yard.add(name, (x + cell) * 16 + 8, y * 16 + 15, 18)
-        return yard.show(), grounds(plan, GROUND)
-
+        floors = {**dict.fromkeys(COUNTER, "decking"), **FLOORS, "_": "decking", ".": "decking"}
+        yard = Yard(kit, shaded(kit, plan, laid(kit, plan, floors, {"#": "cabin_wall"})))
+        furnish(yard, self.room)
+        add_furniture(yard, plan, COUNTER)
+        return yard.show(), grounds(plan, CABIN_GROUND)
 
 
 def gaze():
@@ -98,4 +94,4 @@ def gaze():
     return out
 
 
-SALOON, CABIN = Saloon, Cabin
+SALOON = Saloon

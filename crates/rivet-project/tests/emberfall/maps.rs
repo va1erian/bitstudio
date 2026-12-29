@@ -46,11 +46,25 @@ pub struct Thing {
 /// A map of the game: the cells one can walk on, and what stands in it.
 pub struct Map {
     pub name: String,
+    /// The area that it is for: behind a door, the same for many maps.
+    pub area: String,
     size: Cell,
     /// The kind of ground in each cell that has one.
     pub kinds: HashMap<Cell, usize>,
     pub open: HashSet<Cell>,
     pub things: Vec<Thing>,
+}
+
+/// The names of the maps behind the doors, by the number of the house.
+fn room_names() -> Vec<String> {
+    let rooms = read_to_string(format!("{ROOT}/src/rooms.rv")).expect("the rooms");
+    let table = rooms.split("ROOM_MAPS").nth(1).expect("the maps");
+    let table = table.split_once("= [").expect("a table").1;
+    let table = table.split_once(']').expect("its end").0;
+    let names = table
+        .split([',', '\n'])
+        .filter_map(|it| it.trim().strip_suffix("_MAP"));
+    names.map(str::to_lowercase).collect()
 }
 
 /// The names of the maps in the order of `Area`. The table can have another.
@@ -101,6 +115,7 @@ fn read(name: &str, ground: &[i32]) -> Map {
     let open = kinds.iter().filter(|(_, kind)| OPEN.contains(kind));
     Map {
         name: name.to_owned(),
+        area: name.to_owned(),
         size: (wide, high),
         open: open.map(|(cell, _)| *cell).collect(),
         kinds,
@@ -139,6 +154,41 @@ pub fn maps() -> Vec<Map> {
         .collect()
 }
 
+/// What is behind the doors, by the number of the house.
+pub fn rooms() -> Vec<Map> {
+    let (names, grounds) = (names(), grounds());
+    let room = |name: String| {
+        let area = name.split('_').next().expect("a name").to_owned();
+        let at = names.iter().position(|name| *name == area);
+        Map {
+            area,
+            ..read(&name, &grounds[at.expect("an area")])
+        }
+    };
+    room_names().into_iter().map(room).collect()
+}
+
+/// Every map once.
+pub fn all() -> Vec<Map> {
+    let mut maps = maps();
+    for room in rooms() {
+        if maps.iter().all(|map| map.name != room.name) {
+            maps.push(room);
+        }
+    }
+    maps
+}
+
+/// The one of an area by its number; behind a door, of that house.
+pub fn of<'a>(maps: &'a [Map], rooms: &'a [Map], area: usize, house: i32) -> &'a Map {
+    let map = &maps[area];
+    if ["house", "parlour", "cabin"].contains(&map.name.as_str()) {
+        &rooms[house as usize]
+    } else {
+        map
+    }
+}
+
 /// The maps of the open lands, which go on beyond their rim.
 fn lands() -> impl Iterator<Item = Map> {
     maps()
@@ -175,7 +225,7 @@ impl Map {
 
 #[test]
 fn every_map_says_what_stands_in_it() {
-    for map in maps() {
+    for map in all() {
         let things = map
             .things
             .iter()
@@ -236,7 +286,7 @@ fn chests_and_ways_of_the_lands_can_be_reached() {
 #[test]
 fn every_chest_stands_on_open_ground() {
     let mut walled = Vec::new();
-    for map in maps() {
+    for map in all() {
         let chests = map.things.iter().filter(|thing| thing.name == "treasure");
         for chest in chests.filter(|chest| !map.open.contains(&chest.at)) {
             walled.push(format!("{}: {:?}", map.name, chest.at));

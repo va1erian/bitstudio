@@ -123,5 +123,5 @@ fn draw_all_tops() { draw_tops(-1, -1, WIDE + 3, 31); }
 // Where it gets light, the top is as the map has it: nothing else changes one in the dark.
 fn draw_lit_top(x: i16, y: i16) {
     if bridge_here && show_water(x, y) { return; }
-    front.put(x, y, area_tile(AREA_MAPS[here].at(x, y) + TOPS[here]).over());
+    front.put(x, y, area_tile(map_here.at(x, y) + TOPS[here]).over());
 }

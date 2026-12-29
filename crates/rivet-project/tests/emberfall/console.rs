@@ -7,6 +7,7 @@ use rivet_machine::{Inside, Machine, MachineError, Pad};
 use rivet_project::{Target, Unsaved};
 
 use super::memory::{Build, Memory};
+use super::world::Area;
 use super::{ROOT, built, main_file};
 
 /// What `probe.rv` says at the end of a map, and `player.rv` at the end of all.
@@ -57,6 +58,8 @@ pub struct Tables {
     /// The defence of each foe, and whether it is a boss.
     pub foes: Vec<(i32, bool)>,
     grounds: Vec<Ground>,
+    /// The same of what is behind each door, by the number of the house.
+    rooms: Vec<Ground>,
 }
 
 impl Tables {
@@ -100,14 +103,17 @@ impl Tables {
         let spell_cost = (0..spells).map(|_| next()).collect();
         let foes = (0..members("foes.rv", "Foe").len()).map(|_| (next(), next() != 0));
         let foes = foes.collect();
-        let grounds = (0..members("world.rv", "Area").len()).map(|_| {
+        let mut ground = |_| {
             let wide = next() as usize;
             let high = next() as usize;
             let cells = (0..wide * high).map(|_| next()).collect();
             Ground { wide, cells }
-        });
+        };
+        let areas = members("world.rv", "Area").len();
+        let grounds = (0..areas).map(&mut ground).collect();
         Tables {
-            grounds: grounds.collect(),
+            grounds,
+            rooms: (0..super::maps::rooms().len()).map(&mut ground).collect(),
             items,
             wares,
             wares_first,
@@ -172,7 +178,13 @@ impl Console {
             let (here, house) = (memory.get("here"), memory.get("house"));
             let now = Some((here, house, standing, flags.clone()));
             if self.mapped != now {
-                tell_map(&memory, &self.tables.grounds[here as usize], &mut numbers);
+                let ground = match Area::logged(here, house) {
+                    Area::House(_) | Area::Parlour(_) | Area::Cabin(_) => {
+                        &self.tables.rooms[house as usize]
+                    }
+                    _ => &self.tables.grounds[here as usize],
+                };
+                tell_map(&memory, ground, &mut numbers);
                 self.mapped = now;
             }
         }

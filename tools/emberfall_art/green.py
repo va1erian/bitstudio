@@ -21,7 +21,7 @@ GROUND = {
 PLACES = {
     "B": ("boulder", 1, 1), "s": ("sign", 1, 1), "C": ("crate", 1, 1), "l": ("barrel", 1, 1), "L": ("lamp", 1, 1),
     "b": ("bowl", 1, 1), "P": ("wick_pillar", 1, 1), "p": ("wick_stump", 1, 1), "f": ("wick_fallen", 3, 1),
-    "u": ("shrine", 3, 2), "U": ("flame_shrine", 3, 2), "h": ("burner_hut", 4, 2), "k": ("kiln", 3, 2),
+    "u": ("shrine", 3, 2), "U": ("flame_shrine", 3, 2), "h": ("hut", 4, 2), "k": ("kiln", 3, 2),
     "R": ("rocks", 3, 2), "c": ("crate", 1, 1),
 }
 IN_LAND = ("boulder", "fir", "peak", "tuft", "fern", "scarp", "sheer", "flight", "fall", "tree", "rocks", "kiln")
@@ -79,7 +79,7 @@ def add_places(yard, plan):
             # Blocks of one letter may touch from north to south.
             above = next(n for n in range(y + 2) if not block[y - n, x + 1])
             if not block[y + 1, x] and above % deep == 0:
-                yard.add(folded(yard.kit, name) if name == "burner_hut" else name, x * 16 + wide * 8, (y + deep) * 16 - 2)
+                yard.add(folded(yard.kit, name) if name == "hut" else name, x * 16 + wide * 8, (y + deep) * 16 - 2)
 
 
 def add_city(yard, plan):

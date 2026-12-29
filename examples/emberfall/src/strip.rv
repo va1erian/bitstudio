@@ -56,7 +56,7 @@ fn draw_cells(x: i16, y: i16, w: i16, h: i16) {
 // The ground and the tops as the map has them, line by line and not cell by cell, as a
 // frame has little room for them.
 fn draw_as_mapped(x: i16, y: i16, w: i16, h: i16) {
-    let area = AREA_MAPS[here];
+    let area = map_here;
     let sheet = sheet_here();
     let tops = sheet.from(TOPS[here]);
     back.part(x, y, w, h, area, sheet);
