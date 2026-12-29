@@ -47,12 +47,12 @@ pub(super) struct Shared {
     frame: Mutex<Option<Frame>>,
     log: Mutex<Vec<String>>,
     /// Held by the keyboard, as the window says.
-    pads: AtomicU32,
+    pads: AtomicU64,
     /// Held by game controllers, as the game thread reads them.
-    gamepads: AtomicU32,
+    gamepads: AtomicU64,
     /// Buttons pressed since the last step, so that the game sees a tap
     /// shorter than a frame.
-    pressed: AtomicU32,
+    pressed: AtomicU64,
     frames: AtomicU64,
     /// Frames per second, in tenths.
     speed: AtomicU32,
@@ -64,6 +64,15 @@ pub(super) struct Shared {
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Two pads as one number, which threads can pass on whole.
+fn both(pads: [Pad; 2]) -> u64 {
+    u64::from(pads[0].0) | u64::from(pads[1].0) << 32
+}
+
+fn each(bits: u64) -> [Pad; 2] {
+    [Pad(bits as u32), Pad((bits >> 32) as u32)]
 }
 
 impl Shared {
@@ -132,17 +141,19 @@ impl Shared {
     }
 
     /// Notes what one source of input holds; each leaves the other's alone.
-    fn hold(&self, source: &AtomicU32, pads: [Pad; 2]) {
-        let bits = u32::from(pads[0].0) | u32::from(pads[1].0) << 16;
-        source.store(bits, Ordering::Relaxed);
-        self.pressed.fetch_or(bits, Ordering::Relaxed);
+    fn hold(&self, source: &AtomicU64, pads: [Pad; 2]) {
+        source.store(both(pads), Ordering::Relaxed);
+        // A stick is where it is now, and not where it was between two steps. Its directions
+        // would be a push all the way, once it rests.
+        let buttons = pads.map(Pad::without_stick);
+        self.pressed.fetch_or(both(buttons), Ordering::Relaxed);
     }
 
     pub(super) fn pads(&self) -> [Pad; 2] {
-        let pressed = self.pressed.swap(0, Ordering::Relaxed);
-        let held = self.pads.load(Ordering::Relaxed) | self.gamepads.load(Ordering::Relaxed);
-        let bits = held | pressed;
-        [Pad(bits as u16), Pad((bits >> 16) as u16)]
+        let pressed = each(self.pressed.swap(0, Ordering::Relaxed));
+        let keys = each(self.pads.load(Ordering::Relaxed));
+        let gamepads = each(self.gamepads.load(Ordering::Relaxed));
+        [0, 1].map(|player| pressed[player] | keys[player] | gamepads[player])
     }
 
     /// Frames run since the game was started or reset.
@@ -202,6 +213,23 @@ mod tests {
         assert_eq!(shared.pads(), [Pad(16), Pad(0)]);
         shared.set_gamepads([Pad(0), Pad(0)]);
         assert_eq!(shared.pads(), [Pad(0), Pad(0)]);
+    }
+
+    #[test]
+    fn a_stick_is_where_it_was_last() {
+        let shared = Shared::default();
+        let at = |x| {
+            let mut pad = Pad(0);
+            pad.push(x, 0.0);
+            pad
+        };
+        for x in [0.55, -0.3, 0.0] {
+            shared.set_gamepads([Pad(0), at(0.55)]);
+            shared.set_gamepads([Pad(0), at(x)]);
+            shared.set_pads([Pad(1), Pad(2)]);
+            assert_eq!(shared.pads(), [Pad(1), Pad(2) | at(x)], "{x}");
+            assert_eq!(shared.pads(), [Pad(1), Pad(2) | at(x)], "{x}");
+        }
     }
 
     #[test]

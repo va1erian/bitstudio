@@ -24,7 +24,7 @@ mod survey;
 
 pub use error::AssetError;
 pub use font::font;
-pub use letters::{letter_tails, letter_widths};
+pub use letters::{letter_lefts, letter_tails, letter_widths};
 pub use map::{
     Life, MAX_MAP_HEIGHT, MAX_MAP_WIDTH, MAX_MARGIN, MAX_PLACE, MAX_THINGS, Map, MapNotes, Thing,
     ThingSpec, words,

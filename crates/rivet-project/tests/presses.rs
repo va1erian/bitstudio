@@ -27,7 +27,7 @@ fn pads(frame: u32) -> [Pad; 2] {
     let down = DOWN.get(nth).copied().unwrap_or((0, 0));
     let held = |frames: u32, button: Button| {
         let now = into.is_some_and(|into| into < frames);
-        Pad(if now { button as u16 } else { 0 })
+        Pad(if now { button as u32 } else { 0 })
     };
     [held(down.0, Button::A), held(down.1, Button::B)]
 }

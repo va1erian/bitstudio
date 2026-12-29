@@ -32,7 +32,7 @@ fn both_pads_report_every_button() {
     let mut console = Console::boot(&program);
     console.run(BOOT, 0);
     for bit in 0..8 {
-        for (first, second) in [(1u16 << bit, 0), (0, 1 << bit)] {
+        for (first, second) in [(1u32 << bit, 0), (0, 1 << bit)] {
             for _ in 0..4 {
                 console
                     .machine
@@ -40,7 +40,7 @@ fn both_pads_report_every_button() {
                     .expect("runs");
             }
             for other in 0..8 {
-                let expected = |mask: u16| if mask & 1 << other != 0 { RED } else { BLACK };
+                let expected = |mask: u32| if mask & 1 << other != 0 { RED } else { BLACK };
                 assert_eq!(console.hue(other * 8 + 4, 20), expected(first), "bit {bit}");
                 assert_eq!(
                     console.hue(other * 8 + 4, 36),

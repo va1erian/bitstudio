@@ -51,7 +51,7 @@ fn every_button_of_both_pads_is_held_and_pressed_in_3d() {
             let other = Button::ALL[(index + 5) % 12];
             let two = if target.is_console() { 0 } else { other as i32 };
             let one = button as i32;
-            let turns = play(console.as_mut(), [Pad(one as u16), Pad(two as u16)]);
+            let turns = play(console.as_mut(), [Pad(one as u32), Pad(two as u32)]);
             assert_eq!(turns[0], [one, one, two, two], "{button:?}, {target:?}");
             assert!(turns.len() > 2, "{target:?}");
             let held = turns[1..].iter();
@@ -70,9 +70,9 @@ fn a_2d_game_has_the_fourth_action_as_its_third() {
     let mut pc = machine(&telling(&names), &Unsaved::new(), Target::Pc);
     pc.step([Pad::default(); 2]).expect("it runs");
     let third = Button::C as i32;
-    let turns = play(pc.as_mut(), [Pad(Button::Y as u16), Pad::default()]);
+    let turns = play(pc.as_mut(), [Pad(Button::Y as u32), Pad::default()]);
     assert_eq!(turns[..2], [[third, third, 0, 0], [third, 0, 0, 0]]);
-    let more = Button::L as u16 | Button::R as u16 | Button::Select as u16;
+    let more = Button::L as u32 | Button::R as u32 | Button::Select as u32;
     assert!(play(pc.as_mut(), [Pad(more); 2]).is_empty());
 
     // The consoles show it: a cell for each button that is held.
@@ -80,7 +80,7 @@ fn a_2d_game_has_the_fourth_action_as_its_third() {
     let shown = cells.map(|(at, name)| format!("if pad.{name} {{ front.text({at}, 1, \"X\"); }}"));
     let source = format!("system show {{ {} }}", shown.collect::<String>());
     for target in Target::FLAT {
-        let [third, fourth, others] = [Button::C as u16, Button::Y as u16, more].map(|held| {
+        let [third, fourth, others] = [Button::C as u32, Button::Y as u32, more].map(|held| {
             let mut machine = machine(&source, &Unsaved::new(), target);
             for _ in 0..40 {
                 machine.step([Pad(held), Pad::default()]).expect("it runs");

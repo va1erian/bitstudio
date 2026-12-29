@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use bitstudio_editors::{
     FileView, FileWindow, LevelFile, LevelMsg, LevelView, LevelWindowMsg, MapFile, MapView,
-    MapWindowMsg, WindowMsg,
+    MapWindowMsg, MeshFile, MeshMsg, MeshView, WindowMsg,
 };
 use rivet_assets::Map;
 use xui_canvas::snapshot::{Snapshot, SnapshotError, Stage, render_with};
@@ -51,8 +51,34 @@ impl Driver<'_, '_, Levels> {
     /// Writes something into a field, see [`LevelView::field_point`].
     pub fn write(&self, msg: LevelMsg, number: usize, text: &str) {
         let point = self.view(|view| view.field_point(self.stage.ui(), msg, number));
+        self.write_at(
+            point.unwrap_or_else(|| panic!("no field for {msg:?}")),
+            text,
+        );
+    }
+}
+
+impl Driver<'_, '_, MeshView> {
+    /// Where a place of the mesh is on the window.
+    pub fn at(&self, spot: [f64; 3]) -> (i32, i32) {
+        self.view(|view| view.spot_point(self.stage.ui(), spot))
+            .unwrap_or_else(|| panic!("{spot:?} is not on screen"))
+    }
+
+    /// Writes something into a field, see [`MeshView::field_point`].
+    pub fn write(&self, msg: MeshMsg, number: usize, text: &str) {
+        let point = self.view(|view| view.field_point(self.stage.ui(), msg, number));
+        self.write_at(
+            point.unwrap_or_else(|| panic!("no field for {msg:?}")),
+            text,
+        );
+    }
+}
+
+impl<V: FileView> Driver<'_, '_, V> {
+    /// Writes something into the field that is there.
+    fn write_at(&self, (x, y): (i32, i32), text: &str) {
         // Beside the arrows that some have.
-        let (x, y) = point.unwrap_or_else(|| panic!("no field for {msg:?}"));
         self.click((x - 15, y));
         self.key(Key::END, false);
         for _ in 0..12 {
@@ -162,6 +188,17 @@ pub fn drive_level(
 ) -> Vec<PathBuf> {
     let file = LevelFile::load(root, root.join(path)).unwrap();
     drive_file((1100.0, 720.0), file, theme, shot, script)
+}
+
+/// Runs `script` against a window on the mesh at `path` of `root`.
+pub fn drive_mesh(
+    root: &Path,
+    path: &str,
+    shot: Option<String>,
+    script: impl FnOnce(&Driver<'_, '_, MeshView>) + 'static,
+) -> Vec<PathBuf> {
+    let file = MeshFile::load(root, root.join(path)).unwrap();
+    drive_file((1100.0, 720.0), file, Theme::dark(), shot, script)
 }
 
 fn drive_file<V: FileView>(

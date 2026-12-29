@@ -2,6 +2,7 @@
 //!
 //! One entry per line, `<frame> <player> <buttons>`: from that frame on, the
 //! player (1 or 2) holds exactly those buttons, joined by `+`, or `none`.
+//! `stick:64,-20` among them is a stick pushed 64 to the right and 20 down, of 127 each.
 //! `#` starts a comment.
 //!
 //! ```
@@ -12,7 +13,10 @@
 //! assert!(!script.pads(90)[0].held(Button::Right));
 //! ```
 
-use crate::{Button, Pad};
+use crate::{Button, Pad, Stick};
+
+/// What begins the word for a stick.
+const STICK: &str = "stick:";
 
 /// What the pads hold over time.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -80,7 +84,11 @@ impl Script {
 /// [`Script::parse`] reads it.
 pub fn entry(frame: u32, player: usize, pad: Pad) -> String {
     let held = Button::ALL.into_iter().filter(|&button| pad.held(button));
-    let names: Vec<&str> = held.map(Button::name).collect();
+    let mut names: Vec<String> = held.map(|button| button.name().to_owned()).collect();
+    let Stick { x, up } = pad.stick();
+    if (x, up) != (0, 0) {
+        names.push(format!("{STICK}{x},{up}"));
+    }
     let buttons = if names.is_empty() {
         "none".to_owned()
     } else {
@@ -112,6 +120,10 @@ fn parse_buttons(buttons: &str) -> Result<Pad, String> {
     let mut pad = Pad::default();
     if buttons != "none" {
         for name in buttons.split('+') {
+            if let Some(place) = name.strip_prefix(STICK) {
+                pad = pad.with_stick(parse_stick(place)?);
+                continue;
+            }
             let button =
                 Button::from_name(name).ok_or_else(|| format!("unknown button `{name}`"))?;
             pad.set(button, true);
@@ -120,26 +132,61 @@ fn parse_buttons(buttons: &str) -> Result<Pad, String> {
     Ok(pad)
 }
 
+fn parse_stick(place: &str) -> Result<Stick, String> {
+    let part = |text: &str| {
+        let number = text.parse().ok();
+        number.filter(|number| (-Stick::MOST..=Stick::MOST).contains(number))
+    };
+    let parts = place.split_once(',');
+    let parts = parts.and_then(|(x, up)| Some((part(x)?, part(up)?)));
+    let (x, up) = parts.ok_or_else(|| {
+        format!("`{STICK}{place}` is not a stick, such as `{STICK}127,-64`, 127 at most")
+    })?;
+    Ok(Stick { x, up })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
+    fn a_stick_is_read_as_it_is_written() {
+        let script = Script::parse("3 1 a+stick:-127,20\n9 1 stick:0,1\n12 1 none").unwrap();
+        let pad = script.pads(3)[0];
+        assert_eq!(pad.stick(), Stick { x: -127, up: 20 });
+        assert!(pad.held(Button::A) && !pad.held(Button::Left));
+        assert_eq!(entry(3, 1, pad), "3 1 a+stick:-127,20");
+        assert_eq!(entry(9, 1, script.pads(9)[0]), "9 1 stick:0,1");
+        assert_eq!(script.pads(12)[0], Pad::default());
+        for wrong in [
+            "stick:",
+            "stick:1",
+            "stick:1,",
+            "stick:-128,0",
+            "stick:1,2,3",
+            "stick:x,1",
+        ] {
+            let error = Script::parse(&format!("1 1 {wrong}")).unwrap_err();
+            assert!(error.message.contains("is not a stick"), "{error}");
+        }
+    }
+
+    #[test]
     fn pads_hold_until_the_next_entry() {
         let script = Script::parse("# demo\n\n10 1 up+start\n5 2 b\n20 1 none\n").unwrap();
         assert_eq!(script.pads(4), [Pad::default(); 2]);
-        assert_eq!(script.pads(5)[1], Pad(Button::B as u16));
-        let both = Button::Up as u16 | Button::Start as u16;
+        assert_eq!(script.pads(5)[1], Pad(Button::B as u32));
+        let both = Button::Up as u32 | Button::Start as u32;
         assert_eq!(script.pads(10)[0], Pad(both));
         assert_eq!(script.pads(19)[0], Pad(both));
         assert_eq!(script.pads(20)[0], Pad::default());
-        assert_eq!(script.pads(u32::MAX)[1], Pad(Button::B as u16));
+        assert_eq!(script.pads(u32::MAX)[1], Pad(Button::B as u32));
     }
 
     #[test]
     fn the_later_line_wins_a_frame() {
         let script = Script::parse("3 1 a\n3 1 c").unwrap();
-        assert_eq!(script.pads(3)[0], Pad(Button::C as u16));
+        assert_eq!(script.pads(3)[0], Pad(Button::C as u32));
     }
 
     #[test]

@@ -6,7 +6,7 @@ use super::msg::Msg;
 use super::state::Studio;
 use crate::assets::AssetFile;
 use crate::model::files::{self, FileKind, Node};
-use crate::model::new_files::{mistake_in_figure, mistake_in_level};
+use crate::model::new_files::{mistake_in_figure, mistake_in_level, mistake_in_mesh};
 use rivet_compiler::is_sound_file;
 use rivet_project::Kind;
 use std::path::Path;
@@ -23,6 +23,7 @@ fn icon(node: &Node) -> Lucide {
         FileKind::Picture => Lucide::Image,
         FileKind::Map => Lucide::Grid3x3,
         FileKind::Level => Lucide::Box,
+        FileKind::Mesh => Lucide::Package,
         FileKind::Figure => Lucide::Users,
         FileKind::Wave => Lucide::Volume2,
         FileKind::Text if node.name.ends_with(".rv") => Lucide::FileCode,
@@ -124,6 +125,7 @@ impl Studio {
         // Only as text can what is wrong be seen and put right.
         let mistake = match kind {
             FileKind::Level => mistake_in_level(&project.root().join(name)),
+            FileKind::Mesh => mistake_in_mesh(&project.root().join(name)),
             FileKind::Figure => mistake_in_figure(&project.root().join(name)),
             _ => None,
         };
@@ -142,7 +144,7 @@ impl Studio {
             }),
         };
         let outcome = match kind {
-            FileKind::Map | FileKind::Level | FileKind::Figure => {
+            FileKind::Map | FileKind::Level | FileKind::Mesh | FileKind::Figure => {
                 self.asset_editors.open_window(ui, file)
             }
             FileKind::Wave => self.open_wave(name),
@@ -228,10 +230,10 @@ impl Studio {
     }
 
     pub(super) fn new_level_form(&mut self, ui: &Ui<Msg>) {
-        let Some(project) = &self.project else {
+        let Some(is_space) = self.is_space() else {
             return;
         };
-        let form = if project.manifest.targets.kind() == Kind::Space {
+        let form = if is_space {
             let name = format!("{}new.level", self.folder_for("levels/"));
             Form::new("New level", "Create", Purpose::NewLevel).text("Name", &name)
         } else {
@@ -239,6 +241,26 @@ impl Studio {
             Form::message("No level here", text)
         };
         self.open_form(form, ui);
+    }
+
+    pub(super) fn new_mesh_form(&mut self, ui: &Ui<Msg>) {
+        let Some(is_space) = self.is_space() else {
+            return;
+        };
+        let form = if is_space {
+            let name = format!("{}new.mesh", self.folder_for("models/"));
+            Form::new("New mesh", "Create", Purpose::NewMesh).text("Name", &name)
+        } else {
+            let text = "Meshes are for 3D projects. In a 2D one, make a picture.";
+            Form::message("No mesh here", text)
+        };
+        self.open_form(form, ui);
+    }
+
+    /// Whether the project is one for 3D, if there is one.
+    fn is_space(&self) -> Option<bool> {
+        let project = self.project.as_ref()?;
+        Some(project.manifest.targets.kind() == Kind::Space)
     }
 
     /// Opens the selected file in the code editor, whatever kind it is.

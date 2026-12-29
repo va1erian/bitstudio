@@ -55,6 +55,9 @@ const SCREEN_METHODS: &[(&str, &str)] = &[
     ("stage", "__stage"),
     ("text", "__screen_text"),
     ("number", "__screen_number"),
+    ("write", "__screen_write"),
+    ("write_letter", "__screen_write_letter"),
+    ("write_number", "__screen_write_number"),
 ];
 
 const CAMERA_METHODS: &[(&str, &str)] = &[("look", "__camera_look")];
@@ -227,6 +230,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "fade" => HalOp::Fade,
         "stage" => HalOp::Stage,
         "pad" => HalOp::Pad,
+        "stick" => HalOp::Stick,
         "voice" => HalOp::Voice,
         "effect" => HalOp::Effect,
         "song" => HalOp::Song,

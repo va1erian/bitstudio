@@ -22,6 +22,8 @@ pub enum Pointer {
         y: i32,
         /// Which button.
         button: MouseButton,
+        /// The keys held.
+        modifiers: Modifiers,
     },
     /// The pointer moved.
     Move {
@@ -93,11 +95,29 @@ impl<M: 'static> Placeable<M> for Surface<M> {
 
 fn pointer(event: &Event) -> Option<Pointer> {
     Some(match *event {
-        Event::MouseDown { x, y, button, .. } => Pointer::Down { x, y, button },
+        Event::MouseDown {
+            x,
+            y,
+            button,
+            modifiers,
+        } => Pointer::Down {
+            x,
+            y,
+            button,
+            modifiers,
+        },
         // The second press of a double click.
-        Event::MouseDoubleClick { x, y, button, .. } if button != MouseButton::Middle => {
-            Pointer::Down { x, y, button }
-        }
+        Event::MouseDoubleClick {
+            x,
+            y,
+            button,
+            modifiers,
+        } if button != MouseButton::Middle => Pointer::Down {
+            x,
+            y,
+            button,
+            modifiers,
+        },
         Event::MouseMove { x, y, .. } => Pointer::Move { x, y },
         Event::MouseUp { .. } => Pointer::Up,
         Event::MouseWheel {

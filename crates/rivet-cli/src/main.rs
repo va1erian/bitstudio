@@ -10,7 +10,7 @@ use args::{Args, USAGE};
 use rivet_machine::SaveFile;
 use rivet_machine::record::Recorder;
 use rivet_machine::window::{SettingsFile, run_window};
-use rivet_project::{Game, Problem, Project, TEMPLATES, Target, Template, Unsaved};
+use rivet_project::{Game, Kind, Problem, Project, TEMPLATES, Target, Template, Unsaved};
 use std::error::Error;
 use std::path::Path;
 use std::process::ExitCode;
@@ -164,8 +164,11 @@ fn run(project: &Project, args: &Args) -> Outcome {
     match &args.record {
         // A saved game would be missing when the list is played again.
         Some(path) => {
-            let recorder = Box::new(Recorder::new(machine, path));
-            run_window(recorder, &title, scale, None, settings)?;
+            let mut recorder = Recorder::new(machine, path);
+            if target.kind() == Kind::Flat {
+                recorder = recorder.without_sticks();
+            }
+            run_window(Box::new(recorder), &title, scale, None, settings)?;
         }
         None => {
             let saves = SaveFile::at(project.save_file(target));

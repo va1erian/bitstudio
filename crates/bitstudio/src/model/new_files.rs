@@ -1,9 +1,9 @@
-//! Empty pictures, maps and levels.
+//! Empty pictures, maps, levels and meshes.
 
 use super::files;
 use rivet_assets::{MAX_MAP_HEIGHT, MAX_MAP_WIDTH, Map, Picture};
-use rivet_space::Level;
 use rivet_space::figure::Figure;
+use rivet_space::{Level, Mesh};
 use std::path::Path;
 
 /// The largest side of a new picture.
@@ -62,10 +62,25 @@ pub fn level(root: &Path, name: &str) -> Result<(), String> {
     files::create(root, name, Level::begun().to_text().as_bytes())
 }
 
+/// Creates a mesh without a face.
+///
+/// # Errors
+///
+/// When the file exists or cannot be written.
+pub fn mesh(root: &Path, name: &str) -> Result<(), String> {
+    files::create(root, name, b"")
+}
+
 /// The line that keeps the level at `path` from being read, counting from 1, if there is one.
 pub fn mistake_in_level(path: &Path) -> Option<usize> {
     let text = rivet_files::fs::read_to_string(path).ok()?;
     Level::parse(&text).err().map(|error| error.line)
+}
+
+/// The same for the mesh at `path`. Its editor shows faces that cannot be drawn.
+pub fn mistake_in_mesh(path: &Path) -> Option<usize> {
+    let text = rivet_files::fs::read_to_string(path).ok()?;
+    Mesh::parse(&text).err().map(|error| error.line)
 }
 
 /// The same for the figure at `path`. What is wrong with its meshes is not in its text.
@@ -94,6 +109,10 @@ mod tests {
         assert_eq!(mistake_in_level(&root.join("a.level")), None);
         std::fs::write(root.join("b.level"), "near 5\nput a 0 0 0\n").unwrap();
         assert_eq!(mistake_in_level(&root.join("b.level")), Some(2));
+        mesh(root, "a.mesh").unwrap();
+        assert_eq!(mistake_in_mesh(&root.join("a.mesh")), None);
+        std::fs::write(root.join("b.mesh"), "point a 0 0 0\nface a b c\n").unwrap();
+        assert_eq!(mistake_in_mesh(&root.join("b.mesh")), Some(2));
         assert!(picture(root, "b.png", 0, 8).is_err());
         assert!(map(root, "b.map", MAX_MAP_WIDTH as u32 + 1, 2, "").is_err());
     }

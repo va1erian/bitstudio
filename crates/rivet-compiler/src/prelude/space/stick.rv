@@ -1,0 +1,27 @@
+// ---- The stick of a pad ----
+
+// How far of 1 a stick may be from the middle and still rest: old ones stay up to 47 of 128
+// off. From there it is the whole way to 1, which is a little before the end, as some do not
+// get there (`docs/ps1-hardware.md`, "Controllers, cards and discs").
+let __RESTS: fix = 0.375;
+let __TO_ITS_END: fix = 0.46875;
+
+// `pad.stick`: where somebody wants to go, `x` to the right and `z` away, 1 long at most. One
+// at rest leaves it to the directions, so that a program need only ask for this.
+fn __stick(held: u16, stick: u16) -> vec {
+    if stick != 0 {
+        let x = (stick << 8) as i16 >> 8;
+        let up = stick as i16 >> 8;
+        let place = vec(x as fix * 0.0078125, 0.0, up as fix * 0.0078125);
+        let pushed = place.length() - __RESTS;
+        if pushed > 0.0 { return place.normal() * (pushed / __TO_ITS_END).min(1.0); }
+    }
+    let mut way = vec(0.0, 0.0, 0.0);
+    if held & 1 != 0 { way.z += 1.0; }
+    if held & 2 != 0 { way.z -= 1.0; }
+    if held & 4 != 0 { way.x -= 1.0; }
+    if held & 8 != 0 { way.x += 1.0; }
+    // As far aslant as straight on.
+    if way.x != 0.0 && way.z != 0.0 { way *= 0.7071; }
+    way
+}

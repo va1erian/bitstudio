@@ -164,6 +164,43 @@ fn letters_are_the_same_to_the_pixel() {
 }
 
 #[test]
+fn letters_of_their_own_width_are_the_same_to_the_pixel() {
+    let source =
+        "let LINES: [text; 4] = [\"Will it fill the little inn?\", \"WIMMIW (0123456789) <~>\",
+            \"iiiiiiiiiiiiiiiiiiiiiiiiiiiiii\", \"Quick, jump! 'Tis a wyvern.\"];
+        system show {
+            for i in 0..8 { screen.write(i * 9 + 3, i * 9 + 1, LINES[i & 3]); }
+            let end = screen.write(-5, 100, \"over the left edge \");
+            screen.write_number(end, 100, -1234567);
+            screen.write(296, 110, \"right\"); screen.write(-30000, 110, \"far\");
+            screen.write(40, -4, \"above\"); screen.write(40, 236, \"below\");
+            // One by one, and in the middle.
+            let words = LINES[0];
+            let mut x = 160 - words.width() / 2;
+            for i in 0..words.len() {
+                x = screen.write_letter(x, 130, words.at(i));
+            }
+            // They take what their text says, to the pixel.
+            if x == 160 - words.width() / 2 + words.width() { screen.write(8, 150, \"right\"); }
+            else { screen.write(8, 150, \"WRONG\"); }
+            screen.write(8, 160, \"iiii|\"); screen.text(8, 170, \"iiii|\");
+        }";
+    let picture = same_picture(source, &files());
+    let lit = |x: usize, y: usize| picture[(y * 320 + x) * 4] > 200;
+    let inked = |from: usize, to: usize| -> Vec<usize> {
+        let column = |x: &usize| (from..to).any(|y| lit(*x, y));
+        (0..320).filter(column).collect()
+    };
+    // The line in the middle has as much room on its left as on its right, but for its gap.
+    let middle = inked(130, 138);
+    let [first, last] = [middle[0], middle[middle.len() - 1]];
+    assert!((318..=320).contains(&(first + last)), "{first} to {last}");
+    let [narrow, wide] = [inked(160, 168), inked(170, 178)];
+    assert_eq!(narrow[0], 8, "ink begins where it was asked for");
+    assert!(narrow[narrow.len() - 1] + 8 < wide[wide.len() - 1]);
+}
+
+#[test]
 fn a_font_with_black_covers_what_is_below() {
     let mut font = rivet_assets::font();
     let mut fill = |letter: u8, color: [u8; 4]| {

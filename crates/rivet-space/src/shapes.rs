@@ -109,19 +109,23 @@ impl Shapes {
         }
         let mesh = self.written(files, path)?;
         let wrong = |problem: crate::Error| format!("`{path}`, {problem}");
-        let mut skins = Vec::new();
-        for texture in &mesh.textures {
-            let skin = match texture.frames {
-                Some(frames) => self.moving_texture(files, &texture.path, frames),
-                None => self.texture(files, &texture.path),
-            };
-            let skin = skin.map_err(|message| crate::Error {
-                line: texture.line,
-                message,
-            });
-            skins.push(skin.map_err(wrong)?);
-        }
+        let skins = self.skins(files, &mesh).into_iter().zip(&mesh.textures);
+        let skins = skins.map(|(skin, texture)| {
+            let line = texture.line;
+            skin.map_err(|message| wrong(crate::Error { line, message }))
+        });
+        let skins = skins.collect::<Result<Vec<_>, _>>()?;
         mesh.build(&skins).map_err(wrong)
+    }
+
+    /// The textures that `mesh` names, in its order, or what is wrong with each.
+    pub fn skins(&mut self, files: Files<'_>, mesh: &crate::Mesh) -> Vec<Result<Skin, String>> {
+        let textures = mesh.textures.iter();
+        let skins = textures.map(|texture| match texture.frames {
+            Some(frames) => self.moving_texture(files, &texture.path, frames),
+            None => self.texture(files, &texture.path),
+        });
+        skins.collect()
     }
 
     /// The texture in a file, which is loaded once however many meshes have it.

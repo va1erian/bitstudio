@@ -1,12 +1,24 @@
 //! A camera that goes around something.
 
-use crate::level::{Eye, MOST_CLOSER, Spot};
+use rivet_mir::space::Texture;
+use rivet_raster::Picture;
+use rivet_space::Level;
+use rivet_space::level::{Light, Setting};
+
+use crate::level::{Body, Eye, MOST_CLOSER, Shot, Spot, View, place};
 
 /// How much nearer one is after a notch of the wheel.
 const NOTCH: f64 = 0.85;
 
 /// From where on the machines cut nothing away of a figure that is seen whole.
 const WHOLE: f64 = 4.0;
+
+/// The way of the light, as the camera has it: from over its left shoulder. So the side that
+/// one looks at is never in the shade.
+const LIGHT: Spot = [0.5, -0.8, 1.0];
+
+/// A quarter of a full turn.
+const QUARTER: i32 = 0x4000;
 
 /// A camera that always looks at one place.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -36,9 +48,30 @@ impl Orbit {
         eye
     }
 
-    /// What [`Shot::closer`](crate::level::Shot::closer) has to be from here.
-    pub fn closer(&self) -> f64 {
+    /// Draws `bodies` on what `view` shows, which is seen from here. They are in the light
+    /// that a new level has, but from the camera's side.
+    pub fn draw(&self, view: &View, bodies: &[Body<'_>], textures: &[Texture]) -> Picture {
+        let mut level = Level::begun();
+        if let Some(light) = level.light() {
+            let way = place(view.eye.turn().of(LIGHT));
+            level.set(Setting::Light(Light { way, ..light }));
+        }
+        let shot = Shot {
+            level: &level,
+            textures,
+            closer: self.closer(),
+        };
+        shot.draw(view, bodies, false)
+    }
+
+    /// What [`Shot::closer`] has to be from here.
+    pub(super) fn closer(&self) -> f64 {
         (WHOLE / self.far).clamp(1.0, MOST_CLOSER)
+    }
+
+    /// The place that it looks at.
+    pub fn middle(&self) -> Spot {
+        self.middle
     }
 
     /// Shows all around `middle` up to so far, from the side that it looks from.
@@ -51,6 +84,23 @@ impl Orbit {
     /// down, 65536 being a full turn.
     pub fn turn(&mut self, right: i32, down: i32) {
         self.eye.look(right, down);
+    }
+
+    /// Looks at what is so many units to the right and up from here.
+    pub fn shift(&mut self, right: f64, up: f64) {
+        let mut middle = self.eye;
+        middle.at = self.middle;
+        middle.go([right, up, 0.0]);
+        self.middle = middle.at;
+    }
+
+    /// Looks along the nearest axis.
+    pub fn straighten(&mut self) {
+        let from = self.eye.turn().of([0.0, 0.0, 1.0]);
+        let down = (-from[1]).asin() / std::f64::consts::FRAC_PI_2 * f64::from(QUARTER);
+        let off = |angle: i32| (angle + QUARTER / 2).div_euclid(QUARTER) * QUARTER - angle;
+        let down = off(down.round() as i32);
+        self.eye.look(off(i32::from(self.eye.yaw)), down);
     }
 
     /// Goes nearer by so many notches of the wheel, or away.

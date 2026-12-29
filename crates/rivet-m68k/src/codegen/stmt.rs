@@ -45,6 +45,7 @@ fn routine(op: HalOp) -> Option<&'static str> {
         | HalOp::Lamp
         | HalOp::Glow
         | HalOp::Sides
+        | HalOp::Stick
         | HalOp::TestTurn
         | HalOp::TestValue
         | HalOp::TestFail => return None,

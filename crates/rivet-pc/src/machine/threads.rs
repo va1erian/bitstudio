@@ -39,7 +39,7 @@ impl PcMachine {
             let [first, second] = self.arguments(&call);
             match call.op {
                 HalOp::TestTurn => {
-                    let pads = [first, second].map(|held| Pad(held as u16));
+                    let pads = [first, second].map(|held| Pad(u32::from(held as u16)));
                     return Ok(Stop::Turn(pads));
                 }
                 HalOp::TestValue => values.push(first),

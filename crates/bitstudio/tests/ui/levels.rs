@@ -1,4 +1,4 @@
-//! Levels of 3D projects: new ones, those with mistakes, and where problems lead.
+//! Levels and meshes of 3D projects: new ones, those with mistakes, and where problems lead.
 
 use crate::common::{Driver, Fixture, drive};
 use crate::maps::{Asked, Recording};
@@ -101,6 +101,49 @@ fn a_level_opens_once_in_a_window() {
         d.open(YARD);
         assert_eq!(d.state().form, None);
         d.open(YARD);
+        assert_eq!(d.state().form.as_deref(), Some("Cannot open the file"));
+    });
+}
+
+#[test]
+fn a_new_mesh_is_empty_and_opens_in_its_editor() {
+    let fixture = Fixture::new("mesh-new");
+    let root = walk(&fixture);
+    std::fs::write(root.join("models/crate.mesh"), "point a 0 0\n").unwrap();
+    let asked = asked(&fixture, &root, |d| {
+        d.checked();
+        d.send(Msg::Do(Cmd::NewMesh));
+        d.send(Msg::FieldText(0, "models/tree.mesh".to_owned()));
+        d.send(Msg::FormButton(0));
+        assert_eq!(d.state().form, None);
+        // One that cannot be read is put right as text.
+        d.open("models/crate.mesh");
+        assert_eq!(d.state().current.as_deref(), Some("models/crate.mesh"));
+    });
+    assert_eq!(*asked.borrow(), [("models/tree.mesh".to_owned(), None)]);
+    assert_eq!(std::fs::read(root.join("models/tree.mesh")).unwrap(), b"");
+}
+
+#[test]
+fn a_flat_project_has_no_meshes() {
+    let fixture = Fixture::new("mesh-flat");
+    let root = fixture.starter();
+    drive(Theme::light(), fixture.config(Some(&root)), |d| {
+        d.checked();
+        d.send(Msg::Do(Cmd::NewMesh));
+        assert_eq!(d.state().form.as_deref(), Some("No mesh here"));
+    });
+}
+
+#[test]
+fn a_mesh_opens_in_a_window() {
+    let fixture = Fixture::new("mesh-window");
+    let root = walk(&fixture);
+    drive(Theme::light(), fixture.config(Some(&root)), |d| {
+        d.checked();
+        d.open("models/crate.mesh");
+        assert_eq!(d.state().form, None);
+        d.open("models/crate.mesh");
         assert_eq!(d.state().form.as_deref(), Some("Cannot open the file"));
     });
 }

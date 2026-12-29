@@ -3,10 +3,11 @@
 use rivet_assets::{ThingSpec, words};
 
 use super::{
-    Level, Light, Line, MAX_BEHIND, MAX_PLACE, MAX_PLACED, MAX_SIGHT, MeshFile, Note, PARTS, Piece,
+    Level, Light, Line, MAX_BEHIND, MAX_PLACE, MAX_PLACED, MAX_SIGHT, MeshFile, PARTS, Piece,
     Placed, Presence, Setting, What,
 };
 use crate::Error;
+use crate::note::Note;
 use crate::text::{self, Read, color, name, split_comment};
 
 /// The most meshes with names in a level: as many as a program has.

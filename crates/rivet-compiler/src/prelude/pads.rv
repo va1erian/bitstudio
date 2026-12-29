@@ -8,13 +8,16 @@ let mut __held: u16 = 0;
 let mut __held2: u16 = 0;
 let mut __pressed: u16 = 0;
 let mut __pressed2: u16 = 0;
+// Where the sticks are in the turn, as `hal::stick` says. Only 3D projects have them.
+let mut __leaned: u16 = 0;
+let mut __leaned2: u16 = 0;
 
 // The buttons of the turn that begins. A console of 2D projects adds, in the high byte, those
 // that the last turn already had and that were let go and pressed again since: a press is in
 // one turn, and only one. In 3D projects there are buttons in that byte.
 fn __take_pads() {
-    let now = hal::pad(0 as u8);
-    let now2 = hal::pad(1 as u8);
+    let mut now = hal::pad(0 as u8);
+    let mut now2 = hal::pad(1 as u8);
     if __PADS_SAY_AGAIN {
         let held = now & 0xFF;
         __pressed = (held & !__held) | (now >> 8);
@@ -23,6 +26,10 @@ fn __take_pads() {
         __pressed2 = (held2 & !__held2) | (now2 >> 8);
         __held2 = held2;
     } else {
+        __leaned = hal::stick(0 as u8);
+        __leaned2 = hal::stick(1 as u8);
+        now = now | __directions(__leaned);
+        now2 = now2 | __directions(__leaned2);
         __pressed = now & !__held;
         __held = now;
         __pressed2 = now2 & !__held2;
@@ -30,3 +37,16 @@ fn __take_pads() {
     }
 }
 
+// The directions that a stick holds, from half of its way on, so that whoever asks only for
+// buttons need not know of it.
+fn __directions(stick: u16) -> u16 {
+    if stick == 0 { return 0; }
+    let x = (stick << 8) as i16 >> 8;
+    let up = stick as i16 >> 8;
+    let mut held = 0 as u16;
+    if up >= 64 { held = 1; }
+    if up <= -64 { held = 2; }
+    if x <= -64 { held |= 4; }
+    if x >= 64 { held |= 8; }
+    held
+}

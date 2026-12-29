@@ -76,7 +76,7 @@ fn script_drives_screenshots_sound_and_log() {
 
     let mut at_frame_1 = Fake::default();
     at_frame_1
-        .step([Pad(Button::A as u16), Pad::default()])
+        .step([Pad(Button::A as u32), Pad::default()])
         .unwrap();
     assert_eq!(
         std::fs::read(&shot).unwrap(),

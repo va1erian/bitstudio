@@ -33,7 +33,7 @@ Nearly every feature that Rivet3D has or plans has a place in the game, and a mi
 | `.level`, `thing` | 4 | all 84 patterns and their marks | |
 | Floors and walls to touch | 4 | walking, pits, throws against walls | walking through corners |
 | Level editor | 4 | patterns are drawn in it. 84 are a long test | |
-| Mesh editor | 5 | the finds for the shelf and the things to throw are made in it, as far as they come after it. Figures are not: they come before | |
+| Mesh editor | 5, done | the finds for the shelf and the things to throw are made in it, as far as they come after it. Figures are not: they come before | |
 | Sound, songs | 6 | the Warden's steps, by their side and distance | |
 | Memory card | 6 | the story, the shelf, the lamps on the stair; the number of a mission that is not finished | |
 | Discs, [stages](../language.md#stages-in-space) | 7, done | a region is a stage; the desk covers the loading, which is two seconds and more for 600 KiB | |
@@ -55,7 +55,7 @@ Nearly every feature that Rivet3D has or plans has a place in the game, and a mi
 | Walls to touch | a table of letters beside the mesh, looked up by cell | plain Rivet |
 | Missions from a number | a generator of one's own in Rivet, with `seed_random`. `random` also counts the time, so it never gives the same twice | |
 | People | whole meshes for each pose, as in the previews. Enough to try fighting, too large for the game | |
-| Words | `screen.text`, 8 pixels wide | |
+| Words | `screen.text`, 8 pixels wide, or `screen.write`, as wide as each letter is | |
 
 So steps 1 to 3 of [the order of work](production.md#the-order-of-work) wait for nobody.
 
@@ -83,8 +83,8 @@ So steps 1 to 3 of [the order of work](production.md#the-order-of-work) wait for
 | 12 | **Textures that move**: water, stove fire | **done**: a `texture` with frames in a `.mesh`, 16 for a program | | **B** |
 | 13 | **A check for models**: holes, and faces that go through each other | **done**: [`rivet models`](../guide/checking.md#models), also for how much is drawn in the wrong order | | **B** |
 | 14 | `random` from a number of the game's | **done**: `seed_random` and `seeded_random`, the same on all machines | | **C** |
-| 15 | Letters of different widths | 8 pixels each | with 4 | **C** |
-| 16 | The analogue stick | none | later | **C** |
+| 15 | Letters of different widths | **done**: `screen.write`, and `words.width()` to centre or wrap a text | | **C** |
+| 16 | The analogue stick | **done**: `pad.stick`, which the directions give too | | **C** |
 
 ### What figures still lack
 
@@ -241,10 +241,10 @@ Rivet3D follows this order. All up to 6 is done but for the small ones:
 | **4c. Rooms and pictures** | rooms at a place, turned, mirrored, two at once (5, 6); meshes that are switched on and off (18); walls for large foes (17); `screen.draw` (4); larger tables | step 4 |
 | **4d. Lamps** | a trial, and then `space.lamp` if the trial says so (2) | step 5 |
 | **8. Movement** | parts, movements from a file of poses, a normal for each corner (1), size (9) | step 6 |
-| **Small ones** | the buttons that were left (8), a way to make poses (21), mixed faces (10), places on the screen (11), textures that move (12), a check for models (13), a series of random numbers (14) and parts that a game changes (22), all **done** | steps 2 and 6 |
+| **Small ones** | the buttons that were left (8), a way to make poses (21), mixed faces (10), places on the screen (11), textures that move (12), a check for models (13), letters as wide as they are (15), the stick (16), a series of random numbers (14) and parts that a game changes (22), all **done** | steps 2 and 6 |
 | **6. Sound and saves** | with a side and a loudness (19), and songs in layers (20) | step 8 |
 | **7. Discs** | **done**, but for a real console | more than two regions, step 7 |
-| **5. Mesh editor** | with the check for closed skins (13) | nothing waits for it: Blender does until then |
+| **5. Mesh editor** | **done**, with the check for closed skins (13) | nothing waits for it: Blender does until then |
 | **9. Nintendo 64** | | |
 
 ## What was answered
@@ -257,8 +257,8 @@ Rivet3D follows this order. All up to 6 is done but for the small ones:
 | Lamps | **done**, for up to four | [how they are shared out](production.md#lamps-in-a-room) |
 | The list of faces | can be half as long again, for 64 KiB | not asked for yet. Figures cleaned by hand come first |
 | Movements | **done**, without an editor | [Blender writes them](../guide/figures.md) |
-| 10, 11, 12, 14, 15, 16, 22 | no place in the plan yet | none stops the game |
-| 8 | next | wanted by step 2, for the lantern and the tool; until then `pad.start` can stand in for L |
+| 10, 11, 12, 14, 15, 16, 22 | **done**, as the small ones | none stopped the game |
+| 8 | **done**, as one of the small ones | step 2 has its buttons for the lantern and the tool |
 | 19, 20 | **done** in 6 | the Warden's steps and the Turn can be built |
 
 **Two things came up when the new levels were read against the game,** and both are taken into 4c, in commit `214051f`:

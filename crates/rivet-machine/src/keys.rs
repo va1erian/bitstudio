@@ -102,8 +102,8 @@ mod tests {
     #[test]
     fn each_player_has_their_own_keys() {
         let [one, two] = pads(|key| matches!(key, Key::Up | Key::Z | Key::A | Key::Digit3));
-        assert_eq!(one, Pad(Button::Up as u16 | Button::A as u16));
-        assert_eq!(two, Pad(Button::Left as u16 | Button::C as u16));
+        assert_eq!(one, Pad(Button::Up as u32 | Button::A as u32));
+        assert_eq!(two, Pad(Button::Left as u32 | Button::C as u32));
     }
 
     #[test]

@@ -50,6 +50,7 @@ models/leg.mesh: 25 faces, closed, 0.0% in the wrong order
   sides, 50 degrees from above, and a figure in each of its poses. Below 3% is a good aim. What helps is a closed skin, parts that end where
   the next one begins, and faces of about the same size. A model that reaches more than 32 units from its middle is not looked at.
 - Faces that are mixed with what is behind them count for none of this.
+- [The mesh editor](ide.md#a-mesh-of-your-own) shows open edges and faces that go through each other at the mesh itself.
 
 With `--most 3` the exit code is only 0 if each figure could be looked at in all of its poses, has at most 3% in the wrong order, and all its parts are closed.
 That is for a script that checks a game.

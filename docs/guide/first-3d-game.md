@@ -166,8 +166,9 @@ thing gem 7 2.3 7
 
 ## Models of your own
 
-`models/crate.mesh` is a text file: open it and move a point. It is short enough to write by
-hand, and [the reference](../language.md#meshes) has all of it.
+A double click on `models/crate.mesh` opens it in [the mesh editor](ide.md#a-mesh-of-your-own): drag a point, or
+make a new one with **File > New mesh**. It is a text file that is short enough to write by
+hand as well, and [the reference](../language.md#meshes) has all of it.
 
 Larger ones come from a program such as Blender or Blockbench.
 Export an **OBJ** file into `models`, with its `.mtl` file
