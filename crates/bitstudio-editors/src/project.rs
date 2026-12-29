@@ -1,6 +1,7 @@
 //! The files of a project the editors read and write.
 
-use rivet_files::fs;
+use rivet_files::{fs, versions};
+use rivet_mir::Kind;
 use std::path::{Component, Path, PathBuf};
 
 use crate::EditorError;
@@ -11,13 +12,26 @@ const MAX_FILES: usize = 500;
 /// The deepest folder searched.
 const MAX_DEPTH: usize = 8;
 
-/// Every PNG under `root`, relative to it with `/` separators, sorted.
-/// Hidden folders and build output are skipped.
+/// Every PNG under `root` as programs call it, relative to it with `/` separators, sorted:
+/// `a.png` for `a.md.png`, too. Hidden folders and build output are skipped.
 pub fn pictures(root: &Path) -> Vec<String> {
     let mut found = Vec::new();
     search(root, "", 0, ".png", &mut found);
+    for name in &mut found {
+        let (common, words) = versions::parts(name);
+        // Dots may also be in the name of a picture for all machines, such as `a.v2.png`.
+        if words.iter().all(|word| is_machine(word)) {
+            *name = common;
+        }
+    }
     found.sort();
+    found.dedup();
     found
+}
+
+/// Whether files can be for a machine with this name, of any kind of project.
+fn is_machine(word: &str) -> bool {
+    Kind::ALL.iter().any(|kind| kind.target(word).is_some())
 }
 
 /// Every mesh under `root`, in the same way: `.mesh` files and those of other programs.
@@ -39,9 +53,16 @@ pub(crate) fn inside(root: &Path, path: &str) -> Result<PathBuf, String> {
     Ok(root.join(path))
 }
 
-/// Reads the file at a path of the project at `root`, or says why not.
+/// Reads the file at a path of the project at `root`, or says why not. If there are only
+/// versions of it for certain machines, it is the first of these.
 pub(crate) fn read_inside(root: &Path, path: &str) -> Result<Vec<u8>, String> {
-    fs::read(inside(root, path)?).map_err(|error| error.to_string())
+    let mut file = inside(root, path)?;
+    if !rivet_files::exists(&file)
+        && let Some(version) = versions::of(root, path).unwrap_or_default().first()
+    {
+        file = root.join(version);
+    }
+    fs::read(file).map_err(|error| error.to_string())
 }
 
 /// The texts of the code files in `src` under `root`, by name. Files that
@@ -188,13 +209,33 @@ mod tests {
         for folder in ["gfx/more", "build", ".git"] {
             fs::create_dir_all(root.join(folder)).unwrap();
         }
-        for file in ["z.PNG", "gfx/a.png", "gfx/more/b.png", "build/c.png"] {
+        for file in [
+            "z.PNG",
+            "gfx/a.png",
+            "gfx/a.md.png",
+            "gfx/more/b.snes.png",
+            "gfx/a.v2.png",
+            "gfx/c.v2.snes.png",
+            "build/c.png",
+        ] {
             write_atomic(&root.join(file), b"old").unwrap();
         }
         write_atomic(&root.join(".git/d.png"), b"old").unwrap();
-        assert_eq!(pictures(&root), ["gfx/a.png", "gfx/more/b.png", "z.PNG"]);
+        let listed = [
+            "gfx/a.png",
+            "gfx/a.v2.png",
+            "gfx/c.v2.snes.png",
+            "gfx/more/b.png",
+            "z.PNG",
+        ];
+        assert_eq!(pictures(&root), listed);
         write_atomic(&root.join("z.PNG"), b"new").unwrap();
         assert_eq!(fs::read(root.join("z.PNG")).unwrap(), b"new");
+        assert!(
+            read_inside(&root, "gfx/more/b.png").is_ok(),
+            "a version of it"
+        );
+        assert!(read_inside(&root, "gfx/more/c.png").is_err());
         assert!(write_atomic(&root.join("none/a.png"), b"x").is_err());
         assert_eq!(fs::read_dir(&root).unwrap().count(), 4, "no temporary file");
         fs::remove_dir_all(&root).unwrap();

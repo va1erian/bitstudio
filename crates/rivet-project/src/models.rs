@@ -54,7 +54,8 @@ impl Project {
         find(self.root(), "", &mut paths).map_err(|e| Problem::general(e.to_string()))?;
         paths.sort();
         let unsaved = Unsaved::new();
-        let files = self.files(&unsaved);
+        // The versions of a texture are of the same size, so one machine stands for all.
+        let files = self.versioned(self.manifest.targets.first(), &unsaved);
         let read = |path: &str| files.read(path);
         let models = paths.into_iter().map(|path| {
             // Each has shapes of its own: a project may have more models than a game.

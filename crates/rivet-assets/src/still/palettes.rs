@@ -1,12 +1,16 @@
 //! Which four palettes a Mega Drive shows a picture best with, and which of them, in what
 //! light, each tile has.
 
+use rivet_mir::Target;
+
 use super::Tile;
 use super::colors::{Choice, Rgb, distance, few_for_many, nearest};
 use super::dither::seen;
 use super::shades::{Light, Palette, choices, levels, parts, shown};
-use crate::palette::PALETTES;
 use crate::sheet::PALETTE_COLORS;
+
+/// Palettes the machine has, for all it shows.
+const PALETTES: usize = Target::MegaDrive.cell_palettes().end;
 
 /// A sprite is 4 tiles wide and 2 high: small enough to be where it is needed, and large
 /// enough that the most sprites there can be cover all that memory has room for.

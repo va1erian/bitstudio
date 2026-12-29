@@ -12,7 +12,6 @@ from develop import drawn
 from palettes import (ASHEN, AURORA, BARE, DAWN, EVENING, FIRE, GILDED, GLAZED, NIGHT, PEAKS, PIT, SALOON, SIEGE, SKY, STONE, WARMED,
                       WILDS, WOODS)
 from space import HORIZON
-from thrift import saved
 
 SCENES = {"meadow": EVENING, "woods": WOODS, "wilds": WILDS, "cavern": STONE, "lair": FIRE, "camp": NIGHT, "title": SKY,
           "peaks": PEAKS,
@@ -55,5 +54,4 @@ def scene(name):
         # It is shown with a dark band above and below, as all pictures of the game have to fit
         # into the numbers of its tiles.
         return out[SEEN_FROM_THE_TOP]
-    # Behind the cart nothing is covered, and there are its rails and letters too.
-    return saved(out, 620) if name == "shaft" else out
+    return out

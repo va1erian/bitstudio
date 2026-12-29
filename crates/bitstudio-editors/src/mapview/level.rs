@@ -10,7 +10,7 @@ use super::pane::CellEvent;
 use super::state::{Guide, State};
 use crate::catalog::{Catalog, Kind, Sprite};
 use crate::map::{Area, Placing, PointerButton, Spot, Tool, is_there};
-use crate::project::sources;
+use crate::project::{read_inside, sources};
 
 /// The side of the box that stands for a thing without a picture.
 const MARKER: i32 = 16;
@@ -50,7 +50,7 @@ impl Level {
         self.catalog = Catalog::read(&sources(root));
         let mut pictures = BTreeMap::new();
         for path in self.catalog.pictures().filter_map(Map::tiles_path) {
-            let bytes = rivet_files::fs::read(root.join(&path)).ok();
+            let bytes = read_inside(root, &path).ok();
             if let Some(picture) = bytes.and_then(|bytes| Picture::decode_png(&bytes).ok()) {
                 pictures.insert(path, picture);
             }

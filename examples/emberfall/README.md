@@ -228,7 +228,7 @@ python tools/emberfall_art/make.py
 python tools/emberfall_art/check.py
 ```
 
-`make.py` writes `gfx`, `maps` and `src/ground.rv`, over any changes made there by
+`make.py` writes `gfx`, `maps` and `src/ground.rv`, those with [finer colours](#finer-colours) last, over any changes made there by
 hand. It needs Blender 5; the environment variable `BLENDER` names the program if it
 is not on the path. `make.py knight-front tree` renders only these again, and
 `make.py --reduce` uses the renders there are, which are in `target/emberfall_art`, and says so
@@ -276,10 +276,35 @@ were rendered beforehand, as in [Clay Rally](../rally):
 
 `colors.py` has the colours of the game and `palettes.py` those that go together.
 
+### Finer colours
+
+A Mega Drive has 4 palettes for everything, so between two colours there are dots of both. The other machines have
+11, and get [pictures of their own](../../docs/language.md#files-for-a-machine), such as
+`gfx/village.snes.pc.png`. `python tools/emberfall_art/fine.py village` makes this one again, and all that
+shares its palettes.
+
+| File | |
+|---|---|
+| `blends.py` | while a `Book` is open, renders become blends of the colours of the game in place of dots of them |
+| `finepaint.py` | paints each area, scene and person like that, with the same programs as before |
+| `fine.py` | puts the blends where the sheet of the Mega Drive has each tile, and writes the pictures |
+| `quantize.py` | finds the palettes: for a sheet that is there by day and by night, one for both at once |
+| `finecast.py` | which sheets share palettes: up to 6 for the tiles of a stage, and one for each group of sprites |
+
+- **The layout is that of the other picture**, tile for tile. So maps and the program are the same, and the
+  finer pictures take no more video memory. `check.py` makes sure of it.
+- **The night has the dots of the day**, only in other palettes, so a cartridge has these tiles once.
+- **Finer must not mean flatter.** A palette that is shared by too many hues has one colour left for each, and
+  without dots that is flat. `fine.py` says so: it names each sheet that shows less of its render than the
+  picture of the Mega Drive. Such a sheet belongs with others of its hues, or alone if its stages have a palette left.
+- A new sheet goes into `finecast.py`. One that is not there looks the same everywhere, and needs a palette
+  among those of its stage, or `rivet` says that there are too many. The letters, windows and dice are such sheets,
+  as is the water that falls down cliffs.
+
 Everything has the same scale, and light from the upper left. Somebody is 24 pixels
 wide and 32 high, so a door is 40 high and a house 96.
 
-Both consoles show the same pixels. The Mega Drive rounds the colours to its own,
+The Mega Drive rounds colours to its own,
 and its screen is 64 pixels wider, so it shows more on both sides.
-[What more palettes could do](../../docs/extra-palettes-plan.md) on a Super Nintendo
-and a PC is a study so far.
+[What more palettes could also do](../../docs/extra-palettes-plan.md) on a Super Nintendo
+and a PC, roofs and clothes in other colours, is a study so far.

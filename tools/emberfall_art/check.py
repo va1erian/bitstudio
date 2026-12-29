@@ -2,17 +2,22 @@
 
 A machine has four palettes of 15 colours, and each tile has one of them. A
 stage of the game shows its sheets with the four that are named here. The colours
-of a palette must also stay apart on a Mega Drive, which has fewer.
+of a palette must also stay apart on a Mega Drive, which has fewer. The pictures with
+finer colours, for the other machines, must have the same tiles as those.
 """
 
+import pathlib
 import sys
 
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "clay"))
+
 from colors import COLORS
 from core import GFX
 from awake import AWAKE
+from finecast import MACHINES, SPRITES, families
 from homes import there
 from moonlight import moonlit, sunny
 from palettes import (ASHEN, AURORA, BARE, BEASTS, BELOW, CANDLELIT, COLD, DAWN, EVENING, FIRE, FORGED, FROST, GARDEN, GEARS, GILDED,
@@ -155,8 +160,58 @@ def problems():
                 yield f"{stage}: {len(wrong)} tiles of {sheet} fit no palette, first {at} for {' '.join(sorted(nearest))}"
 
 
+def pixels(name):
+    """A picture as rows of numbers, a different one for each colour, and 0 for none."""
+    picture = np.array(Image.open(GFX / f"{name}.png").convert("RGBA")).astype(np.int64)
+    return np.where(picture[..., 3] > 0, 1 + picture[..., :3] @ (1 << 16, 1 << 8, 1), 0)
+
+
+def in_order(numbers):
+    """The same picture with its colours counted in the order in which they come."""
+    _, first, at = np.unique(numbers, return_index=True, return_inverse=True)
+    return np.argsort(np.argsort(first))[at].reshape(numbers.shape)
+
+
+def cells(numbers):
+    """The tiles of a picture, a row of 64 dots for each."""
+    return numbers.reshape(numbers.shape[0] // 8, 8, -1, 8).swapaxes(1, 2).reshape(-1, 64)
+
+
+def different(numbers):
+    """How many different tiles there are, of which a machine has mirrored ones once."""
+    tiles = cells(numbers).reshape(-1, 8, 8)
+    return len({min(way.tobytes() for way in (t, t[::-1], t[:, ::-1], t[::-1, ::-1])) for t in tiles})
+
+
+def fine_problems(name, is_sprite):
+    """What a picture with finer colours has that does not go with the other one."""
+    now, fine = pixels(name), pixels(f"{name}.{MACHINES}")
+    if now.shape != fine.shape or ((now > 0) != (fine > 0)).any():
+        yield f"{name}: the finer picture has another shape"
+        return
+    most = max(len(set(tile) - {0}) for tile in ([fine.ravel()] if is_sprite else cells(fine)))
+    if most > 15:
+        yield f"{name}: {most} finer colours where one palette has to do"
+    if different(fine) > different(now):
+        yield f"{name}: {different(fine)} tiles with finer colours, and {different(now)} without"
+
+
+def fine_ones():
+    """The same of all of them. By night they have to be dot for dot as by day, or their tiles are
+    there twice."""
+    for family in families():
+        for name in (*family.sheets, *(other for others in family.lights.values() for other in others.values())):
+            yield from fine_problems(name, is_sprite=False)
+        for others in family.lights.values():
+            for name, other in others.items():
+                if (in_order(pixels(f"{name}.{MACHINES}")) != in_order(pixels(f"{other}.{MACHINES}"))).any():
+                    yield f"{other}: the finer picture is not {name} in other colours"
+    for name in (name for group in SPRITES for name in group):
+        yield from fine_problems(name, is_sprite=True)
+
+
 def main():
-    found = list(dict.fromkeys(problems()))
+    found = list(dict.fromkeys([*problems(), *fine_ones()]))
     print("\n".join(found) or "every tile fits its palettes")
     sys.exit(bool(found))
 

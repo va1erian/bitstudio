@@ -1,7 +1,7 @@
 //! The hardware operations.
 
 use rivet_mir::space::{Lack, Mix};
-use rivet_mir::{HalOp, Kind};
+use rivet_mir::{HalOp, Kind, Target};
 use rivet_raster::Part;
 
 use super::{Display, LOG_LIMIT, State};
@@ -81,7 +81,7 @@ impl State {
             }
             H::SetColor => {
                 self.video()?
-                    .set_color(index_below(a, 64, "colour")?, b as u16);
+                    .set_color(index_below(a, Target::Pc.colors(), "colour")?, b as u16);
                 None
             }
             H::Fade => {

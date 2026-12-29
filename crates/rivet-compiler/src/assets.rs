@@ -386,7 +386,21 @@ pub fn read(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<Vec
 
 pub fn picture(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<Picture> {
     let bytes = read(cx, files, path)?;
-    asset_result(cx, path.span, Picture::decode_png(&bytes))
+    picture_result(cx, files, path, Picture::decode_png(&bytes))
+}
+
+/// The same for what is wrong with a picture, which may be the one of this machine.
+fn picture_result<T>(
+    cx: &mut Context<'_>,
+    files: &dyn Files,
+    path: &Name,
+    result: Result<T, AssetError>,
+) -> Checked<T> {
+    result.or_else(|error| {
+        let version = files.version(&path.text);
+        let here = version.map_or(String::new(), |file| format!("{file}: "));
+        cx.error(path.span, format!("{here}{error}"))
+    })
 }
 
 fn tiles(
@@ -397,7 +411,7 @@ fn tiles(
     path: &Name,
 ) -> Checked<TileSetId> {
     let picture = picture(cx, files, path)?;
-    asset_result(cx, path.span, packer.tiles(&name.text, &picture))
+    picture_result(cx, files, path, packer.tiles(&name.text, &picture))
 }
 
 fn sprite(
@@ -410,10 +424,10 @@ fn sprite(
     let (path, (width, height)) = (&frames.path, frames.size);
     let picture = picture(cx, files, path)?;
     let added = packer.sprite(&name.text, &picture, width, height);
-    let id = asset_result(cx, path.span, added)?;
+    let id = picture_result(cx, files, path, added)?;
     if let Some(shown) = frames.shown {
         let streamed = packer.stream(id, shown);
-        asset_result(cx, path.span, streamed)?;
+        picture_result(cx, files, path, streamed)?;
     }
     let frames = (picture.width / width) * (picture.height / height);
     Ok((id, (width, height, frames)))

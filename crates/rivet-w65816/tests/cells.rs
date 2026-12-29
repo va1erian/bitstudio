@@ -94,6 +94,7 @@ fn assets_for(load: Load) -> rivet_mir::assets::Assets {
     if load == Load::Letters {
         assets.lettering = Lettering {
             pictures: tile(|_, _| WHITE).repeat(LETTERS),
+            palette: 0,
             first: LETTERS_AT as u16,
             tiles: LETTER_TILES as u16,
             layer: None,

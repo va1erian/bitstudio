@@ -109,9 +109,9 @@ rt_set_cell:
     rtl
 ; if letter layer
 @letters:               ; most cells have none and get none: no call for those
-    bit #$13FF
+    bit #$1FFF
     beq @blank
-    bit #$1000
+    bit #$1C00
     beq @split
 @blank:
     lda.l FRONT_LETTERS,x

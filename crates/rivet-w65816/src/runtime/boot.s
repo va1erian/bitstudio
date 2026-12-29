@@ -124,12 +124,12 @@ boot:
     lda #$03FF          ; the first visible line is map line 0
     sta.b SCROLL+2
     sta.b SCROLL+6
-    lda #$0001
+    lda #$0003
     sta.b CG_DIRTY
     lda #64             ; the front layer goes first
     sta.w ROW_NEXT
 ; if letter layer
-    lda #$1000
+    lda #$1C00
     sta.w LETTERS_NONE
 ; end if
     jsl init_globals

@@ -125,3 +125,30 @@ fn a_full_list_takes_the_pieces_that_still_fit() {
     assert_eq!(console.color(100, 188), "black", "the third piece");
     assert_eq!(console.color(160, 180), "black", "the last sprite");
 }
+
+/// Only the colours that changed go up again: those of cells, or those of sprites.
+#[test]
+fn colours_of_cells_and_of_sprites_change_without_the_others() {
+    const BLUE_LIGHT: [u8; 3] = [0, 0, 255];
+    for (changed, wanted) in [
+        (vec![1], ["blue", "red"]),
+        (vec![7 * 16 + 1], ["red", "blue"]),
+        (vec![1, 7 * 16 + 1], ["blue", "blue"]),
+    ] {
+        let mut body = vec![set_cell(1, 1, 1, i32::from(RED))];
+        // The first colours are up after this, and nothing waits any more.
+        body.extend([end_frame(), end_frame()]);
+        body.extend(changed.iter().map(|&color| set_color(color, BLUE_LIGHT)));
+        body.push(Stmt::Loop {
+            cond: None,
+            body: vec![sprite(QUARTERS, 0, 64, 64, 0), end_frame()],
+            step: vec![],
+        });
+        let mut program = program(vec![], vec![], vec![func("main", 0, vec![], None, body)]);
+        program.assets = assets::assets();
+        let mut console = boot(&program);
+        console.run(30);
+        let seen = [console.color(12, 12), console.color(64, 64)];
+        assert_eq!(seen, wanted, "{changed:?}");
+    }
+}

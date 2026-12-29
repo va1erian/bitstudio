@@ -36,7 +36,7 @@ fn variables_take_whole_words() {
     let library = part(after, "Library") - part(before, "Library");
     assert_eq!(library, 100, "names with underscores are the prelude's");
     // The bottom of the memory is reserved whole, stack and locals too.
-    assert_eq!(before.used(), 0x4800);
+    assert_eq!(before.used(), 0x4960);
     assert!(after.used() <= after.capacity);
 }
 
@@ -49,7 +49,7 @@ fn a_variable_in_the_second_bank_counts() {
         vec![entry(vec![], vec![])],
     ));
     let ram = area(&rom, Memory::WorkRam);
-    assert_eq!(ram.used(), 0x4800 + 2 * 0xA000);
+    assert_eq!(ram.used(), 0x4960 + 2 * 0xA000);
 }
 
 #[test]

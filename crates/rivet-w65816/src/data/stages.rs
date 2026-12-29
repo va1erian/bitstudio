@@ -175,7 +175,7 @@ pub(super) fn blocks(assets: &Assets) -> Result<Vec<String>, String> {
     };
     blocks.extend(sprite_tiles.blocks());
     for (number, stage) in stages.iter().enumerate() {
-        if stage.palette.len() > 64 {
+        if stage.palette.len() > Target::Snes.colors() {
             return Err("too many colours".into());
         }
         let mut lines = Vec::new();
@@ -192,7 +192,7 @@ pub(super) fn blocks(assets: &Assets) -> Result<Vec<String>, String> {
         let _ = writeln!(table, "    .word stage_{number} & $FFFF, ^stage_{number}");
         let mut record = format!("stage_{number}:\n");
         let mut palette = stage.palette.clone();
-        palette.resize(64, 0);
+        palette.resize(Target::Snes.colors(), 0);
         for row in palette.chunks(16) {
             let row: Vec<String> = row.iter().map(u16::to_string).collect();
             let _ = writeln!(record, "    .word {}", row.join(", "));

@@ -1,6 +1,15 @@
 //! The machines Rivet compiles for.
 
+use std::ops::Range;
+
 use serde::{Deserialize, Serialize};
+
+/// The palette in the cells of a PC that show the tiles for letters, which are above those
+/// that 10 bits can tell apart. Their colours are in [`Lettering::palette`].
+///
+/// [`Lettering::palette`]: crate::assets::Lettering::palette
+pub const PC_LETTER_CELLS: u16 = 7;
+
 /// What a project is made for. It decides the library, the assets and the machines
 /// a program can have.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -233,12 +242,42 @@ impl Target {
         }
     }
 
-    /// Encodes a playfield cell showing `tile` in `palette`. A PC has 11 bits for the
-    /// tile, the last of them above the palette; there a Super Nintendo has 8 palettes.
+    /// The palettes that the pictures of cells can have, by their place in
+    /// [`Assets::palette`](crate::assets::Assets::palette).
+    ///
+    /// A Super Nintendo has 8 for its playfields and 8 more for sprites (jgenesis,
+    /// `snes-core/src/ppu.rs`, `resolve_pixel_color`), and one of the playfields' is for
+    /// the layer of the letters. A PC has as many, so that pictures made for one are good
+    /// for the other. A Mega Drive has 4 for everything (jgenesis,
+    /// `genesis-components/src/vdp.rs`).
+    pub const fn cell_palettes(self) -> Range<usize> {
+        match self {
+            Target::Pc | Target::Snes => 0..7,
+            Target::MegaDrive | Target::Pc3d | Target::Ps1 | Target::Nintendo64 => 0..4,
+        }
+    }
+
+    /// The palettes that sprites can have: those of cells, or others behind them. Of the
+    /// 8 that a Super Nintendo has, these are the 4 that `Fade` can add light to.
+    pub const fn sprite_palettes(self) -> Range<usize> {
+        match self {
+            Target::Pc | Target::Snes => 7..11,
+            Target::MegaDrive | Target::Pc3d | Target::Ps1 | Target::Nintendo64 => 0..4,
+        }
+    }
+
+    /// How many colours are loaded at once, with the transparent ones.
+    pub const fn colors(self) -> usize {
+        16 * self.sprite_palettes().end
+    }
+
+    /// Encodes a playfield cell showing `tile` in `palette`. A PC has 10 bits for the
+    /// tile; those above, which are for letters, are told by a palette that no picture
+    /// has, [`PC_LETTER_CELLS`].
     pub const fn cell(self, tile: u16, palette: u16) -> u16 {
         match self {
             Target::MegaDrive => tile | palette << 13,
-            Target::Pc => tile & 0x3FF | palette << 10 | (tile & 0x400) << 2,
+            Target::Pc if tile > 0x3FF => tile & 0x3FF | PC_LETTER_CELLS << 10,
             _ => tile | palette << 10,
         }
     }

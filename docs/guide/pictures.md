@@ -148,9 +148,35 @@ looks better in long texts and costs more. It needs `letters = 100` or so under 
 `rivet.toml`: see
 [letters of their own width](../language.md#letters-of-their-own-width).
 
+## Finer colours where there are more
+
+A Super Nintendo and the PC show up to 165 colours at a time, and a Mega Drive 60. Draw a picture for the Mega
+Drive first, and then give the others one of their own beside it:
+
+```text
+gfx/forest.png            for the Mega Drive, and for all that have no other
+gfx/forest.snes.pc.png    for the Super Nintendo and the PC
+```
+
+Nothing changes in the program: it names `gfx/forest.png`, and each machine takes its own. Both pictures have the
+same size and the same things in the same places, so maps and numbers of tiles fit both. In the finer one,
+
+- put a colour between two others where the first has a pattern of dots;
+- keep to 15 colours in each square of 8 by 8 pixels, and in each `image`;
+- see that nothing gets flat: where dots go and no colour takes their place, light and shade go too. Then the
+  picture has too many hues for its 15 colours, and needs dots again or a palette with fewer others;
+- let tiles that are the same in the one be the same in the other, or it takes more video memory.
+
+Look at the other machine with the choice of machines at the top of the app; a picture that you
+open is checked against the limits of the machine that has it. [All rules](../language.md#files-for-a-machine).
+
+[Emberfall](../../examples/emberfall) has both of nearly all its pictures. Here is
+[the same road in the mountains](../images/fine_colours.png) on a Mega Drive and on a Super Nintendo.
+
 ## When the pictures do not fit
 
-Consoles have little video memory, and colours come in 4 palettes of 15. The compiler
+Consoles have little video memory, and colours come in palettes of 15: a Mega Drive has 4, and a
+Super Nintendo 7 for tiles and 4 for images. The compiler
 sorts tiles and colours into them, and tells you when it cannot. Then:
 
 - Use the same few colours in all pictures that are shown together.

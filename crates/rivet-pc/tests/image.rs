@@ -52,6 +52,7 @@ fn rich() -> Program {
     program.assets.palette = vec![0, 31, 992];
     program.assets.lettering = Lettering {
         pictures: vec![0x21; 32 * LETTERS],
+        palette: 2,
         first: 1,
         tiles: 2,
         layer: None,
@@ -164,10 +165,17 @@ fn an_image_round_trips_and_runs_the_same() {
 
 #[test]
 fn letters_need_their_pictures_and_tiles() {
-    let broken: [fn(&mut Lettering); 3] = [
+    let broken: [fn(&mut Lettering); 5] = [
         |letters| letters.tiles = PC_TILES as u16,
         |letters| letters.first = u16::MAX,
         |letters| letters.pictures.truncate(32),
+        |letters| letters.palette = 7,
+        |letters| {
+            *letters = Lettering {
+                palette: 200,
+                ..Lettering::default()
+            }
+        },
     ];
     for change in broken {
         let mut program = rich();
@@ -188,7 +196,7 @@ fn a_canvas_needs_its_tiles() {
         |canvas| canvas.first = 1023,
         |canvas| canvas.width = 33,
         |canvas| canvas.height = 0,
-        |canvas| canvas.palette = 4,
+        |canvas| canvas.palette = 7,
     ];
     for change in broken {
         let mut program = rich();

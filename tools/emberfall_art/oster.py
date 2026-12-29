@@ -61,7 +61,7 @@ def new_kit():
         kit.piece(name, BLACK)
     for name in ("scarp", "flight"):
         kit.piece(name, CLIFFS)
-    for name in ("barrel", "pier"):
+    for name in ("barrel", "jetty"):
         kit.piece(name, WOODEN)
     kit.replace("iron_house", house)
     return kit
@@ -70,7 +70,8 @@ def new_kit():
 def paint_ground(kit, plan):
     """Snow, cinders, rock and the sea; cliffs, the pier, and what runs from the furnaces."""
     picture = laid(kit.piece("slag_ground", SLAG, dither=0.02), "slag", plan)
-    grass, planks = kit.piece("cold_reeds", BLACK)[8:24, 16:32], kit.piece("pier")[8:24]
+    # The pier is half as wide as the jetty of the others.
+    grass, planks = kit.piece("cold_reeds", BLACK)[8:24, 16:32], kit.piece("jetty")[:16, 8:24]
     for x, y in cells(plan, "i"):
         paste(picture, grass, x * 16, y * 16)
     for x, y in cells(plan, "J"):

@@ -18,7 +18,13 @@ impl Video {
         for (y, line) in (8 * i32::from(still.rows)..).zip(lines) {
             for (x, pixel) in (0..).zip(line) {
                 let cell = self.maps[FRONT][(y / 8 * MAP_WIDTH + x / 8) as usize];
-                *pixel = colors[usize::from(cell_pixel(&self.tiles, cell, x % 8, y % 8))];
+                *pixel = colors[usize::from(cell_pixel(
+                    &self.tiles,
+                    self.letter_palette,
+                    cell,
+                    x % 8,
+                    y % 8,
+                ))];
             }
         }
     }

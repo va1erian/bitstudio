@@ -10,7 +10,8 @@
 //! | `$0100-$1AFF` | the other locals |
 //! | `$1B00-$1FFF` | stack |
 //! | `$2000-$47FF` | the runtime's buffers |
-//! | `$4800-$FFFF` | the state of streamed sprites, globals |
+//! | `$4800-$495F` | the colours |
+//! | `$4960-$FFFF` | the state of streamed sprites, globals |
 //!
 //! Bank `$7F` begins with the tiles that letters are drawn into and what belongs to
 //! their layer, the canvas, the values of single lines, a spotlight and room to unpack pictures.
@@ -23,7 +24,7 @@ mod locals;
 
 use rivet_mir::footprint::{Area, Memory, Variables};
 use rivet_mir::pack::PIECE_BYTES;
-use rivet_mir::{FuncId, GlobalId, LocalId, Program, Ty};
+use rivet_mir::{FuncId, GlobalId, LocalId, Program, Target, Ty};
 
 use crate::{BuildError, canvas, letters, streams};
 
@@ -45,8 +46,10 @@ const PACK_BYTES: u32 = PIECE_BYTES as u32 + 2;
 const LOCALS: u16 = 0xA0;
 const STACK: u16 = 0x1B00;
 const BUFFERS: u16 = 0x2000;
+/// Where the colours are that the next blank may send, two bytes each.
+pub(crate) const COLOURS: u16 = 0x4800;
 /// Where global arrays and the remaining scalars start.
-pub(crate) const GLOBALS: u16 = 0x4800;
+pub(crate) const GLOBALS: u16 = COLOURS + 2 * Target::Snes.colors() as u16;
 /// Both banks of work RAM (jgenesis, `snes-core/src/memory.rs`, `MAIN_RAM_LEN`).
 const RAM_BYTES: u32 = 0x2_0000;
 

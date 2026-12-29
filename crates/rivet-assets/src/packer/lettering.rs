@@ -165,6 +165,7 @@ pub(super) fn pictures(
     }
     Lettering {
         pictures,
+        palette: place.palette as u8,
         first: room.first as u16,
         tiles: letters.tiles,
         layer: layer.then(|| {

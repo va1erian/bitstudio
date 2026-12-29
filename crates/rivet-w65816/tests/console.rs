@@ -227,14 +227,20 @@ fn earlier_sprites_and_priority_cells_are_in_front() {
 #[test]
 fn colours_change_for_cells_and_sprites_and_fade_dims() {
     let setup = vec![set_cell(1, 1, 1, i32::from(RED))];
-    let changed = vec![set_cell(1, 1, 1, i32::from(RED)), set_color(1, [0, 0, 255])];
+    // Sprites have palettes of their own, the first of them behind the 7 of cells.
+    let changed = vec![
+        set_cell(1, 1, 1, i32::from(RED)),
+        set_color(1, [0, 0, 255]),
+        set_color(7 * 16 + 1, [0, 255, 0]),
+        set_color(176, [0, 0, 0]), // There is no such colour, and nothing is written.
+    ];
     let each = vec![sprite(0, 0, 64, 64, 0)];
     let console = start(setup, each.clone());
     assert_eq!(cell(&console, 1, 1), "red");
     assert_eq!(console.color(64, 64), "red");
     let console = start(changed.clone(), each.clone());
     assert_eq!(cell(&console, 1, 1), "blue");
-    assert_eq!(console.color(64, 64), "blue");
+    assert_eq!(console.color(64, 64), "green");
 
     let level = |level| {
         let mut setup = changed.clone();

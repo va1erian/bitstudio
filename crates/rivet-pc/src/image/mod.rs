@@ -23,7 +23,7 @@ pub(crate) const MAX_CODE: usize = 1 << 22;
 
 /// What the file begins with, by the PC it is for. A 3D program has other assets.
 const MAGIC: [(Target, [u8; 4]); 2] = [(Target::Pc, *b"RVX\x1a"), (Target::Pc3d, *b"RV3\x1a")];
-const VERSION: u16 = 23;
+const VERSION: u16 = 24;
 
 /// Why a file is not a usable program.
 #[derive(Clone, Debug, PartialEq, Eq)]

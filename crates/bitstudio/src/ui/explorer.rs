@@ -137,7 +137,8 @@ impl Studio {
         let file = AssetFile {
             project: project.root().to_owned(),
             name: name.to_owned(),
-            target: self.target(),
+            // A picture may be there for other machines than the chosen one.
+            target: project.machine_of(name, self.target()),
             line,
             saved: Arc::new(move || {
                 let _ = proxy.send(Msg::AssetSaved);

@@ -131,7 +131,7 @@ fn tile_sheets_and_sprites_come_back_as_drawn() {
         }
         assert_eq!(packed.assets.tiles[..32], [0; 32]);
         assert_eq!(packed.tile_sets[0].cells[0] & 0x3FF, 1);
-        assert_eq!(packed.assets.palette.len(), 64);
+        assert_eq!(packed.assets.palette.len(), target.colors());
         assert_eq!(packed.assets.palette[0], 0);
         assert_eq!(
             packed.assets.sprite_tiles.is_empty(),

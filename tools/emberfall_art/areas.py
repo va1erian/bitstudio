@@ -3,7 +3,7 @@
 import numpy as np
 
 import levels
-from core import GFX, MAPS, blank, save
+from core import GFX, MAPS, NUMBER, blank, save
 
 # What a cell of 16 pixels is, in the order that its tiles have in the picture:
 # `walk.rv` tells the ground by the number of the first tile of a cell.
@@ -38,7 +38,7 @@ def cut(sheet, areas):
         for data, at in keys[ground].items():
             number = starts[ground] + at
             y, x = number // WIDTH * 8, number % WIDTH * 8
-            halves[:, y : y + 8, x : x + 8] = np.frombuffer(data, np.int16).reshape(2, 8, 8)
+            halves[:, y : y + 8, x : x + 8] = np.frombuffer(data, NUMBER).reshape(2, 8, 8)
     save(np.vstack(halves), f"{sheet}.png")
     for name, (picture, *_) in areas.items():
         rows, columns = picture.shape[0] // 8, picture.shape[1] // 8

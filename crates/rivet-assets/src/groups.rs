@@ -1,10 +1,14 @@
 //! Dividing the tiles of a sheet with many colours between palettes.
 
+mod fewer;
+
+use rivet_mir::Target;
+
 use crate::AssetError;
 use crate::sheet::{Indexed, PALETTE_COLORS};
 
 /// The colour numbers of a sheet that a tile uses, one bit each.
-type Set = u64;
+type Set = u128;
 
 /// No machine has room for more tiles, so no useful sheet has more colour sets.
 const MOST_SETS: usize = 1536;
@@ -30,8 +34,9 @@ fn size(set: Set) -> usize {
 }
 
 /// Divides the tiles of `image` so that the colours of each group fit in a
-/// palette. A sheet of at most 15 colours is one group.
-pub(crate) fn divide(label: &str, image: &Indexed) -> Result<Groups, AssetError> {
+/// palette. A sheet of at most 15 colours is one group. Others may have as many as `target` has
+/// palettes, less one for letters and windows; there are only more if no way was found.
+pub(crate) fn divide(label: &str, image: &Indexed, target: Target) -> Result<Groups, AssetError> {
     let count = image.pixels.len() / 64;
     if image.colors.len() <= PALETTE_COLORS {
         return Ok(Groups {
@@ -52,29 +57,49 @@ pub(crate) fn divide(label: &str, image: &Indexed) -> Result<Groups, AssetError>
             "{label} has more different tiles than video memory holds"
         )));
     }
-    let groups = merge(&tiles);
+    let groups = at_most(target.cell_palettes().len() - 1, &tiles);
     let of_tile = tiles
         .iter()
         .map(|&set| groups.iter().position(|&g| set & !g == 0).unwrap_or(0))
         .collect();
-    let members = |&set: &Set| (1..64).filter(|n| set >> n & 1 == 1).collect();
+    let members = |&set: &Set| (1..128).filter(|n| set >> n & 1 == 1).collect();
     Ok(Groups {
         colors: groups.iter().map(members).collect(),
         of_tile,
     })
 }
 
+/// The colours of the groups of tiles, of which there are at most `wanted` if that can be.
+fn at_most(wanted: usize, tiles: &[Set]) -> Vec<Set> {
+    let mut groups = merge(tiles);
+    if groups.len() > wanted {
+        let sets = widest(tiles);
+        while groups.len() > wanted
+            && let Some(better) = fewer::fewer(&sets, groups.len() - 1)
+        {
+            groups = better;
+        }
+    }
+    groups
+}
+
+/// The colour sets that are not within another.
+fn widest(tiles: &[Set]) -> Vec<Set> {
+    let mut widest: Vec<Set> = Vec::new();
+    for &set in tiles {
+        if widest.iter().any(|&other| set & !other == 0) {
+            continue;
+        }
+        widest.retain(|&other| other & !set != 0);
+        widest.push(set);
+    }
+    widest
+}
+
 /// Joins colour sets, those with the most in common first, until no two fit
 /// in a palette together.
 fn merge(tiles: &[Set]) -> Vec<Set> {
-    let mut groups: Vec<Set> = Vec::new();
-    for &set in tiles {
-        if groups.iter().any(|&g| set & !g == 0) {
-            continue;
-        }
-        groups.retain(|&g| g & !set != 0);
-        groups.push(set);
-    }
+    let mut groups = widest(tiles);
     loop {
         let pairs = (0..groups.len()).flat_map(|b| (0..b).map(move |a| (a, b)));
         let fits = |&(a, b): &(usize, usize)| size(groups[a] | groups[b]) <= PALETTE_COLORS;

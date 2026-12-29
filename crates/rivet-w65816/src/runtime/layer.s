@@ -26,9 +26,9 @@ QUEUE_LATE = QUEUE_FIRST+4  ; nonzero if the blank before had no time for all of
 ; letters if it is one, and leaves HAL3 as what the front layer has there.
 split_cell:
     lda.b HAL3
-    bit #$13FF          ; tile 0 is blank, also over sprites
+    bit #$1FFF          ; tile 0 is blank, also over sprites
     beq @other
-    bit #$1000
+    bit #$1C00
     bne @other
     cmp.l FRONT_LETTERS,x
     beq @known
@@ -55,7 +55,7 @@ uncover_cell:
     sta.l FRONT_LETTERS,x
     dec.w LETTER_CELLS
     bne list_row
-    lda #$1000
+    lda #$1C00
     sta.w LETTERS_NONE
 ; Puts row Y/2 into the queue. X and Y stay.
 list_row:

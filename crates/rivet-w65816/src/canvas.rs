@@ -15,11 +15,12 @@ pub(crate) const CELL_TILES: usize = 1024;
 const LIST_BYTES: u32 = 1024;
 
 /// Bytes of the canvas or letters and of changed cells that go into one blank with
-/// all sprites, all colours and new values for lines, and leave time to start a row:
-/// programs that send all of this in every frame must not hold up the rows for ever.
+/// all sprites, the colours of cells and new values for lines, and leave time to start a
+/// row: programs that send all of this in every frame must not hold up the rows for ever.
+/// Colours of sprites only change with the stage, which happens once.
 /// At 8 master cycles a byte and 1364 a line, 40 of which refresh the RAM (jgenesis
 /// `snes-core/src/memory/dma.rs`, `ppu.rs` and `api.rs`), these, the sprites' 544
-/// and 256 of colours take 28.0 of the blank's 37 lines, and the code between them
+/// and 224 of colours take 27.8 of the blank's 37 lines, and the code between them
 /// some 5, measured; `upload_rows` needs 1.5 more at most to find a row, and starts
 /// none after the 35th.
 const BLANK_BYTES: u32 = 3840;

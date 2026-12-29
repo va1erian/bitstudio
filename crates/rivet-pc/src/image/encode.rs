@@ -59,6 +59,7 @@ impl Writer {
         self.bytes(&assets.streamed);
         self.list(&assets.streams, Writer::stream);
         self.bytes(&assets.lettering.pictures);
+        self.u8(assets.lettering.palette);
         self.u16(assets.lettering.first);
         self.u16(assets.lettering.tiles);
         let Canvas {

@@ -1,16 +1,41 @@
-//! The consoles draw the same pictures, each with its own colours.
+//! The consoles draw the same pictures, each with its own colours. Here a Super Nintendo gets those
+//! of the Mega Drive, dot for dot; the finer ones that it has are seen to show the same things.
 
 use std::collections::HashMap;
 
 use rivet_machine::{Button, Machine, Pad};
-use rivet_project::Target;
+use rivet_project::{Target, Unsaved};
 
-use super::{game, main_file, opens_with};
+use super::{ROOT, built, main_file, main_with, opens_with};
 
 /// The columns of a Mega Drive's picture beside that of a Super Nintendo.
 const SIDE: usize = 32;
 
 type Color = [u8; 3];
+
+/// The side of what [`resembles`] compares, how much its colours may be off, and how many of
+/// them a picture may have that are more so.
+const BLOCK: usize = 8;
+const FAR: u32 = 40;
+const MOVED: usize = 4;
+
+/// How the names of the finer pictures end, and those of the others.
+const FINER: [&str; 2] = [".snes.pc.png", ".png"];
+
+/// The game with the pictures that a Mega Drive has.
+fn coarse(target: Target, main: String) -> Box<dyn Machine> {
+    let mut files = Unsaved::from([("src/main.rv".to_owned(), main.into_bytes())]);
+    for entry in std::fs::read_dir(format!("{ROOT}/gfx")).expect("the pictures") {
+        let name = entry.expect("a picture").file_name();
+        let name = name.to_str().expect("a name");
+        if let Some(stem) = name.strip_suffix(FINER[0]) {
+            let common = format!("{ROOT}/gfx/{stem}{}", FINER[1]);
+            let common = std::fs::read(common).expect("the common picture");
+            files.insert(format!("gfx/{name}"), common);
+        }
+    }
+    built(target, files)
+}
 
 fn color(machine: &dyn Machine, x: usize, y: usize) -> Color {
     let at = (y * machine.size().0 as usize + x) * 4;
@@ -70,7 +95,7 @@ fn rounded(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result
 /// Both consoles, some time after the same opening.
 fn both(opening: &str) -> [Box<dyn Machine>; 2] {
     [Target::MegaDrive, Target::Snes].map(|target| {
-        let mut machine = opens_with(target, opening, "");
+        let mut machine = coarse(target, main_with(opening, ""));
         for _ in 0..300 {
             machine.step(Default::default()).expect("it runs");
         }
@@ -95,13 +120,14 @@ fn same_one_by_one(scenes: &[(&str, String)]) {
         declarations += &format!("fn scene_{number}() {{ {script} }}\n");
         opening += &format!("scene_{number}(); while !pad.pressed.a {{ wait(1); }} fade_out();\n");
     }
-    let mut machines =
-        [Target::MegaDrive, Target::Snes].map(|target| opens_with(target, &opening, &declarations));
+    let mut machines = [Target::MegaDrive, Target::Snes]
+        .map(|target| coarse(target, main_with(&opening, &declarations)));
+    let mut finer = opens_with(Target::Snes, &opening, &declarations);
     let mut before = Vec::new();
     for (number, (scene, _)) in scenes.iter().enumerate() {
         let mut button = Pad(0);
         button.set(Button::A, number > 0);
-        for machine in &mut machines {
+        for machine in machines.iter_mut().chain([&mut finer]) {
             for frame in 0..if number == 0 { 300 } else { SETTLED } {
                 let pad = if frame < 3 { button } else { Pad(0) };
                 machine.step([pad, Pad(0)]).expect("it runs");
@@ -116,7 +142,39 @@ fn same_one_by_one(scenes: &[(&str, String)]) {
             mega_drive.step(Default::default()).expect("it runs");
         }
         alike_in_time(scene, mega_drive.as_ref(), snes.as_mut());
+        resembles(scene, snes.as_ref(), finer.as_ref());
     }
+}
+
+/// Checks that finer colours show the same things: seen from so far that dots are even colours, only
+/// what moves may be another.
+fn resembles(scene: &str, snes: &dyn Machine, finer: &dyn Machine) {
+    let (wide, high) = (
+        snes.size().0 as usize / BLOCK,
+        snes.size().1 as usize / BLOCK,
+    );
+    let other = |x, y| {
+        let [one, two] = [snes, finer].map(|machine| from_afar(machine, x, y));
+        one.iter().zip(two).any(|(a, b)| a.abs_diff(b) > FAR)
+    };
+    let places = (0..high).flat_map(|y| (0..wide).map(move |x| (x, y)));
+    let others = places.filter(|&(x, y)| other(x, y)).count();
+    assert!(
+        others <= MOVED,
+        "{scene}: {others} of {} blocks",
+        wide * high
+    );
+    assert!(snes.picture() != finer.picture(), "{scene} is not finer");
+}
+
+/// The mean of the colours in a block.
+fn from_afar(machine: &dyn Machine, x: usize, y: usize) -> [u32; 3] {
+    let mut sum = [0; 3];
+    for at in 0..BLOCK * BLOCK {
+        let dot = color(machine, x * BLOCK + at % BLOCK, y * BLOCK + at / BLOCK);
+        sum = std::array::from_fn(|part| sum[part] + u32::from(dot[part]));
+    }
+    sum.map(|sum| sum / (BLOCK * BLOCK) as u32)
 }
 
 #[test]
@@ -283,7 +341,7 @@ fn the_consoles_draw_the_same_title() {
     // By then its name burns. The embers over it rise by a clock, the same on both.
     let [mega_drive, mut snes] = [(Target::MegaDrive, 250), (Target::Snes, 250 + LOADS_SOUNDS)]
         .map(|(target, frames)| {
-            let mut machine = game(target, main_file());
+            let mut machine = coarse(target, main_file());
             for _ in 0..frames {
                 machine.step(Default::default()).expect("it runs");
             }

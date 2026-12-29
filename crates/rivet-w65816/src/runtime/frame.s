@@ -128,39 +128,45 @@ rt_end_frame:
     stx.w CANVAS_FREE   ; from here on, the interrupt may use the scratch words
     rtl
 
-; Colours 0-63 as background palettes 0-3 and as sprite palettes 4-7, the
-; only ones that light can be added to (see boot.s). With a layer for
-; letters they are background palettes 4-7, and the first four colours those of letters.
+; The colours of cells as background palettes 0-6, or 1-7 beside a layer for letters,
+; which has the first; and those of sprites as sprite palettes 4-7, the only ones that
+; light can be added to (see boot.s). Only those that changed: a blank with the most of
+; everything has no time for both and a row (`BLANK_BYTES` in canvas.rs).
 upload_palette:
-    stz.b CG_DIRTY
     lda #$2200          ; one register, to $2122
     sta $4300
-    lda #CGSHADOW
-    sta $4302
     sep #$20
     .a8
     lda #$7E
     sta $4304
+    lsr.b CG_DIRTY
+    bcc @sprites
 ; if no letter layer
     lda #$00
 ; end if
 ; if letter layer
     jsr.w upload_letter_colours
-    lda #$40
+    lda #$10
 ; end if
-    jsr.w palette_half
+    ldx #CGSHADOW
+    ldy #CELL_COLOURS
+    jsr.w palette_part
+@sprites:
+    lsr.b CG_DIRTY
+    bcc @done
     lda #$C0
-    jsr.w palette_half
+    ldx #CGSHADOW+CELL_COLOURS
+    ldy #ALL_COLOURS-CELL_COLOURS
+    jsr.w palette_part
+@done:
     rep #$20
     .a16
     rts
     .a8
-palette_half:           ; A = first colour
+palette_part:           ; Y bytes from X on, from colour A on
     sta $2121
-    ldx #CGSHADOW
     stx $4302
-    ldx #128
-    stx $4305
+    sty $4305
     lda #$01
     sta $420B
     rts

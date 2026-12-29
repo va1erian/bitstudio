@@ -165,7 +165,7 @@ impl Project {
             rate: self.manifest.rate,
             pack_pictures: self.manifest.pack_pictures,
         };
-        let files = self.versioned(unsaved);
+        let files = self.versioned(target, unsaved);
         compile(sources, &files, &options).map_err(|problems| Problem::placed(problems, sources))
     }
 
@@ -248,6 +248,15 @@ fn list(folder: &Path, name: &str, found: &mut Vec<String>) -> io::Result<()> {
     Ok(())
 }
 
+/// Whether `path` stays in the project on every computer.
+fn is_plain(path: &str) -> bool {
+    // Paths that leave the project or use `\` would only work on the
+    // computer they were written on. A `:` names a drive on Windows, and
+    // elsewhere a folder that Windows cannot have.
+    let plain = |c: Component<'_>| matches!(c, Component::Normal(_));
+    !path.contains(['\\', ':']) && Path::new(path).components().all(plain)
+}
+
 struct ProjectFiles<'a> {
     root: &'a Path,
     unsaved: &'a Unsaved,
@@ -255,11 +264,7 @@ struct ProjectFiles<'a> {
 
 impl Files for ProjectFiles<'_> {
     fn read(&self, path: &str) -> Result<Vec<u8>, String> {
-        // Paths that leave the project or use `\` would only work on the
-        // computer they were written on. A `:` names a drive on Windows, and
-        // elsewhere a folder that Windows cannot have.
-        let plain = |c: Component<'_>| matches!(c, Component::Normal(_));
-        if path.contains(['\\', ':']) || !Path::new(path).components().all(plain) {
+        if !is_plain(path) {
             return Err("write the path from the project's folder, with `/`".into());
         }
         if let Some(bytes) = self.unsaved.get(path) {

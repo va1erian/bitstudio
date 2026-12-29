@@ -116,6 +116,11 @@ fn built(target: Target, unsaved: Unsaved) -> Box<dyn Machine> {
 
 /// The game with a strong party of two, another opening and more declarations.
 fn opens_with(target: Target, opening: &str, declarations: &str) -> Box<dyn Machine> {
+    game(target, main_with(opening, declarations))
+}
+
+/// The `src/main.rv` of such a game.
+fn main_with(opening: &str, declarations: &str) -> String {
     let opening = format!(
         "{declarations}
         fn opening() {{
@@ -127,7 +132,7 @@ fn opens_with(target: Target, opening: &str, declarations: &str) -> Box<dyn Mach
         }}
         fn first_opening() {{"
     );
-    game(target, main_file().replace("fn opening() {", &opening))
+    main_file().replace("fn opening() {", &opening)
 }
 
 /// The game with a probe that logs what the bot has to know.

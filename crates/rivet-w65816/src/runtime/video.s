@@ -15,13 +15,20 @@ rt_scroll:
 
 rt_set_color:
     lda.b HAL0
-    and #$003F
+    and #$00FF
     asl
+    cmp #ALL_COLOURS
+    bcs @none
     tax
     lda.b HAL1
     sta.w CGSHADOW,x
     lda #$0001
-    sta.b CG_DIRTY
+    cpx #CELL_COLOURS
+    bcc @of_cells
+    inc
+@of_cells:
+    tsb.b CG_DIRTY
+@none:
     rtl
 
 rt_fade:
@@ -77,7 +84,7 @@ rt_stage:
     rep #$20
     .a16
 ; Loads stage HAL0 while the picture is off. stage_data has the address and the
-; bank of each stage's record: 64 colours, the number of loads, and for each load
+; bank of each stage's record: the colours, the number of loads, and for each load
 ; the source's address and bank, the video memory address and the bytes. If graphics are
 ; packed, the loads of packed ones come first, with a number of their own: their source
 ; is the first of the pieces, and the bytes are those unpacked. In a program with pictures
@@ -100,7 +107,7 @@ load_stage:
     sta.w CGSHADOW,y
     iny
     iny
-    cpy #128
+    cpy #ALL_COLOURS
     bne @colour
 ; if pictures
     lda [T1],y
@@ -115,7 +122,7 @@ load_stage:
     jsr.w set_picture
     ply
 ; end if
-    lda #$0001
+    lda #$0003
     sta.b CG_DIRTY
     ; Letters drawn for the last stage must not go up over the tiles of this one.
     lda #$FFFF

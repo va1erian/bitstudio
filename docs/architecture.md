@@ -286,8 +286,8 @@ looks as if the letters were in the front playfield: they are always over sprite
 BG3 can be over everything; it scrolls with that playfield, line by line too; and a cell
 that gets a letter there becomes blank in the front playfield, as a letter goes when its
 cell gets anything else. `GetCell` looks at both. So `SetCell` sorts them: a letter's
-cell has a palette below 4, and all others have 4 to 7, where the four palettes are then
-loaded. BG3 has the first colours for itself: the backdrop, and copies of the three that
+cell has palette 0, which no picture gets, and all others have 1 to 7. BG3 has the first colours
+for itself: the backdrop, and copies of the three that
 the font has, wherever they are. Its changed rows go up whole, in the order in which they
 changed. Two kinds of program do without the layer, and have letters among
 the tiles of the playfields: those whose font has more than three colours, and those
@@ -345,8 +345,24 @@ details; a program without such images has none of it.
   there.
 - **Super Nintendo:** a room is a rectangle of the sprite area, and each row of it a DMA.
 
-**Colour.** 64 entries, four palettes of 16. On Super Nintendo they are loaded
-as both background palettes 0-3, or 4-7 beside a layer for letters, and sprite palettes 4-7; `SetColor` writes both.
+**Colour.** Palettes of 16 entries, of which the first is transparent. `Target::cell_palettes`
+and `Target::sprite_palettes` say which ones cells and sprites may name:
+
+| | cells | sprites | colours of a stage |
+|---|---|---|---|
+| Mega Drive | 0 to 3 | the same | 64 |
+| Super Nintendo, PC | 0 to 6 | 7 to 10 | 176 |
+
+A Super Nintendo has 8 palettes for each. Of those for cells, the letters' layer has one, so palette
+`n` is its background palette `n + 1`; that is so in programs without such letters too, or a font would
+change what pictures fit. Of those for sprites, light and shadow reach only the last four
+(`resolve_pixel_color` in `snes-core/src/ppu.rs`), so palettes 7 to 10 are sprite palettes 4 to 7. The PC
+has as many, and shows the same pictures. `SetColor` counts through all entries.
+
+`rivet-assets` packs both sorts by themselves where they do not share palettes. A project may give
+these machines [pictures of their own](language.md#files-for-a-machine), with more colours; `rivet-project`
+finds them, and the compiler asks `Files::read` for the common name only.
+
 `Fade` scales brightness in 16 steps: the brightness register on Super Nintendo,
 a scaled palette upload elsewhere. In 15 more it adds light: a fixed colour that the Super
 Nintendo adds to everything but its sprite palettes 0-3, and the same palette upload elsewhere.
@@ -556,7 +572,7 @@ top 1 KiB. VRAM: tiles from `$0000`, plane A (front) `$C000`, sprite table `$D80
 horizontal scroll `$DC00` (to `$DF80` with lines), plane B (back) `$E000`. H40, 64x32 cells.
 
 Super Nintendo: HiROM + FastROM. Bank `$7E`: page 0 for hot locals and
-temporaries, stack below `$2000`, then shadow maps, what is known of rooms for sprite frames (10 bytes each) and globals. Bank `$7F`: the
+temporaries, stack below `$2000`, then shadow maps, the 176 colours (`$4800`), what is known of rooms for sprite frames (10 bytes each) and globals. Bank `$7F`: the
 tiles letters are drawn into, the map of their layer (4 KiB, if used), the canvas, the values of lines (2.6 KiB, if used), a spotlight (2.6 KiB, if used), a piece of packed tiles (2 KiB, if used), then work arrays that do not fit in `$7E`. VRAM words: background tiles `$0000`, front (BG1) map
 `$4000`, back (BG2) map `$4800`, tiles of the letters' layer (BG3) `$5000` and its map `$5800`, sprite tiles `$6000`. Mode 1;
 BG3 is off in programs without that layer, which leave its 8 KB unused.

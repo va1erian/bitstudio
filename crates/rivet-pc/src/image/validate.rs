@@ -115,7 +115,9 @@ impl Image {
         check(assets.sprite_tiles.is_empty(), || {
             "PC programs have no separate sprite tiles".into()
         })?;
-        check(assets.palette.len() <= 64, || "too many colours".into())?;
+        check(assets.palette.len() <= Target::Pc.colors(), || {
+            "too many colours".into()
+        })?;
         check(assets.lines.len() <= MAX_LINES, || {
             "too many values for lines".into()
         })?;
@@ -155,7 +157,7 @@ impl Image {
 
 fn stage_fits(stage: &Stage, tiles: usize) -> bool {
     let end = |first: u16, count: u16| usize::from(first) + usize::from(count);
-    stage.palette.len() <= 64
+    stage.palette.len() <= Target::Pc.colors()
         && stage.sprite_tiles.is_empty()
         && stage
             .still
@@ -167,21 +169,23 @@ fn stage_fits(stage: &Stage, tiles: usize) -> bool {
 }
 
 /// Whether there are no letters, or all of them, perhaps with tails, and the
-/// tiles to draw them into.
+/// tiles to draw them into; in a palette of cells, as a cell may be one of a letter even
+/// if there are none.
 fn lettering_fits(lettering: &Lettering, tiles: usize) -> bool {
     let pictures = lettering.pictures.len();
     let wanted = usize::from(lettering.tiles);
-    (pictures == 0 && wanted == 0)
-        || (pictures.is_multiple_of(TILE_BYTES)
-            && (LETTERS..=2 * LETTERS).contains(&(pictures / TILE_BYTES))
-            && usize::from(lettering.first) + wanted <= tiles)
+    let has_all = pictures.is_multiple_of(TILE_BYTES)
+        && (LETTERS..=2 * LETTERS).contains(&(pictures / TILE_BYTES))
+        && usize::from(lettering.first) + wanted <= tiles;
+    usize::from(lettering.palette) < Target::Pc.cell_palettes().end
+        && (has_all || pictures == 0 && wanted == 0)
 }
 
 fn sprite_fits(sprite: &SpriteImage, tiles: usize) -> bool {
     let side = |v: u8| (8..=64).contains(&v) && v.is_multiple_of(8);
     side(sprite.width)
         && side(sprite.height)
-        && sprite.palette < 4
+        && usize::from(sprite.palette) < Target::Pc.sprite_palettes().end
         && sprite.frames.iter().all(|frame| {
             frame.len() <= MAX_PIECES
                 && frame.iter().all(|p| {

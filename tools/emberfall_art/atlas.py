@@ -4,9 +4,10 @@
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+import blends
 import inks
 from areas import WIDTH, write_map
-from core import INDEX, blank, grid, grown, noise, paste, save, tiled
+from core import INDEX, NUMBER, blank, grid, grown, noise, paste, save, tiled
 from glyphs import letters, tails
 
 WIDE, HIGH = 320, 224
@@ -172,9 +173,9 @@ def away(mask, most):
     return far
 
 
-def dots(least):
-    """An even pattern that covers this part of the paper, or a part for each dot."""
-    return tiled(EVEN, WIDE, HIGH) < least
+def wash(out, where, color, part):
+    """A thin colour on some of the paper: it covers this part of it, or a part for each dot."""
+    blends.wash(out, where, color, part, tiled(EVEN, WIDE, HIGH))
 
 
 def painted(clean):
@@ -182,10 +183,10 @@ def painted(clean):
     lands = shape(OLD_LAND, 3), shape(FROST_LAND, 11), shape(FAR_NORTH, 21)
     land = lands[0] | lands[1] | lands[2]
     out = blank(WIDE, HIGH, "o6")
-    out[dots(0.15)] = INDEX["o5"]
+    wash(out, out > 0, "o5", 0.15)
     sea = away(land, 12)
-    out[(sea < 9) & dots(0.4)] = INDEX["b2"]
-    out[(sea < 5) & ~dots(0.25)] = INDEX["b2"]
+    wash(out, sea < 9, "b2", 0.4)
+    blends.wash(out, sea < 5, "b2", 0.75, tiled(1 - EVEN, WIDE, HIGH))
     out[(sea < 3)] = INDEX["b1"]
     paint_land(out, lands)
     for x, y in ((40, 40), (72, 64), (88, 24), (160, 88), (168, 128), (152, 176), (184, 152), (40, 184), (256, 32), (288, 40), (16, 96),
@@ -210,13 +211,13 @@ def paint_land(out, lands):
     # A wash dries unevenly.
     uneven = tiled(noise(320, 40, 5), WIDE, HIGH)
     out[lands[0]] = INDEX["o7"]
-    out[lands[0] & (inland[0] > 2) & dots(uneven * 1.1 + inland[0] / 40 - 0.1)] = INDEX["d2"]
-    out[lands[0] & (inland[0] > 9) & dots(uneven * 0.7 - 0.25)] = INDEX["d1"]
+    wash(out, lands[0] & (inland[0] > 2), "d2", uneven * 1.1 + inland[0] / 40 - 0.1)
+    wash(out, lands[0] & (inland[0] > 9), "d1", uneven * 0.7 - 0.25)
     for land, deep in zip(lands[1:], inland[1:]):
         out[land] = INDEX["o7"]
-        out[land & (deep < 4) & dots(0.5)] = INDEX["b2"]
+        wash(out, land & (deep < 4), "b2", 0.5)
     # Further to the south the ground is ash and rock.
-    out[lands[1] & (inland[1] > 2) & dots((rows - 116) / 50 * (0.4 + uneven * 0.7))] = INDEX["o4"]
+    wash(out, lands[1] & (inland[1] > 2), "o4", (rows - 116) / 50 * (0.4 + uneven * 0.7))
     for land in lands:
         out[land & (away(~land, 3) < 2)] = INDEX["o0"]
 
@@ -284,9 +285,9 @@ def stain(out):
     edge = 20 + 2.6 * np.sin(turn * 3 + 1) + 1.8 * np.sin(turn * 7) + 1.2 * np.sin(turn * 11 + 2)
     far = np.hypot((columns - 168) * 0.72, rows - 32) / edge
     uneven = tiled(noise(320, 16, 9), WIDE, HIGH)
-    out[(far < 1.0) & dots(0.8 + uneven * 0.3)] = INDEX["o3"]
-    out[(far < 1.0) & dots(uneven * 1.2 - 0.1)] = INDEX["o2"]
-    out[(far < 0.4) & dots(0.4)] = INDEX["o1"]
+    wash(out, far < 1.0, "o3", 0.8 + uneven * 0.3)
+    wash(out, far < 1.0, "o2", uneven * 1.2 - 0.1)
+    wash(out, far < 0.4, "o1", 0.4)
     # It has dried from the middle, and left its rim.
     out[(far < 1.0) & (far > 0.9)] = INDEX["o2"]
     out[(far < 1.0) & (far > 0.95)] = INDEX["o1"]
@@ -301,12 +302,17 @@ def wear(out):
     sides = 2 * np.sin(rows / 32 * np.pi * 2) + 1.4 * np.sin(rows / 16 * np.pi * 2 + 1)
     edge = np.minimum(np.minimum(rows, HIGH - 1 - rows) + waves, np.minimum(columns, WIDE - 1 - columns) + sides)
     for within, color, part in ((13, "o5", 0.5), (10, "o4", 0.5), (8, "o4", 1), (6, "o3", 0.6), (4.5, "o2", 1), (3, "o0", 1)):
-        out[(edge < within) & dots(part)] = INDEX[color]
+        wash(out, edge < within, color, part)
+
+
+def paintings():
+    """The map as it is found, and as it was, by the names of their maps."""
+    return {"atlas": painted(False), "atlas_clean": painted(True)}
 
 
 def save_atlas():
     """Both paintings."""
-    save_paintings("atlas", {"atlas": painted(False), "atlas_clean": painted(True)})
+    save_paintings("atlas", paintings())
 
 
 def save_paintings(name, pictures):
@@ -320,7 +326,7 @@ def save_paintings(name, pictures):
     sheet = blank(WIDTH * 8, -(-len(numbers) // WIDTH) * 8)
     for tile, number in numbers.items():
         y, x = number // WIDTH * 8, number % WIDTH * 8
-        sheet[y : y + 8, x : x + 8] = np.frombuffer(tile, np.int16).reshape(8, 8)
+        sheet[y : y + 8, x : x + 8] = np.frombuffer(tile, NUMBER).reshape(8, 8)
     save(sheet, f"{name}.png")
     for one, where in cells.items():
         write_map(one, name, WIDE // 8, HIGH // 8, where)

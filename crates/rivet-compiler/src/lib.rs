@@ -96,6 +96,11 @@ pub trait Files {
     /// A reason to show to the user.
     fn read(&self, path: &str) -> Result<Vec<u8>, String>;
 
+    /// The file that this machine has in the place of `path`, for messages about it.
+    fn version(&self, _path: &str) -> Option<String> {
+        None
+    }
+
     /// All versions of the source `name`, itself among them, if it has others for other
     /// machines. What the rest of the program uses must be the same in each, and as in the
     /// first.

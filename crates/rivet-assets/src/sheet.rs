@@ -7,8 +7,10 @@ use crate::{AssetError, Picture};
 /// Colours a palette holds besides the transparent entry 0.
 pub(crate) const PALETTE_COLORS: usize = 15;
 
-/// Colours all palettes hold together.
-pub(crate) const SCREEN_COLORS: usize = PALETTE_COLORS * crate::palette::PALETTES;
+/// The colours that all pictures of cells on the screen can have together.
+pub(crate) const fn screen_colors(target: Target) -> usize {
+    PALETTE_COLORS * target.cell_palettes().end
+}
 
 /// A sheet in the target's colours.
 #[derive(Debug)]
