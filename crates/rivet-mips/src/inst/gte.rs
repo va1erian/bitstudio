@@ -48,13 +48,22 @@ operations!(
         Mtc0 = "mtc0", 0x4080_0000;
         /// From those.
         Mfc0 = "mfc0", 0x4000_0000;
+        /// To the unit for floats of a VR4300.
+        Mtc1 = "mtc1", 0x4480_0000;
+        /// From that.
+        Mfc1 = "mfc1", 0x4400_0000;
+        /// To its settings, which are in register 31.
+        Ctc1 = "ctc1", 0x44C0_0000;
     }
 );
 
 impl Transfer {
     /// Whether it brings something into a register of the first processor.
     pub const fn fetches(self) -> bool {
-        matches!(self, Transfer::Mfc2 | Transfer::Cfc2 | Transfer::Mfc0)
+        matches!(
+            self,
+            Transfer::Mfc2 | Transfer::Cfc2 | Transfer::Mfc0 | Transfer::Mfc1
+        )
     }
 }
 

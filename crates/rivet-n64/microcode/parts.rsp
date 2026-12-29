@@ -1,0 +1,146 @@
+; Drawing a face in parts. The RDP spreads colours and fog evenly over the picture, and not
+; over the face: how far that is from right depends on how much deeper one corner is than
+; another. Textures do not need this, since they come with 1 through the depth.
+
+; Draws the triangle between the corners a1, a2 and a3. Changes what `triangle` does, and s1,
+; s6, t8, t9, v0, v1 and `at` too.
+face:
+    lh      t1, SEEN+4(a1)
+    lh      t2, SEEN+4(a2)
+    lh      t3, SEEN+4(a3)
+    ; The least of the depths to t4 and the most to t5, which is quick without a branch.
+    subu    t4, t1, t2
+    sra     t5, t4, 31
+    and     t4, t4, t5
+    addu    t5, t1, t2
+    addu    t4, t2, t4
+    subu    t5, t5, t4
+    subu    t0, t4, t3
+    sra     t1, t0, 31
+    and     t0, t0, t1
+    addu    t4, t3, t0
+    subu    t0, t3, t5
+    sra     t1, t0, 31
+    and     t0, t0, t1
+    subu    t5, t3, t0
+    sll     t4, t4, 1
+    slt     t0, t5, t4
+    bnez    t0, triangle            ; and the next instruction does no harm
+
+; An edge is cut where it is twice as deep as at its near end, if the other end is still
+; deeper than that. Each edge is judged by its own ends, so that two faces that share it are
+; cut in the same places. The part that is nearer comes first, and then it is a small one: no
+; more than three ever wait.
+parts:
+    move    s6, ra
+    move    v0, s2
+    lqv     v10, 0(a1)
+    lqv     v11, 16(a1)
+    lqv     v12, 0(a2)
+    lqv     v13, 16(a2)
+    lqv     v14, 0(a3)
+    lqv     v15, 16(a3)
+    li      s1, waiting
+    sqv     v10, 0(s1)
+    sqv     v11, 16(s1)
+    sqv     v12, CORNER(s1)
+    sqv     v13, CORNER+16(s1)
+    sqv     v14, 2*CORNER(s1)
+    sqv     v15, 2*CORNER+16(s1)
+.again:
+    ; The nearest corner is at a3, t4 deep, and the farthest at `at`, t5 deep.
+    li      t0, 3
+    move    t1, s1
+    lui     t4, 0x7FFF
+    li      t5, 0
+.corner:
+    lh      t2, SEEN+4(t1)
+    lhu     t3, SEEN_F+4(t1)
+    sll     t2, t2, 16
+    or      t2, t2, t3
+    slt     t3, t2, t4
+    beqz    t3, .farther
+    slt     t3, t5, t2
+    move    t4, t2
+    move    a3, t1
+.farther:
+    beqz    t3, .next
+    addiu   t0, t0, -1
+    move    t5, t2
+    move    at, t1
+.next:
+    bnez    t0, .corner
+    addiu   t1, t1, CORNER
+    ; A bit more than twice, so that what was cut is not cut again.
+    subu    t5, t5, t4
+    srl     t0, t4, 2
+    addu    t0, t0, t4
+    slt     t0, t0, t5
+    beqz    t0, .draw
+    move    a1, a3
+    move    a2, at
+    jal     between
+    li      t9, cutting+OTHER
+    li      v1, cutting+OTHER
+    jal     place_again
+    move    s2, v1
+    lqv     v10, 0(v1)
+    lqv     v11, 16(v1)
+    ; What is farther waits here, and what is nearer goes behind it.
+    lqv     v12, 0(s1)
+    lqv     v13, 16(s1)
+    lqv     v14, CORNER(s1)
+    lqv     v15, CORNER+16(s1)
+    lqv     v16, 2*CORNER(s1)
+    lqv     v17, 2*CORNER+16(s1)
+    sqv     v12, PART(s1)
+    sqv     v13, PART+16(s1)
+    sqv     v14, PART+CORNER(s1)
+    sqv     v15, PART+CORNER+16(s1)
+    sqv     v16, PART+2*CORNER(s1)
+    sqv     v17, PART+2*CORNER+16(s1)
+    sqv     v10, 0(a1)
+    sqv     v11, 16(a1)
+    sqv     v10, PART(a2)
+    sqv     v11, PART+16(a2)
+    b       .again
+    addiu   s1, s1, PART
+.draw:
+    lbu     t1, FLAGS(s1)
+    lbu     t2, CORNER+FLAGS(s1)
+    lbu     t3, 2*CORNER+FLAGS(s1)
+    and     t1, t1, t2
+    and     t1, t1, t3
+    andi    t1, t1, LEFT|RIGHT|ABOVE|BELOW|GONE
+    bnez    t1, .drawn
+    move    a1, s1
+    addiu   a2, s1, CORNER
+    jal     triangle
+    addiu   a3, s1, 2*CORNER
+.drawn:
+    li      t0, waiting
+    bne     s1, t0, .again
+    addiu   s1, s1, -PART
+    move    s2, v0
+    jr      s6
+    nop
+
+; Puts the corner at v1 where it is on the screen, eight times from s2 on, and moves s2 on.
+; Changes what `project` does.
+place_again:
+    ldv     v11, SEEN(v1)
+    ldv     v12, SEEN_F(v1)
+    luv     v16, COLOR(v1)
+    llv     v17, PLACE(v1)
+    vadd    xi, zero_v, v11.e0
+    vadd    yi, zero_v, v11.e1
+    vadd    zi, zero_v, v11.e2
+    vadd    xf, zero_v, v12.e0
+    vadd    yf, zero_v, v12.e1
+    vadd    zf, zero_v, v12.e2
+    vadd    red, zero_v, v16.e0
+    vadd    green, zero_v, v16.e1
+    vadd    blue, zero_v, v16.e2
+    vadd    s_out, zero_v, v17.e0
+    j       project
+    vadd    t_out, zero_v, v17.e1

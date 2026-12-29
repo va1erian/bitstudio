@@ -73,7 +73,7 @@ rivet check mygame --json
 | Field | What it is |
 |---|---|
 | `severity` | `"error"`: the project cannot be built. `"warning"`: it can be |
-| `target` | the first machine of the project that has the problem: `pc`, `md`, `snes` or `ps1`. A mistake of the tests has the `pc` they run on. A warning is about all machines and has none |
+| `target` | the first machine of the project that has the problem: `pc`, `md`, `snes`, `ps1` or `n64`. A mistake of the tests has the `pc` they run on. A warning is about all machines and has none |
 | `file` | the file from the project's folder, with `/`: a source, a map or level, or `rivet.toml`. A map that cannot be read at all is a problem of the source that names it |
 | `line`, `column` | where it begins. Both count from 1, columns in characters |
 | `end_line`, `end_column` | where it ends: the first place after it. A problem of a map is about its whole line |

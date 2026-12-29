@@ -452,7 +452,7 @@ mod tests {
             ),
             (
                 "kind = '3d'\ntargets = ['md']",
-                "line 3: `md` is no target of a 3d project; there are `pc`, `ps1`",
+                "line 3: `md` is no target of a 3d project; there are `pc`, `ps1`, `n64`",
             ),
             ("rate = 30", "line 2: a 2D project has no `rate`"),
             (

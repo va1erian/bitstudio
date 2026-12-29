@@ -50,6 +50,10 @@ impl Game {
                 is_disc = exe.is_disc;
                 (exe.bytes, exe.listing, Some(exe.footprint))
             }
+            Target::Nintendo64 => {
+                let rom = rivet_n64::build(program).map_err(|e| failed(&e))?;
+                (rom.bytes, rom.listing, Some(rom.footprint))
+            }
         };
         Ok(Game {
             target: program.target,

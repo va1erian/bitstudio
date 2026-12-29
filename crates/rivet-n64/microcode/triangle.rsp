@@ -1,0 +1,241 @@
+; The command for a triangle. The way of the calculation, and most of its instructions, are
+; those of `RDPQ_Triangle_Send_Async` by Giovanni Bajo in libdragon's
+; `include/rsp_rdpq_tri.inc` (Unlicense), for the corners that `corners.rsp` makes and with a
+; depth of 32 bits.
+;
+; A triangle is given by its sides: H from the highest corner to the lowest, M to the middle
+; one, and L from there on. All that changes over it has a value where H crosses the line above
+; the highest corner, and how much it changes along x, along H and along y.
+
+; Where the parts are in a command.
+SIDES = 8
+SHADES = 32
+TEXELS = 96
+
+n_i = $v16              ; twice the area, and then 1 through it
+n_f = $v17
+s_i = $v18              ; 1 through the heights, and then the slopes
+s_f = $v19
+h = $v13                ; the sides: x and y of H, of M and of L
+hx = $v13.e0
+hy = $v13.e1
+mx = $v13.e2
+my = $v13.e3
+ly = $v13.e5
+back = $v20             ; the same the other way
+back_hx = $v20.e0
+back_my = $v20.e3
+above_i = $v15.e0       ; from the highest corner to the line above it
+above_f = $v15.e1
+above = $v15
+w_i = $v24
+w_f = $v25
+z_i = $v26
+z_f = $v27
+w = $v28
+dx_i = $v24
+dx_f = $v25
+dy_i = $v26
+dy_f = $v27
+de_i = $v28
+de_f = $v29
+at_i = $v30
+at_f = $v31
+
+; Draws the triangle between the corners a1, a2 and a3, if it looks here. s8 is the upper half
+; of its command. Changes t0 to t7, a1 to a3 and v10 to v31.
+triangle:
+    lh      t1, AT+2(a1)
+    lh      t2, AT+2(a2)
+    lh      t3, AT+2(a3)
+    lw      t6, state+MIRRORED(zero) ; changes with each two that change places
+    slt     t0, t2, t1
+    beqz    t0, .first
+    slt     t0, t3, t2
+    move    t4, a1
+    move    a1, a2
+    move    a2, t4
+    move    t4, t1
+    move    t1, t2
+    move    t2, t4
+    xori    t6, t6, 1
+    slt     t0, t3, t2
+.first:
+    beqz    t0, .sorted
+    move    t4, a2
+    move    a2, a3
+    move    a3, t4
+    move    t4, t2
+    move    t2, t3
+    move    t3, t4
+    slt     t0, t2, t1
+    beqz    t0, .sorted
+    xori    t6, t6, 1
+    move    t4, a1
+    move    a1, a2
+    move    a2, t4
+    move    t4, t1
+    move    t1, t2
+    move    t2, t4
+    xori    t6, t6, 1
+.sorted:
+    vxor    v21, v21, v21           | llv v10, AT(a1)
+    vxor    v22, v22, v22           | llv v11, AT(a2)
+    vxor    v23, v23, v23           | llv v12, AT(a3)
+    vsub    h, v12, v10             | sh t3, 2(s3)
+    vsub    v14, v11, v10           | sh t2, 4(s3)
+    vsub    v15, v12, v11           | sh t1, 6(s3)
+    vsub    v20, zero_v, v14
+    vmudh   n_f, v14, h.e1          | slv v14, SIDES(s3)
+    vmadh   n_f, h, v20.e1          | slv v15, SIDES+4(s3)
+    vsar    n_i, 0                  | ldv h.b4, SIDES(s3)
+    vsar    n_f, 1
+    mfc2    t0, n_i.e0
+    mfc2    t5, n_f.e0
+    ; 1 through the area and the heights.
+    vrcph   s_i.e7, n_i.e0
+    vrcpl   s_f.e7, n_f.e0          | or t5, t5, t0
+    vrcph   s_i.e7, zero_v.e0       | beqz t5, .away
+    vrcp    s_f.e0, hy              | srl t0, t0, 31
+    vrcph   s_i.e0, zero_v.e0       | bne t0, t6, .away
+    vrcp    s_f.e2, my              | xori t0, t0, 1
+    vrcph   s_i.e2, zero_v.e0       | sll t0, t0, 7
+    vrcp    s_f.e4, ly              | or t0, t0, s8
+    vrcph   s_i.e4, zero_v.e0       | sh t0, 0(s3)
+    ; Newton's step for all of them.
+    vmov    h.e7, n_f.e0            | andi t5, t1, 3
+    vmov    v21.e7, n_i.e0          | sll t5, t5, 14
+    vmudn   v14, s_f, less_four     | subu t5, zero, t5
+    vmadh   v15, s_i, less_four
+    vmudl   v11, s_f, h.q1
+    vmadm   v11, s_i, h.q1
+    vmadn   v11, s_f, v21
+    vmadh   v12, s_i, v21           | lh t1, AT(a1)
+    vsub    v12, v12, one           | lh t2, AT(a2)
+    vmudl   v10, v11, v14           | sll t1, t1, 14
+    vmadm   v10, v12, v14           | sll t2, t2, 14
+    vmadn   n_f, v11, v15           | sw t2, SIDES(s3)
+    vmadh   n_i, v12, v15
+    ; The slopes, and where H and M are on the line above.
+    vmudn   v10, n_f, h             | mtc2 t5, above_f
+    vmadh   v10, n_i, h             | sra t5, t5, 16
+    vsar    s_f, 1                  | mtc2 t5, above_i
+    vsar    s_i, 0                  | mtc2 t1, above.e3
+    vsub    back, zero_v, h
+    vmudl   v10, s_f, above_f       | sra t1, t1, 16
+    vmadm   v10, s_i, above_f       | mtc2 t1, above.e2
+    vmadn   v11, s_f, above_i       | ssv s_i.e4, SIDES+4(s3)
+    vmadh   v12, s_i, above_i       | ssv s_f.e4, SIDES+6(s3)
+    vaddc   v11, v11, above.e3      | ssv s_i.e0, SIDES+12(s3)
+    vadd    v12, v12, above.e2      | ssv s_f.e0, SIDES+14(s3)
+    ssv     s_i.e2, SIDES+20(s3)
+    ssv     s_f.e2, SIDES+22(s3)
+    ssv     v12.e0, SIDES+8(s3)
+    ssv     v11.e0, SIDES+10(s3)
+    ssv     v12.e2, SIDES+16(s3)
+    ssv     v11.e2, SIDES+18(s3)
+    ; Red, green, blue and clearness, the place on the texture, 1 through z, and the depth.
+    vxor    v21, v21, v21           | luv v10, COLOR(a1)
+    luv     v11, COLOR(a2)
+    luv     v12, COLOR(a3)
+    vmudl   v10, v10, down_7        | andi t0, s8, 0x200
+    vmudl   v11, v11, down_7        | beqz t0, .bare
+    vmudl   v12, v12, down_7
+    ; The nearest corner has 1 there, so that as many bits as there are count.
+    lsv     z_i.e0, SEEN+4(a1)
+    lsv     z_i.e1, SEEN+4(a2)
+    lsv     z_i.e2, SEEN+4(a3)
+    lsv     z_f.e0, SEEN_F+4(a1)
+    lsv     z_f.e1, SEEN_F+4(a2)
+    lsv     z_f.e2, SEEN_F+4(a3)
+    vsubc   v14, z_f, z_f.e1        | lsv w_i.e4, OVER(a1)
+    vlt     z_i, z_i, z_i.e1        | lsv w_i.e5, OVER(a2)
+    vmrg    z_f, z_f, z_f.e1        | lsv w_i.e6, OVER(a3)
+    vsubc   v14, z_f, z_f.e2        | lsv w_f.e4, OVER_F(a1)
+    vlt     z_i, z_i, z_i.e2        | lsv w_f.e5, OVER_F(a2)
+    vmrg    z_f, z_f, z_f.e2        | lsv w_f.e6, OVER_F(a3)
+    vmudl   v14, w_f, z_f.e0        | llv v29.b8, PLACE(a1)
+    vmadm   v14, w_i, z_f.e0        | llv v30.b8, PLACE(a2)
+    vmadn   v14, w_f, z_i.e0        | llv v31.b8, PLACE(a3)
+    vmadh   w, w_i, z_i.e0          | li t0, 0x0F
+    vmulf   v29, v29, w.h0          | ctc2 t0, 1
+    vmulf   v30, v30, w.h1
+    vmulf   v31, v31, w.h2
+    vmrg    v10, v10, v29
+    vmrg    v11, v11, v30
+    vmrg    v12, v12, v31
+    vmov    v10.e6, w.e4
+    vmov    v11.e6, w.e5
+    vmov    v12.e6, w.e6
+.bare:
+    lsv     v10.e7, DEEP(a1)
+    lsv     v11.e7, DEEP(a2)
+    lsv     v12.e7, DEEP(a3)
+    lsv     v21.e7, DEEP+2(a1)
+    lsv     v22.e7, DEEP+2(a2)
+    lsv     v23.e7, DEEP+2(a3)
+    vsubc   v22, v22, v21
+    vsub    v11, v11, v10           ; along M
+    vsubc   v23, v23, v21
+    vsub    v12, v12, v10           ; along H
+    vmudn   n_f, n_f, four
+    vmadh   n_i, n_i, four
+    ; Along x and y.
+    vmudn   v14, v22, hy
+    vmadh   v14, v11, hy
+    vmadn   v14, v23, back_my
+    vmadh   v14, v12, back_my
+    vsar    dx_f, 1
+    vsar    dx_i, 0
+    vmudn   v14, v23, mx
+    vmadh   v14, v12, mx
+    vmadn   v14, v22, back_hx
+    vmadh   v14, v11, back_hx
+    vsar    dy_f, 1
+    vsar    dy_i, 0
+    vmudl   v14, dx_f, n_f.e7
+    vmadm   v14, dx_i, n_f.e7
+    vmadn   dx_f, dx_f, n_i.e7
+    vmadh   dx_i, dx_i, n_i.e7
+    vmudl   v14, dy_f, n_f.e7
+    vmadm   v14, dy_i, n_f.e7
+    vmadn   dy_f, dy_f, n_i.e7      | sdv dx_i.b0, SHADES+8(s3)
+    vmadh   dy_i, dy_i, n_i.e7      | sdv dx_f.b0, SHADES+24(s3)
+    ; Along H: that along y, and along x as much as it has.
+    vmadl   v14, dx_f, s_f.e0       | sdv dy_i.b0, SHADES+40(s3)
+    vmadm   v14, dx_i, s_f.e0       | sdv dy_f.b0, SHADES+56(s3)
+    vmadn   de_f, dx_f, s_i.e0      | andi t0, s8, 0x200
+    vmadh   de_i, dx_i, s_i.e0      | addiu t5, s3, TEXELS
+    vmudl   v14, de_f, above_f      | sdv de_i.b0, SHADES+32(s3)
+    vmadm   v14, de_i, above_f      | sdv de_f.b0, SHADES+48(s3)
+    vmadn   at_f, de_f, above_i
+    vmadh   at_i, de_i, above_i
+    vaddc   at_f, at_f, v21
+    vadd    at_i, at_i, v10
+    sdv     at_f.b0, SHADES+16(s3)
+    beqz    t0, .deep
+    sdv     at_i.b0, SHADES(s3)
+    sdv     at_i.b8, 0(t5)
+    sdv     dx_i.b8, 8(t5)
+    sdv     at_f.b8, 16(t5)
+    sdv     dx_f.b8, 24(t5)
+    sdv     de_i.b8, 32(t5)
+    sdv     dy_i.b8, 40(t5)
+    sdv     de_f.b8, 48(t5)
+    sdv     dy_f.b8, 56(t5)
+    addiu   t5, t5, 64
+.deep:
+    ssv     at_i.e7, 0(t5)
+    ssv     at_f.e7, 2(t5)
+    ssv     dx_i.e7, 4(t5)
+    ssv     dx_f.e7, 6(t5)
+    ssv     de_i.e7, 8(t5)
+    ssv     de_f.e7, 10(t5)
+    ssv     dy_i.e7, 12(t5)
+    ssv     dy_f.e7, 14(t5)
+    addiu   t7, t5, 16
+    j       send
+    subu    t7, t7, s3
+.away:
+    jr      ra
+    nop

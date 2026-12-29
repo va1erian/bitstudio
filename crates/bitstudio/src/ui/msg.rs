@@ -103,6 +103,8 @@ pub enum Cmd {
     TargetSnes,
     /// Run for PlayStation.
     TargetPs1,
+    /// Run for Nintendo 64.
+    TargetNintendo64,
     /// Light theme.
     Light,
     /// Dark theme.
@@ -195,6 +197,7 @@ pub const COMMANDS: &[Cmd] = &[
     Cmd::TargetMegaDrive,
     Cmd::TargetSnes,
     Cmd::TargetPs1,
+    Cmd::TargetNintendo64,
     Cmd::Light,
     Cmd::Dark,
     Cmd::Sound,

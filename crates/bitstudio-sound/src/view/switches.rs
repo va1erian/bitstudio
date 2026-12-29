@@ -62,7 +62,7 @@ fn width(target: Target) -> f32 {
         Target::Pc | Target::Pc3d => 48.0,
         Target::MegaDrive => 96.0,
         Target::Snes => 120.0,
-        Target::Ps1 => 100.0,
+        Target::Ps1 | Target::Nintendo64 => 100.0,
     }
 }
 

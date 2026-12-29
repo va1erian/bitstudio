@@ -21,6 +21,8 @@ mod mixed;
 mod moving;
 #[path = "conformance/near.rs"]
 mod near;
+#[path = "conformance/nintendo.rs"]
+mod nintendo;
 #[path = "conformance/on_screen.rs"]
 mod on_screen;
 #[path = "conformance/over.rs"]
@@ -47,6 +49,10 @@ mod staged;
 use common::machine;
 use rivet_machine::{Button, Machine, Pad};
 use rivet_project::{Target, Unsaved};
+
+/// The machines of 3D projects that show the same to the pixel. The third has a depth for each
+/// pixel, and textures that do not bend: `nintendo.rs` looks at its pictures.
+const ALIKE: [Target; 2] = [Target::Pc3d, Target::Ps1];
 
 /// Every machine shows at least this much.
 const WIDTH: usize = 256;

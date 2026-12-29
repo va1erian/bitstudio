@@ -6,7 +6,7 @@ use crate::figures::{BOX, LIMB};
 use crate::levels;
 use crate::meshes::difference;
 use rivet_machine::{Lacks, Pad};
-use rivet_project::{Target, Unsaved};
+use rivet_project::Unsaved;
 
 const WALKER: &str = "part body box.mesh 0 0.4 0\npart arm limb.mesh 0.5 0.3 0 on=body
 move stand\npose 5 arm=0,0,40\nmove walk\npose 5 arm=0,80,0\n";
@@ -40,7 +40,7 @@ fn shown(each: &str, rate: u16) -> (Vec<[u8; 4]>, Lacks) {
     let mut files = files();
     let manifest = format!("title = \"Test\"\nkind = \"3d\"\nrate = {rate}\n");
     files.insert("rivet.toml".into(), manifest.into());
-    let [pc, console] = Target::SPACE.map(|target| {
+    let [pc, console] = crate::ALIKE.map(|target| {
         let mut machine = machine(&source, &files, target);
         for _ in 0..20 {
             machine.step([Pad(0); 2]).expect("it runs");

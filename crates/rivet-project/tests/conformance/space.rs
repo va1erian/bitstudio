@@ -261,13 +261,15 @@ fn every_button_is_read() {
         }
         pad
     };
-    let [pc, console] = Target::SPACE.map(|target| {
+    let [pc, consoles @ ..] = Target::SPACE.map(|target| {
         let mut machine = machine(&source, &files(), target);
         logged(machine.as_mut(), 90, pad)
     });
     assert_eq!(pc[..4], [0, 101, 101, 101]);
     assert_eq!(pc.len(), count * 4 + count + 3);
-    assert_eq!(console, pc);
+    for console in consoles {
+        assert_eq!(console, pc);
+    }
 }
 
 #[test]

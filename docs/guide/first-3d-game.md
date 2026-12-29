@@ -1,7 +1,7 @@
 # Your first 3D game
 
 Choose **File > New project** and pick **3D walk**, then press F5: a yard to walk around in,
-with gems to find. It runs on the PC and on a PlayStation. This page builds it again from
+with gems to find. It runs on the PC, on a PlayStation and on a Nintendo 64. This page builds it again from
 an empty `src/main.rv` and an empty level, to show what the parts are. Read [your first game](first-game.md)
 before, as entities and systems are the same here.
 

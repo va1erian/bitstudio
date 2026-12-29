@@ -6,8 +6,10 @@ use std::fmt::Write as _;
 use rivet_machine::{Machine, Pad, encode_png};
 use rivet_project::{Game, Target, Unsaved};
 
+use crate::ALIKE;
 use crate::common::{game, machine, project};
 use crate::levels;
+use crate::nintendo::looks_like;
 
 /// The points along each side of a hill.
 const SIDE: usize = 30;
@@ -107,7 +109,7 @@ fn lit(picture: &[[u8; 4]], part: usize, lines: std::ops::Range<usize>) -> usize
 fn each_stage_shows_what_it_has() {
     let files = files();
     let source = format!("{NAMES}\n{TOUR}");
-    let [pc, console] = Target::SPACE.map(|target| {
+    let [pc, console] = ALIKE.map(|target| {
         let mut machine = machine(&source, &files, target);
         shown(machine.as_mut(), 4)
     });
@@ -137,6 +139,20 @@ fn each_stage_shows_what_it_has() {
     }
     assert_eq!(console[0], console[2]);
     assert_eq!(console[1], console[3]);
+}
+
+/// A picture that the stage does not have is left out, and what is drawn after it is not.
+#[test]
+fn stages_look_alike_on_a_nintendo_64() {
+    let files = files();
+    let source = format!("{NAMES}\n{TOUR}");
+    let [pc, nintendo] = [Target::Pc3d, Target::Nintendo64].map(|target| {
+        let mut machine = machine(&source, &files, target);
+        shown(machine.as_mut(), 4)
+    });
+    for (turn, (pc, nintendo)) in pc.iter().zip(&nintendo).enumerate() {
+        looks_like(pc, nintendo, 5, &format!("turn {turn}"));
+    }
 }
 
 #[test]

@@ -8,9 +8,8 @@
 //! cartridge stays through a reset, and can be taken out and put in again.
 //!
 //! The PlayStation has a picture of 320x240. Its core has only the first pad
-//! and the first memory card.
-//!
-//! No backend builds for the Nintendo 64 yet, so [`load`] has no target for it.
+//! and the first memory card. The Nintendo 64 has the same picture, and two pads with a
+//! stick.
 
 mod card;
 mod console;
@@ -42,5 +41,6 @@ pub fn load(target: Target, rom: Vec<u8>) -> Result<Box<dyn Machine>, MachineErr
         Target::MegaDrive => Ok(Box::new(MegaDrive::new(rom)?)),
         Target::Snes => Ok(Box::new(Snes::new(rom)?)),
         Target::Ps1 => Ok(Box::new(PlayStation::new(rom)?)),
+        Target::Nintendo64 => Ok(Box::new(Nintendo64::new(rom)?)),
     }
 }

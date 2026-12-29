@@ -35,6 +35,17 @@ const BUTTONS: [(Button, u16); 12] = [
 /// same file).
 const STICK_REACH: i32 = 90;
 
+/// The core has no registers of the memory chips, so that the start code of a cartridge finds
+/// no memory when it sets them up. It leaves that out if this register of the memory's
+/// interface is not 0, as after the button for a reset (`ipl3.c` and `rdram.c` in libdragon's
+/// `boot`; the names are theirs).
+const RI_SELECT: usize = 3;
+const MEMORY_IS_UP: u32 = 0x14;
+
+/// Where the memory with a battery is for the chip that reads cartridges (`SAVE_PI_BASE` in
+/// the core's `save.rs`).
+const SAVES_AT: u32 = 0x0800_0000;
+
 /// A running Nintendo 64 with its cartridge.
 pub struct Nintendo64 {
     rom: Vec<u8>,
@@ -48,6 +59,8 @@ pub struct Nintendo64 {
     resampler: Option<(u32, Resampler)>,
     /// Samples produced and not taken yet.
     samples: Vec<[f32; 2]>,
+    /// What the cartridge had saved when someone last looked.
+    saved: Vec<u8>,
 }
 
 /// Lines beyond this many are dropped until someone takes the log.
@@ -66,6 +79,7 @@ impl Nintendo64 {
         rom::nintendo_64(&cartridge)?;
         let system = power_on(&cartridge)?;
         Ok(Nintendo64 {
+            saved: system.bus.cart.save().to_vec(),
             rom: cartridge,
             system: Some(system),
             rgba: black(),
@@ -74,6 +88,23 @@ impl Nintendo64 {
             resampler: None,
             samples: Vec::new(),
         })
+    }
+
+    /// Starts again with these bytes in the memory of the cartridge that has a battery.
+    fn restart(&mut self, saved: &[u8]) {
+        self.rgba = black();
+        self.line.clear();
+        self.lines.clear();
+        self.resampler = None;
+        self.samples.clear();
+        // The same cartridge was started before, so this cannot fail in practice; if it
+        // does, `step` reports the console as crashed.
+        self.system = power_on(&self.rom).ok();
+        if let Some(system) = &mut self.system {
+            for (at, byte) in (SAVES_AT..).zip(saved) {
+                system.bus.cart.save_device_mut().pi_write(at, *byte);
+            }
+        }
     }
 
     /// Keeps what the console was heard to play in the last picture.
@@ -130,6 +161,9 @@ fn power_on(rom: &[u8]) -> Result<System, MachineError> {
     let start = || {
         let mut system = System::new(0);
         boot::hle_boot(&mut system, rom).ok()?;
+        system.bus.rcp.ri[RI_SELECT] = MEMORY_IS_UP;
+        let pads = [true, true, false, false];
+        system.bus.cart.pif_set_controllers_connected(pads);
         Some(system)
     };
     let system = catch_unwind(AssertUnwindSafe(start));
@@ -142,7 +176,10 @@ fn pad_word(pad: Pad) -> u32 {
     let held = BUTTONS.iter().filter(|(button, _)| pad.held(*button));
     let held = held.fold(0, |all, (_, bit)| all | bit);
     let stick = pad.stick();
-    let [x, up] = [stick.x, stick.up].map(|part| i32::from(part) * STICK_REACH / 127);
+    let [x, up] = [stick.x, stick.up].map(|part| {
+        let part = i32::from(part) * STICK_REACH;
+        (part + part.signum() * 63) / 127
+    });
     u32::from(held) << 16 | (x as u32 & 0xFF) << 8 | up as u32 & 0xFF
 }
 
@@ -217,13 +254,29 @@ impl Machine for Nintendo64 {
     }
 
     fn reset(&mut self) {
-        self.rgba = black();
-        self.line.clear();
-        self.lines.clear();
-        self.resampler = None;
-        self.samples.clear();
-        // The same cartridge was started before, so this cannot fail in practice; if it
-        // does, `step` reports the console as crashed.
-        self.system = power_on(&self.rom).ok();
+        let system = self.system.as_ref();
+        let saved = system.map_or(self.saved.clone(), |s| s.bus.cart.save().to_vec());
+        self.restart(&saved);
+    }
+
+    fn insert_save(&mut self, bytes: &[u8]) {
+        if bytes.len() == self.saved.len() {
+            self.saved = bytes.to_vec();
+        } else {
+            self.saved.fill(0);
+        }
+        self.restart(&self.saved.clone());
+    }
+
+    fn take_save(&mut self) -> Option<Vec<u8>> {
+        let saved = self.system.as_ref()?.bus.cart.save();
+        if saved == self.saved {
+            return None;
+        }
+        self.saved = saved.to_vec();
+        Some(self.saved.clone())
     }
 }
+
+#[cfg(test)]
+mod blank_tests;

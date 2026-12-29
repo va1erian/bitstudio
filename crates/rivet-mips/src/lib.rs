@@ -1,13 +1,13 @@
-//! MIR to MIPS I machine code, for the R3000 of a PlayStation.
+//! MIR to MIPS machine code, for the R3000 of a PlayStation and the VR4300 of a Nintendo 64.
 //!
 //! [`generate`] compiles a program to [`Item`]s, [`parse`] reads a runtime written
 //! by hand into the same, and [`link`] puts them together at an address. Of the
-//! console this crate knows only the instructions of its second processor, for the
-//! runtime: the hardware operations are calls to routines that it has under the names
+//! consoles this crate knows only the instructions of their second processors, for the
+//! runtimes: the hardware operations are calls to routines that it has under the names
 //! of [`routine`].
 //!
 //! Both kinds of code are written as if every instruction were finished before the
-//! next one begins. [`link`] adds what the processor wants: something in the slot
+//! next one begins. [`link`] adds what the [`Processor`] wants: something in the slot
 //! after each jump, and distance to what a load brings or the second processor gets.
 #![forbid(unsafe_code)]
 
@@ -29,6 +29,33 @@ pub use reg::Reg;
 
 /// The routine that divides fixed-point numbers, which generated code calls.
 pub const MATH: &str = include_str!("math.s");
+
+/// What the code is for. Compiled code uses only instructions that all of them have.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Processor {
+    /// MIPS I, the lowest byte of a number first.
+    R3000,
+    /// MIPS III, the highest byte first.
+    Vr4300,
+}
+
+impl Processor {
+    /// The bytes of a number in memory.
+    fn bytes(self, number: u32) -> [u8; 4] {
+        match self {
+            Processor::R3000 => number.to_le_bytes(),
+            Processor::Vr4300 => number.to_be_bytes(),
+        }
+    }
+
+    /// The bytes of the lower half of a number in memory.
+    fn half(self, number: u16) -> [u8; 2] {
+        match self {
+            Processor::R3000 => number.to_le_bytes(),
+            Processor::Vr4300 => number.to_be_bytes(),
+        }
+    }
+}
 
 /// Why code cannot be made.
 #[derive(Clone, Debug, PartialEq, Eq)]

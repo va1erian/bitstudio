@@ -27,7 +27,7 @@ rivet - build games for the Mega Drive, the Super Nintendo, the PlayStation and 
 `check` tells what is wrong; with --json each problem is a line of JSON, for
 programs. `models` looks at the meshes and figures of a 3D project: open edges, faces
 that go through each other, and how much is drawn in the wrong order; with --most
-it fails if that is more of a figure. A target is pc, md or snes, and in a 3D project pc or ps1. `build` makes every
+it fails if that is more of a figure. A target is pc, md or snes, and in a 3D project pc, ps1 or n64. `build` makes every
 target of the project unless some are named; --export also makes a PC
 program that runs without rivet, and --web a page that plays in a browser.
 `size` tells what takes the memories of the consoles. `run --record` starts

@@ -49,7 +49,11 @@ fn every_button_of_both_pads_is_held_and_pressed_in_3d() {
             // The other pad holds another one, so that neither is taken for the other.
             // The core that `rivet-emu` plays a PlayStation with has a first pad only.
             let other = Button::ALL[(index + 5) % 12];
-            let two = if target.is_console() { 0 } else { other as i32 };
+            let two = if target == Target::Ps1 {
+                0
+            } else {
+                other as i32
+            };
             let one = button as i32;
             let turns = play(console.as_mut(), [Pad(one as u32), Pad(two as u32)]);
             assert_eq!(turns[0], [one, one, two, two], "{button:?}, {target:?}");

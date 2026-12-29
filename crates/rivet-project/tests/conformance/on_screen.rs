@@ -3,6 +3,7 @@
 use rivet_machine::Pad;
 use rivet_project::{MANIFEST, Target, Unsaved};
 
+use crate::ALIKE;
 use crate::common::machine;
 
 /// A sheet that has a corner at its place and is seen from everywhere before it.
@@ -45,7 +46,7 @@ fn the_pixel_of_a_place_is_the_one_where_it_is_drawn() {
              }}
              system show {{ space.draw(FLAG, vec({at}), {yaw}, 0, 0, color(255, 255, 255)); }}"
         );
-        let [pc, console] = Target::SPACE.map(|target| run(&source, target));
+        let [pc, console] = ALIKE.map(|target| run(&source, target));
         assert_eq!(pc.0, console.0, "{at}");
         let [x, y, depth] = pc.0[..] else {
             panic!("{:?}", pc.0);

@@ -1,0 +1,334 @@
+; The geometry of a picture, on the RSP. The main processor writes down what is to be drawn as
+; orders of two words (`runtime/orders.s`), and this makes commands for the drawing chip of
+; them, the RDP, which draws beside it.
+;
+; Vectors have eight lanes of 16 bits. A number with 16 bits before and 16 after the point is
+; in two of them, `i` with the upper and `f` with the lower half. What multiplies those is as
+; libdragon does it (`include/rsp.inc` and `include/rsp_rdpq_tri.inc`, both Unlicense).
+
+; The registers of the unit for the way to the main memory and to the RDP.
+DMA_HERE = 0
+DMA_THERE = 1
+DMA_READ = 2
+DMA_WRITE = 3
+DMA_FULL = 5
+DMA_BUSY = 6
+RDP_START = 8
+RDP_END = 9
+RDP_AT = 10
+
+; A corner of a face as it is seen: x and y in quarters of a pixel, how deep it is as the RDP
+; has it, red, green, blue and how clear it is of fog, its place on the texture, and then where
+; the camera sees it in 4096ths of the 256th of a unit, and 1 through its depth.
+CORNER = 32
+AT = 0
+DEEP = 4
+FLAGS = 7               ; the lowest byte of the depth
+COLOR = 8
+PLACE = 12
+SEEN = 16               ; x, y, z, the upper halves
+OVER = 22               ; 1 through z, its upper half
+SEEN_F = 24             ; the lower halves
+OVER_F = 30
+
+; What is odd about a corner. All but the last two leave a face out if all its corners are so.
+LEFT = 1
+RIGHT = 2
+ABOVE = 4
+BELOW = 8
+NEAR = 16
+GONE = 64               ; all fog
+WIDE = 32               ; farther beside the picture than the RDP should be given
+
+; Of a batch: at most so many corners, in blocks of 8 with BLOCK bytes before they are seen.
+CORNERS = 48
+BLOCK = 128
+FACES = 112
+SLOT = 176              ; the bytes of the longest command
+PART = 3*CORNER         ; the corners of a part of a face,
+PARTS = 3               ; of which so many wait at most (`parts.rsp`)
+
+section data
+; What has a name in vector loads is in the last quarter, where they reach it from `zero`.
+corners: ds CORNERS*CORNER
+faces:  ds FACES*6
+cutting: ds 2*8*CORNER
+waiting: ds PARTS*PART
+out:    ds 2*SLOT
+orders: ds ORDER_BYTES
+; What a mesh is drawn with (`runtime/mesh.s` writes it).
+state:  ds STATE_BYTES
+LAMPS = 98              ; in it: how many lamps there are,
+MIRRORED = 100          ; and whether the corners go the other way around
+
+numbers: dh 1, 8, 256, -2, 0x0200, 0xFF00, 0x7FFF, 640
+        dh 480, 3600, 2, 1280, 4, 960, NEAR, 0x8000
+        dh WIDE, GONE, 4, -4, 0, 0, 0, 0
+; The planes that faces are cut at, one in each lane: the nearest depth, and 900 pixels to
+; the left, right, above and below. How much of x, y and z is in the distance from each.
+planes: dh 0, 1, -1, 0, 0, 0, 0, 0
+        dh 0, 0, 0, 1, -1, 0, 0, 0
+        dh 8192, 7200, 7200, 7200, 7200, 0, 0, 0
+        dh -8192, 0, 0, 0, 0, 0, 0, 0
+; What the main processor writes before it lets this run: where the orders are, and the buffer
+; for commands.
+begin:  dw 0
+buffer: dw 0
+
+section code
+zero_v = $v0
+turn_1 = $v1            ; the turn of the mesh, row by row
+turn_2 = $v2            ; and the upper half of where it is
+rest = $v3              ; the lower half, and the lens and what is too near
+light = $v4
+glow = $v5
+shade = $v6             ; and the fog
+k = $v7
+k2 = $v8
+k3 = $v9
+one = $v7.e0
+eight = $v7.e1
+upper = $v7.e2          ; times this is 8 bits up
+less_two = $v7.e3
+down_7 = $v7.e4         ; the upper half of a product with it is 7 bits down
+high_byte = $v7.e5
+most = $v7.e6
+middle_x = $v7.e7
+middle_y = $v8.e0
+wide = $v8.e1
+two = $v8.e2
+width = $v8.e3
+height = $v8.e5
+near_flag = $v8.e6
+half = $v8.e7
+wide_flag = $v9.e0
+gone_flag = $v9.e1
+four = $v9.e2
+is_seen = $v4.e3         ; written for each batch
+less_four = $v9.e3
+
+; s0 is the next order, s1 and s2 are for the orders, s3 is where the next command is put
+; together, s4 where it goes in the main memory and s5 where there is no more room for the
+; longest. s6 and s7 are for the orders, and gp is where the orders after these are.
+start:
+    vxor    zero_v, zero_v, zero_v  | lw gp, begin(zero)
+    lqv     k, numbers(zero)
+    lqv     k2, numbers+16(zero)
+    lqv     k3, numbers+32(zero)
+    lw      s4, buffer(zero)
+    li      s3, out
+    lui     s5, BUFFER_PAGES
+    addu    s5, s4, s5
+    mtc0    s4, RDP_START
+    li      s0, orders+ORDER_BYTES
+next_order:
+    li      t0, orders+ORDER_BYTES
+    bne     s0, t0, .there
+    move    a1, gp
+    li      a2, orders
+    jal     fetch
+    li      t0, ORDER_BYTES-1
+    addiu   gp, gp, ORDER_BYTES
+    li      s0, orders
+.there:
+    lw      a0, 0(s0)
+    lw      a1, 4(s0)
+    addiu   s0, s0, 8
+    srl     t0, a0, 28
+    beqz    t0, finish
+    addiu   t0, t0, -1
+    beqz    t0, take_state
+    addiu   t0, t0, -1
+    beqz    t0, take_batch
+    addiu   t0, t0, -1
+    beqz    t0, copy_commands
+    nop
+
+; Has the RDP go on at a1 up to a0, once it has read everything else. This is the last order
+; before the end.
+hand_over:
+    jal     flush
+    nop
+    jal     drain
+    nop
+    mtc0    a1, RDP_START
+    b       next_order
+    move    s4, a0
+
+finish:
+    jal     flush
+    nop
+    break
+    b       start
+    nop
+
+; Brings t0+1 bytes from a1 to a2, and waits for them and for all before them. Changes t1.
+fetch:
+    mfc0    t1, DMA_FULL
+    bnez    t1, fetch
+    nop
+    mtc0    a2, DMA_HERE
+    mtc0    a1, DMA_THERE
+    mtc0    t0, DMA_READ
+.wait:
+    mfc0    t1, DMA_BUSY
+    bnez    t1, .wait
+    nop
+    jr      ra
+    nop
+
+; Tells the RDP of everything that was sent. Changes t0.
+flush:
+    mfc0    t0, DMA_BUSY
+    bnez    t0, flush
+    nop
+    jr      ra
+    mtc0    s4, RDP_END
+
+; Waits until the RDP has read all that it was told of. It could be given the next list before
+; that, but not every emulator knows it. Changes t0 and t1.
+drain:
+    mfc0    t0, RDP_AT
+    mfc0    t1, RDP_END
+    bne     t0, t1, drain
+    nop
+    jr      ra
+    nop
+
+; Sends the t7 bytes of commands at s3, and sets s3 to where the next ones go. Changes t0 to
+; t2.
+send:
+    mfc0    t0, DMA_BUSY
+    bnez    t0, send
+    addu    t1, s4, t7
+    ; What was sent before has come.
+    sltu    t0, s5, t1
+    bnez    t0, .full
+    mtc0    s4, RDP_END
+.room:
+    mtc0    s3, DMA_HERE
+    mtc0    s4, DMA_THERE
+    addiu   t0, t7, -1
+    mtc0    t0, DMA_WRITE
+    li      t0, out+out+SLOT
+    subu    s3, t0, s3
+    jr      ra
+    addu    s4, s4, t7
+.full:
+    move    t2, ra
+    jal     drain
+    nop
+    move    ra, t2
+    lw      s4, buffer(zero)
+    b       .room
+    mtc0    s4, RDP_START
+
+; Copies a0 bytes of commands from a1.
+copy_commands:
+    sll     s1, a0, 8
+    srl     s1, s1, 8
+.part:
+    li      t7, SLOT
+    slt     t0, s1, t7
+    beqz    t0, .whole
+    move    a2, s3
+    move    t7, s1
+.whole:
+    jal     fetch
+    addiu   t0, t7, -1
+    jal     send
+    subu    s1, s1, t7
+    bgtz    s1, .part
+    addu    a1, a1, t7
+    b       next_order
+    nop
+
+; Brings what a mesh is drawn with: a0 bytes from a1.
+take_state:
+    li      a2, state
+    andi    t0, a0, 0xFFF
+    jal     fetch
+    addiu   t0, t0, -1
+    lqv     turn_1, state(zero)
+    lqv     turn_2, state+16(zero)
+    lqv     rest, state+32(zero)
+    lqv     light, state+48(zero)
+    lqv     glow, state+64(zero)
+    b       next_order
+    lqv     shade, state+80(zero)
+
+; A batch at a1: a0 is how many blocks of corners it has, and in the lower half how many
+; faces. The highest bit of that half says that they only take light away from what is behind
+; them, and that of a1 that they have a texture.
+take_batch:
+    srl     s6, a0, 16
+    andi    s6, s6, 15
+    andi    s7, a0, 0x7FFF          ; three numbers of two bytes each
+    andi    t2, a0, 0x8000
+    srl     t2, t2, 15
+    addiu   t2, t2, -1
+    srl     t2, t2, 17              ; 0, or the most there is if they are seen
+    sll     t0, s7, 1
+    addu    s7, s7, t0
+    sll     s7, s7, 1
+    sll     t1, s6, 7
+    ; The corners end where the faces begin. As they are seen they take twice the room, from
+    ; the first byte on, and come no farther than those that are read by then.
+    li      s1, faces
+    subu    s1, s1, t1
+    addu    t0, t1, s7
+    addiu   t0, t0, 7
+    srl     t0, t0, 3
+    sll     t0, t0, 3
+    addiu   t0, t0, -1
+    li      s8, 0xCD00              ; a triangle with shade and depth
+    bgez    a1, .plain
+    lqv     v10, plain_most(zero)
+    li      s8, 0xCF00              ; and a texture
+    lqv     v10, texture_most(zero)
+.plain:
+    vmov    shade.e3, v10.e3
+    mtc2    t2, is_seen
+    jal     fetch
+    move    a2, s1
+    li      s2, corners
+.block:
+    jal     see_block
+    addiu   s6, s6, -1
+    bgtz    s6, .block
+    nop
+    li      s2, faces
+    beqz    s7, next_order
+    addu    s7, s7, s2
+.face:
+    lhu     a1, 0(s2)
+    lhu     a2, 2(s2)
+    lhu     a3, 4(s2)
+    lbu     t1, FLAGS(a1)
+    lbu     t2, FLAGS(a2)
+    lbu     t3, FLAGS(a3)
+    addiu   s2, s2, 6
+    and     t0, t1, t2
+    and     t0, t0, t3
+    andi    t0, t0, LEFT|RIGHT|ABOVE|BELOW|NEAR|GONE
+    bnez    t0, .done
+    or      t1, t1, t2
+    or      t1, t1, t3
+    andi    t1, t1, NEAR|WIDE
+    bnez    t1, cut
+    nop
+    jal     face
+    nop
+.done:
+    bne     s2, s7, .face
+    nop
+    b       next_order
+    nop
+
+section data
+    align   16
+; The most that a colour may be, in the lane where `shade` has it: with a texture it counts
+; twice, and beyond one and a half the RDP would begin anew at 0.
+plain_most: dh 0, 0, 0, 0x7FFF, 0, 0, 0, 0
+texture_most: dh 0, 0, 0, 191*128, 0, 0, 0, 0
+section code
