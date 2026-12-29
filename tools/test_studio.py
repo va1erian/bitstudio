@@ -342,6 +342,14 @@ def rescales(browser: Browser, url: str) -> None:
         for scale in (2, 1.5, 3, 1):
             display.send("Emulation.setDeviceMetricsOverride",
                          {**SIZE, "deviceScaleFactor": scale, "mobile": False})
+            # The window follows with its next frame, and the old picture is even, too.
+            page.wait_for_function("""(scale) => {
+              const canvas = document.querySelector("canvas:not([data-raw-handle])");
+              const { width, height } = canvas.getBoundingClientRect();
+              return devicePixelRatio === scale && canvas.width === Math.round(width * scale)
+                && canvas.width === innerWidth * scale && canvas.height === Math.round(height * scale);
+            }""", arg=scale, timeout=5000)
+            page.wait_for_timeout(150)
             studio.until(f"even pixels at {scale}", lambda _: even(runs(page)), 5)
             # A click is where it was: on the start of the fifth line, then the ninth.
             for line in (5, 9):
