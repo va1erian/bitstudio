@@ -45,6 +45,23 @@ GRID = np.array([(r, g, b) for r in LEVELS for g in LEVELS for b in LEVELS])
 GRID_LAB = to_lab(to_linear(GRID))
 
 
+def between(ramp: np.ndarray, place: np.ndarray) -> np.ndarray:
+    """Colours in Oklab from a ramp of them, at places from 0, its first one, to that of its last."""
+    place = np.clip(place, 0, len(ramp) - 1)
+    return np.stack([np.interp(place, np.arange(len(ramp)), each) for each in ramp.T], -1)
+
+
+def to_shown(lab: np.ndarray) -> np.ndarray:
+    """The amounts of red, green and blue in sRGB, from 0 to 1, of colours in Oklab."""
+    light = np.clip((lab @ np.linalg.inv(TO_LAB).T) ** 3 @ np.linalg.inv(TO_CONES).T, 0, 1)
+    return np.where(light <= 0.0031308, light * 12.92, 1.055 * light ** (1 / 2.4) - 0.055)
+
+
+def mixed(colors: list, place: np.ndarray) -> np.ndarray:
+    """Bytes of sRGB between those of a ramp: see `between`."""
+    return np.round(255 * to_shown(between(to_lab(to_linear(np.array(colors))), place))).astype(np.uint8)
+
+
 def distances(points: np.ndarray, inks: np.ndarray) -> np.ndarray:
     """The squared distance of each point to each ink."""
     return ((points[:, None] - inks[None]) ** 2).sum(-1)

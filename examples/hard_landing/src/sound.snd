@@ -12,6 +12,7 @@ sound SLIDES { instrument: noise, volume: 6, speed: 8, slide: -10, notes: "C5", 
 sound OUCH { instrument: growl, volume: 13, speed: 6, slide: -20, notes: "G4 C4", priority: 3 }
 sound CLANG { instrument: bell, volume: 7, speed: 3, decay: 6, notes: "D6", priority: 0 }
 sound HIT { instrument: tom, volume: 8, speed: 3, decay: 6, notes: "C4", priority: 0 }
+sound SLICE { instrument: noise, volume: 9, speed: 3, decay: 6, slide: 50, notes: "C6 G5", priority: 1 }
 sound SPLAT { instrument: noise, volume: 10, speed: 6, decay: 5, slide: -40, notes: "G4" }
 sound THROW { instrument: noise, volume: 7, speed: 5, decay: 4, slide: 30, notes: "C5" }
 sound ALARM { instrument: bell, volume: 9, speed: 3, notes: "A5 A5" }

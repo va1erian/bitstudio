@@ -21,6 +21,7 @@ It needs Python 3.11, `numpy` and `pillow`; painting also needs `GOOGLE_AI_APIKE
 | 3 | `grid.py` | Measures the size of the squares (18.96 dots, say), follows their lines, and makes one pixel of each |
 | 4 | `sheet.py`, `tidy.py` | Cuts the frames without cutting off hats, sets them in place, and takes away crumbs and pinholes |
 | 5 | `colour.py` | Finds the shades and gives them colours of the palette, all together, so that a shadow stays a shadow |
+| | `finish.py` | Does both to pieces, poses and scenes, and keeps the colours that were painted for consoles that show more |
 | 6 | `ground.py` | Makes tiles that repeat, four variants that fit beside each other, and the pieces for one ground on another |
 | 7 | `pieces.py` | Cuts pieces of a level out of a template that was painted over, sets each back to where its template is, and closes strips so that they repeat |
 | 8 | `preview.py` | Shows in `.pixel_forge/preview/` what was painted above what the game gets, and walkers as a GIF |
@@ -59,6 +60,7 @@ the model likes to paint on that grid, whatever it is told. For the things and b
 ```bash
 python tools/pixel_forge/make.py tools/pixel_forge/recipes/hard_landing.toml crab_body --paint  # asks for a sheet anew
 python tools/landing_art/make.py --reduce coast gunship crab                                    # builds the first stage of it
+python tools/landing_art/fine.py coast gunship crab                                             # and with more colours, from the sources
 ```
 
 What stands before a `scene` is painted on the canvas of that scene, with the scene shown in `like`: on a smaller canvas it gets coarser than

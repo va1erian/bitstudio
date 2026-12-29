@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image
 
 import inks
+import paintings
 from colors import LOOKS, STEP, ramp
 from space import SAMPLES
 
@@ -57,8 +58,9 @@ def sprite(name: str, line=True) -> np.ndarray:
         here = best == n
         if here.any():
             colors = np.array(ramp(look))
-            step = np.clip(np.round(part * (len(colors) - 1) + part_dither), 0, len(colors) - 1).astype(int)
-            out[here, :3] = colors[step[here]]
+            place = part[here] * (len(colors) - 1)
+            step = np.clip(np.round(place + part_dither[here]), 0, len(colors) - 1).astype(int)
+            out[here, :3] = inks.mixed(colors, place) if paintings.in_full() else colors[step]
             out[here, 3] = 255
     return outlined(out, best) if line else out
 

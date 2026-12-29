@@ -54,6 +54,7 @@ thing flyer 1860 50
 thing guard 1950 152
 thing hound 2100 136
 thing turret 2164 96
+thing special 2180 96
 thing hound 2230 136
 thing ambush 2230 90 who=landing_party
 thing thrower 2260 144

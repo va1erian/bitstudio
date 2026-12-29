@@ -57,6 +57,7 @@ thing press 1960 8 reach=112 late=70
 thing drone 2040 40
 thing press 2090 8 reach=88 late=140
 thing guard 2230 104
+thing special 2240 104
 thing flyer 2280 50
 thing ambush 2300 80 who=last_stand
 thing mortar 2440 160

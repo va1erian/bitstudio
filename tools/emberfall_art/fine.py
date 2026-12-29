@@ -76,12 +76,6 @@ def sheet_of(name, lights):
     return Sheet(name, pictures[0].shape, np.array(kind), np.array(flip), np.array(kinds))
 
 
-def soft(lab):
-    """Tiles as they are seen from afar, where a dither is an even colour."""
-    wide = np.pad(lab, ((0, 0), (1, 1), (1, 1), (0, 0)), mode="edge")
-    return sum(wide[:, 1 + down : 9 + down, 1 + along : 9 + along] for down in (-1, 0, 1) for along in (-1, 0, 1)) / 9
-
-
 # From how many looks on a tile of the game is what they have in common: a grain that is only in one
 # of them would be seen again and again, like scales.
 VARIED = 4
@@ -130,10 +124,10 @@ def chosen(book, sheet, places, tiles):
     own = now[kind]
     turned = np.where(own > 0, np.where(turned > 0, turned, own), 0)
     out, far = now.copy(), np.zeros(len(turned))
-    aim = soft(book.lab(now))
+    aim = quantize.soft(book.lab(now))
     for at in range(0, len(turned), 4096):
         part = slice(at, at + 4096)
-        far[part] = ((soft(book.lab(turned[part])) - aim[kind[part]]) ** 2).sum((1, 2, 3))
+        far[part] = ((quantize.soft(book.lab(turned[part])) - aim[kind[part]]) ** 2).sum((1, 2, 3))
     order = np.argsort(kind, kind="stable")
     ends = np.searchsorted(kind[order], np.arange(len(now) + 1))
     for number, (one, end) in enumerate(zip(ends, ends[1:])):
@@ -195,7 +189,7 @@ def make_family(family):
         # Each sheet is a whole then. The dots of a small one count more, or it would get no colour.
         dots = np.array([each.sum() for each in np.split(solid, np.cumsum(counts)[:-1])])
         alone, seen = np.repeat(np.arange(len(sheets)), counts), np.repeat((dots.max() / dots) ** SMALL, counts)
-    levels, numbers = quantized(np.concatenate(colors), solid, seen, alone, family.palettes)
+    levels, numbers = quantize.quantized(np.concatenate(colors), solid, seen, alone, family.palettes)
     ends = np.cumsum(counts)[:-1]
     shown = np.vstack([np.zeros(3), quantize.to_lab(levels[:, 0])])
     flat = []
@@ -213,27 +207,13 @@ def make_family(family):
 def off(sheet, wanted, shown):
     """How far kinds of tiles are from the colours wanted, seen from afar."""
     solid = sheet.kinds[:, 0] > 0
-    return np.sqrt((soft(np.where(solid[..., None], shown - wanted, 0)) ** 2).sum(3)[solid].mean())
+    return np.sqrt((quantize.soft(np.where(solid[..., None], shown - wanted, 0)) ** 2).sum(3)[solid].mean())
 
 
 def is_flat(sheet, wanted, shown):
     """Whether a sheet has lost what the coarse one shows with its dithers: its palette then has too
     few colours for it, and it needs another one in `finecast.py`."""
     return off(sheet, wanted, shown) > max(FLAT, SEEN * off(sheet, wanted, blends.INKS_LAB[sheet.kinds[:, 0]]))
-
-
-def quantized(colors, solid, seen, alone, count):
-    """The levels of all colours in each light, and for each dot of each tile 1 and the number of its
-    colour, or 0 where there is nothing. Tiles with the same number in `alone` have the same palette."""
-    at = np.nonzero(solid)
-    dots = colors.swapaxes(1, 2).swapaxes(2, 3)[at]
-    of_all = np.zeros(alone.max() + 1)
-    np.maximum.at(of_all, alone, seen)
-    tiles = quantize.Tiles(dots, alone[at[0]], of_all, quantize.CROWDED if count == 1 else quantize.HUE)
-    palettes = quantize.palettes_for(tiles, count)
-    numbers = np.zeros(solid.shape, int)
-    numbers[at] = quantize.painted(tiles, palettes) + 1
-    return palettes.colors, numbers
 
 
 def save(sheet, numbers, levels, name):

@@ -9,12 +9,11 @@ from PIL import Image
 import casts
 import cliffs
 import inks
+import paintings
 import skies
 
 TILE = 8
 RENDERS = pathlib.Path(__file__).parents[2] / "target/landing_art"
-# Pieces that Nano Banana 3 has painted over their renders: see `tools/pixel_forge`.
-PAINTED = pathlib.Path(__file__).parent / "painted"
 # How deep things sink into the ground, in pixels. Painted ones stand on it instead: where both are in one
 # tile, each thing would need tiles of its own at each place.
 FEET = 4
@@ -36,16 +35,11 @@ SOIL = 28
 DEEP = 0.55
 
 
-def is_painted(name: str) -> bool:
-    """Whether there is a piece that was painted, which goes before its render."""
-    return (PAINTED / f"{name}.png").is_file()
-
-
 def piece(name: str) -> tuple[np.ndarray, np.ndarray]:
     """The light of a piece at the size of the game, and where something is."""
-    if not is_painted(name):
+    if not paintings.there_is(name):
         return rendered(name)
-    dots = _painted_dots(name)
+    dots = paintings.dots(name)
     return inks.to_linear(dots[..., :3]), dots[..., 3] > 0
 
 
@@ -55,13 +49,9 @@ def painted_strip(name: str) -> tuple[tuple[np.ndarray, np.ndarray], int]:
     return piece(name), origin
 
 
-def _painted_dots(name: str) -> np.ndarray:
-    return np.asarray(Image.open(PAINTED / f"{name}.png").convert("RGBA"))
-
-
 def inks_of(name: str) -> np.ndarray:
     """The colours of a painted piece as numbers in `inks.GRID`."""
-    dots = _painted_dots(name)
+    dots = paintings.dots(name)
     colors = np.unique(dots[dots[..., 3] > 0][:, :3], axis=0)
     return np.unique(inks.distances(inks.to_lab(inks.to_linear(colors)), inks.GRID_LAB).argmin(1))
 
@@ -85,7 +75,7 @@ def distant(name: str) -> tuple[np.ndarray, np.ndarray]:
 
 def width_of(name: str) -> int:
     """How many cells a piece is wide."""
-    return (_painted_dots(name).shape[1] if is_painted(name) else casts.CASTS[f"{name}-"].size[0]) // TILE
+    return (paintings.dots(name).shape[1] if paintings.there_is(name) else casts.CASTS[f"{name}-"].size[0]) // TILE
 
 
 def joined(parts: tuple[tuple[str, int], ...]) -> tuple[np.ndarray, np.ndarray]:
@@ -143,7 +133,7 @@ class Land:
         cast = casts.CASTS.get(f"{name}-")
         at_x, at_y = cast.at if cast else (0, 0)
         rows, columns = there.shape
-        if is_painted(name) and 0 < rows - at_y <= FEET:
+        if paintings.there_is(name) and 0 < rows - at_y <= FEET:
             rows = at_y
         high = rows - top * TILE if high is None else high * TILE
         wide = columns - left * TILE if wide is None else wide * TILE
@@ -177,7 +167,7 @@ class Land:
     def ground(self, x: int, y: int, wide: int, name: str, phase=0, left=True, right=True, deep=True):
         """A piece of ground from its strip, with the ends that are seen. If it is `deep` it goes on
         below the strip."""
-        if is_painted(name):
+        if paintings.there_is(name):
             self._painted_ground(name, x, y, wide, phase, left, right)
             return
         rows = casts.CASTS[f"{name}-"].size[1] // TILE
@@ -236,7 +226,7 @@ class Land:
             row = y - 1 - step if up else y + step
             self.mark(x + i, row, 1, self.height - row, SOLID)
             self.solid[row, x + i] = (UP if up else DOWN) + i % 2
-        if is_painted(strip):
+        if paintings.there_is(strip):
             cliffs.slope(self, *painted_strip(strip), x, low, wide, up, phase)
         else:
             self.put(name, x, y)
@@ -378,6 +368,8 @@ def painted(light: np.ndarray, there: np.ndarray, count: int) -> tuple[np.ndarra
     lab = inks.to_lab(light)
     lab[..., 0] = 0.10 + 0.95 * lab[..., 0]
     lab[..., 1:] *= np.clip(lab[..., :1] / 0.42, 0.15, 1.0)
+    if paintings.in_full():
+        return lab, there
     spots = [np.s_[r:r + TILE, c:c + TILE] for r in range(0, there.shape[0], TILE) for c in range(0, there.shape[1], TILE)
              if there[r:r + TILE, c:c + TILE].any()]
     if count == 1:

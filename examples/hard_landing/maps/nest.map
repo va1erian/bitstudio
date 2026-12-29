@@ -50,6 +50,7 @@ thing husk 1740 136
 thing egg 1800 136 core=Core::Seeker
 thing leaper 1880 112
 thing polyp 2010 112
+thing special 2100 136
 thing ambush 2160 60 who=sleepwalkers
 thing leaper 2170 168
 thing husk 2220 168

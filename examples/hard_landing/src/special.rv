@@ -1,0 +1,127 @@
+// The special grenade. It lies in the level, and whoever touches it throws it at once, ahead and high:
+// no button is free on the pad of a Mega Drive. So one chooses when to run to it. In the air it bursts,
+// and the wave of fire takes all with it that it meets on its way.
+
+let SPECIAL = image("gfx/special.png", 24, 24, 1);
+
+enum Step { Lies, Flies, Bursts }
+
+struct Special { x: fix, y: fix, dx: fix, dy: fix, step: Step, time: u8 }
+
+// How long it flies, and how far.
+let FUSE: u8 = 34;
+let THROW_FAR: i16 = 82;
+// It is not thrown nearer than this to the edge of the screen: its wave would be wasted on what nobody sees.
+let INSIDE: i16 = 88;
+// How far the wave goes in each frame, and in how many: 136 pixels to each side, which is more than half of any screen.
+let WAVE_PACE: i16 = 8;
+let WAVE_TIME: u8 = 17;
+// More than anybody has who is no ruler.
+let WAVE_HARM: i16 = 99;
+
+@place(near, SPECIAL, 0, -12, -24)
+fn special(x: i16, y: i16) {
+    spawn(Special { x: x as fix, y: y as fix, step: Step::Lies });
+}
+
+fn move_specials() {
+    for (e: Entity, bomb: mut Special) {
+        bomb.time += 1;
+        match bomb.step {
+            Step::Lies => lie(e),
+            Step::Flies => fly(e),
+            Step::Bursts => spread(e),
+        }
+    }
+}
+
+fn lie(e: Entity) {
+    let x = e[Special].x as i16;
+    let y = e[Special].y as i16;
+    if !view.whole && x < view.x - 24 { e.despawn(); return; }
+    if hero.hurt == 0 && !hero.drops && meets_hero(x, y - 8, 11) {
+        throw_special(e);
+        return;
+    }
+    // It hops, so that nobody takes it for a stone.
+    show_special(e, if e[Special].time & 31 < 4 { 2 } else { 0 }, 0);
+}
+
+fn throw_special(e: Entity) {
+    e[Special].step = Step::Flies;
+    e[Special].time = 0;
+    e[Special].x = hero.x;
+    e[Special].y = hero.y - 14.0;
+    // Where the camera stops, the hero may stand at the edge.
+    let far = if hero.left { -THROW_FAR } else { THROW_FAR };
+    let goal = (hero.x as i16 + far).clamp(view.x + INSIDE, view.x + screen.width - INSIDE);
+    e[Special].dx = (goal as fix - hero.x) / FUSE as fix;
+    e[Special].dy = -4.4;
+    arms.told = 0;
+    play(POWER_UP);
+}
+
+fn fly(e: Entity) {
+    let x = e[Special].x + e[Special].dx;
+    // A wall only stops it.
+    if !walled(x as i16, e[Special].y as i16 - 12) { e[Special].x = x; }
+    e[Special].dy += 0.16;
+    e[Special].y += e[Special].dy;
+    let time = e[Special].time;
+    if time & 3 == 0 { bit(Bit::Puff, e[Special].x, e[Special].y - 12.0, 0.0, 0.0); }
+    if time < FUSE {
+        // Two pictures and their mirrors are its turning.
+        show_special(e, 0, time >> 2 & 3);
+        return;
+    }
+    e[Special].step = Step::Bursts;
+    e[Special].time = 0;
+    e[Special].y -= 12.0;
+    great_boom(e[Special].x, e[Special].y);
+    flash(12);
+    shake(44);
+}
+
+// The wave grows, and whoever it reaches falls. Each falls in a frame of its own if they stand apart,
+// so that not all of their explosions come at once.
+fn spread(e: Entity) {
+    let time = e[Special].time;
+    let x = e[Special].x as i16;
+    let y = e[Special].y as i16;
+    let reach = time as i16 * WAVE_PACE;
+    if time & 1 == 0 {
+        burn_bullets(x, y, reach);
+        // A golden angle further each time, so that the fire is all around.
+        let angle = time * 49;
+        blast(x + (cos(angle) * (reach - 12) as fix) as i16, y + (sin(angle) * (reach - 12) as fix) as i16, 0);
+    } else {
+        burn_foes(x, y, reach);
+    }
+    if time >= WAVE_TIME { e.despawn(); }
+}
+
+fn burn_foes(x: i16, y: i16, reach: i16) {
+    for (e: Entity, foe: Foe) {
+        if foe.kind != Kind::Part && within(foe.x as i16 - x, foe.y as i16 - 12 - y, reach) { hurt_foe(e, WAVE_HARM); }
+    }
+}
+
+fn burn_bullets(x: i16, y: i16, reach: i16) {
+    for (e: Entity, bullet: Bullet) {
+        if within(bullet.x as i16 - x, bullet.y as i16 - y, reach) {
+            bit(Bit::Spark, bullet.x, bullet.y, 0.0, 0.0);
+            e.despawn();
+        }
+    }
+}
+
+// Whether something is so near, by a sum that is off by less than an eighth and takes no root.
+fn within(dx: i16, dy: i16, reach: i16) -> bool {
+    let a = dx.abs();
+    let b = dy.abs();
+    (if a > b { a + (b >> 1) } else { b + (a >> 1) }) <= reach
+}
+
+fn show_special(e: Entity, higher: i16, flip: u8) {
+    screen.draw(SPECIAL, 0, e[Special].x as i16 - view.x - 12, e[Special].y as i16 - view.y - 24 - higher, flip);
+}

@@ -10,6 +10,8 @@
 // hero.rv      how the hero moves, is hurt and is drawn
 // water.rv     how they swim
 // guns.rv      two cores make a gun; shots.rv: what comes out of it
+// knife.rv     what they do to whoever is too near for a gun
+// special.rv   the grenade that clears the screen
 // foes.rv      whoever is shot at; soldiers.rv, machines.rv, brood.rv: what they do
 // bullets.rv   what they shoot
 // waves.rv     who comes when the camera stops
@@ -65,6 +67,7 @@ fn play_frame() {
     show_hero();
     show_blasts();
     move_gifts();
+    move_specials();
     if boss.on { rule(); }
     think();
     move_traps();

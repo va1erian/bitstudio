@@ -31,6 +31,14 @@ Down alone is to lie on the ground, below most of what is shot, and in the water
 On the title, left and right choose the stage to begin in, and up and down the part of it. Whoever
 leaves the title alone sees the machine play.
 
+**The knife** goes before the gun when an enemy is close enough (`src/knife.rv`): shoot as always, and the hero
+cuts, for more harm than a bullet does. It needs firm feet or a leap, not
+a slide or a dive, and shots straight up and down stay shots. Bosses are too large for a knife.
+
+**The special grenade** lies on the way, once in most places and twice on the beach (`src/special.rv`). It is thrown as soon as
+it is touched, as a pad with three buttons has none left for it: up and ahead, and then its wave goes over
+most of the screen. Whoever is in it dies, and bullets burn. Bosses do not mind.
+
 ## Two cores make a gun
 
 A core is in every pod with a light. The gun holds two, and the newest takes the place of
@@ -74,6 +82,10 @@ How it was planned, and what it costs, is in [its design](design/README.md).
 
 ## Its pictures
 
+![Three places on the Mega Drive above, and the same on the Super Nintendo below](../../docs/images/hard_landing_colours.png)
+
+*Above the Mega Drive, below the Super Nintendo.*
+
 Everything began as a 3D model in `tools/landing_art`, rendered by Blender and reduced to the
 colours of the consoles:
 
@@ -87,5 +99,24 @@ the sky, the islands, the ships and the sea without any. So were the hero, the s
 supply rockets of all stages: from a design and a chart of their poses, and the rocket, the parachute, the medals of the weapons and the
 two pictures before the stage from words alone. See [Pixel Forge](../../tools/pixel_forge/README.md). The same script builds the levels
 of them, and a painted piece in `tools/landing_art/painted` goes before its render.
+
+### Finer colours
+
+A Mega Drive has 4 palettes for everything, a Super Nintendo and a PC 11. So those two get
+[pictures of their own](../../docs/language.md#files-for-a-machine), such as `gfx/coast.snes.pc.png`:
+
+```bash
+python tools/landing_art/fine.py                 # all of them, from the renders there are
+python tools/landing_art/fine.py coast soldier   # these, and what shares their palettes
+```
+
+- **Nothing was painted again.** `tools/pixel_forge/sources` keeps what the model painted before its colours were
+  reduced (`paintings.py` reads it), and the ramps of renders go on between their steps instead of in dots.
+- **Each tile is where it is on a Mega Drive**, so the maps and the program are the same. A tile that is
+  in many places gets the look that is most like all of them.
+- A place has 4 palettes for what is near and 2 for what is far, an arena 3 and 3, and the font the last. The hero has a palette,
+  fire and letters have one, and the army and the brood two each: `SPRITES` in `fine.py`.
+- **After a change of a picture run `fine.py` too**, or the two versions show different things. `tools/test_landing_colours.py`
+  finds the ones that no longer fit.
 
 What stands on the maps is placed in BitStudio's map editor; the script keeps it.

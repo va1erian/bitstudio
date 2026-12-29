@@ -1,0 +1,85 @@
+// The grenade that clears the screen.
+
+fn alone_with_it() {
+    fresh_hero();
+    game.demo = false;
+    game.safe = true;
+    enter_place(At::Beach);
+    for i in 0..600 { if hero.air == 0 && !hero.drops { break; } wait(1); }
+    for (e: Entity, Foe) { e.despawn(); }
+    hero.left = false;
+}
+
+fn specials() -> i16 {
+    let mut count = 0;
+    for (Special) { count += 1; }
+    count
+}
+
+test "it lies there until somebody comes" {
+    alone_with_it();
+    special(hero.x as i16 + 60, hero.y as i16);
+    wait(700);
+    expect(specials() == 1);
+}
+
+test "whoever takes it clears the screen of all but what is far away" {
+    alone_with_it();
+    game.safe = false;
+    let hp = hero.life;
+    for i in 0..5 { add_foe(Kind::Turret, hero.x as i16 + 40 + i * 34, hero.y as i16, 0); }
+    let far = add_foe(Kind::Turret, hero.x as i16 + 240, hero.y as i16, 0);
+    special(hero.x as i16, hero.y as i16);
+    for i in 0..60 {
+        for (foe: mut Foe) { foe.time = 0; }
+        if i == 34 { for k in 0..4 { fire(hero.x + 60.0 + k as fix * 8.0, hero.y - 60.0, 0.0, 0.0, Load::Ball); } }
+        wait(1);
+    }
+    let mut left = 0;
+    for (Foe) { left += 1; }
+    expect(left == 1 && far.has(Foe));
+    for (Bullet) { expect(false); }
+    expect(specials() == 0);
+    expect(hero.life == hp);
+    expect(game.score >= 2500);
+}
+
+// Where the camera stops, the hero can go up to the edge of the screen.
+test "it bursts on the screen, wherever it is thrown from" {
+    for side in 0..2 {
+        alone_with_it();
+        hold_view();
+        hero.left = side == 0;
+        hero.x = (view.x + if hero.left { 14 } else { screen.width - 14 }) as fix;
+        special(hero.x as i16, hero.y as i16);
+        for i in 0..60 {
+            for (bomb: Special) { if bomb.step == Step::Bursts { expect(bomb.x as i16 > view.x + 60 && (bomb.x as i16) < view.x + screen.width - 60); } }
+            wait(1);
+        }
+        expect(specials() == 0);
+        free_view();
+    }
+}
+
+// Everything at once: what a crowd leaves has no room for a picture more.
+test "a full screen falls at once" {
+    alone_with_it();
+    for round in 0..3 {
+        for i in 0..14 {
+            let kind = if i % 3 == 0 { Kind::Drone } else if i % 3 == 1 { Kind::Guard } else { Kind::Flyer };
+            add_foe(kind, view.x + 20 + i * 18, view.y + 60 + i % 4 * 30, 0);
+        }
+        special(hero.x as i16, hero.y as i16);
+        wait(120);
+    }
+    expect(specials() == 0);
+}
+
+test "the way after a place does not keep one that flies" {
+    alone_with_it();
+    special(hero.x as i16, hero.y as i16);
+    wait(10);
+    expect(specials() == 1);
+    enter_place(At::Gunship);
+    expect(specials() == 0);
+}

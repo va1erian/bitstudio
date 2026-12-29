@@ -24,9 +24,9 @@ def write(path: pathlib.Path, about: list[str], rows: Iterable[Iterable[object]]
 
 
 def cells(path: pathlib.Path) -> list[list[int]]:
-    """The rows of a map whose cells are numbers."""
+    """The numbers in the rows of a map, where an empty cell is -1."""
     lines = (line.split("#")[0].split() for line in path.read_text("utf-8-sig").split("\n"))
-    return [list(map(int, words)) for words in lines if words and words[0].isdigit()]
+    return [[-1 if word == "." else int(word) for word in words] for words in lines if words and (words[0] == "." or words[0].isdigit())]
 
 
 def _kept(path: pathlib.Path) -> tuple[list[str], list[str]]:

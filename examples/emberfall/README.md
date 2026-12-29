@@ -288,7 +288,7 @@ shares its palettes.
 | `blends.py` | while a `Book` is open, renders become blends of the colours of the game in place of dots of them |
 | `finepaint.py` | paints each area, scene and person like that, with the same programs as before |
 | `fine.py` | puts the blends where the sheet of the Mega Drive has each tile, and writes the pictures |
-| `quantize.py` | finds the palettes: for a sheet that is there by day and by night, one for both at once |
+| `../clay/quantize.py` | finds the palettes, also for Hard Landing: for a sheet that is there by day and by night, one for both at once |
 | `finecast.py` | which sheets share palettes: up to 6 for the tiles of a stage, and one for each group of sprites |
 
 - **The layout is that of the other picture**, tile for tile. So maps and the program are the same, and the

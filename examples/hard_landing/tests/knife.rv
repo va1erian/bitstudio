@@ -1,0 +1,115 @@
+// Whoever attacks right before somebody strikes instead of shooting.
+
+fn stands_ready() {
+    fresh_hero();
+    game.demo = false;
+    game.safe = false;
+    enter_place(At::Beach);
+    for i in 0..600 { if hero.air == 0 && !hero.drops { break; } wait(1); }
+    for (e: Entity, Foe) { e.despawn(); }
+    hero.left = false;
+}
+
+// Somebody who only stands there, so far from the hero.
+fn waits_at(kind: Kind, off: i16) -> Entity {
+    let e = add_foe(kind, hero.x as i16 + off, hero.y as i16, 0);
+    e[Foe].time = 50;
+    wait(1);
+    e
+}
+
+fn count_shots() -> i16 {
+    let mut count = 0;
+    for (Shot) { count += 1; }
+    count
+}
+
+test "a soldier who is near falls to the knife, without a shot" {
+    stands_ready();
+    let guard = waits_at(Kind::Guard, 30);
+    press(b);
+    for i in 0..12 { wait(1); expect(count_shots() == 0); }
+    expect(!guard.has(Foe));
+    expect(hero.life == MOST_LIFE);
+}
+
+test "whoever is farther away is shot at" {
+    stands_ready();
+    let guard = waits_at(Kind::Guard, 60);
+    hold(b);
+    wait(4);
+    expect(hero.stroke == 0 && count_shots() > 0);
+    expect(guard.has(Foe));
+}
+
+test "whoever stands behind is no reason to strike" {
+    stands_ready();
+    waits_at(Kind::Guard, -30);
+    hold(b);
+    wait(4);
+    expect(hero.stroke == 0 && count_shots() > 0);
+}
+
+test "whoever aims straight up shoots" {
+    stands_ready();
+    waits_at(Kind::Guard, 30);
+    hold(up);
+    wait(1);
+    hold(b);
+    wait(4);
+    expect(hero.stroke == 0 && count_shots() > 0);
+}
+
+test "one stroke hits all who are there, to the left as well" {
+    stands_ready();
+    hero.left = true;
+    hero.x = 120.0;
+    wait(1);
+    let one = waits_at(Kind::Guard, -28);
+    let other = waits_at(Kind::Husk, -32);
+    hold(b);
+    wait(8);
+    release(b);
+    expect(!one.has(Foe) && !other.has(Foe));
+}
+
+// Runners come one after the other, and the trigger is held.
+test "the knife is quick enough for whoever runs at the hero" {
+    stands_ready();
+    hero.mercy = 0;
+    arms.pause = 200;
+    hold(b);
+    for i in 0..4 {
+        add_foe(Kind::Runner, hero.x as i16 + 90, hero.y as i16, 0);
+        for i in 0..70 { wait(1); arms.pause = 200; clear_bullets(); }
+    }
+    expect(hero.life == MOST_LIFE);
+    expect(game.score >= 400);
+}
+
+test "a slide ends a stroke" {
+    stands_ready();
+    waits_at(Kind::Turret, 34);
+    press(b);
+    for i in 0..3 { if hero.stroke > 0 { break; } wait(1); }
+    expect(hero.stroke > 0);
+    hold(down);
+    press(a);
+    wait(1);
+    expect(hero.slide > 0 && hero.stroke == 0);
+}
+
+test "a ruler is left to the gun" {
+    fresh_hero();
+    game.demo = false;
+    game.safe = true;
+    enter_place(At::Crab);
+    let mut part = none;
+    for (e: Entity, foe: Foe) { if foe.kind == Kind::Part { part = e; } }
+    expect(part != none);
+    part[Foe].box_l = hero.x as i16 + 5;
+    part[Foe].box_r = hero.x as i16 + 60;
+    part[Foe].box_t = hero.y as i16 - 60;
+    part[Foe].box_b = hero.y as i16;
+    expect(!in_reach(part));
+}

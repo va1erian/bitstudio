@@ -62,6 +62,7 @@ thing hound 1460 208
 thing guard 1580 104
 thing turret 1640 144
 thing flyer 1720 120
+thing special 1770 200
 thing guard 1800 200
 thing ambush 1830 200 who=air_raid
 thing hound 1960 256

@@ -420,3 +420,38 @@ pieces = [
     { name = "core_f", at = [8, 28], size = [16, 16], what = "a medal with a fiery red rim (#ff5700, #ac0000, #ffac00)" },
     { name = "core_h", at = [40, 28], size = [16, 16], what = "a medal with a silver rim (#ffffff, #acacac, #747474)" },
 ]
+
+# With a knife the hero needs both arms, so the gun hangs on their back. The chart is drawn in tools/landing_art/strokes.py,
+# around the head that was painted above.
+[[picture]]
+name = "hero_knife"
+kind = "poses"
+palettes = ["hero"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/landing_art/painted/hero_body.png", "../../tools/pixel_forge/designs/hero_design.png"]
+canvas = [256, 192]
+frame = [32, 32]
+columns = 3
+rows = 1
+what = """The hero of the other pictures, who strikes with a knife. These are UPPER BODIES only, from the hair down to the belt: the legs are a picture of their own, so each is cut off level below the belt. All look to the right.
+The head is exactly as large as in the chart. The dark green vest (#345734, #749057) has a bandolier of brass rounds (#ffac00), the strong bare arms are lit from the upper left in #ce9074 with a shade of #905734 and #570000, the gloves are black (#343434).
+The combat knife has a broad bright steel blade (#ffffff, #acacac, #747474), as long as in the chart. The rifle hangs small and dark on the back (#343434, #747474).
+The three boxes are three moments of ONE fast slash. Nothing but the hero is painted: no streak of light, no blood, no enemy."""
+poses = [
+    "drawn back: the knife raised high behind the head, blade up, the other arm stretched out ahead",
+    "the stroke: leans far ahead, the arm with the knife stretched out level, the blade level and pointing right",
+    "after the stroke: the arm has swung down across the body, the blade low, pointing right and down",
+]
+
+[[picture]]
+name = "special_grenade"
+kind = "pieces"
+palettes = ["hero"]
+folder = "tools/landing_art/painted"
+like = ["../../tools/landing_art/painted/core_f.png", "../../tools/landing_art/painted/core_s.png"]
+canvas = [256, 192]
+what = """The other pictures show finished pickups of the same game, 16 squares wide each: match their size of pixels, their thin black outline and their light from the upper left.
+One single thing on an empty canvas, exactly as large as its template, bold and easy to read at a glance, like the best pickup of an arcade game."""
+pieces = [
+    { name = "special", at = [116, 84], size = [24, 24], what = "a fat round hand grenade, fiery red (#ff5700, #ac0000, #570000) with a broad golden band around its middle (#ffff74, #ffac00), a white glint at its upper left, and on top a steel cap (#acacac, #747474) with a lever that runs down its right side and a small golden ring at its left" },
+]

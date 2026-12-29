@@ -132,7 +132,7 @@ def standing(name, dots, size):
     wide, high = size
     if found.shape[1] > wide or found.shape[0] > high:
         raise Fault(f"{name}: it is {found.shape[1]}x{found.shape[0]} pixels, and has to fit into {wide}x{high}")
-    out = np.zeros((high, wide, 4), np.uint8)
+    out = np.zeros((high, wide, dots.shape[2]), np.uint8)
     left = (wide - found.shape[1]) // 2
     out[high - found.shape[0] :, left : left + found.shape[1]] = found
     return out

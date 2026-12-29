@@ -8,6 +8,7 @@ import warnings
 import numpy as np
 
 import inks
+import paintings
 
 # From the shadow to the light. Every colour is one a Mega Drive has. The pieces of one place share
 # some: in an arena the ground needs a few of the 15 as well.
@@ -75,5 +76,7 @@ def _calm(part: np.ndarray, rounds=2) -> np.ndarray:
 
 def _along(name: str, part: np.ndarray) -> np.ndarray:
     ramp = numbers(name)
+    if paintings.in_full():
+        return inks.to_linear(inks.mixed(inks.GRID[ramp], part * len(ramp) - 0.5))
     step = np.clip(np.floor(part * len(ramp)), 0, len(ramp) - 1).astype(int)
     return inks.to_linear(inks.GRID[ramp[step]])
