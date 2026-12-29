@@ -1,6 +1,6 @@
 ---
 name: render-3d-art
-description: The 3DCG art pipeline of BitStudio's games (Emberfall, Clay Rally, Tether, Hard Landing, Undergrounds). Models are Python code for Blender, rendered and reduced to console tiles, sprites, textures or low-poly meshes. Use it to make, change or re-render pictures or models in tools/*_art or tools/clay, to start the art of a new game, or to run Blender on a cloud machine. For pictures painted by Google's image model use pixel-forge.
+description: The 3DCG art pipeline of BitStudio's games (Emberfall, Clay Rally, Lawn Rally, Tether, Hard Landing, Undergrounds). Models are Python code for Blender, rendered and reduced to console tiles, sprites, textures or low-poly meshes. Use it to make, change or re-render pictures or models in tools/*_art or tools/clay, to start the art of a new game, or to run Blender on a cloud machine. For pictures painted by Google's image model use pixel-forge.
 ---
 # Art from 3D models
 
@@ -55,6 +55,7 @@ Each game has one script, `make.py`, with the same words:
 | `tools/emberfall_art` | Emberfall: people with poses, monsters, towns, scenes | then `check.py`, for palettes and the Mega Drive |
 | `tools/tether_art` | Tether: a robot, a level of blocks | |
 | `tools/landing_art` | Hard Landing: a run and gun game from the side | `--reduce coast`; pieces in `painted/` go before renders, see the skill `pixel-forge` |
+| `tools/lawn_art` | Lawn Rally, in 3D: fine models baked onto few faces, and a garden in plots | `--compose` in place of `--reduce`; runs `bpy` itself, and needs `shapely` |
 | `tools/undergrounds_art` | pictures of the design of a 3D game | `--only rooms`; needs `rivet` built with `--release` |
 | `tools/clay` | what they share: `solids.py`, `studio.py`, `farm.py`, `inks.py`, `levels.py` | |
 

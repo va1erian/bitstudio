@@ -8,6 +8,7 @@ textures in place of sprites. The reference is `docs/language.md` ("Meshes", "Fi
 | What | How | Example |
 |---|---|---|
 | Boxes, grounds, walls, simple props | a Python script that writes `.mesh` text, without Blender | `tools/draw_yard.py`, `tools/draw_keeper.py` |
+| Things and buildings with fine detail | built fine and with few faces, and the first baked onto the second | `tools/lawn_art`, below |
 | Walls and floors with fine detail | stones modelled and rendered from straight above, used as a texture | `tools/undergrounds_art/textures.py` |
 | People, cars, whatever has parts that move | an armature in Blender, written by the add-on as a `.figure` | below |
 | Titles, screens between levels | a whole render of 320x240 | `tools/undergrounds_art/posters.py` |
@@ -91,6 +92,34 @@ Solids that only touch or are pushed into each other are drawn in the wrong orde
 `one_skin` uses `tools/undergrounds_art/skin.py`, and `figures.py` beside it does so with Emberfall's people. Do it for each part by itself, and let a part end where the next one begins.
 
 `rivet models` names open edges and faces that go through each other, and says how much is drawn in the wrong order from 16 sides. Aim for under 3%.
+
+## Fine models on few faces
+
+Lawn Rally builds each part twice (`tools/lawn_art/kit.py`): round and bevelled for the picture, and with few corners for the game. `bake.py` has Cycles
+bake the first onto the second. All its models take about a minute.
+
+- **Only light from the sky is baked**, so that a thing is dark where it touches another. The sun is the game's, as things turn in it.
+- 8 samples are enough at 4 times the size of the texture, as each pixel of the game is then the mean of 16.
+- **Black spots** mean that the rays do not reach the fine model. `cage_extrusion` of about 0.3 of half the longest side works, at most 0.6 units, and rays three times as long.
+- `unwrap.py` packs the pieces on whole pixels by itself. Blender's packing leaves much of a small texture empty.
+- What nobody can see is taken away before (`drop_hidden`), so that it takes no room on the texture.
+
+```bash
+pip install bpy==5.3.1 numpy pillow shapely          # Python 3.13
+python tools/lawn_art/make.py                        # bakes and composes; needs no program Blender and no stand-in
+python tools/lawn_art/make.py --compose              # after a change of placing.py
+```
+
+## A whole place
+
+- **Many small meshes cost a PlayStation more than their faces.** 245 flowers, pots and tyres were each a mesh. Now all that is on a plot of 24 by 24 units is one
+  (`tools/lawn_art/plots.py`).
+- **Cut what is large into plots too**, 48 units wide: ground, road, shadows. All points of a mesh are worked out for each picture, also of the part behind the camera.
+- Switch off small things that are far away.
+- **One colour for a face takes less room** in the list of faces than one for each corner. Use corners where the light has to change within the face.
+- **What the list has no room for is left out without an error.** A PlayStation's ends at 1,638 textured faces of four corners (`docs/ps1-hardware.md`). Test it: look from many places in all directions, not only along the way that one drives, and
+  assert that `machine.lacks().faces` is false, as `crates/rivet-project/tests/lawn.rs` does.
+- **Walls that are only there to be touched** need the right winding: one that faces the other way lets everybody through. Drive into them from each side.
 
 ## Textures and light
 
