@@ -1,0 +1,44 @@
+// What one hears of the cars.
+
+let mut knock_wait: u8 = 0;
+let mut engine_wait: u8 = 0;
+
+// How long until the next putt of the engine, and which, by the speed in tenths.
+let PUTTS: [sound; 6] = [PUTT_1, PUTT_2, PUTT_3, PUTT_4, PUTT_5, PUTT_6];
+let PAUSES: [u8; 6] = [12, 10, 8, 7, 6, 5];
+
+system engine if mode == Mode::Race && !paused {
+    if knock_wait > 0 { knock_wait -= 1; }
+    if engine_wait > 0 {
+        engine_wait -= 1;
+        return;
+    }
+    let step = ((speed[ADA].abs() * 11.0) as i16).clamp(0, 5) as u16;
+    engine_wait = PAUSES[step];
+    play(if drift.side != 0.0 { HISS } else { PUTTS[step] });
+}
+
+// Two cars touch.
+fn knock(i: u16, j: u16) {
+    if i != ADA && j != ADA { return; }
+    eye.shake = eye.shake.max(0.05);
+    if knock_wait > 0 { return; }
+    knock_wait = 18;
+    play(BUMP);
+}
+
+fn hit_wall(lost: fix) {
+    eye.shake = eye.shake.max((lost * 0.6).min(0.2));
+    if knock_wait > 0 || lost < 0.05 { return; }
+    knock_wait = 18;
+    play(BUMP);
+}
+
+// A car comes down as fast as `fell`, which is below 0.
+fn land(i: u16, fell: fix) {
+    squash(i, (-fell * 0.35).min(0.09));
+    if i == ADA && fell < -0.08 {
+        eye.shake = 0.12;
+        play(LANDING);
+    }
+}

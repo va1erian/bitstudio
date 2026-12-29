@@ -1,0 +1,70 @@
+// How cars handle, all in numbers. Speeds are units a frame, of which there are 60 a second:
+// 0.42 is about 25 units a second, eleven times the length of a car. Turns are 65536ths of
+// a full one.
+
+// ---- Speed ----
+
+let FASTEST: fix = 0.42;
+let SPURTING: fix = 0.53;
+let DRIFTING: fix = 0.36;
+let REVERSE: fix = -0.12;
+// On grass and soil beside the road.
+let ROUGH: fix = 0.26;
+// The part of what is missing to the top that the gas brings in a frame, and what it always does.
+let GAS: fix = 0.016;
+let GAS_LEAST: fix = 0.0008;
+let SPURT_GAS: fix = 0.05;
+let BRAKE: fix = 0.009;
+let COAST: fix = 0.0018;
+// What is lost in a frame of more than the top speed.
+let EASE: fix = 0.004;
+
+// ---- Turning ----
+
+// The circle at full lock is so wide when a car hardly moves, and so much wider for the square of
+// its speed: 13.5 at the top, where the hairpins have 7. One brakes, runs wide, or drifts.
+let CIRCLE: fix = 5.0;
+let CIRCLE_WIDER: fix = 48.0;
+// A 65536th of a full turn, for each unit that is driven on a circle of 1.
+let ROUND: fix = 10430.4;
+// The part of the way to the wheel's new place that it goes in a frame.
+let WHEEL: fix = 0.2;
+
+// ---- The drift ----
+
+// It begins above this speed and ends below the other one.
+let DRIFTS_FROM: fix = 0.22;
+let DRIFTS_TO: fix = 0.13;
+// How far the body turns in a frame: when the rear lets go, by its weight, and by the wheel.
+let KICK: fix = 620.0;
+let WEIGHS: fix = 340.0;
+let STEERS: fix = 700.0;
+// The part of the way to its new turn that it takes in a frame.
+let SWINGS: fix = 0.09;
+// The part of the angle between nose and course that the course follows in a frame. With the wheel
+// straight the car settles where both turn as much, at 22 degrees. With the wheel all the way in
+// that is beyond TOO_FAR_ROUND, 62 degrees, which it reaches after most of a second.
+let PULLS: fix = 0.085;
+let TOO_FAR_ROUND: fix = 11300.0;
+// What each thousand of the angle, which are 5.5 degrees, take from the speed.
+let DRAG: fix = 0.009;
+// The part of the angle that the course makes up for in a frame once the wheels grip.
+let GRIPS: fix = 0.05;
+// Around in so many frames, and what is left of the speed after each.
+let SPIN_FRAMES: u8 = 32;
+let SPIN: fix = 1690.0;
+let SPIN_COSTS: fix = 0.965;
+// Only a slide at more than 15 degrees earns something, and the more the faster it is: about 80
+// in a frame. So a short spurt takes most of a second of it, and a long one two bends in one go.
+let SLIDES_FROM: fix = 2700.0;
+let PAY: fix = 240.0;
+let PAYS_HALF: i32 = 3000;
+let PAYS_WHOLE: i32 = 6000;
+let HALF_SPURT: u8 = 32;
+let WHOLE_SPURT: u8 = 75;
+
+// ---- The air ----
+
+let GRAVITY: fix = 0.012;
+// A car leaves the ground that falls away by more than this in a frame.
+let LETS_GO: fix = 0.12;

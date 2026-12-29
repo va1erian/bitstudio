@@ -1,0 +1,12 @@
+# The shadow of a car. Made by tools/lawn_art/make.py.
+point p0 -0.94921875 0 0.94921875
+point p1 -0.55078125 0 1.25
+point p2 0.55078125 0 1.25
+point p3 0.94921875 0 0.94921875
+point p4 -0.94921875 0 -0.8984375
+point p5 0.94921875 0 -0.8984375
+point p6 -0.55078125 0 -1.1992188
+point p7 0.55078125 0 -1.1992188
+face p0 p1 p2 p3 #000000 mix=half
+face p4 p0 p3 p5 #000000 mix=half
+face p6 p4 p5 p7 #000000 mix=half

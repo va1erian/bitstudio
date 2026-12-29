@@ -92,6 +92,10 @@ GAMES = {
         "piano": 0.4, "bell": 0.45, "kick": 0.2, "snare": 0.2, "hat": 0.1,
         "punch": 0.25, "door": 0.25, "stick": 0.1, "thunder": 0.5,
     },
+    "lawn": {
+        "guitar": 0.8, "bass": 0.7, "brass": 0.6, "bell": 0.6, "kick": 0.4, "snare": 0.4,
+        "hat": 0.15,
+    },
     "rally": {
         "overdrive": 0.7, "guitar": 0.8, "bass": 0.7, "brass": 0.6, "bell": 0.6,
         "kick": 0.4, "snare": 0.4, "hat": 0.15, "crash": 0.6,

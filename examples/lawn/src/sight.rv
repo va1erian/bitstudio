@@ -1,0 +1,16 @@
+// How far one sees what is in the garden, on a console. The PC has a file of its own.
+
+// The things on a plot are flat pictures when its middle is farther away than this: a hundred models
+// are more than a console can draw. The road has little before it, but who looks across the
+// garden sees all of it at once, and so the models less far.
+let SIGHT: fix = 32.0;
+let SIGHT_ACROSS: fix = 26.0;
+// And these are how far one sees the flat pictures.
+let FARTHEST: fix = 90.0;
+let FARTHEST_ACROSS: fix = 44.0;
+let PLOTS_A_FRAME: u16 = 4;
+// Up to here a car has wheels that turn, and only so many of them, the player's first: one with such
+// wheels has twice as many faces.
+let CLOSE: fix = 9.0;
+let MOST_DETAILED: u8 = 2;
+let UNSEEN: fix = 90.0;

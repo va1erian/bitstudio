@@ -1,0 +1,107 @@
+// How the cars look: tilted by the ground, leaning out of bends, with wheels that turn.
+
+let NEAR_RED = mesh("models/car_red.mesh");
+let NEAR_BLACK = mesh("models/car_black.mesh");
+let NEAR_WHITE = mesh("models/car_white.mesh");
+let NEAR_YELLOW = mesh("models/car_yellow.mesh");
+let NEAR_VIOLET = mesh("models/car_violet.mesh");
+let NEAR_BLUE = mesh("models/car_blue.mesh");
+// The same with fewer faces, and with their wheels.
+let FAR_RED = mesh("models/far_red.mesh");
+let FAR_BLACK = mesh("models/far_black.mesh");
+let FAR_WHITE = mesh("models/far_white.mesh");
+let FAR_YELLOW = mesh("models/far_yellow.mesh");
+let FAR_VIOLET = mesh("models/far_violet.mesh");
+let FAR_BLUE = mesh("models/far_blue.mesh");
+let NEAR_CARS: [mesh; CARS] = [NEAR_RED, NEAR_BLACK, NEAR_WHITE, NEAR_YELLOW, NEAR_VIOLET, NEAR_BLUE];
+let FAR_CARS: [mesh; CARS] = [FAR_RED, FAR_BLACK, FAR_WHITE, FAR_YELLOW, FAR_VIOLET, FAR_BLUE];
+let WHEEL_MESH = mesh("models/wheel.mesh");
+let SPOT = mesh("models/spot.mesh");
+
+let mut detailed: u8 = 0;
+// One that is right before the camera would hide the road.
+let IN_THE_WAY: fix = 4.0;
+let SIDE: fix = 0.64;
+let FRONT: fix = 0.74;
+let REAR: fix = -0.70;
+let RADIUS: fix = 0.36;
+let SHADED = color(150, 152, 178);
+
+let mut tilt: [fix; CARS] = [0.0; CARS];
+let mut lean: [fix; CARS] = [0.0; CARS];
+let mut spin: [u16; CARS] = [0; CARS];
+// How far the body is pressed down on its springs, and how fast that changes.
+let mut press: [fix; CARS] = [0.0; CARS];
+let mut press_way: [fix; CARS] = [0.0; CARS];
+
+struct Shade { car: u16 }
+
+fn make_shadows() {
+    for i in 0..CARS { spawn(Pos { }, Turn { }, Model { mesh: SPOT, behind: 2.0 }, Shade { car: i }); }
+}
+
+fn level_out(i: u16) {
+    tilt[i] = 0.0;
+    lean[i] = 0.0;
+    press[i] = 0.0;
+    press_way[i] = 0.0;
+}
+
+fn squash(i: u16, by: fix) { press_way[i] -= by; }
+
+fn tilt_cars() {
+    for i in 0..CARS {
+        press_way[i] = (press_way[i] - press[i] * 0.12) * 0.82;
+        press[i] = (press[i] + press_way[i]).clamp(-0.12, 0.12);
+        // 10430 is a 65536th of a turn for each unit of height on one of length.
+        let slope = if speed[i].abs() > 0.02 { rise[i] / speed[i] } else { 0.0 };
+        let goal = (slope * -9000.0).clamp(-6000.0, 5000.0);
+        tilt[i] += (goal - tilt[i]) * if aloft[i] { 0.06 } else { 0.2 };
+        lean[i] += ((wheel[i] * speed[i] * 3600.0) - lean[i]) * 0.12;
+        spin[i] += ((speed[i] * 29000.0) as i32) as u16;
+    }
+}
+
+system draw_cars {
+    detailed = 0;
+    for i in 0..CARS {
+        let far = (at[i] - camera.at).length();
+        if far < UNSEEN && (far > IN_THE_WAY || i == eye.whom) { draw_car(i, far); }
+    }
+}
+
+fn draw_car(i: u16, far: fix) {
+    let tint = if SHADES[next_stop[i]] { SHADED } else { WHITE };
+    let yaw = heading(i);
+    let pitch = (tilt[i] as i32) as u16;
+    let roll = (lean[i] as i32) as u16;
+    if far > CLOSE || detailed == MOST_DETAILED {
+        space.draw(FAR_CARS[i], at[i], yaw, pitch, roll, tint);
+        return;
+    }
+    detailed += 1;
+    space.draw(NEAR_CARS[i], at[i] + vec(0.0, press[i], 0.0), yaw, pitch, roll, tint);
+    // How much higher the front wheels are than the rear ones.
+    let up = tilt[i] * -0.00007;
+    let steered = yaw + ((wheel[i] * 5200.0) as i32) as u16;
+    let across = vec(SIDE, 0.0, 0.0).turned(yaw);
+    let front = at[i] + vec(0.0, RADIUS + up, FRONT).turned(yaw);
+    let rear = at[i] + vec(0.0, RADIUS - up, REAR).turned(yaw);
+    space.draw(WHEEL_MESH, front - across, steered, spin[i], 0, tint);
+    space.draw(WHEEL_MESH, front + across, steered, spin[i], 0, tint);
+    space.draw(WHEEL_MESH, rear - across, yaw, spin[i], 0, tint);
+    space.draw(WHEEL_MESH, rear + across, yaw, spin[i], 0, tint);
+}
+
+system lay_shadows {
+    for (pos: mut Pos, turn: mut Turn, model: mut Model, shade: Shade) {
+        let i = shade.car;
+        let mut ground = at[i].y;
+        if aloft[i] { ground = space.floor(at[i] + vec(0.0, CLIMBS, 0.0)); }
+        pos.at = vec(at[i].x, ground + 0.05, at[i].z);
+        turn.yaw = heading(i);
+        turn.pitch = if aloft[i] { 0 } else { (tilt[i] as i32) as u16 };
+        // The shadow of a tree is no darker for that of a car.
+        model.size = if SHADES[next_stop[i]] { vec(0.25, 1.0, 0.25) } else { vec(1.0, 1.0, 1.0) };
+    }
+}

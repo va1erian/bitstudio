@@ -1,0 +1,86 @@
+// How the others drive: from stop to stop of the road, no faster than its table says, each with
+// habits of their own.
+
+// The part of the speed in the table that each one dares, on a straight and in a bend. The first
+// is for the player's car, which drives by itself behind the title and after the race.
+let ON_STRAIGHTS: [fix; CARS] = [0.97, 0.928, 0.903, 0.943, 0.913, 0.898];
+let IN_BENDS: [fix; CARS] = [0.97, 0.858, 0.938, 0.878, 0.903, 0.888];
+// How much of the best line they take. Bruno thinks that the road is his.
+let ON_LINE: [fix; CARS] = [0.9, 0.35, 1.0, 1.15, 0.7, 0.6];
+// Where they keep beside it, so that they do not drive in a row.
+let BESIDE: [fix; CARS] = [0.0, -0.9, 0.0, 0.5, 0.9, -0.5];
+// How far a car lies in a bend, for the look of it. Diego shows off.
+let LIES: [fix; CARS] = [9.0, 6.0, 5.0, 17.0, 8.0, 8.0];
+// What a good day adds, or a bad one takes.
+let mut form: [fix; CARS] = [0.0; CARS];
+// How far to the side they are on their way past somebody, and for how many frames.
+let mut aside: [fix; CARS] = [0.0; CARS];
+let mut busy: [u8; CARS] = [0; CARS];
+
+// Stops that a rival is ahead of the player before they wait, and how slow they get.
+let TOO_FAR: i16 = 14;
+let WAITS: fix = 0.92;
+// Frank wakes up in the last lap.
+let WAKES: fix = 0.045;
+
+fn reset_rivals() {
+    for i in 0..CARS {
+        form[i] = random(21) as fix * 0.001 - 0.01;
+        aside[i] = 0.0;
+        busy[i] = 0;
+    }
+}
+
+fn drive_rival(i: u16) {
+    if busy[i] > 0 { busy[i] -= 1; } else { aside[i] = aside[i] * 0.95; }
+    if (screen.ticks + i * 3) & 15 == 0 { look_out(i); }
+    if !aloft[i] {
+        steer_rival(i);
+        hold_pace(i);
+    }
+    go_on(i);
+}
+
+fn steer_rival(i: u16) {
+    let goal = after(next_stop[i], 1);
+    let beside = (LINES[goal] * ON_LINE[i] + BESIDE[i] + aside[i]).clamp(-3.2, 3.2);
+    let way = vec(
+        STOP_X[goal] + AHEAD_Z[goal] * beside - at[i].x, 0.0,
+        STOP_Z[goal] - AHEAD_X[goal] * beside - at[i].z,
+    );
+    let off = ((way.yaw() - course[i]) as i16) as fix;
+    let most = speed[i] * ROUND * 0.2 + 40.0;
+    let turn = (off * 0.14).clamp(-most, most);
+    course[i] += (turn as i32) as u16;
+    wheel[i] += ((turn * 0.004).clamp(-1.0, 1.0) - wheel[i]) * 0.2;
+    nose[i] += ((turn * LIES[i]).clamp(-7000.0, 7000.0) - nose[i]) * 0.1;
+}
+
+fn hold_pace(i: u16) {
+    let goal = next_stop[i];
+    let straight = PACES[goal] > 0.4;
+    let mut dares = form[i] + if straight { ON_STRAIGHTS[i] } else { IN_BENDS[i] };
+    if i == FRANK && lap_of(FRANK) == LAPS { dares += WAKES; }
+    if mode == Mode::Race && passed[i] - passed[ADA] > TOO_FAR { dares = dares * WAITS; }
+    let top = PACES[goal] * dares;
+    let now = speed[i];
+    speed[i] = if now > top { (now - BRAKE).max(top) } else { now + (top - now) * GAS * 1.6 + GAS_LEAST };
+}
+
+// Whether somebody slower is right before a rival, who then goes past on the side with more room.
+fn look_out(i: u16) {
+    let way = ahead(course[i]);
+    for j in 0..CARS {
+        let off = at[j] - at[i];
+        if j != i && off.x.abs() < 7.0 && off.z.abs() < 7.0 {
+            let before = off.dot(way);
+            let right = off.x * way.z - off.z * way.x;
+            if before > 1.0 && right.abs() < 1.6 && speed[j] < speed[i] + 0.02 {
+                let there = beside_road(i) + right;
+                aside[i] = if there > 0.0 { -2.4 } else { 2.4 };
+                busy[i] = 40;
+                return;
+            }
+        }
+    }
+}

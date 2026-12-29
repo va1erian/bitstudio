@@ -1,0 +1,82 @@
+// What stands on the road and flies when it is hit: cones and watering cans. They lie
+// where they fell until one comes by again, and a new race finds them where they were.
+
+let CONE = mesh("models/cone.mesh");
+let CAN = mesh("models/can.mesh");
+
+struct Loose {
+    home: vec = vec(0.0, 0.0, 0.0),
+    way: vec = vec(0.0, 0.0, 0.0),
+    spin: u16 = 0,
+    flies: bool = false,
+    // Whoever hit it is still there.
+    is_hit: bool = false,
+}
+
+@place(CONE) fn cone(at: vec) -> Entity { spawn(Pos { at: at }, Turn { }, Model { mesh: CONE }, Loose { home: at }) }
+
+@place(CAN) fn can(at: vec) -> Entity { spawn(Pos { at: at }, Turn { }, Model { mesh: CAN }, Loose { home: at }) }
+
+let TOUCHES: fix = 1.1;
+// How high the middle of one is that lies on its side.
+let LYING: fix = 0.2;
+// Below that there is no ground.
+let NOWHERE: fix = -100.0;
+
+fn put_up_loose() {
+    for (pos: mut Pos, turn: mut Turn, thing: mut Loose) {
+        pos.at = thing.home;
+        turn.pitch = 0;
+        turn.yaw = 0;
+        thing.flies = false;
+        thing.is_hit = false;
+    }
+}
+
+fn move_loose() {
+    for (pos: mut Pos, turn: mut Turn, thing: mut Loose) {
+        if thing.flies {
+            let before = pos.at;
+            pos.at += thing.way;
+            thing.way.y -= GRAVITY;
+            turn.pitch += thing.spin;
+            turn.yaw += thing.spin >> 1;
+            // The back of the garden lies higher. From a little above, or it could be below that.
+            let ground = space.floor(pos.at + vec(0.0, 1.0, 0.0)) + LYING;
+            if ground < NOWHERE {
+                // Into the house or over the fence: it bounces off.
+                pos.at = before;
+                thing.way = vec(thing.way.x * -0.4, thing.way.y, thing.way.z * -0.4);
+            } else if pos.at.y < ground && thing.way.y < 0.0 {
+                pos.at.y = ground;
+                thing.way = vec(thing.way.x * 0.6, thing.way.y * -0.4, thing.way.z * 0.6);
+                thing.spin = thing.spin >> 1;
+                if thing.way.y < 0.03 {
+                    thing.flies = false;
+                    turn.pitch = 16384;
+                }
+            }
+        } else {
+            let i = who_touches(pos.at);
+            if i == CARS { thing.is_hit = false; }
+            if i < CARS && !thing.is_hit {
+                thing.flies = true;
+                thing.is_hit = true;
+                thing.way = ahead(course[i]) * (speed[i] * 1.25) + vec(random(9) as fix * 0.01 - 0.04, 0.16, 0.0);
+                thing.spin = 1800 + random(1500);
+                speed[i] = speed[i] * 0.94;
+                space.play(CLATTER, pos.at, 40.0);
+            }
+        }
+    }
+}
+
+// The car that is at a place, or CARS.
+fn who_touches(place: vec) -> u16 {
+    for i in 0..CARS {
+        if (at[i].x - place.x).abs() < TOUCHES && (at[i].z - place.z).abs() < TOUCHES && at[i].y < place.y + 1.0 && speed[i] > 0.03 {
+            return i;
+        }
+    }
+    CARS
+}

@@ -1,0 +1,104 @@
+// The camera flies behind a car and turns after it, a little late, so that one sees the car
+// from the side in a drift. Walls hold it off.
+
+let BACK: fix = 5.3;
+let ABOVE: fix = 2.3;
+let LOOKS_AHEAD: fix = 4.5;
+// How strongly far things shrink, and in a spurt.
+let LENS: fix = 256.0;
+let SPURT_LENS: fix = 212.0;
+
+struct Eye {
+    yaw: u16 = 0,
+    // How high the ground is below the car, without its bumps.
+    ground: fix = 0.0,
+    lens: fix = 256.0,
+    shake: fix = 0.0,
+    // Whom it looks at behind the title.
+    whom: u16 = 0,
+    // How far it is behind the car, and how far the walls let it.
+    back: fix = 5.3,
+    room: fix = 5.3,
+}
+let mut eye = Eye {};
+
+fn jump_camera() {
+    eye.whom = ADA;
+    eye.yaw = course[ADA];
+    eye.ground = at[ADA].y;
+    eye.lens = LENS;
+    eye.shake = 0.0;
+    eye.back = BACK;
+    eye.room = BACK;
+    place_camera(ADA);
+    let across = looks_across();
+    for plot in 0..PLOTS { look_at_plot(plot, across); }
+}
+
+// Whom it follows, and how it turns.
+fn turn_eye() {
+    let i = eye.whom;
+    if mode == Mode::Title && screen.ticks % 512 == 0 { eye.whom = random(CARS); }
+    let mut way = course[i];
+    if mode == Mode::Title { way += TURNED[(screen.ticks >> 9) & 3]; }
+    if mode == Mode::Results { way = eye.yaw + 2400; }
+    let off = ((way - eye.yaw) as i16) as fix;
+    eye.yaw += ((off * 0.085) as i32) as u16;
+    eye.ground += (at[i].y - eye.ground) * 0.12;
+    let wide = if spurt[i] > 0 { SPURT_LENS } else { LENS };
+    eye.lens += (wide - eye.lens) * 0.08;
+    eye.shake = eye.shake * 0.86;
+}
+
+system follow {
+    space.lens(eye.lens as u16);
+    place_camera(eye.whom);
+}
+
+// An eighth of a full turn away from the road is across it.
+let ACROSS: i32 = 4500;
+
+fn off_way(more: u16) -> i32 {
+    (((eye.yaw - way_at(after(next_stop[eye.whom], more))) as i16) as i32).abs()
+}
+
+fn looks_across() -> bool {
+    // Neither the way it goes here nor the way it goes behind the bend.
+    off_way(0) > ACROSS && off_way(3) > ACROSS && off_way(6) > ACROSS
+}
+
+fn look_at_plot(plot: u16, across: bool) {
+    let x = (PLOT_X[plot] - camera.at.x).abs();
+    let z = (PLOT_Z[plot] - camera.at.z).abs();
+    let far = x.max(z);
+    let is_near = far < if across { SIGHT_ACROSS } else { SIGHT };
+    show_plot(garden, plot, is_near, !is_near && far < if across { FARTHEST_ACROSS } else { FARTHEST });
+}
+
+// The plots have their turns, some in each frame.
+let mut turn_of: u16 = 0;
+
+system hide_plots {
+    let across = looks_across();
+    for n in 0..PLOTS_A_FRAME {
+        look_at_plot(turn_of, across);
+        turn_of = if turn_of + 1 < PLOTS { turn_of + 1 } else { 0 };
+    }
+}
+
+// From where the camera sees the car behind the title: the side, before, and behind.
+let TURNED: [u16; 4] = [0, 24000, 5000, 43000];
+
+fn place_camera(i: u16) {
+    let from = vec(at[i].x, eye.ground + 1.0, at[i].z);
+    let behind = -ahead(eye.yaw);
+    // That takes long, and walls do not come fast.
+    if screen.ticks & 3 == 0 { eye.room = (space.slide(from, behind * BACK, 0.7, 1.4) - from).dot(behind); }
+    eye.back += (eye.room - eye.back) * if eye.room < eye.back { 0.4 } else { 0.06 };
+    let to = from + behind * eye.back;
+    let shaken = if paused { 0.0 } else if screen.ticks & 2 == 0 { eye.shake } else { -eye.shake };
+    camera.at = vec(to.x, eye.ground + ABOVE + shaken, to.z);
+    let far = if mode == Mode::Race || mode == Mode::Grid { LOOKS_AHEAD } else { 0.5 };
+    camera.look(vec(at[i].x, eye.ground + 0.7, at[i].z) + ahead(eye.yaw) * far);
+    for (pos: mut Pos, Sky) { pos.at = camera.at - vec(0.0, 2.0, 0.0); }
+}

@@ -1,0 +1,19 @@
+# The road. Made by tools/lawn_art/make.py.
+texture track gfx/track.png
+point p0 -27.050781 0 10.957031
+point p1 -26.003906 0 14.234375
+point p2 -17.535156 0 11.1875
+point p3 -19.03125 0 6.8710938
+point p4 -24.21875 0 18.714844
+point p5 -16.449219 0 14.171875
+point p6 -21.03125 0 22.640625
+point p7 -14.550781 0 16.394531
+point p8 -18.054688 0 25.289062
+point p9 -11.542969 0 19.078125
+point p10 -16.34375 0 27.25
+point p11 -8.25 0 23.316406
+face p0:0,32 p1:0,0 p2:64,0 p3:64,32 texture=track
+face p1:0,64 p4:0,32 p5:64,32 p2:64,64 texture=track
+face p4:0,32 p6:0,0 p7:64,0 p5:64,32 texture=track
+face p6:0,64 p8:0,32 p9:64,32 p7:64,64 texture=track
+face p8:0,32 p10:0,0 p11:64,0 p9:64,32 texture=track

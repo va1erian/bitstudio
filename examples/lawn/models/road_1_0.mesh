@@ -1,0 +1,66 @@
+# The road. Made by tools/lawn_art/make.py.
+texture track gfx/track.png
+texture checks gfx/checks.png
+point p0 0 0 2.5
+point p1 4.0078125 0 2.5
+point p2 4.0078125 0 -6.5
+point p3 0 0 -6.5
+point p4 8.015625 0 2.5
+point p5 8.015625 0 -6.5
+point p6 12.023438 0 2.5
+point p7 12.023438 0 -6.5
+point p8 16.027344 0 2.5
+point p9 16.027344 0 -6.5
+point p10 20.054688 0 2.5
+point p11 20.019531 0 -6.5
+point p12 24.097656 0 2.46875
+point p13 23.988281 0 -6.53125
+point p14 24.78125 0 18.859375
+point p15 20.402344 0 17.554688
+point p16 18.300781 0 26.304688
+point p17 21.605469 0 27.28125
+point p18 16.003906 0 16.742188
+point p19 14.820312 0 25.664062
+point p20 11.492188 0 16.378906
+point p21 11.347656 0 25.378906
+point p22 6.6679688 0.0703125 16.640625
+point p23 8.1796875 0 25.511719
+point p24 2.015625 0.2421875 17.996094
+point p25 5.1679688 0.0703125 26.425781
+point p26 -1.8554688 0.5859375 19.75
+point p27 1.7460938 0.265625 27.996094
+point p28 -24.148438 0 2.390625
+point p29 -20.097656 0 2.484375
+point p30 -19.976562 0 -6.515625
+point p31 -23.9375 0 -6.609375
+point p32 -16.039062 0 2.5
+point p33 -16.019531 0 -6.5
+point p34 -12.023438 0 2.5
+point p35 -12.023438 0 -6.5
+point p36 -8.015625 0 2.5
+point p37 -8.015625 0 -6.5
+point p38 -4.0078125 0 2.5
+point p39 -4.0078125 0 -6.5
+point p40 -1.1992188 0 2.5
+point p41 1.1992188 0 2.5
+point p42 1.1992188 0 -6.5
+point p43 -1.1992188 0 -6.5
+face p0:0,64 p1:0,32 p2:64,32 p3:64,64 texture=track
+face p1:0,32 p4:0,0 p5:64,0 p2:64,32 texture=track
+face p4:0,64 p6:0,32 p7:64,32 p5:64,64 texture=track
+face p6:0,32 p8:0,0 p9:64,0 p7:64,32 texture=track
+face p8:0,64 p10:0,32 p11:64,32 p9:64,64 texture=track
+face p10:0,32 p12:0,0 p13:64,0 p11:64,32 texture=track
+face p14:0,64 p15:0,32 p16:64,32 p17:64,64 texture=track
+face p15:0,32 p18:0,0 p19:64,0 p16:64,32 texture=track
+face p18:0,64 p20:0,32 p21:64,32 p19:64,64 texture=track
+face p20:0,32 p22:0,0 p23:64,0 p21:64,32 texture=track
+face p22:0,64 p24:0,32 p25:64,32 p23:64,64 texture=track
+face p24:0,32 p26:0,0 p27:64,0 p25:64,32 texture=track
+face p28:0,32 p29:0,0 p30:64,0 p31:64,32 texture=track
+face p29:0,64 p32:0,32 p33:64,32 p30:64,64 texture=track
+face p32:0,32 p34:0,0 p35:64,0 p33:64,32 texture=track
+face p34:0,64 p36:0,32 p37:64,32 p35:64,64 texture=track
+face p36:0,32 p38:0,0 p39:64,0 p37:64,32 texture=track
+face p38:0,64 p0:0,32 p3:64,32 p39:64,64 texture=track
+face p40:0,32 p41:0,0 p42:128,0 p43:128,32 texture=checks

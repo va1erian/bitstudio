@@ -1,0 +1,27 @@
+# One of the models: can. Made by tools/lawn_art/make.py.
+texture skin gfx/can.png
+point p0 0.2734375 0 0.21484375
+point p1 0.2734375 0.71875 0.21484375
+point p2 0 0.71875 0.34765625
+point p3 0 0 0.34765625
+point p4 0.33984375 0 -0.078125
+point p5 0.33984375 0.71875 -0.078125
+point p6 0.15234375 0 -0.3125
+point p7 0.15234375 0.71875 -0.3125
+point p8 -0.15234375 0 -0.3125
+point p9 -0.15234375 0.71875 -0.3125
+point p10 -0.33984375 0 -0.078125
+point p11 -0.33984375 0.71875 -0.078125
+point p12 -0.2734375 0 0.21484375
+point p13 -0.2734375 0.71875 0.21484375
+face p0:18,0 p1:0,0 p2:0,5 p3:18,5 texture=skin
+face p4:59,8 p5:41,8 p1:41,12 p0:59,12 texture=skin
+face p6:59,0 p7:41,0 p5:41,8 p4:59,8 texture=skin
+face p8:18,27 p9:0,27 p7:0,31 p6:18,31 texture=skin
+face p10:18,19 p11:0,19 p9:0,27 p8:18,27 texture=skin
+face p12:18,12 p13:0,12 p11:0,17 p10:18,17 texture=skin
+face p3:18,5 p2:0,5 p13:0,12 p12:18,12 texture=skin
+face p7:26,17 p1:23,3 p5:21,11 texture=skin
+face p11:38,11 p13:36,3 p2:30,0 texture=skin
+face p7:26,17 p9:33,17 p11:38,11 texture=skin
+face p1:23,3 p7:26,17 p11:38,11 p2:30,0 texture=skin
