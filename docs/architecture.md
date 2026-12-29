@@ -768,7 +768,8 @@ be in a game.
 - **Panels:** the explorer and the game are panels of xui's `DockArea`, around
   the editors. Where the user puts them is in the settings (`model::panels`).
   Problems and console are not: the bottom of a `DockArea` spans the window, and
-  they belong to the editors.
+  they belong to the editors. They keep their height and the editors get the rest
+  (`ui/center.rs`), as large windows are for the code.
 - **The guide** is a tab with a `MarkdownView`. Its pages are `docs/guide`,
   `docs/cookbook`, `docs/language.md` and `docs/keywords.md`, built into the program and listed in
   `model/guide.rs`; links to other files of the repository open in a browser.

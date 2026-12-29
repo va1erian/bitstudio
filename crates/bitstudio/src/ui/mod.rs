@@ -1,6 +1,7 @@
 //! The window: its widgets, its state and what each message does.
 
 mod breakpoints;
+mod center;
 mod chrome;
 mod clipboard;
 mod custom;
@@ -63,6 +64,7 @@ impl App for Studio {
             Msg::TabPulled(index) => self.tab_pulled(index),
             Msg::TabMiddleClicked(index) => self.ask_to_close_tab(index, ui),
             Msg::PanelsMoved => self.panels_moved(),
+            Msg::DividerMoved => self.widgets.center.get().keep_below(),
             Msg::Guide(message) => self.guide_message(message),
             Msg::GuideNews(news) => self.guide_news(news),
             Msg::Edited(id) => self.edited(id),

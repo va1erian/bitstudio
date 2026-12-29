@@ -174,10 +174,19 @@ pub fn drive(
     config: Config,
     step: impl FnOnce(&Driver<'_, '_>) + 'static,
 ) -> (Image, State) {
+    let snapshot = Snapshot::new(Dip(WIDTH), Dip(HEIGHT)).theme(theme);
+    drive_in(snapshot, config, step)
+}
+
+/// The same in a window as `snapshot` describes it.
+pub fn drive_in(
+    snapshot: Snapshot,
+    config: Config,
+    step: impl FnOnce(&Driver<'_, '_>) + 'static,
+) -> (Image, State) {
     let report = Report::default();
     let inner = report.clone();
     let outer = report.clone();
-    let snapshot = Snapshot::new(Dip(WIDTH), Dip(HEIGHT)).theme(theme);
     let image = render_with(
         snapshot,
         move |ui| Studio::build(ui, config, inner),

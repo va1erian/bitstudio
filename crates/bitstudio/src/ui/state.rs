@@ -269,6 +269,7 @@ impl Studio {
         state.guide = self.guide_shown();
         state.guide_detached = self.guide_detached();
         state.panels = self.open_panels();
+        state.editors_height = self.widgets.center.get().editors_height();
         state.problems = self.problems.iter().map(ToString::to_string).collect();
         state.breakpoints = self.breakpoints.iter().map(|b| b.to_string()).collect();
         state.memory.clone_from(&self.memory);

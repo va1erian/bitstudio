@@ -1,6 +1,7 @@
 //! The widgets of the window and where they sit. Three layers share the space
 //! under the toolbar: the workbench, the start page and the open form.
 
+use super::center::Center;
 use super::chrome;
 use super::custom::Canvas;
 use super::debugger;
@@ -10,7 +11,7 @@ use super::panels;
 use xui::arrange::Align;
 use xui::arrange::{
     Build, Handle, Layout, LayoutExt, build, button, column, dock_area, dock_panel, label, list,
-    panel, row, split, stack, status_bar, tabs, toolbar, tree_view,
+    panel, row, stack, status_bar, tabs, toolbar, tree_view,
 };
 use xui::backend::Result;
 use xui::icon::Lucide;
@@ -47,6 +48,8 @@ pub struct Widgets {
     pub editor_area: Handle<Panel<Msg>>,
     /// The hint shown while no file is open.
     pub no_file: Handle<Panel<Msg>>,
+    /// The editors above the problems and console tabs.
+    pub center: Handle<Center>,
     /// The problems and console tabs.
     pub bottom: Handle<Tabs<Msg>>,
     /// The problems.
@@ -111,10 +114,9 @@ fn tool_row(widgets: &Widgets) -> Layout<Msg> {
 }
 
 fn workbench(widgets: &Widgets) -> Layout<Msg> {
-    let center = split(editors(widgets), bottom(widgets))
-        .stacked()
-        .position(520)
-        .min(120, 80)
+    let (upper, lower) = (editors(widgets), bottom(widgets));
+    let center = build(move |ui| Center::new(ui, upper, lower))
+        .bind(&widgets.center)
         .fill(1);
     let explorer = dock_panel(panels::EXPLORER, "Explorer", explorer(widgets));
     let game = dock_panel(panels::GAME, "Game", game(widgets));

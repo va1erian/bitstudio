@@ -23,6 +23,8 @@ pub struct State {
     pub guide_detached: bool,
     /// The keys of the panels that are open.
     pub panels: Vec<String>,
+    /// How high the editors are, in design units.
+    pub editors_height: f32,
     /// The problems list, as printed.
     pub problems: Vec<String>,
     /// The breakpoints, as `file:line`, with ` if condition` when they have

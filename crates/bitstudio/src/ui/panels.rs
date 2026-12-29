@@ -67,6 +67,7 @@ impl Studio {
 
     pub(super) fn reset_panels(&mut self) {
         self.widgets.dock.get().reset();
+        self.widgets.center.get().reset();
         self.settings.panels = None;
         self.keep_settings();
         self.sync_panels();
