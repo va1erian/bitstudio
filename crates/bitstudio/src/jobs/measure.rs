@@ -47,7 +47,7 @@ fn run(request: &CheckRequest) -> Measured {
         let built = guarded(|| {
             let project = Project::open(&request.root).map_err(|p| vec![p])?;
             let program = project.check(console, &request.unsaved)?;
-            Game::build(&program).map_err(|p| vec![p])
+            Game::build_with(&program, project.manifest.snes_chip).map_err(|p| vec![p])
         });
         rows(console, built)
     });

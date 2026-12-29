@@ -4,6 +4,7 @@ use crate::Problem;
 use rivet_machine::{Machine, MachineError};
 use rivet_mir::footprint::Footprint;
 use rivet_mir::{Program, Target};
+use rivet_w65816::Chip;
 use serde::{Deserialize, Serialize};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -30,6 +31,15 @@ impl Game {
     ///
     /// When the program does not fit the machine.
     pub fn build(program: &Program) -> Result<Game, Problem> {
+        Game::build_with(program, None)
+    }
+
+    /// The same, with `chip` on the cartridge if it is for the Super Nintendo.
+    ///
+    /// # Errors
+    ///
+    /// When the program does not fit the machine or the chip.
+    pub fn build_with(program: &Program, chip: Option<Chip>) -> Result<Game, Problem> {
         let failed = |e: &dyn std::fmt::Display| Problem::backend(program.target, e);
         let mut is_disc = false;
         let (bytes, listing, footprint) = match program.target {
@@ -42,7 +52,7 @@ impl Game {
                 (rom.bytes, rom.listing, Some(rom.footprint))
             }
             Target::Snes => {
-                let rom = rivet_w65816::build(program).map_err(|e| failed(&e))?;
+                let rom = rivet_w65816::build_with(program, chip).map_err(|e| failed(&e))?;
                 (rom.bytes, rom.listing, Some(rom.footprint))
             }
             Target::Ps1 => {

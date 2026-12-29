@@ -81,10 +81,26 @@ impl Gen<'_> {
             self.assign16(&Operand::Mem(HAL_ARGS + 2 * i as u16), arg);
             self.release(mark);
         }
-        self.out.call(routine);
+        let has_sa1 = self.alloc.cartridge.has_sa1();
+        self.out
+            .call(if has_sa1 { asked(routine) } else { routine });
         if let Some(result) = result {
             let at = self.alloc.local(self.id, result);
             self.out.with("sta", &Operand::Mem(at));
         }
+    }
+}
+
+/// The routine to call for `routine` on the SA-1: another one if only the console's
+/// processor can do that (runtime/sa1.s).
+fn asked(routine: &'static str) -> &'static str {
+    match routine {
+        "rt_stage" => "ask_stage",
+        "rt_effect" => "ask_effect",
+        "rt_song" => "ask_song",
+        "rt_volume" => "ask_volume",
+        "rt_show_canvas" => "ask_show_canvas",
+        "rt_canvas_left" => "ask_canvas_left",
+        _ => routine,
     }
 }

@@ -563,6 +563,37 @@ BG3 is off in programs without that layer, which leave its 8 KB unused.
 
 A picture that fills the screen has its own layout on both, in `rivet-assets/src/still/memory.rs`.
 
+## The SA-1
+
+With `snes_chip = "sa1"` in `rivet.toml`, a Super Nintendo cartridge has a second 65816 at
+10.74 MHz (`rivet_w65816::Chip`), and the program runs on that: compiled code, the prelude, and
+the routines that only compute or write to memory. It reaches nothing in the console. The
+console's processor does what is left, in jobs that the SA-1 asks for and waits for
+(`runtime/sa1.s`): `EndFrame` from the wait for the blank to the pads, `Stage`, sounds,
+`ShowCanvas` and `CanvasLeft`.
+
+- **Memory.** The two banks of work RAM are 128 KiB of RAM on the cartridge, at `$40` and `$41`,
+  which both processors see. The first 256 bytes are the direct page of both, in the SA-1's
+  internal RAM. So the layout above holds, and a routine works on either processor. The symbols
+  `WORK`, `FAR` and `PAGE` (`cartridge.rs`) say where it is.
+- **Interrupts** of the console go on while the program runs, which nothing on the SA-1 can hold
+  up. They have scratch words of their own, and what they change is only touched in jobs.
+- **ROM.** The cartridge shows the lower half of the first 64 KiB in bank 0, not the upper one, so
+  the header and the vectors are there (`runtime/sa1_entries.s`). The console reads it at 2.68 MHz.
+  It waits for jobs in its own RAM, because the SA-1 stands still whenever both want the ROM.
+  Its slower code still ends every transfer in the blank, but sends 19 whole rows of cells in one,
+  not 20. The game begins some 4 frames later.
+- **Arithmetic** is that of the SA-1's own unit (`runtime/sa1_math.s`).
+
+Chess 3D is the game it was made for. On the emulator it looks at 1022 positions a second instead
+of 210 at the level Master, and shows 8.7 pictures of the turning board a second instead of 5.
+The emulator does not make the SA-1 wait where both processors want the same memory, nor where a
+jump goes to an odd address, so a console will be somewhat slower. It has not been tried on one.
+
+What is missing: saved games (they need a battery, and room apart from the program's memory), lines
+with values of their own and the spotlight (HDMA would read the tables that the SA-1 writes), and
+streamed sprites (their queue is shared with the interrupts). `Cartridge::validate` refuses them.
+
 ## Hosts
 
 `rivet_machine::Machine` is one step-by-step machine: pads in, a picture and

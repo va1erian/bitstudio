@@ -176,35 +176,35 @@ drop_full_list:
 ; Marks the rows of all cells in the list instead.
 drop_list:
     stz.w CELLS_END
-    ldx #LISTED_BACK
-    ldy #DIRTY
+    ldy #LISTED_BACK
+    ldx #DIRTY
     jsr.w mark_listed
-    ldx #LISTED_FRONT
-    ldy #DIRTY+4
+    ldy #LISTED_FRONT
+    ldx #DIRTY+4
     jsr.w mark_listed
     jmp clear_listed
 list_stays:
     rts
 
-; Marks the rows in the table at X in the 32 bits at Y.
+; Marks the rows in the table at Y in the 32 bits at X of the direct page.
 mark_listed:
     jsr.w @word
-    iny
-    iny
+    inx
+    inx
 @word:
     lda #16
     sta.b T0
 @row:
-    lda.w 0,x
+    lda.w 0,y
     cmp #1              ; the carry: whether it is one
     ror.b T1            ; the first row ends up in bit 0
-    inx
-    inx
+    iny
+    iny
     dec.b T0
     bne @row
-    lda.w 0,y
+    lda.b 0,x
     ora.b T1
-    sta.w 0,y
+    sta.b 0,x
     rts
 
 clear_listed:
@@ -219,7 +219,7 @@ clear_listed:
 
 ; In the blank, data bank 0: sends the list.
 upload_cells:
-    lda.l $7E0000+CELLS_END
+    lda.l WORK+CELLS_END
     beq @none
     sta $4305
     lda #$1604          ; four registers, from $2116 on
@@ -227,12 +227,12 @@ upload_cells:
     lda #CELLS
     sta $4302
     lda #CELLS_SENT
-    sta.l $7E0000+CELLS_END
+    sta.l WORK+CELLS_END
     sep #$20
     .a8
     lda #$80
     sta $2115
-    lda #$7E
+    lda #^WORK
     sta $4304
     lda #$01
     sta $420B

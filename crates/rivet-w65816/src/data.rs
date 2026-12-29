@@ -171,8 +171,8 @@ pub(crate) fn initial_globals(program: &Program, alloc: &Allocation) -> (String,
     // `$7F` first: MVN leaves the data bank at its destination, and the code
     // needs it at `$7E`.
     for (far, label, bank, to) in [
-        (1, "globals_far", "7F", 0),
-        (0, "globals_image", "7E", GLOBALS),
+        (1, "globals_far", "FAR", 0),
+        (0, "globals_image", "WORK", GLOBALS),
     ] {
         if used[far] == 0 {
             continue;
@@ -180,11 +180,11 @@ pub(crate) fn initial_globals(program: &Program, alloc: &Allocation) -> (String,
         images[far].truncate(used[far]);
         let _ = writeln!(
             code,
-            "    ldx #{label} & $FFFF\n    ldy #${to:04X}\n    lda #{}\n    mvn ^{label},${bank}",
+            "    ldx #{label} & $FFFF\n    ldy #${to:04X}\n    lda #{}\n    mvn ^{label},^{bank}",
             used[far] - 1
         );
         if far == 1 {
-            code.push_str("    pea #$7E7E\n    plb\n    plb\n");
+            code.push_str("    pea #WORK_BANKS\n    plb\n    plb\n");
         }
         blocks.extend(all(Kind::Tables, [bytes(label, &images[far])]));
     }

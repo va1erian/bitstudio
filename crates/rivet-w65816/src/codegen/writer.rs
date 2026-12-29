@@ -53,8 +53,8 @@ impl Operand {
             Operand::Mem(at) if *at < 0x100 => (".b", format!("${at:02X}")),
             Operand::Mem(at) => (".w", format!("${at:04X}")),
             Operand::Indexed { base, .. } => (".w", format!("${base:04X},x")),
-            Operand::Far(at) => (".l", format!("$7F{at:04X}")),
-            Operand::FarIndexed { base, .. } => (".l", format!("$7F{base:04X},x")),
+            Operand::Far(at) => (".l", format!("FAR+${at:04X}")),
+            Operand::FarIndexed { base, .. } => (".l", format!("FAR+${base:04X},x")),
             Operand::Rom { label, .. } => (".l", format!("{label},x")),
             Operand::RomAt { label, offset } => (".l", format!("{label}+{offset}")),
         }

@@ -11,6 +11,38 @@
 ; Work RAM is written through its port (fullsnes, "SNES Memory Work RAM Access").
 rt_clear_canvas:
     stz.w CANVAS_USED
+; if sa1
+    phb
+    pea #FAR_BANKS
+    plb
+    plb
+    ldx #CANVAS_BYTES-32
+@tile:
+    stz.w CANVAS_RAM+0,x
+    stz.w CANVAS_RAM+2,x
+    stz.w CANVAS_RAM+4,x
+    stz.w CANVAS_RAM+6,x
+    stz.w CANVAS_RAM+8,x
+    stz.w CANVAS_RAM+10,x
+    stz.w CANVAS_RAM+12,x
+    stz.w CANVAS_RAM+14,x
+    stz.w CANVAS_RAM+16,x
+    stz.w CANVAS_RAM+18,x
+    stz.w CANVAS_RAM+20,x
+    stz.w CANVAS_RAM+22,x
+    stz.w CANVAS_RAM+24,x
+    stz.w CANVAS_RAM+26,x
+    stz.w CANVAS_RAM+28,x
+    stz.w CANVAS_RAM+30,x
+    txa
+    sec
+    sbc #32
+    tax
+    bcs @tile
+    plb
+    rtl
+; end if
+; if no sa1
     stz.w CANVAS_FREE   ; this holds up the interrupt for longer than a blank
     phb
     pea #$0000
@@ -36,6 +68,7 @@ rt_clear_canvas:
     .a16
     plb
     rtl
+; end if
 
 ; (layer, x, y)
 rt_show_canvas:
@@ -92,12 +125,12 @@ send_canvas_meanwhile:
 ; unless that one is still on it (see place_canvas) or letters go up in this
 ; blank. The data bank is 0.
 upload_canvas:
-    lda.l $7E0000+CANVAS_WAITS
+    lda.l WORK+CANVAS_WAITS
     beq @none
     tax
-    lda.l $7E0000+CANVAS_ROWS
-    ora.l $7E0000+CANVAS_ROWS+2
-    ora.l $7E0000+LETTERS_TO
+    lda.l WORK+CANVAS_ROWS
+    ora.l WORK+CANVAS_ROWS+2
+    ora.l WORK+LETTERS_TO
     bne @none
     lda #CANVAS_TILES   ; how many are there already
     stx.b T0
@@ -105,7 +138,7 @@ upload_canvas:
     sbc.b T0
     sta.b T1
 ; if streams
-    lda.l $7E0000+STREAM_LEAVES
+    lda.l WORK+STREAM_LEAVES
     beq @none           ; frames of sprites took all of it
     sta.b T2
     txa
@@ -124,10 +157,10 @@ upload_canvas:
     txa
     sec
     sbc.b T2
-    sta.l $7E0000+CANVAS_WAITS
+    sta.l WORK+CANVAS_WAITS
     bne @more
     lda #1
-    sta.l $7E0000+CANVAS_THERE
+    sta.l WORK+CANVAS_THERE
 @more:
     lda.b T2
     jsr.w times_32
@@ -143,14 +176,14 @@ upload_canvas:
     pla
     lsr
     clc
-    adc.l $7E0000+CANVAS_SET
+    adc.l WORK+CANVAS_SET
     adc #CANVAS_FIRST*16
     sta $2116
     sep #$20
     .a8
     lda #$80
     sta $2115
-    lda #$7F
+    lda #^FAR
     sta $4374
     lda #$80            ; channel 7: a frame may be using channel 0
     sta $420B

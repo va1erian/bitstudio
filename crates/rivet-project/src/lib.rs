@@ -36,6 +36,7 @@ pub use models::{Model, ModelKind};
 pub use problem::{Place, Problem, Severity};
 pub use rivet_mir::footprint::{Footprint, Memory, size};
 pub use rivet_mir::{Kind, Target};
+pub use rivet_w65816::Chip;
 pub use targets::Targets;
 pub use template::{TEMPLATES, Template};
 pub use testing::{TESTS, TOURS, run_tests, run_tours};
@@ -176,7 +177,7 @@ impl Project {
     /// Everything that is wrong with the project.
     pub fn build(&self, target: Target) -> Result<Game, Vec<Problem>> {
         let program = self.check(target, &Unsaved::new())?;
-        Game::build(&program).map_err(|p| vec![p])
+        Game::build_with(&program, self.manifest.snes_chip).map_err(|p| vec![p])
     }
 
     /// Builds what is on disk for the PC, to be debugged, in memory.

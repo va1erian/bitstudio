@@ -31,7 +31,7 @@ spans_init:
     sta.l $004361
     lda #^span_lists
     sta.l $004364
-    lda #$7F
+    lda #^FAR
     sta.l $004367
     lda #$41            ; indirect: two bytes to $2123 and $2124
     sta.l $004370
@@ -39,7 +39,7 @@ spans_init:
     sta.l $004371
     lda #^span_lists
     sta.l $004374
-    lda #$7F
+    lda #^FAR
     sta.l $004377
     lda #$AC            ; sprites outside of window 2, and colours inside of either,
     sta.l $002125
@@ -62,7 +62,7 @@ rt_spans:
     jeq @nothing
     sta.w SPANS_WRITTEN
     phb
-    pea #$7F7F
+    pea #FAR_BANKS
     plb
     plb                 ; data bank $7F for the tables
     lda.b HAL0
@@ -76,7 +76,7 @@ rt_spans:
     lda #0
 @window:
     clc
-    adc.l $7E0000+SPANS_AT
+    adc.l WORK+SPANS_AT
     adc #SPAN_RAM
     sta.b T0
     lda.b HAL1
@@ -162,7 +162,7 @@ fill_masks:
     lda.b HAL1
     asl
     clc
-    adc.l $7E0000+SPANS_AT
+    adc.l WORK+SPANS_AT
     adc #(SPAN_RAM+SPAN_MASKS) & $FFFF
     tax
     lda.b HAL0
@@ -419,14 +419,14 @@ wide_spans:
 ; In the blank, data bank 0: shows the tables written since the last one, if the windows
 ; hold. While light is added to everything, nothing is halved.
 show_spans:
-    lda.l $7E0000+SPANS_WRITTEN
+    lda.l WORK+SPANS_WRITTEN
     beq @same
     lda #0
-    sta.l $7E0000+SPANS_WRITTEN
-    lda.l $7E0000+SPANS_AT
+    sta.l WORK+SPANS_WRITTEN
+    lda.l WORK+SPANS_AT
     tax
     eor #SPAN_BYTES
-    sta.l $7E0000+SPANS_AT
+    sta.l WORK+SPANS_AT
     lda #span_lists & $FFFF
     cpx #$0000
     beq @lists
@@ -437,15 +437,15 @@ show_spans:
     adc #MASK_LIST
     sta $4372
 @same:
-    lda.l $7E0000+HDMA_ON
+    lda.l WORK+HDMA_ON
     and #$3FFF
     tax
-    lda.l $7E0000+SPANS_ON
+    lda.l WORK+SPANS_ON
     beq @off
     txa
     ora #$C000
     tax
-    lda.l $7E0000+GLOW
+    lda.l WORK+GLOW
     bne @off
     ldy #$7F10          ; $2131: halved, in all layers, sprites and the backdrop,
     bra @colours        ; $2130: in the colour window
@@ -453,16 +453,16 @@ show_spans:
     ldy #$3F00          ; as boot.s has it
 @colours:
     txa
-    sta.l $7E0000+HDMA_ON
+    sta.l WORK+HDMA_ON
     sty $2130
-    lda.l $7E0000+SPANS_ON
+    lda.l WORK+SPANS_ON
     beq @masks
     lda #$0017          ; BG1 to BG3 and sprites
 @masks:
     sep #$20
     .a8
     sta $212E
-    lda.l $7E0000+HDMA_ON+1
+    lda.l WORK+HDMA_ON+1
     sta $420C
     rep #$20
     .a16

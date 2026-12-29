@@ -26,7 +26,7 @@ rt_draw_letter:
     jsr.w letter_offset
     tax
     phb
-    pea #$7F7F
+    pea #FAR_BANKS
     plb
     plb                 ; data bank $7F for the copy
     tya
@@ -188,9 +188,9 @@ left_mask:
 ; that is drawn into all the time holds one of the two back, and never both.
 ; The data bank is 0.
 upload_letters:
-    lda.l $7E0000+LETTERS_FROM
+    lda.l WORK+LETTERS_FROM
     sta.b T0
-    lda.l $7E0000+LETTERS_TO
+    lda.l WORK+LETTERS_TO
     sec
     sbc.b T0
     beq @none
@@ -200,25 +200,25 @@ upload_letters:
 @some:
     cmp #LETTERS_PER_BLANK+1
     bcc @last
-    lda.l $7E0000+LETTERS_LATE
+    lda.l WORK+LETTERS_LATE
     inc
     cmp #3
     bne @wait
     lda #0
 @wait:
-    sta.l $7E0000+LETTERS_LATE
+    sta.l WORK+LETTERS_LATE
     cmp #2
     beq @end
     lda.b T0
     clc
     adc #LETTERS_PER_BLANK
-    sta.l $7E0000+LETTERS_FROM
+    sta.l WORK+LETTERS_FROM
     bra @full
 @end:
-    lda.l $7E0000+LETTERS_TO
+    lda.l WORK+LETTERS_TO
     sec
     sbc #LETTERS_PER_BLANK
-    sta.l $7E0000+LETTERS_TO
+    sta.l WORK+LETTERS_TO
     sta.b T0
 @full:
     lda #LETTERS_PER_BLANK
@@ -226,10 +226,10 @@ upload_letters:
 @last:
     tax
     lda #$FFFF
-    sta.l $7E0000+LETTERS_FROM
+    sta.l WORK+LETTERS_FROM
     lda #0
-    sta.l $7E0000+LETTERS_TO
-    sta.l $7E0000+LETTERS_LATE
+    sta.l WORK+LETTERS_TO
+    sta.l WORK+LETTERS_LATE
     txa
 @send:
     jsr.w letter_offset
@@ -251,7 +251,7 @@ upload_letters:
     .a8
     lda #$80
     sta $2115
-    lda #$7F
+    lda #^FAR
     sta $4304
     lda #$01
     sta $420B
