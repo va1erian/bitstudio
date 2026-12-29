@@ -19,11 +19,13 @@ import actors  # noqa: E402
 import blasts  # noqa: E402
 import casts  # noqa: E402
 import colors  # noqa: E402
-import terrain  # noqa: E402
+import paintings  # noqa: E402
 import ways  # noqa: E402
 
 GFX = TOOLS.parent / "examples/hard_landing/gfx"
 RUN = 8
+# The strokes of the knife, after the bodies.
+KNIVES = 3
 # The widest screen of the consoles.
 SCREEN = 320
 
@@ -68,7 +70,7 @@ class Sprites(unittest.TestCase):
         for sight in ("drop", "cabin"):
             for part, piece in zip(("far", "near"), ways.VIEWS[sight]):
                 with self.subTest(piece=piece):
-                    painting = np.asarray(Image.open(terrain.PAINTED / f"{piece}.png").convert("RGBA"))
+                    painting = np.asarray(Image.open(paintings.PAINTED / f"{piece}.png").convert("RGBA"))
                     shown = laid_out(f"{sight}_{part}")
                     x, y = ways.STAGED[piece]
                     top = max(0, -y)
@@ -77,7 +79,7 @@ class Sprites(unittest.TestCase):
 
     def test_what_is_far_in_a_scene_fills_the_widest_screen(self):
         for piece in ("dropview", "cabinview"):
-            painting = np.asarray(Image.open(terrain.PAINTED / f"{piece}.png").convert("RGBA"))
+            painting = np.asarray(Image.open(paintings.PAINTED / f"{piece}.png").convert("RGBA"))
             self.assertEqual(painting.shape[:2], (144, SCREEN))
             self.assertTrue(painting[..., 3].all())
             self.assertEqual(ways.STAGED[piece], ((casts.CASTS[f"{piece}-"].size[0] - SCREEN) // 2, 0))
@@ -98,8 +100,8 @@ class Sprites(unittest.TestCase):
 
     def test_a_kick_and_the_wind_move_the_body_only_a_little(self):
         body = self.sheets["body"]
-        self.assertEqual(len(body), actors.AIMS * actors.GUNS * 3)
-        for number in range(0, len(body), 3):
+        self.assertEqual(len(body), actors.AIMS * actors.GUNS * 3 + KNIVES)
+        for number in range(0, len(body) - KNIVES, 3):
             rest, kicked, windy = body[number:number + 3]
             waist = casts.WAISTS[number // 3 // actors.GUNS][1] - actors.WAIST
             with self.subTest(number=number):

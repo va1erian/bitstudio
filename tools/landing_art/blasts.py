@@ -2,11 +2,10 @@
 inside, grows, tears open and goes out."""
 
 import numpy as np
-from PIL import Image
 
 import inks
+import paintings
 from colors import HERO
-from terrain import PAINTED
 
 FIRE = ("w", "y", "o", "r", "d", "m")
 SMOKE = ("g2", "g1", "k")
@@ -35,9 +34,10 @@ def _colored(heat: np.ndarray, there: np.ndarray, inks_: tuple) -> np.ndarray:
     """1 is the first of the colours and 0 the last."""
     height, width = heat.shape
     dither = np.tile(inks.DITHER, (height // 4 + 1, width // 4 + 1))[:height, :width]
-    step = np.clip((1 - heat) * len(inks_) - 0.5 + dither * 0.7, 0, len(inks_) - 1).round().astype(int)
+    place, colors = (1 - heat) * len(inks_) - 0.5, np.array([HERO[name] for name in inks_])
+    step = np.clip(place + dither * 0.7, 0, len(inks_) - 1).round().astype(int)
     out = np.zeros((height, width, 4), np.uint8)
-    out[..., :3] = np.array([HERO[name] for name in inks_])[step]
+    out[..., :3] = inks.mixed(colors, place) if paintings.in_full() else colors[step]
     out[..., 3] = 255
     out[~there] = 0
     return out
@@ -197,6 +197,8 @@ def muzzle() -> list[np.ndarray]:
     return made
 
 
+# From which amount of red, green and blue on a dot is as white as a letter.
+BRIGHT = 224
 # The letters of the four cores.
 LETTERS = {"R": ("ww.", "w.w", "ww.", "w.w", "w.w"), "S": (".ww", "w..", ".w.", "..w", "ww."),
            "F": ("www", "w..", "ww.", "w..", "w.."), "H": ("w.w", "w.w", "www", "w.w", "w.w")}
@@ -207,10 +209,10 @@ def cores() -> list[np.ndarray]:
     here, because each of their pixels counts."""
     made = []
     for letter, rows in LETTERS.items():
-        dots = np.array(Image.open(PAINTED / f"core_{letter.lower()}.png").convert("RGBA"))
+        dots = paintings.dots(f"core_{letter.lower()}")
         # A glint beside a letter would be read as a part of it.
         glass = dots[5:10, 5:11]
-        glass[(glass[..., :3] == HERO["w"]).all(-1)] = (*HERO["g1"], 255)
+        glass[(glass[..., :3] >= BRIGHT).all(-1)] = (*HERO["g1"], 255)
         for y, row in enumerate(rows):
             for x, dot in enumerate(row):
                 if dot == "w":
@@ -237,7 +239,7 @@ def slash() -> list[np.ndarray]:
 
 def special() -> list[np.ndarray]:
     """The grenade that clears the screen."""
-    return [np.asarray(Image.open(PAINTED / "special.png").convert("RGBA"))]
+    return [paintings.dots("special")]
 
 
 RADII, WIDTHS = (14, 23, 30), (5, 4, 2)

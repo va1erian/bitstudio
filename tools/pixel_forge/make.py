@@ -16,15 +16,15 @@ from PIL import Image
 import grid
 import ground
 import nano
-import pieces
 import preview
 import prompts
 import recipe
 import sheet
 from colour import fit, own_palette
 from faults import Fault
+from finish import repainted, staged, tidy
 from likeness import larger, opened, shown, template
-from tidy import without_crumbs, without_noise, without_pinholes
+from tidy import without_crumbs
 
 HERE = pathlib.Path(__file__).resolve().parent
 # The size that is asked for: about 2000 dots on a side, so 15 to 25 for each pixel.
@@ -55,11 +55,6 @@ def painted(wish, style, project):
     if wish.kind != "design" and (abs(wide - wish.size[0]) > wish.size[0] * 0.04 or abs(high - wish.size[1]) > wish.size[1] * 0.04):
         raise Fault(f"{wish.name}: this is not the size that was asked for; ask again with another `take`")
     return small
-
-
-def tidy(picture):
-    """A picture in its last colours without what no artist would have left."""
-    return without_noise(without_pinholes(without_crumbs(picture)))
 
 
 def figures(wish, small):
@@ -93,21 +88,6 @@ def grounds(wish, small):
         left = number * 5 * ground.CELL
         out[32:, left : left + 5 * ground.CELL] = ground.border(tiles[upper], tiles[lower], edge, number + 1, rough)
     return out
-
-
-def repainted(wish, small):
-    """The pieces or poses of a template, each by its name."""
-    whole = tidy(fit(without_crumbs(pieces.on_canvas(small, *wish.size)), wish.palettes))
-    return pieces.cut(whole, wish.parts, template(wish)) if wish.template else pieces.cut_free(whole, wish.parts)
-
-
-def staged(wish, small):
-    """The part of a scene that is shown, in which each tile has one of the palettes."""
-    (x, y), (wide, high) = wish.parts[0].at, wish.parts[0].size
-    shown_part = small[y : y + high, x : x + wide]
-    if shown_part.shape[:2] != (high, wide) or not shown_part[..., 3].all():
-        raise Fault(f"{wish.name}: the scene has gaps or is too small; ask again with another `take`")
-    return without_noise(fit(shown_part, wish.palettes, (8, 8)))
 
 
 def made(wish, small):

@@ -45,7 +45,7 @@ Each name with `--paint` is one paid picture, about 8 cents when the README was 
 2. **Paint one** with `--paint`, and look at `.pixel_forge/preview/<name>.png`, which has what was painted above what the game gets. Walkers are there as a GIF too.
 3. **Judge it yourself.** The checks find a wrong grid, a missing frame and a colour too many. They do not see a third arm, a gun in the wrong hand or feet that slide.
 4. If it is wrong, change `what` if the words were at fault, or set `take = 2` if it was bad luck. Then `--paint` again.
-5. **Look at it in the game**, and run `python tools/test_pixels.py`. For Hard Landing also `python tools/test_landing.py`.
+5. **Look at it in the game**, and run `python tools/test_pixels.py`. For Hard Landing also `python tools/test_landing.py` and `python tools/test_landing_colours.py`.
 6. Commit the recipe, its source, the picture, and for `pieces` and `poses` the template in `tools/pixel_forge/templates/<recipe>/`, together.
 
 ## Which kind
@@ -78,6 +78,7 @@ models are as they were**: another version of Blender moves a few pixels of the 
 python tools/landing_art/templates.py coast_things   # lays out its template
 python tools/pixel_forge/make.py tools/pixel_forge/recipes/hard_landing.toml coast_things --paint
 python tools/landing_art/make.py --reduce coast   # builds the stage: what is in painted/ goes before its render
+python tools/landing_art/fine.py coast            # the same with more colours for the SNES and the PC, from sources/
 ```
 
 ## When it says no

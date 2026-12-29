@@ -5,8 +5,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import casts
+import paintings
 from colors import HERO
-from terrain import PAINTED
 
 # The rows of the head in the first of the painted bodies, and the first column of the gun below it.
 HEAD = np.s_[4:14]
@@ -26,7 +26,7 @@ STROKES = (
 def chart(number: int) -> np.ndarray:
     """One of the pictures as RGBA, in flat colours."""
     stroke = STROKES[number]
-    body = np.asarray(Image.open(PAINTED / "hero_body.png").convert("RGBA"))[:, :SIZE[0]]
+    body = paintings.dots("hero_body")[:, :SIZE[0]]
     picture = Image.new("RGBA", SIZE)
     draw = ImageDraw.Draw(picture)
     _arm(draw, *stroke["rests"], HERO["s1"])

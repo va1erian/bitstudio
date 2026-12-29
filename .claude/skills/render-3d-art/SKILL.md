@@ -56,7 +56,7 @@ Each game has one script, `make.py`, with the same words:
 | `tools/tether_art` | Tether: a robot, a level of blocks | |
 | `tools/landing_art` | Hard Landing: a run and gun game from the side | `--reduce coast`; pieces in `painted/` go before renders, see the skill `pixel-forge` |
 | `tools/undergrounds_art` | pictures of the design of a 3D game | `--only rooms`; needs `rivet` built with `--release` |
-| `tools/clay` | what they share: `solids.py`, `studio.py`, `farm.py`, `inks.py`, `levels.py` | |
+| `tools/clay` | what they share: `solids.py`, `studio.py`, `farm.py`, `inks.py`, `levels.py`, `quantize.py` | |
 
 - **`make.py NAME` and `--reduce` need all the other renders in `target/`**, as they reduce the whole game. In a fresh clone `make.py NAME` renders and then
   ends with a `FileNotFoundError` for another render. Render everything once, or use a narrower word such as `--cars`. To only render, use the command below.

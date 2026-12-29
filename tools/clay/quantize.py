@@ -60,10 +60,7 @@ def shown(levels):
 
 def to_levels(lab):
     """The nearest levels of colours in Oklab."""
-    light = (lab @ np.linalg.inv(inks.TO_LAB).T) ** 3 @ np.linalg.inv(inks.TO_CONES).T
-    light = np.clip(light, 0, 1)
-    bytes_ = np.where(light <= 0.0031308, light * 12.92, 1.055 * light ** (1 / 2.4) - 0.055)
-    return np.round(bytes_ * 31).astype(int)
+    return np.round(inks.to_shown(lab) * 31).astype(int)
 
 
 def to_lab(levels):
@@ -218,3 +215,23 @@ def painted(tiles, palettes):
         own = palettes.of_tile[tiles.tile] == number
         out[own] = entries[nearest(points[own], looks[entries])[0]]
     return out
+
+
+def quantized(colors, solid, seen, alone, count):
+    """The levels of all colours in each light, and for each dot of each tile 1 and the number of its
+    colour, or 0 where there is nothing. Tiles with the same number in `alone` have the same palette."""
+    at = np.nonzero(solid)
+    dots = colors.swapaxes(1, 2).swapaxes(2, 3)[at]
+    of_all = np.zeros(alone.max() + 1)
+    np.maximum.at(of_all, alone, seen)
+    tiles = Tiles(dots, alone[at[0]], of_all, CROWDED if count == 1 else HUE)
+    palettes = palettes_for(tiles, count)
+    numbers = np.zeros(solid.shape, int)
+    numbers[at] = painted(tiles, palettes) + 1
+    return palettes.colors, numbers
+
+
+def soft(lab):
+    """Tiles as they are seen from afar, where a dither is an even colour."""
+    wide = np.pad(lab, ((0, 0), (1, 1), (1, 1), (0, 0)), mode="edge")
+    return sum(wide[:, 1 + down : 9 + down, 1 + along : 9 + along] for down in (-1, 0, 1) for along in (-1, 0, 1)) / 9

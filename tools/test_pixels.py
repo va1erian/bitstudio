@@ -19,6 +19,7 @@ TOOLS = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS / "pixel_forge"), str(TOOLS / "emberfall_art")]
 
 import colour  # noqa: E402
+import finish  # noqa: E402
 import grid  # noqa: E402
 import ground  # noqa: E402
 import make  # noqa: E402
@@ -262,7 +263,7 @@ class Pieces(unittest.TestCase):
         self.assertEqual([part.at for part in wish.parts], [(8, 16), (40, 16)])
         chart = np.zeros((48, 64, 4), np.uint8)
         chart[20:32, 12:20] = chart[18:32, 44:50] = 255
-        with mock.patch.object(make, "template", lambda _: chart):
+        with mock.patch.object(finish, "template", lambda _: chart):
             (path, sheet_), = make.outputs(wish, pieces.moved(chart, 2, -1), None).items()
         self.assertEqual((path.name, make.targets(wish, None)), ("x.png", [path]))
         np.testing.assert_array_equal(sheet_, np.hstack([chart[16:32, 8:24], chart[16:32, 40:56]]))
