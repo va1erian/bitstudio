@@ -188,21 +188,3 @@ rrrrrrr==rrrrrrr
 #######==#######
 """
 )
-
-# All houses of Brightholm look alike inside, and the counter is where that of `HOUSE` is.
-PARLOUR = layout(
-    """
-##############
-##############
-##############
-rbb_________tr
-rbb__________r
-r____________r
-r__cccccccc__r
-r____________r
-r____________r
-r____________r
-rt__________tr
-rrrrrr==rrrrrr
-"""
-)

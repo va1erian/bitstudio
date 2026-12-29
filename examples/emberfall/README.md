@@ -79,6 +79,16 @@ the city fewest: still enough for a full message box with a question. So call
 `screen.stage` before writing, and add no larger windows to an area. Lines are two tiles apart (`LINE` in `src/ui.rv`), as letters like `g`
 hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.py`.
 
+## Maps of the areas
+
+```bash
+rivet map examples/emberfall                  # all of them, in build/maps
+rivet map examples/emberfall --filter tower   # only some
+```
+
+This makes a picture of each area as a whole, as a PC draws it, with the people and chests in it.
+[`tours/areas.rv`](tours/areas.rv) says which there are, and at what time of the story. A new area needs a line there.
+
 ## The way through the story
 
 | Area | Cells | |
@@ -223,6 +233,8 @@ hand. It needs Blender 5; the environment variable `BLENDER` names the program i
 is not on the path. `make.py knight-front tree` renders only these again, and
 `make.py --reduce` uses the renders there are, which are in `target/emberfall_art`, and says so
 when a ground was rendered for an older plan of its area.
+The rooms of the houses are plans in `plans_rooms.py`, and `src/rooms.rv` says which house has which.
+They share the tiles of one sheet for each country, so a new room may need few that are not there yet.
 `atlas.py` draws the map of the world, dot by dot. `check.py` looks for tiles that fit no palette, and for colours that a Mega Drive
 cannot tell apart.
 

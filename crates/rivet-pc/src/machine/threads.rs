@@ -24,8 +24,13 @@ impl PcMachine {
     }
 
     /// Runs the current thread until it stops. What a check that fails has to show is put
-    /// into `values`. Frames that end meanwhile are neither drawn nor heard.
-    pub(crate) fn run_thread(&mut self, values: &mut Vec<i32>) -> Result<Stop, MachineError> {
+    /// into `values`, and so is where a picture belongs that is asked for before a turn.
+    /// Of the frames that end meanwhile there is `output`.
+    pub(crate) fn run_thread(
+        &mut self,
+        values: &mut Vec<i32>,
+        output: Output,
+    ) -> Result<Stop, MachineError> {
         let mut left = self.budget;
         loop {
             let ran = self.state.vm.run(&self.image, &mut left, &mut Unwatched);
@@ -45,7 +50,7 @@ impl PcMachine {
                 HalOp::TestValue => values.push(first),
                 HalOp::TestFail => return Ok(Stop::Failed(first as u16)),
                 _ => match self.state.hardware(&self.image, &call) {
-                    Ok(true) => self.present(Output::Unseen),
+                    Ok(true) => self.present(output),
                     Ok(false) => {}
                     Err(message) => return Err(self.located(message)),
                 },

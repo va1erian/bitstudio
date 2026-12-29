@@ -83,20 +83,3 @@ YYTYYTYYTYYTYYTYYTYY.--.YYTYYTYYTYYTYYTYYTYY
 YTYYTYYTYYTYYTYYTYYT.--.TYYTYYTYYTYYTYYTYYTY
 """
 )
-
-HOUSE = layout(
-    """
-##############
-##############
-##############
-#bb________ll#
-#bb_________l#
-#____________#
-#__cccccccc__#
-#____________#
-#l___tttt____#
-#____tttt___l#
-#____tttt____#
-######__######
-"""
-)

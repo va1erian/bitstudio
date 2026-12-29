@@ -348,6 +348,26 @@ def scales(browser: Browser, url: str) -> None:
             studio.fine()
 
 
+def gives_way(browser: Browser, url: str) -> None:
+    """The game's picture lies under a dialog, and is back after it, also of a paused game."""
+    with visitor(browser) as context:
+        studio = Studio(context, url, "bricks")
+        page = studio.page
+        canvas = lambda: even(runs(page))
+        studio.run()
+        for paused in (False, True):
+            if paused:
+                studio.menu(RUN, "p")
+            for name, ask in (("a form", lambda: studio.menu(PROJECT, "s")),
+                              ("the file dialog", lambda: studio.keys("Control+o"))):
+                assert canvas(), "the game has no canvas"
+                ask()
+                studio.until(f"{name} is over the game", lambda _: runs(page) is None, 5)
+                studio.keys("Escape")
+                studio.until(f"the game is back after {name}", lambda _: canvas(), 5)
+        studio.fine()
+
+
 def rescales(browser: Browser, url: str) -> None:
     """The window moves to a finer display and back while a game runs."""
     with visitor(browser) as context:
@@ -458,7 +478,7 @@ def second_tab(browser: Browser, url: str) -> None:
 def main() -> int:
     options = {"executable_path": sys.argv[1]} if len(sys.argv) > 1 else {}
     tests = [edits, plays, takes_hands, debugs, listens, exports, hands_out_discs,
-             moves, scales, rescales, keeps, refreshes, closes, second_tab,
+             moves, scales, gives_way, rescales, keeps, refreshes, closes, second_tab,
              *studio_trouble.TESTS]
     with served() as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch(args=FLAGS, **options)

@@ -277,6 +277,7 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "write_save" => HalOp::WriteSave,
         "card" => HalOp::Card,
         "test_turn" => HalOp::TestTurn,
+        "test_value" => HalOp::TestValue,
         _ => return None,
     })
 }

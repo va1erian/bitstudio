@@ -59,24 +59,6 @@ yYyYyYyYyYyYyYyYyYyYyYyYyYyYyYyYyYyYyYyYyYyY
 """
 )
 
-# All houses but one: the counter is where that of `HOUSE` is.
-CABIN = layout(
-    """
-##############
-##############
-##############
-|bb________lC|
-|bb__________|
-|____________|
-|__uuuuuuuu__|
-|____________|
-|____________|
-|____________|
-|C__________l|
-||||||==||||||
-"""
-)
-
 # The ball: below, from the left, the hats, the ballroom and the kitchen; above them the
 # office, the gallery with the auction, and the salon.
 SALOON = layout(

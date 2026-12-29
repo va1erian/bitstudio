@@ -1,4 +1,5 @@
-//! Custom painted nodes: the dimmed layer behind a form.
+//! Custom painted nodes: the dimmed layer behind a form, and what keeps the game's picture
+//! from lying over a dialog.
 
 use std::rc::Rc;
 use xui::Ui;
@@ -21,8 +22,28 @@ impl<M: 'static> Canvas<M> {
             let bounds = canvas.bounds();
             canvas.fill_rect_rgba(bounds, theme.get().scrim);
         }));
+        hide_surfaces_under(ui, control.id())?;
         Ok(Canvas(control))
     }
+}
+
+/// As far as any window reaches.
+const FAR: i32 = 1 << 16;
+
+/// Has the native surfaces of the window, such as the canvas of the game in a page, hidden
+/// for as long as `scrim`, the dimmed layer of a dialog, is shown.
+///
+/// xui draws a dialog below them and hides them only under a popup, so the scrim gets one
+/// inside that paints nothing. It is disabled: presses go to the scrim.
+pub fn hide_surfaces_under<M: 'static>(ui: &Ui<M>, scrim: WidgetId) -> Result<()> {
+    let everywhere = Rect::new(-FAR, -FAR, FAR, FAR);
+    let mut spec = NodeSpec::new(NodeKind::Custom, everywhere)
+        .popup()
+        .contained()
+        .steady();
+    spec.enabled = false;
+    ui.create_child(scrim, &spec)?;
+    Ok(())
 }
 
 impl<M: 'static> Placeable<M> for Canvas<M> {

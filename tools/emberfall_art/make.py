@@ -33,12 +33,10 @@ import glassroad
 import green
 import haven
 import hearthrow
-import house
 import lamphouse
 import low
 import mountains
 import oster
-import parlour
 import pavement
 import pennant
 import people
@@ -61,15 +59,18 @@ from colors import COLORS
 from core import GFX, INDEX, save
 from develop import RENDERS
 from homes import HOMES, fires, moved
+from house import House
 from palettes import (ASHEN, BELOW, FORGED, FROST, GARDEN, GEARS, GILDED, GLAZED, HALL, HARBOUR, HULLS, LAND, PEOPLE, PIT, ROOM,
                       SLAG, SPIRE, STONE, TOWN, fit)
 from pallor import pale
+from parlour import Parlour
+from plans_rooms import CABINS, HOUSES, PARLOURS
 from thrift import saved
 
 # The areas in the order of `Area` in `world.rv`: what paints each, and its palettes.
 AREAS = {
     "village": (village, LAND, TOWN),
-    "house": (house, ROOM, LAND),
+    "house": (House("house"), ROOM, LAND),
     "cave": (cave, STONE),
     "mountains": (mountains, LAND, TOWN),
     "castle": (castle, HALL, ROOM),
@@ -85,7 +86,7 @@ AREAS = {
     "watchtower": (snow.WATCHTOWER, FROST, HARBOUR),
     "cellar": (snow.CELLAR, FROST, HARBOUR),
     "brightholm": (bright, GLAZED, GARDEN),
-    "parlour": (parlour, GLAZED, GARDEN),
+    "parlour": (Parlour("parlour"), GLAZED, GARDEN),
     "glass_road": (glassroad, LAND, GLAZED, PEOPLE),
     "lamp_house": (lamphouse, GLAZED, GARDEN),
     "deck": (deck, FROST, HARBOUR),
@@ -93,16 +94,24 @@ AREAS = {
     "oster": (oster.TOWN, SLAG, FORGED),
     "mine": (pit, PIT, GEARS),
     "low_harbour": (low, HULLS, BELOW),
-    "cabin": (saloons.CABIN, HULLS, BELOW),
+    "cabin": (saloons.Cabin("cabin"), HULLS, BELOW),
     "saloon": (saloons.SALOON, HULLS, BELOW),
     "hearthrow": (hearthrow.HEARTHROW, SPIRE, GILDED),
     "tower": (hearthrow.TOWER, SPIRE, GILDED),
     "tower_gallery": (hearthrow.GALLERY, SPIRE, GILDED),
     "tower_top": (hearthrow.TOP, SPIRE, ASHEN),
 }
+# The other rooms of the houses, which have maps of their own and no `Area`: see `ROOM_MAPS` in
+# `rooms.rv`.
+ROOMS = {
+    **{name: (House(name), ROOM, LAND) for name in HOUSES if name not in AREAS},
+    **{name: (Parlour(name), GLAZED, GARDEN) for name in PARLOURS if name not in AREAS},
+    **{name: (saloons.Cabin(name), HULLS, BELOW) for name in CABINS if name not in AREAS},
+}
 # Areas that share a sheet, by its name. All others have one of their own.
 SHARED = {"ruins": ("toll_bridge", "old_shrine"), "shore": ("landing", "landing_low"),
-          "frozen": ("frozen_pier", "lake", "cellar"), "spire": ("tower", "tower_gallery")}
+          "frozen": ("frozen_pier", "lake", "cellar"), "spire": ("tower", "tower_gallery"),
+          "house": tuple(HOUSES), "parlour": tuple(PARLOURS), "cabin": tuple(CABINS)}
 # The sheets that are there a second time, without any fire: see `moonlight.py`.
 NIGHTS = ("village", "gate_road", "shore", "mountains", "meadow")
 # How many tiles the ground of an area may take, where it would take more than there are.
@@ -119,7 +128,7 @@ def render(names):
 
 def painted(name):
     """The ground, the tops and the kinds of the cells of an area."""
-    area, *colors = AREAS[name]
+    area, *colors = (AREAS | ROOMS)[name]
     stage, grounds = area.paint()
     ground, tops = stage.layers(np.isin(grounds, OPEN))
     ground, tops = fit(ground, *colors), fit(tops, *colors)
@@ -136,7 +145,7 @@ def save_areas():
     """The tiles and maps of the areas, and what the game has to know of them."""
     # Each area is painted by a process of its own.
     with concurrent.futures.ProcessPoolExecutor(4) as pool:
-        areas = dict(zip(AREAS, pool.map(painted, AREAS)))
+        areas = dict(zip([*AREAS, *ROOMS], pool.map(painted, [*AREAS, *ROOMS])))
     known = {}
     for sheet, on_it in sheets().items():
         known |= dict.fromkeys(on_it, cut(sheet, {name: areas[name] for name in on_it}))
@@ -176,7 +185,7 @@ def save_other_lights(known):
     save_relit(wake(relit("hearthrow", "sunny"), "hearthrow", known["hearthrow"][0]), "hearthrow_thawed")
     save(pale(numbers_of("village", f"{LAND} {TOWN}"), INDEX), "pale_village.png")
     save(candlelight(numbers_of("village", f"{LAND} {TOWN}"), known["village"][1]), "candle_square.png")
-    burning = fires((GFX.parent / "maps/house.map").read_text())
+    burning = set().union(*(fires((GFX.parent / f"maps/{name}.map").read_text()) for name in HOUSES))
     for place in HOMES:
         save(moved(numbers_of("house", f"{ROOM} {LAND}"), INDEX, place, burning), f"{place}_house.png")
     # In Oster the fires go on shining.

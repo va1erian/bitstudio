@@ -39,7 +39,7 @@ pub fn sample(args: &Args) -> Outcome {
     let note = note(wanted, number)?;
     let cut = font.note(&note).map_err(|e| failed(&e))?;
     let default = || PathBuf::from(format!("{}-{}.wav", lower(name), lower(&word(note.key))));
-    let out = wanted.out.clone().unwrap_or_else(default);
+    let out = args.out.clone().unwrap_or_else(default);
     save(&cut, &out).map_err(|e| format!("cannot write {}: {e}", out.display()))?;
     let length = cut.wave.samples.len() as f64 / f64::from(cut.wave.rate);
     let manner = match cut.wave.repeat {

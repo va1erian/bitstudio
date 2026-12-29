@@ -2,6 +2,7 @@
 
 mod args;
 mod check;
+mod map;
 mod models;
 mod sample;
 mod testing;
@@ -37,6 +38,7 @@ fn execute(args: &Args) -> Outcome<ExitCode> {
         "size" => sizes(&project(args)?, args),
         "run" => run(&project(args)?, args),
         "test" => testing::test(&project(args)?, args),
+        "map" => map::map(&project(args)?, args),
         "sample" => sample::sample(args),
         "emit" => emit(&project(args)?, args),
         "help" | "--help" | "-h" => {

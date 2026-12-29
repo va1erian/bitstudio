@@ -87,7 +87,7 @@ let DEN: i16 = 4;
 test "the stool stays at home" {
     at_the_end(true, 11);
     house = DEN;
-    arrive_at(Area::House, 9, 7);
+    arrive_at(Area::House, 7, 7);
     look_at(Dir::Up);
-    expect(is_leader_at(Area::House, 9, 7));
+    expect(is_leader_at(Area::House, 7, 7));
 }
