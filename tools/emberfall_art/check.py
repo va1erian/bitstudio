@@ -20,6 +20,8 @@ from palettes import (ASHEN, AURORA, BARE, BEASTS, BELOW, CANDLELIT, COLD, DAWN,
                       SCALES, SIEGE, SKY, SLAG, SPIRE, STONE, TOWN, UI, UNLIT, WARMED, WILDS, WOODS)
 from pallor import pallid
 
+# The ring of dark of a Mega Drive.
+HALOS = ["halo", "halo_side"]
 SAVES = ["crystal", "crystal_foot", "glint"]
 PARTY = ["fighters", "effects", "slash", "embers", "digits"]
 # The party with its guest.
@@ -84,22 +86,22 @@ STAGES = {
     "house in saltmere": (["frost_house", "frost_dead_hearth", "heroes", "den_folk", "things", *SAVES], [there("frost", ROOM), there("frost", LAND)]),
     "mine": (["mine", "heroes_marn", "ice_door", "valve", "things", "glimmer", *SAVES], [PIT, GEARS]),
     "ride": (["shaft", "track", "cart", "perils", "glint"], [PIT, COLD]),
-    "hearthrow": (["hearthrow", "dark", "heroes", "street_folk", "things", "bell_frame", "glimmer", *SAVES], [SPIRE, GILDED]),
+    "hearthrow": (["hearthrow", "dark", *HALOS, "heroes", "street_folk", "things", "bell_frame", "glimmer", *SAVES], [SPIRE, GILDED]),
     # Chapter 9: where the keepers are, and what the fire of Hearthrow has done.
     "saltmere at the end": (["haven", "pins"], [FROST, HARBOUR]),
     "brightholm at the end": (["brightholm", "keeper_orsola", "pins"], [GLAZED, GARDEN]),
     "oster at the end": (["oster", "keeper_grell", "pins"], [SLAG, FORGED]),
     "low harbour at the end": (["low_harbour", "keeper_harbourmaster", "pins"], [HULLS, BELOW]),
     "castle at the end": (["castle", "castle_folk", "pins"], [HALL, ROOM]),
-    "hearthrow at the end": (["hearthrow", "dark", "heroes", "street_folk", "keepers", "pins", "things", "bell_frame", *SAVES], [SPIRE, GILDED]),
+    "hearthrow at the end": (["hearthrow", "dark", *HALOS, "heroes", "street_folk", "keepers", "pins", "things", "bell_frame", *SAVES], [SPIRE, GILDED]),
     "hearthrow thawed": (["hearthrow_thawed", "heroes", "street_folk", "pins", "things", "bell_frame", *SAVES], [sunny(SPIRE), AWAKE]),
-    "tower at the end": (["spire", "dark", "heroes", "keepers", "things", "glimmer"], [SPIRE, GILDED]),
+    "tower at the end": (["spire", "dark", *HALOS, "heroes", "keepers", "things", "glimmer"], [SPIRE, GILDED]),
     "beside her": (["her_side", "eira_reads", "keepers", *PARTY], [ASHEN]),
     "in her light": (["her_light", "eira_reads", "keepers", *PARTY], [WARMED]),
     "the end": (["dawn", "the_end", "campers", "campfire", "effects"], [DAWN]),
     "inn at the end": (["house", "heroes", "house_folk", "eira_eats", *SAVES], [ROOM, LAND]),
     "gate road at the end": (["gate_road", "heroes", "vail_smokes", "things", *SAVES], [LAND, TOWN]),
-    "tower": (["spire", "dark", "heroes", "street_folk", "things", "glimmer"], [SPIRE, GILDED]),
+    "tower": (["spire", "dark", *HALOS, "heroes", "street_folk", "things", "glimmer"], [SPIRE, GILDED]),
     "seven lanterns": (["spire", "heroes", "vail", "things", *SAVES], [SPIRE, GILDED]),
     "top of the tower": (["tower_top", "heroes", "eira", "vail", "eye"], [SPIRE, ASHEN]),
     "still street": (["still_street", "sweeper", *PARTY], [BARE]),

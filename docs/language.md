@@ -1064,7 +1064,7 @@ on enter_tower { screen.stage(TOWER); space.open(TOWER_LEVEL); }
 ```
 
 - A level brings all meshes that are put in it, a figure its parts, and a mesh its textures. **What no stage names is always there**,
-  such as the hero. What several name is in each of them.
+  such as the hero. What several name is in each of them. A stage can name others, and has all that is in them.
 - The first stage as written, in `main.rv` and then in the other files by name, is there from the start. A program has at most 128, and they are values, as in
   `let PLACES: [stage; 2] = [CAVES, TOWER];`.
 - **What is not there is not drawn**, and nothing says so. Its floors, walls and things are still there, as only meshes and textures come and go.
@@ -1170,6 +1170,14 @@ is in all of them, and so is the font if it is used. The first stage as written,
 `screen.stage` turns the picture off while it loads, which takes some frames.
 Stages are values: `let PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has at
 most 128.
+
+A stage can name others, before or after them, and has all that is in them. So what goes together
+has one name, which can stand for something else in a [file for a machine](#files-for-a-machine):
+
+```rust
+let RAIN = stage(DROPS, CLOUDS);           // in another file, it could be `stage(DROPS, PUDDLES)`
+let FOREST = stage(TREES, WOLF, RAIN);
+```
 
 A recoloured copy of a sheet, such as a forest by night, is stored once on every
 machine, so it costs almost nothing. The two pictures have the same size and, for

@@ -8,6 +8,7 @@
 mod assets;
 mod builtins;
 mod collect;
+mod companies;
 mod completions;
 mod constants;
 mod context;

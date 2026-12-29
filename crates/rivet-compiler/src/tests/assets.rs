@@ -64,7 +64,7 @@ fn constructors_check_what_they_are_given() {
         ("tiles(2)", "written as a string"),
         ("map(\"a.map\", \"a.map\")", "takes 1 value"),
         ("stage(1)", "names of `image` and `tiles`"),
-        ("stage(U)", "no `image` or `tiles` `U`"),
+        ("stage(U)", "no `image`, `tiles` or `stage` `U`"),
     ] {
         one(&format!("let W: i16 = 8; let A = {value};"), part);
     }

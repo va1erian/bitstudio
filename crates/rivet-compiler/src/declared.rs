@@ -131,8 +131,8 @@ impl<'a> Declared<'a> {
                 }
                 _ => {
                     let what = match cx.target.kind() {
-                        Kind::Flat => "`image` and `tiles` assets",
-                        Kind::Space => "levels, figures, meshes and textures",
+                        Kind::Flat => "`image` and `tiles` assets, and of other stages",
+                        Kind::Space => "levels, figures, meshes and textures, and of other stages",
                     };
                     let message = format!("`stage` takes the names of {what}");
                     let _ = cx.error::<()>(member.span, message);
