@@ -23,7 +23,7 @@ fn show_soldier(e: Entity) {
     if !shows(e) { return; }
     let x = e[Foe].x as i16 - view.x;
     let left = e[Foe].left;
-    screen.draw(SOLDIER, shared(Crowd::Soldier, e[Foe].frame), x - if left { 22 } else { 18 }, e[Foe].y as i16 - view.y - 46, turned(left));
+    screen.draw(SOLDIER, shared(Crowd::Soldier, e[Foe].frame), x - if left { 18 } else { 14 }, e[Foe].y as i16 - view.y - 37, turned(left));
 }
 
 fn think_runner(e: Entity) {
@@ -97,7 +97,7 @@ fn think_guard(e: Entity) {
 fn throw_at_hero(e: Entity, time: u16) {
     pose(e, if time < 60 { AIMS_AHEAD } else if time < 78 { SWINGS } else { THROWS });
     if time == 78 {
-        lob(e[Foe].x, e[Foe].y - 40.0, Load::Grenade);
+        lob(e[Foe].x, e[Foe].y - 32.0, Load::Grenade);
         play(THROW);
     }
     if time > 96 { e[Foe].time = random(24) as u16; }
@@ -111,11 +111,11 @@ fn aim_of(e: Entity) -> u8 {
 
 fn shoot_gun(e: Entity) {
     let left = e[Foe].left;
-    let mut dx: i16 = 24;
-    let mut dy: i16 = -30;
+    let mut dx: i16 = 19;
+    let mut dy: i16 = -24;
     let mut angle: u8 = 0;
-    if e[Foe].frame == AIMS_UP { dx = 18; dy = -44; angle = 228; }
-    if e[Foe].frame == AIMS_DOWN { dx = 20; dy = -18; angle = 28; }
+    if e[Foe].frame == AIMS_UP { dx = 14; dy = -35; angle = 228; }
+    if e[Foe].frame == AIMS_DOWN { dx = 16; dy = -14; angle = 28; }
     if left { dx = -dx; angle = 128 - angle; }
     let x = e[Foe].x + dx as fix;
     let y = e[Foe].y + dy as fix;
@@ -136,9 +136,9 @@ fn think_flyer(e: Entity) {
     e[Foe].dy = (e[Foe].dy + if e[Foe].y < goal_y { 0.06 } else { -0.06 }).clamp(-1.4, 1.4);
     e[Foe].x += e[Foe].dx;
     e[Foe].y += e[Foe].dy;
-    if time & 7 == 0 { bit(Bit::Flame, e[Foe].x + if left { 9.0 } else { -9.0 }, e[Foe].y - 16.0, 0.0, 1.6); }
+    if time & 7 == 0 { bit(Bit::Flame, e[Foe].x + if left { 7.0 } else { -7.0 }, e[Foe].y - 13.0, 0.0, 1.6); }
     if time % 120 == 90 || time % 120 == 104 {
-        fire_at_hero(e[Foe].x + if left { -18.0 } else { 18.0 }, e[Foe].y - 26.0, 2.2);
+        fire_at_hero(e[Foe].x + if left { -14.0 } else { 14.0 }, e[Foe].y - 21.0, 2.2);
         play(ENEMY_SHOT);
     }
     show_soldier(e);
@@ -146,14 +146,14 @@ fn think_flyer(e: Entity) {
 
 // ---- In the maps ----
 
-@place(near, SOLDIER, 0, -18, -46)
+@place(near, SOLDIER, 0, -14, -37)
 fn runner(x: i16, y: i16, stops: i16 = 0) -> Entity { add_foe(Kind::Runner, x, y, stops) }
 
-@place(near, SOLDIER, 6, -18, -46)
+@place(near, SOLDIER, 6, -14, -37)
 fn guard(x: i16, y: i16) -> Entity { add_foe(Kind::Guard, x, y, 0) }
 
-@place(near, SOLDIER, 10, -18, -46)
+@place(near, SOLDIER, 10, -14, -37)
 fn thrower(x: i16, y: i16) -> Entity { add_foe(Kind::Thrower, x, y, 0) }
 
-@place(near, SOLDIER, 14, -18, -46)
+@place(near, SOLDIER, 14, -14, -37)
 fn flyer(x: i16, y: i16) -> Entity { add_foe(Kind::Flyer, x, y, 0) }

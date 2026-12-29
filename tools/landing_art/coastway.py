@@ -1,10 +1,11 @@
 """How the places of the coast are built: see `ways.py`."""
 
-from terrain import DEADLY, SOLID, Land
+from terrain import SOLID, SEA, Land
 
 
 def _sea(land: Land, x: int, wide: int):
-    land.mark(x, 25, wide, 3, DEADLY)
+    """Water to swim in, so high that one leap leads out of it onto the highest ground."""
+    land.mark(x, 24, wide, 4, SEA)
 
 
 def _bags(land: Land, x: int, y: int):

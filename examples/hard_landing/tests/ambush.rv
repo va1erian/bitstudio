@@ -55,8 +55,8 @@ test "the last explosion is seen" {
 
 // The camera stands still until all are beaten. Whoever waits beside the picture can neither hit nor
 // be hit, and would hold the game up.
-test "nobody hides beside the picture in an ambush" {
-    for at in 0..20 {
+fn nobody_hides(from: i16, to: i16) {
+    for at in from..to {
         if at & 1 == 1 { continue; }
         fresh_hero();
         game.demo = true;
@@ -78,3 +78,7 @@ test "nobody hides beside the picture in an ambush" {
         }
     }
 }
+
+// Two halves, as a test may not take longer than ten minutes of the game.
+test "nobody hides beside the picture in an ambush" { nobody_hides(0, 10); }
+test "nor in one of the later stages" { nobody_hides(10, 20); }

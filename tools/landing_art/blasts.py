@@ -110,6 +110,15 @@ def spark() -> list[np.ndarray]:
         ["........", "........", "........", "...d....", "........", "........", "........", "........"])]
 
 
+def ripple() -> list[np.ndarray]:
+    """Water around somebody who swims."""
+    return [_from(rows) for rows in (
+        ["........................", ".....ww..........w......", "...wwbbbww..wwwbbbww....", ".wwbbggbbbwwbbbbggbbww..",
+         "bb.ggGGgggbbgggGGgg..bb.", "....GG...ggg...GG.......", "........................", "........................"],
+        ["........................", ".......w.........ww.....", "....wwbbbwww..wwbbbww...", "..wwbbggbbbbwwbbbggbbww.",
+         ".bb..ggGGgggbbgggGGgg.bb", ".......GG...ggg...GG....", "........................", "........................"])]
+
+
 def scrap() -> list[np.ndarray]:
     """A piece of metal that turns."""
     return [_from(rows) for rows in (
@@ -229,7 +238,7 @@ def ring(radii=RADII, widths=WIDTHS) -> list[np.ndarray]:
     return made
 
 
-SHEETS = {"blast": blast, "puff": puff, "flame": flame, "spark": spark, "scrap": scrap, "goo": goo,
+SHEETS = {"blast": blast, "puff": puff, "flame": flame, "spark": spark, "ripple": ripple, "scrap": scrap, "goo": goo,
           "shots": lambda: tracer() + dart() + bolt(), "bullet": bullet, "grenade": grenade, "muzzle": muzzle, "cores": cores, "ring": ring,
           "blast_smooth": lambda: blast(smooth(BLAST_TIMES)), "puff_smooth": lambda: puff(smooth(PUFF_TIMES)),
           "flame_smooth": lambda: flame(smooth(FLAME_TIMES)),

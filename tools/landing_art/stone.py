@@ -32,6 +32,11 @@ def haze(start: float, end: float, color: str) -> None:
     HAZE.update({"from": start, "to": end, "color": (*linear(color), 1)})
 
 
+def no_haze() -> None:
+    """For the next picture, which knows nothing of the haze of the one before."""
+    HAZE["to"] = 0.0
+
+
 class Look:
     """A material that is put together from nodes."""
 
@@ -142,9 +147,10 @@ def rough_look(name: str, colors: list[str], size=10.0, period=0.0, bump=0.6, cr
         return known
     made = Look(name, rough, metal)
     place = made.place(period)
-    amount = made.noise(place, size)
-    fine = made.noise(place, size / 4)
-    height = made.math("ADD", amount, made.math("MULTIPLY", fine, 0.5))
+    # Large and soft, as there are too few colours for grains.
+    amount = made.noise(place, size * 1.3, 1.5)
+    fine = made.noise(place, size / 3, 1.0)
+    height = made.math("ADD", amount, made.math("MULTIPLY", fine, 0.2))
     if cracks:
         gaps = made.cracks(place, cracks)
         amount = made.math("MULTIPLY", amount, made.math("ADD", made.math("MULTIPLY", gaps, 1 - deep), deep))

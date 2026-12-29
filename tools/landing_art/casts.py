@@ -12,6 +12,7 @@ from space import TOWARDS_US
 @dataclasses.dataclass(frozen=True)
 class Cast:
     size: tuple[int, int]
+    # The pixel that shows the origin.
     at: tuple[int, int]
     count: int
     build: Callable[[int], None]
@@ -20,6 +21,10 @@ class Cast:
     air: str = ""
     # How far away the camera is, in pixels; 0 is a camera that sees nothing get smaller.
     lens: float = 0
+    # Whether it is wet and mirrors light: see `varnish` in `render.py`.
+    wet: bool = False
+    # How many pixels a pixel of the model becomes.
+    zoom: float = 1
 
 
 def _of(module: str, function: str, *given) -> Callable[[int], None]:
@@ -29,24 +34,26 @@ def _of(module: str, function: str, *given) -> Callable[[int], None]:
 
 
 # The waist of each picture of the hero's body, which leaves room for the gun: see `AIMS` in
-# `people.py`.
-WAISTS = ((11, 30), (11, 38), (17, 39), (11, 26), (15, 24))
+# `people.py`. The last one lies.
+WAISTS = ((9, 24), (9, 30), (14, 31), (9, 21), (12, 19), (3, 25))
+# People and what is about as large are smaller than their models, to leave room for the bullets.
+PEOPLE = 0.8
 
 CASTS = {
-    **{f"body{aim}_": Cast((40, 40), waist, 8, _of("people", "aiming", aim)) for aim, waist in enumerate(WAISTS)},
-    "legs": Cast((32, 24), (16, 1), 12, _of("people", "hero_legs")),
-    "whole": Cast((48, 32), (22, 31), 5, _of("people", "whole")),
-    "chute": Cast((48, 40), (24, 58), 1, _of("people", "chute"), 0),
-    "soldier": Cast((40, 48), (18, 46), 15, _of("people", "soldier")),
-    "turret": Cast((32, 32), (16, 14), 6, _of("machines", "turret")),
-    "mortar": Cast((32, 32), (16, 30), 3, _of("machines", "mortar")),
-    "drone": Cast((24, 24), (12, 14), 4, _of("machines", "drone")),
-    "hound": Cast((40, 32), (19, 30), 6, _of("machines", "hound")),
+    **{f"body{aim}_": Cast((32, 32), waist, 8, _of("people", "aiming", aim), zoom=PEOPLE) for aim, waist in enumerate(WAISTS)},
+    "legs": Cast((24, 24), (12, 1), 12, _of("people", "hero_legs"), zoom=PEOPLE),
+    "whole": Cast((40, 32), (18, 31), 5, _of("people", "whole"), zoom=PEOPLE),
+    "chute": Cast((40, 32), (20, 46), 1, _of("people", "chute"), 0, zoom=PEOPLE),
+    "soldier": Cast((32, 40), (14, 37), 15, _of("people", "soldier"), zoom=PEOPLE),
+    "turret": Cast((24, 24), (12, 11), 6, _of("machines", "turret"), zoom=PEOPLE),
+    "mortar": Cast((24, 24), (12, 22), 3, _of("machines", "mortar"), zoom=PEOPLE),
+    "drone": Cast((24, 16), (12, 8), 4, _of("machines", "drone"), zoom=PEOPLE),
+    "hound": Cast((32, 24), (15, 22), 6, _of("machines", "hound"), zoom=PEOPLE),
     "pod": Cast((32, 24), (16, 12), 2, _of("machines", "pod")),
-    "husk": Cast((40, 48), (18, 46), 9, _of("beasts", "husk")),
-    "leaper": Cast((24, 16), (12, 14), 6, _of("beasts", "leaper")),
-    "egg": Cast((24, 24), (12, 22), 3, _of("beasts", "egg")),
-    "polyp": Cast((32, 32), (16, 30), 3, _of("beasts", "polyp")),
+    "husk": Cast((32, 40), (14, 37), 9, _of("beasts", "husk"), zoom=PEOPLE),
+    "leaper": Cast((24, 16), (12, 14), 6, _of("beasts", "leaper"), zoom=PEOPLE),
+    "egg": Cast((24, 24), (12, 22), 3, _of("beasts", "egg"), zoom=PEOPLE),
+    "polyp": Cast((24, 24), (12, 22), 3, _of("beasts", "polyp"), zoom=PEOPLE),
     "twin": Cast((48, 40), (24, 18), 2, _of("machines", "twin"), 0),
     "raft": Cast((48, 16), (24, 2), 1, _of("machines", "raft"), 0),
     "wurm": Cast((32, 32), (16, 16), 7, _of("beasts", "wurm"), 0),
@@ -54,11 +61,14 @@ CASTS = {
     "hand": Cast((48, 48), (24, 24), 2, _of("beasts", "hand"), 0),
 }
 
+# The last enemy, which came from far away, looks like nothing else here.
+WET = ("alien", "alienmaw")
 # The camera of the large pictures.
 LENS = 420
 # What levels are built of, and what is behind them.
 CASTS |= {
-    f"{name}-": Cast(size, at, 1, _of(module, "build", name), 0, air, LENS if module == "views" else 0)
+    f"{name}-": Cast(size, at, 1, _of(module, "build", name), 0, air, LENS if module == "views" else 0,
+                     name in WET)
     for module, air, pieces in kits.ALL for name, (size, at) in pieces.items()
 }
 

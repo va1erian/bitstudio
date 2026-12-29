@@ -9,6 +9,9 @@ being put together. Everything is loud, and nothing is unfair.
   ground, whoever lets go early leaps lower, and a toe is enough to stand.
 - **One reads a danger before it hurts.** Whoever shoots stands still first, bosses sound an alarm or
   move into place, and every shot of the others is a bright ball on a dark ground.
+- **There is room between the shots.** People are small beside what they fight, and can be hit only where
+  they are seen: whoever lies on the ground is below what is meant for whoever stands.
+- **The first stage teaches.** Its water carries the hero, and nothing falls from its sky.
 - **Things are made of parts.** Ten guns are two cores and a table, places are strips and pieces,
   and `@place` functions with numbers make the ambushes.
 
@@ -19,8 +22,8 @@ is beaten with the first gun in one or two minutes.
 
 | | How it is beaten |
 |---|---|
-| Gunship | hit it while it aims; between its runs soldiers come |
-| Crab | shoot its two guns, then its heart, which is open only while it burns |
+| Gunship | hit it while it aims, stand between the shots of its runs; after them soldiers come |
+| Crab | shoot its two guns, then its heart, which is open only while it burns; lie down below its shots |
 | Strider | from between its feet |
 | Worm | its head, wherever it comes out next |
 | Twins | the beam is only there while both live, and the last one is angry |
@@ -38,9 +41,9 @@ They were counted in the emulator cores of `rivet-emu`.
 
 | | Mega Drive | Super Nintendo |
 |---|---|---|
-| Most bosses | fewer than 1 in 100 | 1 to 5 in 100 |
-| Most ways | 1 to 7 in 100 | 2 to 17 in 100 |
-| The worst: the train and the nest, and the twins on the Super Nintendo | 14 to 19 in 100 | 21 to 25 in 100 |
+| Most bosses | about 1 in 100 | 1 to 3 in 100, but the crab 13 and the spine 18 |
+| Most ways | 1 to 7 in 100 | 1 to 13 in 100 |
+| The worst: the train and the nest, and on the Super Nintendo the hive and the twins | 17 to 18 in 100 | 21 to 28 in 100 |
 
 A late frame is one of 33 milliseconds, never more in a row than two. What keeps them few:
 

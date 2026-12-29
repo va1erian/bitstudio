@@ -1,12 +1,30 @@
 """How the places of the jungle are built: see `ways.py`."""
 
-from terrain import DEADLY, SOLID, Land
+import numpy as np
+
+from terrain import SEA, SOLID, TILE, Land
+
+# The light of deep water, which becomes the darkest teal that the jungle has.
+DEPTH = (0.002, 0.017, 0.019)
 
 
-def _swamp(land: Land, x: int, wide: int):
-    for i in range(0, wide, 8):
-        land.put("swamp", x + i, 25, wide=min(8, wide - i))
-    land.mark(x, 25, wide, 3, DEADLY)
+def _water(land: Land, pools: tuple[tuple[int, int, int], ...]):
+    """Water to swim in, from a row down to the lowest, behind the banks that are there already.
+    Whoever is in it leaps six rows high, so the bank on its right is no higher than that, or has a
+    log before it."""
+    behind = Land(land.width, land.height)
+    for x, y, wide in pools:
+        # The ends of the banks are not straight.
+        for i in range(-1, wide + 1, 8):
+            behind.put("swamp", x + i, y, wide=min(8, wide + 1 - i))
+        # Deep down it is even and dark, as there are too few colours for more.
+        deep = np.s_[(y + 2) * TILE:, max(x - 1, 0) * TILE:(x + wide + 1) * TILE]
+        behind.light[deep] = DEPTH
+        behind.there[deep] = True
+        land.mark(x, y, wide, land.height - y, SEA)
+    bare = behind.there & ~land.there
+    land.light[bare] = behind.light[bare]
+    land.there |= behind.there
 
 
 def _trees(land: Land, places: tuple[tuple[int, int], ...], light=0.6):
@@ -31,9 +49,8 @@ def _plants(land: Land, places: tuple[tuple[int, int, str], ...]):
 def swamp() -> Land:
     land = Land(320)
     _trees(land, ((6, 21), (30, 21), (92, 17), (118, 17), (176, 21), (210, 21), (262, 17), (296, 21)))
-    _swamp(land, 0, 320)
     land.ground(0, 21, 46, "moss", left=False)
-    for x, y in ((49, 19), (57, 16), (49, 12), (65, 19), (73, 17)):
+    for x, y in ((49, 19), (57, 16), (49, 12), (65, 19), (75, 19)):
         land.plank(x, y, 6, "log")
     land.ground(81, 17, 46, "moss")
     _ruin(land, 100, 17)
@@ -47,7 +64,7 @@ def swamp() -> Land:
     _ruin(land, 188, 21)
     land.plank(196, 15, 12, "log")
     land.plank(210, 10, 6, "log")
-    for x, y in ((225, 19), (233, 16), (241, 19)):
+    for x, y in ((225, 19), (233, 16), (243, 19)):
         land.plank(x, y, 6, "log")
     land.ground(249, 17, 32, "moss", right=False)
     _ruin(land, 268, 17)
@@ -55,23 +72,21 @@ def swamp() -> Land:
     land.ground(289, 21, 31, "moss", left=False, right=False)
     _plants(land, ((16, 21, "fern"), (38, 21, "skull"), (86, 17, "fern"), (95, 17, "skull"), (170, 21, "fern"),
                    (183, 21, "fern"), (214, 21, "skull"), (252, 17, "fern"), (300, 21, "idol"), (310, 21, "fern")))
+    _water(land, ((46, 25, 35), (127, 25, 39), (222, 25, 27)))
     return land
 
 
 def falls() -> Land:
     """Up beside the falling water, and down again."""
     land = Land(288, 40)
-    for x in range(0, 288, 8):
-        land.put("swamp", x, 37, wide=8)
-    land.mark(0, 37, 288, 3, DEADLY)
     _trees(land, ((8, 32), (238, 32), (270, 32)))
     land.ground(0, 32, 34, "moss", left=False)
     _ruin(land, 26, 32)
-    for x, y, wide in ((37, 28, 6), (46, 24, 6), (38, 20, 6), (47, 16, 12)):
+    for x, y, wide in ((37, 28, 6), (46, 24, 6), (38, 20, 6), (47, 16, 12), (56, 28, 6), (56, 22, 6)):
         land.plank(x, y, wide, "log")
     land.ground(62, 16, 30, "moss")
     _ruin(land, 78, 16)
-    for x, y, wide in ((95, 18, 6), (104, 21, 6), (113, 18, 6), (122, 14, 12), (106, 12, 6)):
+    for x, y, wide in ((95, 18, 6), (104, 21, 6), (113, 18, 6), (122, 14, 12), (106, 12, 6), (132, 19, 6)):
         land.plank(x, y, wide, "log")
     land.ground(138, 14, 16, "moss")
     land.put("idol", 146, 14)
@@ -87,6 +102,8 @@ def falls() -> Land:
     _ruin(land, 258, 32)
     _ruin(land, 258, 27)
     _plants(land, ((14, 32, "fern"), (66, 16, "fern"), (86, 16, "skull"), (140, 14, "fern"), (234, 32, "fern"), (246, 32, "skull"), (276, 32, "idol")))
+    # The rocks hold the water in pools, each a little below the lower of its banks.
+    _water(land, ((34, 33, 28), (92, 24, 46), (154, 20, 3), (165, 24, 3), (176, 28, 3), (187, 27, 3), (198, 23, 3), (209, 34, 21)))
     return land
 
 
@@ -94,13 +111,13 @@ def pool() -> Land:
     """Where the worm lives: islands of stone and logs."""
     land = Land(56)
     _trees(land, ((2, 20), (48, 20)), 0.5)
-    _swamp(land, 0, 56)
     land.ground(0, 20, 13, "moss", left=False)
     land.plank(16, 16, 6, "log")
     land.ground(22, 21, 12, "moss")
     land.plank(34, 16, 6, "log")
     land.ground(43, 20, 13, "moss", right=False)
     _plants(land, ((4, 20, "fern"), (50, 20, "skull")))
+    _water(land, ((13, 25, 9), (34, 25, 9)))
     return land
 
 

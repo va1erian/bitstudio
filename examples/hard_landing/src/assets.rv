@@ -1,19 +1,19 @@
 // The pictures of the places, of who lives there, and what is in video memory together. A picture
 // that no stage names would be in all of them.
 
-let SOLDIER = image("gfx/soldier.png", 40, 48, 3);
-let TURRET = image("gfx/turret.png", 32, 32, 2);
-let MORTAR = image("gfx/mortar.png", 32, 32, 1);
-let DRONE = image("gfx/drone.png", 24, 24, 2);
-let HOUND = image("gfx/hound.png", 40, 32, 2);
+let SOLDIER = image("gfx/soldier.png", 32, 40, 3);
+let TURRET = image("gfx/turret.png", 24, 24, 2);
+let MORTAR = image("gfx/mortar.png", 24, 24, 1);
+let DRONE = image("gfx/drone.png", 24, 16, 2);
+let HOUND = image("gfx/hound.png", 32, 24, 2);
 let POD = image("gfx/pod.png", 32, 24, 1);
-let CHUTE = image("gfx/chute.png", 48, 40, 1);
+let CHUTE = image("gfx/chute.png", 40, 32, 1);
 let RAFT = image("gfx/raft.png", 48, 16, 1);
 let TWIN = image("gfx/twin.png", 48, 40, 2);
-let HUSK = image("gfx/husk.png", 40, 48, 3);
+let HUSK = image("gfx/husk.png", 32, 40, 3);
 let LEAPER = image("gfx/leaper.png", 24, 16, 3);
 let EGG = image("gfx/egg.png", 24, 24, 2);
-let POLYP = image("gfx/polyp.png", 32, 32, 2);
+let POLYP = image("gfx/polyp.png", 24, 24, 2);
 let WURM = image("gfx/wurm.png", 32, 32, 4);
 let SKULL = image("gfx/skull.png", 48, 48, 1);
 let HAND = image("gfx/hand.png", 48, 48, 2);
@@ -42,10 +42,10 @@ let CRAB_AT = tiles("gfx/crab_at.png");
 let CRAB_LAND = map("maps/crab_at.map");
 let CRAB_SOLID = map("maps/crab_at_solid.map");
 
-let ON_BEACH = stage(COAST, COAST_FAR, SOLDIER, TURRET, MORTAR, POD, CHUTE, DRONE);
-let ON_GUNSHIP = stage(GUNSHIP, GUNSHIP_AT, SOLDIER);
-let ON_SEAWALL = stage(COAST, COAST_FAR, SOLDIER, TURRET, MORTAR, POD, DRONE);
-let ON_CRAB = stage(CRAB, CRAB_AT, TURRET, MORTAR);
+let ON_BEACH = stage(COAST, COAST_FAR, SOLDIER, TURRET, POD, CHUTE, DRONE, RIPPLE);
+let ON_GUNSHIP = stage(GUNSHIP, GUNSHIP_AT, SOLDIER, RIPPLE);
+let ON_SEAWALL = stage(COAST, COAST_FAR, SOLDIER, TURRET, POD, DRONE, RIPPLE);
+let ON_CRAB = stage(CRAB, CRAB_AT, TURRET);
 
 // ---- The jungle ----
 
@@ -68,10 +68,10 @@ let RAPIDS_SOLID = map("maps/rapids_solid.map");
 let POOL = map("maps/pool.map");
 let POOL_SOLID = map("maps/pool_solid.map");
 
-let ON_SWAMP = stage(JUNGLE, JUNGLE_FAR, SOLDIER, HOUND, POD, RAFT, TURRET);
+let ON_SWAMP = stage(JUNGLE, JUNGLE_FAR, SOLDIER, HOUND, POD, RAFT, TURRET, RIPPLE);
 let ON_STRIDER = stage(STRIDER, STRIDER_AT, DRONE);
-let ON_RAPIDS = stage(FALLS, FALLS_FAR, SOLDIER, HOUND, TURRET, POD, RAFT, DRONE);
-let ON_POOL = stage(FALLS, FALLS_FAR, WURM, LEAPER);
+let ON_RAPIDS = stage(FALLS, FALLS_FAR, SOLDIER, HOUND, TURRET, POD, RAFT, DRONE, RIPPLE);
+let ON_POOL = stage(FALLS, FALLS_FAR, WURM, LEAPER, RIPPLE);
 
 // ---- The train and the works ----
 
@@ -96,7 +96,7 @@ let WARDEN_SOLID = map("maps/warden_at_solid.map");
 
 let ON_TRAIN = stage(TRAIN, TRAIN_FAR, SOLDIER, DRONE, TURRET, POD);
 let ON_TWINS = stage(TRAIN, TRAIN_FAR, TWIN, DRONE);
-let ON_WORKS = stage(WORKS, WORKS_FAR, SOLDIER, DRONE, HOUND, TURRET, POD, RAFT);
+let ON_WORKS = stage(WORKS, WORKS_FAR, SOLDIER, DRONE, HOUND, TURRET, MORTAR, POD, RAFT);
 let ON_WARDEN = stage(WARDEN, WARDEN_AT, DRONE);
 
 // ---- The laboratory ----

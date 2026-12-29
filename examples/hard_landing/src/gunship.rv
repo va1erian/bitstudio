@@ -1,4 +1,4 @@
-// The gunship: hangs in the air and shoots, flies over the beach and drops bombs, and brings
+// The gunship: hangs in the air and shoots, flies over the beach and shoots at the ground, and brings
 // soldiers when it comes back. Its nose goes down when it is fast.
 
 let mut hull_of: Entity = none;
@@ -26,17 +26,17 @@ fn think_gunship() {
             }
             if time > 260 { next(1); play(ALARM); }
         }
-        // It takes a run, and drops bombs on the whole beach.
+        // It takes a run, and rakes the whole beach. There is room to stand between its shots.
         1 => {
             if time < 40 {
                 glide((view.x + 300) as fix, 16.0, 0.08, 2.0);
             } else {
                 boss.dx = (boss.dx - 0.1).max(if boss.wild { -4.0 } else { -3.0 });
                 boss.x += boss.dx;
-                let gap: u16 = if boss.wild { 9 } else { 13 };
+                let gap: u16 = if boss.wild { 16 } else { 22 };
                 if time % gap == 0 {
-                    fire(boss.x + 84.0, boss.y + 96.0, boss.dx * 0.3, 0.5, Load::Shell);
-                    play(THROW);
+                    fire_at(boss.x + 6.0, boss.y + 90.0, 80, 2.6);
+                    play(ENEMY_SHOT);
                 }
                 if boss.x < (view.x - 188) as fix { next(2); }
             }

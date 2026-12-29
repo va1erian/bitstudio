@@ -27,7 +27,7 @@ test "many guards" { crowd_of(Kind::Guard, At::Beach); }
 test "many throwers" { crowd_of(Kind::Thrower, At::Beach); }
 test "many flyers" { crowd_of(Kind::Flyer, At::Beach); }
 test "many turrets" { crowd_of(Kind::Turret, At::Beach); }
-test "many mortars" { crowd_of(Kind::Mortar, At::Beach); }
+test "many mortars" { crowd_of(Kind::Mortar, At::Works); }
 test "many drones" { crowd_of(Kind::Drone, At::Beach); }
 test "many hounds" { crowd_of(Kind::Hound, At::Swamp); }
 test "many pods" { crowd_of(Kind::Pod, At::Beach); }
@@ -112,6 +112,8 @@ test "whoever is hurt again and again gets on in every place" {
             hero.life = MOST_LIFE;
             hero.lives = LIVES;
             if time % 97 == 0 { take_core(Core.at(1 + random(4) as i16, Core::Rapid)); }
+            // Also where it plays too well to be hit.
+            if time % 151 == 150 { hurt_hero(); }
             wait(1);
         }
         expect(game.hits > 0);

@@ -226,22 +226,26 @@ def drums():
 
 # ---- Behind it ----
 
-def _ridge(look, spots, y, rough):
-    for i, (x, w, h) in enumerate(spots):
+def _peaks(spots, seed):
+    """Mountains of few large, flat faces: far away there are too few colours for anything smaller.
+    They repeat after 512 pixels."""
+    look = plain("far", "#808080", 1.0)
+    chance = random.Random(seed)
+    for x, wide, high in spots:
+        lean, turn = chance.uniform(-0.15, 0.15) * wide, chance.uniform(0, 70)
         for shift in (-512, 0, 512):
-            rock(look, (w, 24, h), (x + shift, y, -4), i + 3, rough)
+            mountain = cone(look, wide, wide * 0.10, high, (x + shift + lean, 0, -2), (0, 0, turn), sides=7)
+            mountain.scale.y = 0.5
 
 
 def ridge():
-    """Mountains behind the coast, which are hardly more than a shape. They repeat after 512
-    pixels."""
-    _ridge(plain("far", "#808080", 0.9), ((60, 90, 46), (150, 70, 34), (250, 60, 22), (400, 80, 30), (480, 70, 48)), 0, 0.35)
+    """Mountains behind the coast, which are hardly more than a shape."""
+    _peaks(((40, 90, 46), (128, 70, 33), (236, 74, 24), (330, 60, 18), (412, 84, 34), (482, 66, 50)), 3)
 
 
 def cliffs():
     """The two ends of the bay, with a stack of rock in the water before each."""
-    look = rough_look("cliff", ["#505050", "#909090"], 40, 512, 0.7, cracks=34, low=0.2, high=0.7, deep=0.6)
-    _ridge(look, ((20, 66, 42), (84, 40, 28), (128, 18, 11), (400, 14, 18), (446, 34, 26), (500, 44, 48)), 0, 0.5)
+    _peaks(((8, 52, 50), (54, 44, 36), (92, 30, 20), (128, 14, 11), (398, 12, 17), (440, 34, 25), (482, 46, 42)), 8)
 
 
 def fleet():
