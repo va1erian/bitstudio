@@ -39,7 +39,7 @@ rivet models mygame
 models/coat.mesh: 48 faces, 2 open edges, 0.4% in the wrong order
     line 31: no face goes on at the edge from `hem3` to `hem4`
     line 31: no face goes on at the edge from `hem4` to `hem5`
-models/hero.figure: 293 faces, 14 poses, 1.1% in the wrong order
+models/hero.figure: 293 faces, 14 poses, 0.3% in the wrong order
 models/leg.mesh: 25 faces, closed, 0.0% in the wrong order
 ```
 
@@ -51,7 +51,8 @@ models/leg.mesh: 25 faces, closed, 0.0% in the wrong order
   the next one begins, and faces of about the same size. A model that reaches more than 32 units from its middle is not looked at.
 - Faces that are mixed with what is behind them count for none of this.
 
-With `--most 3` the exit code is only 0 if each figure has at most 3% in the wrong order and all its parts are closed, for a script that checks a game.
+With `--most 3` the exit code is only 0 if each figure could be looked at in all of its poses, has at most 3% in the wrong order, and all its parts are closed.
+That is for a script that checks a game.
 
 ## For programs
 

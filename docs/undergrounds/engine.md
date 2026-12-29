@@ -219,8 +219,9 @@ no such place, as faces share their corners. The check finds 94 pixels in its 27
 | **As it is now, its thighs ending below the coat** | **1.2%** |
 
 Three quarters of the mistakes were legs and coat. So parts end where the next begins, and do not reach into it. That is one figure.
-These are *calculated* with a mean of the depths that is exact. The machines took triangles for 1.6% nearer than they are, and 2.4% were wrong there. Now they
-have a better third ([the GTE](../ps1-hardware.md#the-gte)), and `rivet models` finds 1.1%.
+These are *calculated* with a mean of the depths that is exact. The machines took triangles for 1.6% nearer than they are; now they
+have a better third ([the GTE](../ps1-hardware.md#the-gte)). `rivet models`, which draws as they do, finds 0.3% wrong for the keeper as it is now, and 1.7% with the old third.
+It has less than the table because that counts pixels at an edge for both faces that meet there, and the chip draws each once.
 In pictures of it on both machines the specks of legs on the coat are gone, and no gap is seen: the hem is wider than the legs, and one looks from above. The joint stays inside of the coat; only the mesh begins lower.
 
 **What follows for the game:** a cell is 4 units, all models are closed skins, and both are [checked by a test](production.md#tests). Part of the 5.5% are corners that moved by up to two thirds of a

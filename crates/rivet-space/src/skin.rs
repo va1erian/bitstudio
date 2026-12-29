@@ -5,7 +5,6 @@
 
 use std::collections::HashMap;
 
-use crate::build::cross;
 use crate::{Error, Face, Mesh};
 
 /// How far something has to reach through a face to count, in parts of a
@@ -78,26 +77,41 @@ impl Mesh {
     }
 
     fn crossings(&self, faces: &[&Face]) -> Vec<Error> {
-        let flats: Vec<Flat> = faces.iter().map(|face| Flat::new(self, face)).collect();
+        let flats: Vec<Vec<Flat>> = faces.iter().map(|face| self.flats(face)).collect();
         let mut crossing = Vec::new();
-        for (number, one) in flats.iter().enumerate() {
-            for other in &flats[number + 1..] {
-                if one.is_near(other) && (one.goes_through(other) || other.goes_through(one)) {
+        for (number, (one, face)) in flats.iter().zip(faces).enumerate() {
+            for (other, other_face) in flats.iter().zip(faces).skip(number + 1) {
+                let cross = |a: &Flat| other.iter().any(|b| a.crosses(b));
+                if one.iter().any(cross) {
                     crossing.push(Error {
-                        line: one.line,
-                        message: format!("the face goes through that of line {}", other.line),
+                        line: face.line,
+                        message: format!("the face goes through that of line {}", other_face.line),
                     });
                 }
             }
         }
         crossing
     }
+
+    /// The triangles that a face is drawn as. One with four corners may be bent, along the way
+    /// from its second to its last (`rivet-raster/src/scene.rs`, `draw`).
+    fn flats(&self, face: &Face) -> Vec<Flat> {
+        let at = |corner: usize| self.at(face, corner).map(f64::from);
+        match face.corners.len() {
+            4 => vec![
+                Flat::new([0, 1, 3].map(at), Some(1)),
+                Flat::new([1, 2, 3].map(at), Some(2)),
+            ],
+            _ => vec![Flat::new([0, 1, 2].map(at), None)],
+        }
+    }
 }
 
-/// A face as something flat in space.
+/// A triangle in space.
 struct Flat {
-    line: usize,
-    corners: Vec<[f64; 3]>,
+    corners: [[f64; 3]; 3],
+    /// The corner where the edge begins at which the other half of its face goes on.
+    inner: Option<usize>,
     /// Upright on it, with a length of 1, or 0 without an area.
     up: [f64; 3],
     least: [f64; 3],
@@ -105,22 +119,24 @@ struct Flat {
 }
 
 impl Flat {
-    fn new(mesh: &Mesh, face: &Face) -> Flat {
-        let corners: Vec<[f64; 3]> = (0..face.corners.len())
-            .map(|corner| mesh.at(face, corner).map(f64::from))
-            .collect();
-        let up = cross(mesh, &face.corners);
+    fn new(corners: [[f64; 3]; 3], inner: Option<usize>) -> Flat {
+        let [a, b, c] = corners;
+        let up = product(way(a, b), way(a, c));
         let length = dot(up, up).sqrt();
         let end = |end: fn(f64, f64) -> f64| {
             [0, 1, 2].map(|axis| corners.iter().map(|c| c[axis]).reduce(end).unwrap_or(0.0))
         };
         Flat {
-            line: face.line,
             up: up.map(|part| if length > 0.0 { part / length } else { 0.0 }),
             least: end(f64::min),
             most: end(f64::max),
             corners,
+            inner,
         }
+    }
+
+    fn crosses(&self, other: &Flat) -> bool {
+        self.is_near(other) && (self.goes_through(other) || other.goes_through(self))
     }
 
     fn is_near(&self, other: &Flat) -> bool {
@@ -151,7 +167,8 @@ impl Flat {
     }
 
     /// Whether a place in its plane is not only at its edge. Corners go clockwise, so that
-    /// the inside is on the same side of all edges.
+    /// the inside is on the same side of all edges. What is at the inner edge is inside of the
+    /// whole face, so it counts for both halves and neither leaves it to the other.
     fn has_inside(&self, place: [f64; 3]) -> bool {
         let count = self.corners.len();
         (0..count).all(|corner| {
@@ -159,7 +176,12 @@ impl Flat {
             let edge = way(from, self.corners[(corner + 1) % count]);
             let length = dot(edge, edge).sqrt();
             let inwards = product(self.up, edge);
-            dot(inwards, way(from, place)) > THROUGH * length
+            let least = if self.inner == Some(corner) {
+                -THROUGH
+            } else {
+                THROUGH
+            };
+            dot(inwards, way(from, place)) > least * length
         })
     }
 }
@@ -236,6 +258,43 @@ face p q r\nface s q p\nface s r q\nface s p r\n";
         // One that only touches it from outside does not go through.
         let beside = spike.replace("0.5\n", "-1\n");
         assert_eq!(flaws(&format!("{CUBE}{beside}"))[1], none());
+    }
+
+    #[test]
+    fn a_bent_face_does_not_go_through_its_neighbours() {
+        // Narrow below, and two corners of the lid are a little higher.
+        let bent = CUBE.replace("point d -1 1 -1", "point d -1 1.05 -1");
+        let bent = bent.replace("point g 1 1 1", "point g 1 1.05 1");
+        let bent = ["a", "b", "e", "f"].iter().fold(bent, |text, name| {
+            let narrow = |line: &str| line.replace('1', "0.5");
+            let lines = text.lines().map(|line| {
+                if line.starts_with(&format!("point {name} ")) {
+                    narrow(line)
+                } else {
+                    line.to_owned()
+                }
+            });
+            lines.collect::<Vec<_>>().join("\n")
+        });
+        assert_eq!(flaws(&bent), [none(), none()]);
+        // Whichever corner comes first.
+        let other = bent.replace("face h g c d", "face g c d h");
+        assert_eq!(flaws(&other), [none(), none()]);
+    }
+
+    #[test]
+    fn nothing_is_lost_between_the_halves_of_a_face() {
+        // A fin that stands in the lid, along either of its diagonals.
+        for [near, far] in [["-0.5", "0.5"], ["0.5", "-0.5"]] {
+            let fin = format!(
+                "point p -0.5 0.5 {near}\npoint q -0.5 1.5 {near}\npoint r 0.5 1.5 {far}
+point s 0.5 0.5 {far}\nface p q r s\nface s r q p\n"
+            );
+            let [open, crossing] = flaws(&format!("{CUBE}{fin}"));
+            assert_eq!(open, none());
+            let through = |line| format!("line 13: the face goes through that of line {line}");
+            assert_eq!(crossing, [19, 20].map(through), "{near}");
+        }
     }
 
     #[test]

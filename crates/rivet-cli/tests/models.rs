@@ -67,6 +67,7 @@ move stand\npose 5\npose 5\nmove nod\npose 5 hat=0,90,0\n";
             // What is in here is no part of the project.
             ("build/old.mesh", "nonsense"),
             (".hidden/old.mesh", "nonsense"),
+            ("box/._red.mesh", "nonsense"),
         ],
     );
     let lines = folder.lines();
@@ -121,4 +122,32 @@ fn a_model_that_is_wrong_is_reported() {
     assert!(why.contains("`a.mesh`, line 2"), "{why}");
     let empty = Folder::new("empty", &[]);
     assert_eq!(empty.lines(), ["there are no meshes and no figures"]);
+}
+
+#[test]
+fn what_cannot_be_looked_at_does_not_pass() {
+    let closed = cube("#ff0000", "face a b f e\n");
+    let far = "part body red.mesh 0 0 0\npart hand red.mesh 3 0 0
+move stand\npose 5\nmove reach\npose 5 hand=0,0,0,60,0,0\n";
+    let folder = Folder::new("far", &[("red.mesh", &closed), ("far.figure", far)]);
+    let first = &folder.lines()[0];
+    let expected = "far.figure: 12 faces, 2 poses, 1 of them too large to be looked at, 0.0% in";
+    assert!(first.starts_with(expected), "{first}");
+    let failed = folder.models(&["--most", "3"]);
+    assert!(!failed.status.success());
+    let why = String::from_utf8(failed.stderr).expect("text");
+    assert!(why.contains("far.figure: it is too large"), "{why}");
+}
+
+#[test]
+fn parts_count_wherever_they_are() {
+    // A figure may call any file a mesh, also one that is not listed.
+    let open = cube("#ff0000", "");
+    let figure = "part body open.MESH 0 0 0\nmove stand\npose 5\n";
+    let folder = Folder::new("named", &[("open.MESH", &open), ("doll.figure", figure)]);
+    assert_eq!(folder.lines().len(), 1);
+    let failed = folder.models(&["--most", "3"]);
+    assert!(!failed.status.success());
+    let why = String::from_utf8(failed.stderr).expect("text");
+    assert!(why.contains("`open.MESH` is not a closed skin"), "{why}");
 }
