@@ -1,0 +1,55 @@
+# What stands on a plot of the garden. Made by tools/lawn_art/make.py.
+texture hedge gfx/hedge.png
+texture sign gfx/sign.png
+point p0 -16 0 -1.1992188
+point p1 -16 5.6015625 -1.1992188
+point p2 -16 5.6015625 -3.8007812
+point p3 -16 0 -3.8007812
+point p4 -8 0 -1.1992188
+point p5 -8 5.6015625 -1.1992188
+point p6 -8 0 -3.8007812
+point p7 -8 5.6015625 -3.8007812
+point p8 -8.9804688 1.1484375 -4.75
+point p9 -8.9804688 2.6484375 -4.75
+point p10 -9.1015625 2.6484375 -4.765625
+point p11 -9.1015625 1.1484375 -4.765625
+point p12 -8.5625 1.1484375 -7.921875
+point p13 -8.5625 2.6484375 -7.921875
+point p14 -8.6835938 1.1484375 -7.9375
+point p15 -8.6835938 2.6484375 -7.9375
+point p16 -8.9101562 0 -5.3554688
+point p17 -8.9101562 1.3007812 -5.3554688
+point p18 -8.8203125 1.3007812 -5.234375
+point p19 -8.8203125 0 -5.234375
+point p20 -9.03125 0 -5.2617188
+point p21 -9.03125 1.3007812 -5.2617188
+point p22 -8.9375 1.3007812 -5.140625
+point p23 -8.9375 0 -5.140625
+point p24 -8.625 0 -7.5351562
+point p25 -8.625 1.3007812 -7.5351562
+point p26 -8.53125 1.3007812 -7.4140625
+point p27 -8.53125 0 -7.4140625
+point p28 -8.7460938 0 -7.4414062
+point p29 -8.7460938 1.3007812 -7.4414062
+point p30 -8.6523438 1.3007812 -7.3242188
+point p31 -8.6523438 0 -7.3242188
+face p0:120,17 p1:89,17 p2:89,31 p3:120,31 texture=hedge
+face p4:0,33 p5:0,64 p1:44,64 p0:44,33 texture=hedge
+face p6:78,33 p7:47,33 p5:47,47 p4:78,47 texture=hedge
+face p3:0,0 p2:0,31 p7:44,31 p6:44,0 texture=hedge
+face p7:44,31 p2:89,31 p1:89,17 p5:44,17 texture=hedge
+face p8:46,22 p9:31,22 p10:31,23 p11:46,23 texture=sign
+face p12:0,0 p13:0,15 p9:31,15 p8:31,0 texture=sign
+face p14:63,22 p15:48,22 p13:48,23 p12:63,23 texture=sign
+face p11:33,0 p10:33,15 p15:64,15 p14:64,0 texture=sign
+face p15:0,23 p10:31,23 p9:31,22 p13:0,22 texture=sign
+face p16:13,26 p17:0,26 p18:0,27 p19:13,27 texture=sign
+face p20:28,26 p21:15,26 p17:15,27 p16:28,27 texture=sign
+face p21:60,26 p22:60,27 p18:61,27 p17:61,26 texture=sign
+face p23:13,18 p22:0,18 p21:0,19 p20:13,19 texture=sign
+face p19:13,17 p18:0,17 p22:0,18 p23:13,18 texture=sign
+face p24:28,18 p25:15,18 p26:15,19 p27:28,19 texture=sign
+face p28:28,17 p29:15,17 p25:15,18 p24:28,18 texture=sign
+face p29:1,30 p30:0,30 p26:0,31 p25:1,31 texture=sign
+face p31:43,26 p30:30,26 p29:30,27 p28:43,27 texture=sign
+face p27:58,26 p26:45,26 p30:45,27 p31:58,27 texture=sign

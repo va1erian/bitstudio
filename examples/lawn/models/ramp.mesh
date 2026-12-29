@@ -1,0 +1,12 @@
+# One of the models: ramp. Made by tools/lawn_art/make.py.
+texture skin gfx/ramp.png
+point p0 -3.5 1.8984375 3.5
+point p1 3.5 1.8984375 3.5
+point p2 3.5 0 -3.5
+point p3 -3.5 0 -3.5
+point p4 -3.5 0 3.5
+point p5 3.5 0 3.5
+face p0:0,0 p1:0,67 p2:69,67 p3:69,0 texture=skin
+face p4:67,69 p5:0,69 p1:0,87 p0:67,87 texture=skin
+face p1:0,90 p5:5,108 p2:69,90 texture=skin
+face p4:5,110 p0:0,128 p3:69,128 texture=skin

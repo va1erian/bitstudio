@@ -1,0 +1,33 @@
+// The recordings are notes of a SoundFont, made by tools/make_game_samples.py.
+
+instrument guitar {
+    sample { file: "samples/guitar.wav", release: 7 }
+}
+
+instrument kick {
+    note: "C2",
+    sample { file: "samples/kick.wav", release: 3 }
+}
+
+instrument snare {
+    note: "D2",
+    sample { file: "samples/snare.wav", release: 3 }
+}
+
+instrument bass {
+    sample { file: "samples/bass.wav", release: 9 }
+}
+
+instrument brass {
+    vibrato: 1,
+    sample { file: "samples/brass.wav", release: 8 }
+}
+
+instrument bell {
+    sample { file: "samples/bell.wav", release: 5 }
+}
+
+instrument hat {
+    decay: 3, note: "C7",
+    sample { file: "samples/hat.wav", root: "C7", release: 6 }
+}

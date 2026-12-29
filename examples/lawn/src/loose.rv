@@ -1,0 +1,58 @@
+// What stands on the road and flies when it is hit: cones and watering cans. Those who have
+// flown lie where they fell until one comes by again.
+
+let CONE = mesh("models/cone.mesh");
+let CAN = mesh("models/can.mesh");
+
+struct Loose {
+    way: vec = vec(0.0, 0.0, 0.0),
+    spin: u16 = 0,
+    flies: bool = false,
+    lies: bool = false,
+}
+
+@place(CONE) fn cone(at: vec) -> Entity { spawn(Pos { at: at }, Turn { }, Model { mesh: CONE }, Loose { }) }
+
+@place(CAN) fn can(at: vec) -> Entity { spawn(Pos { at: at }, Turn { }, Model { mesh: CAN }, Loose { }) }
+
+let TOUCHES: fix = 1.1;
+
+fn move_loose() {
+    for (pos: mut Pos, turn: mut Turn, thing: mut Loose) {
+        if thing.flies {
+            pos.at += thing.way;
+            thing.way.y -= GRAVITY;
+            turn.pitch += thing.spin;
+            turn.yaw += thing.spin >> 1;
+            if pos.at.y < 0.2 && thing.way.y < 0.0 {
+                pos.at.y = 0.2;
+                thing.way = vec(thing.way.x * 0.6, thing.way.y * -0.4, thing.way.z * 0.6);
+                thing.spin = thing.spin >> 1;
+                if thing.way.y < 0.03 {
+                    thing.flies = false;
+                    turn.pitch = 16384;
+                }
+            }
+        } else if !thing.lies {
+            let i = who_touches(pos.at);
+            if i < CARS {
+                thing.flies = true;
+                thing.lies = true;
+                thing.way = ahead(course[i]) * (speed[i] * 1.25) + vec(random(9) as fix * 0.01 - 0.04, 0.16, 0.0);
+                thing.spin = 1800 + random(1500);
+                speed[i] = speed[i] * 0.94;
+                space.play(CLATTER, pos.at, 40.0);
+            }
+        }
+    }
+}
+
+// The car that is at a place, or CARS.
+fn who_touches(place: vec) -> u16 {
+    for i in 0..CARS {
+        if (at[i].x - place.x).abs() < TOUCHES && (at[i].z - place.z).abs() < TOUCHES && at[i].y < place.y + 1.0 && speed[i] > 0.03 {
+            return i;
+        }
+    }
+    CARS
+}

@@ -1,0 +1,77 @@
+# What stands on a plot of the garden. Made by tools/lawn_art/make.py.
+texture kennel gfx/kennel.png
+point p0 -9.3242188 3.6015625 0.67578125
+point p1 -4.625 3.6015625 -1.0351562
+point p2 -8.921875 3.6015625 0.421875
+point p3 -10.902344 3.6015625 -5.0273438
+point p4 -11.375 3.6015625 -4.9648438
+point p5 -6.6757812 3.6015625 -6.6757812
+point p6 -9.2070312 5.2421875 -5.6484375
+point p7 -12.039062 3.2578125 -5.1484375
+point p8 -9.1640625 5.4023438 -6.1953125
+point p9 -6.7929688 5.2421875 -0.3515625
+point p10 -8.7773438 5.2421875 -5.8046875
+point p11 -6.2851562 3.2578125 -7.2421875
+point p12 -3.9609375 3.2578125 -0.8515625
+point p13 -5.0976562 3.6015625 -0.97265625
+point p14 -7.078125 3.6015625 -6.421875
+point p15 -12.203125 3.5039062 -5.0898438
+point p16 -9.7148438 3.2578125 1.2421875
+point p17 -9.875 3.5039062 1.3007812
+point p18 -6.6757812 0 -6.6757812
+point p19 -11.375 0 -4.9648438
+point p20 -9.1992188 5.7421875 -6.1835938
+point p21 -6.875 5.7421875 0.20703125
+point p22 -6.8359375 5.6875 0.1953125
+point p23 -9.1640625 5.6875 -6.1953125
+point p24 -7.2226562 5.2421875 -0.1953125
+point p25 -6.9375 5.3515625 -0.30078125
+point p26 -7.078125 5.3515625 -0.25
+point p27 -6.125 3.5039062 -7.3007812
+point p28 -9.125 5.7421875 -6.2070312
+point p29 -6.8007812 5.7421875 0.18359375
+point p30 -3.796875 3.5039062 -0.91015625
+point p31 -6.8359375 5.4023438 0.1953125
+point p32 -6.9335938 5.4023438 -0.0703125
+point p33 -9.0625 5.3515625 -5.6992188
+point p34 -8.921875 5.3515625 -5.75
+point p35 -9.3242188 0 0.67578125
+point p36 -4.625 0 -1.0351562
+face p0:0,17 p1:10,17 p2:1,17 texture=kennel
+face p3:1,0 p4:0,0 p0:0,17 p2:1,17 texture=kennel
+face p3:1,0 p5:10,0 p4:0,0 texture=kennel
+face p6:1,30 p7:0,20 p8:0,31 texture=kennel
+face p9:40,21 p10:23,21 p11:22,31 p12:41,31 texture=kennel
+face p13:9,17 p1:10,17 p5:10,0 p14:9,0 texture=kennel
+face p15:0,63 p7:0,64 p16:19,64 p17:19,63 texture=kennel
+face p13:9,17 p14:9,0 p10:2,0 p9:2,17 texture=kennel
+face p5:58,30 p18:58,20 p19:44,20 p4:44,30 texture=kennel
+face p10:45,51 p14:51,46 p3:39,46 p6:44,51 texture=kennel
+face p20:14,56 p21:33,56 p22:33,56 p23:14,56 texture=kennel
+face p24:6,61 p9:5,61 p25:6,61 p26:6,61 texture=kennel
+face p27:20,0 p28:20,11 p29:39,11 p30:39,0 texture=kennel
+face p20:61,11 p15:61,0 p17:42,0 p21:42,11 texture=kennel
+face p16:35,33 p31:26,39 p21:26,40 p17:35,34 texture=kennel
+face p5:10,0 p3:1,0 p14:9,0 texture=kennel
+face p24:18,30 p31:19,31 p16:19,20 texture=kennel
+face p31:41,20 p32:41,20 p25:40,20 p9:40,21 texture=kennel
+face p31:26,39 p22:26,40 p21:26,40 texture=kennel
+face p10:45,51 p6:44,51 p33:45,51 p34:45,51 texture=kennel
+face p1:10,17 p13:9,17 p2:1,17 texture=kennel
+face p3:37,46 p2:20,46 p24:20,53 p6:37,53 texture=kennel
+face p8:47,39 p20:47,40 p23:47,40 texture=kennel
+face p4:17,53 p19:17,46 p35:0,46 p0:0,53 texture=kennel
+face p31:26,39 p29:26,40 p22:26,40 texture=kennel
+face p20:47,40 p8:47,39 p7:38,33 p15:38,34 texture=kennel
+face p11:56,33 p8:47,39 p28:47,40 p27:56,34 texture=kennel
+face p13:0,56 p9:5,61 p24:6,61 p2:12,56 texture=kennel
+face p0:14,43 p35:14,33 p36:0,33 p1:0,43 texture=kennel
+face p10:23,21 p8:22,20 p11:22,31 texture=kennel
+face p24:18,30 p26:18,30 p32:19,31 p31:19,31 texture=kennel
+face p30:41,64 p12:41,63 p11:22,63 p27:22,64 texture=kennel
+face p12:41,31 p31:41,20 p9:40,21 texture=kennel
+face p29:26,40 p31:26,39 p12:17,33 p30:17,34 texture=kennel
+face p24:18,30 p16:19,20 p7:0,20 p6:1,30 texture=kennel
+face p1:10,17 p36:17,17 p18:17,0 p5:10,0 texture=kennel
+face p28:53,56 p23:53,56 p22:33,56 p29:33,56 texture=kennel
+face p8:47,39 p23:47,40 p28:47,40 texture=kennel

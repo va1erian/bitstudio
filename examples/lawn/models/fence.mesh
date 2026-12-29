@@ -1,0 +1,122 @@
+# The fence. Made by tools/lawn_art/make.py.
+texture fence gfx/fence.png
+point p0 -88 3 72
+point p1 -88 8.5 72
+point p2 -72 8.5 72
+point p3 -72 3 72
+point p4 -56 8.5 72
+point p5 -56 3 72
+point p6 -40 8.5 72
+point p7 -40 3 72
+point p8 -24 8.5 72
+point p9 -24 3 72
+point p10 -8 8.5 72
+point p11 -8 3 72
+point p12 8 8.5 72
+point p13 8 3 72
+point p14 24 8.5 72
+point p15 24 3 72
+point p16 40 8.5 72
+point p17 40 3 72
+point p18 56 8.5 72
+point p19 56 3 72
+point p20 72 8.5 72
+point p21 72 3 72
+point p22 88 8.5 72
+point p23 88 3 72
+point p24 88 8.5 56
+point p25 88 3 56
+point p26 88 6.2773438 40
+point p27 88 0.77734375 40
+point p28 88 5.5 24
+point p29 88 0 24
+point p30 88 5.5 8
+point p31 88 0 8
+point p32 88 5.5 -8
+point p33 88 0 -8
+point p34 88 5.5 -24
+point p35 88 0 -24
+point p36 88 5.5 -40
+point p37 88 0 -40
+point p38 88 5.5 -56
+point p39 88 0 -56
+point p40 88 5.5 -72
+point p41 88 0 -72
+point p42 72 5.5 -72
+point p43 72 0 -72
+point p44 56 5.5 -72
+point p45 56 0 -72
+point p46 40 5.5 -72
+point p47 40 0 -72
+point p48 24 5.5 -72
+point p49 24 0 -72
+point p50 8 5.5 -72
+point p51 8 0 -72
+point p52 -8 5.5 -72
+point p53 -8 0 -72
+point p54 -24 5.5 -72
+point p55 -24 0 -72
+point p56 -40 5.5 -72
+point p57 -40 0 -72
+point p58 -56 5.5 -72
+point p59 -56 0 -72
+point p60 -72 5.5 -72
+point p61 -72 0 -72
+point p62 -88 5.5 -72
+point p63 -88 0 -72
+point p64 -88 5.5 -56
+point p65 -88 0 -56
+point p66 -88 5.5 -40
+point p67 -88 0 -40
+point p68 -88 5.5 -24
+point p69 -88 0 -24
+point p70 -88 5.5 -8
+point p71 -88 0 -8
+point p72 -88 5.5 8
+point p73 -88 0 8
+point p74 -88 5.5 24
+point p75 -88 0 24
+point p76 -88 6.2773438 40
+point p77 -88 0.77734375 40
+point p78 -88 8.5 56
+point p79 -88 3 56
+face p0:0,48 p1:0,0 p2:128,0 p3:128,48 texture=fence
+face p3:0,48 p2:0,0 p4:128,0 p5:128,48 texture=fence
+face p5:0,48 p4:0,0 p6:128,0 p7:128,48 texture=fence
+face p7:0,48 p6:0,0 p8:128,0 p9:128,48 texture=fence
+face p9:0,48 p8:0,0 p10:128,0 p11:128,48 texture=fence
+face p11:0,48 p10:0,0 p12:128,0 p13:128,48 texture=fence
+face p13:0,48 p12:0,0 p14:128,0 p15:128,48 texture=fence
+face p15:0,48 p14:0,0 p16:128,0 p17:128,48 texture=fence
+face p17:0,48 p16:0,0 p18:128,0 p19:128,48 texture=fence
+face p19:0,48 p18:0,0 p20:128,0 p21:128,48 texture=fence
+face p21:0,48 p20:0,0 p22:128,0 p23:128,48 texture=fence
+face p23:0,48 p22:0,0 p24:128,0 p25:128,48 texture=fence
+face p25:0,48 p24:0,0 p26:128,0 p27:128,48 texture=fence
+face p27:0,48 p26:0,0 p28:128,0 p29:128,48 texture=fence
+face p29:0,48 p28:0,0 p30:128,0 p31:128,48 texture=fence
+face p31:0,48 p30:0,0 p32:128,0 p33:128,48 texture=fence
+face p33:0,48 p32:0,0 p34:128,0 p35:128,48 texture=fence
+face p35:0,48 p34:0,0 p36:128,0 p37:128,48 texture=fence
+face p37:0,48 p36:0,0 p38:128,0 p39:128,48 texture=fence
+face p39:0,48 p38:0,0 p40:128,0 p41:128,48 texture=fence
+face p41:0,48 p40:0,0 p42:128,0 p43:128,48 texture=fence
+face p43:0,48 p42:0,0 p44:128,0 p45:128,48 texture=fence
+face p45:0,48 p44:0,0 p46:128,0 p47:128,48 texture=fence
+face p47:0,48 p46:0,0 p48:128,0 p49:128,48 texture=fence
+face p49:0,48 p48:0,0 p50:128,0 p51:128,48 texture=fence
+face p51:0,48 p50:0,0 p52:128,0 p53:128,48 texture=fence
+face p53:0,48 p52:0,0 p54:128,0 p55:128,48 texture=fence
+face p55:0,48 p54:0,0 p56:128,0 p57:128,48 texture=fence
+face p57:0,48 p56:0,0 p58:128,0 p59:128,48 texture=fence
+face p59:0,48 p58:0,0 p60:128,0 p61:128,48 texture=fence
+face p61:0,48 p60:0,0 p62:128,0 p63:128,48 texture=fence
+face p63:0,48 p62:0,0 p64:128,0 p65:128,48 texture=fence
+face p65:0,48 p64:0,0 p66:128,0 p67:128,48 texture=fence
+face p67:0,48 p66:0,0 p68:128,0 p69:128,48 texture=fence
+face p69:0,48 p68:0,0 p70:128,0 p71:128,48 texture=fence
+face p71:0,48 p70:0,0 p72:128,0 p73:128,48 texture=fence
+face p73:0,48 p72:0,0 p74:128,0 p75:128,48 texture=fence
+face p75:0,48 p74:0,0 p76:128,0 p77:128,48 texture=fence
+face p77:0,48 p76:0,0 p78:128,0 p79:128,48 texture=fence
+face p79:0,48 p78:0,0 p1:128,0 p0:128,48 texture=fence

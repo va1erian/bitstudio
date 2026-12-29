@@ -1,0 +1,119 @@
+// Lawn Rally: six toy cars race around a house, through a barn and across the terrace. The
+// garden and its road are made by tools/lawn_art; what is planned beyond this one race is in
+// the folder `design`.
+
+let GARDEN = level("levels/garden.level");
+let SKY = mesh("models/sky.obj");
+
+enum Mode { Title, Grid, Race, Done, Results }
+let mut mode: Mode = Mode::Title;
+let mut paused: bool = false;
+
+struct Sky;
+let mut garden: u8 = 0;
+
+on start {
+    garden = space.open(GARDEN);
+    spawn(Pos { }, Model { mesh: SKY, size: vec(4.0, 4.0, 4.0) }, Sky);
+    make_shadows();
+    run(play_on);
+}
+
+// From one race to the next.
+fn play_on() {
+    loop {
+        show_title();
+        race();
+        while !has_finished(ADA) { wait(1); }
+        finish();
+        wait(30);
+        while !pad.pressed.start && !pad.pressed.a { wait(1); }
+    }
+}
+
+// Everybody drives behind the title, until somebody wants to.
+fn show_title() {
+    mode = Mode::Title;
+    line_up();
+    reset_rivals();
+    jump_camera();
+    play_music(TITLE_SONG);
+    wait(20);
+    while !pad.pressed.start && !pad.pressed.a { wait(1); }
+    play(CHOSEN);
+    stop_music();
+}
+
+fn race() {
+    mode = Mode::Grid;
+    tell(Word::Nothing);
+    line_up();
+    reset_rivals();
+    drift.side = 0.0;
+    launch = false;
+    jump_camera();
+    wait(50);
+    for n in 0..3 {
+        hud.count = 3 - n as u8;
+        play(READY);
+        wait(20);
+        // Too early is too early.
+        let held = pad.a;
+        wait(25);
+        if n == 2 { launch = pad.a && !held; }
+    }
+    hud.count = 0;
+    hud.go = 50;
+    play(GO);
+    mode = Mode::Race;
+    if launch { give_spurt(ADA, HALF_SPURT); }
+    play_music(RACE_SONG);
+}
+
+// The player is home; the others still drive, and so does the car of the player, by itself.
+fn finish() {
+    mode = Mode::Done;
+    drift.side = 0.0;
+    tell(Word::Finish);
+    stop_music();
+    play(if place_of(ADA) == 0 { WON } else { FINISH });
+    wait(200);
+    tell(Word::Nothing);
+    play_music(TITLE_SONG);
+    mode = Mode::Results;
+}
+
+// Whether the cars drive.
+fn is_moving() -> bool { !paused && mode != Mode::Grid }
+
+system pause if mode == Mode::Race && pad.pressed.start {
+    paused = !paused;
+    set_music_volume(if paused { 5 } else { 15 });
+}
+
+// The frame of the display that the race has come to.
+let mut raced: u16 = 0;
+// Not more than so many frames at once, as after a pause.
+let CATCHES_UP: u16 = 4;
+
+// A console that is late with a picture shows fewer of them, but the race goes on as fast: what
+// moves takes the steps that are missing.
+system go {
+    let late = (screen.ticks - raced).clamp(1, CATCHES_UP);
+    raced = screen.ticks;
+    if !paused { for step in 0..late { take_step(); } }
+}
+
+// A 60th of a second.
+fn take_step() {
+    if mode != Mode::Grid {
+        if mode == Mode::Race { drive_player(); } else { drive_rival(ADA); }
+        for i in 1..CARS { drive_rival(i); }
+        bump_cars();
+        for i in 0..CARS { count_stop(i); }
+        tilt_cars();
+        move_loose();
+        if arrived < CARS { clock += 1; }
+    }
+    turn_eye();
+}

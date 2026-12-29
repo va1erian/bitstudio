@@ -1,0 +1,65 @@
+// Music and effects.
+
+sound CHOSEN { instrument: bell, volume: 14, speed: 4, decay: 1, notes: "G5 C6 E6" }
+sound READY { instrument: brass, volume: 13, speed: 12, decay: 1, notes: "C5" }
+sound GO { instrument: brass, volume: 14, speed: 24, notes: "C6" }
+sound NEXT_LAP { instrument: bell, volume: 14, speed: 5, decay: 1, notes: "G5 C6" }
+sound LAST_LAP { instrument: bell, volume: 15, speed: 5, decay: 1, notes: "G5 C6 G5 C6 E6 G6" }
+sound WON { instrument: brass, volume: 14, speed: 8, notes: "C5 C5 C5 G5 - E5 G5 C6 - - - -" }
+sound FINISH { instrument: brass, volume: 14, speed: 8, notes: "G4 C5 E5 D5 - B4 C5 - - -" }
+sound CLICK_YELLOW { instrument: bell, volume: 13, speed: 4, decay: 2, notes: "C6" }
+sound CLICK_ORANGE { instrument: bell, volume: 14, speed: 4, decay: 2, notes: "G6" }
+sound SPURT { instrument: brass, volume: 13, speed: 3, slide: 6, notes: "C4 G4 C5 - - -" }
+sound LANDING { instrument: tom, volume: 14, speed: 6, slide: -8, notes: "C3" }
+sound BUMP { instrument: tom, volume: 14, speed: 4, slide: -12, notes: "G3 C3" }
+sound CLATTER { instrument: tom, volume: 13, speed: 3, slide: 10, notes: "C4 G3 E4" }
+sound HISS { instrument: noise, volume: 8, speed: 7, decay: 1, notes: "C5" }
+// The engine of the player's car, faster and higher in six steps.
+sound PUTT_1 { instrument: bass, volume: 9, speed: 4, decay: 2, notes: "C2" }
+sound PUTT_2 { instrument: bass, volume: 9, speed: 4, decay: 2, notes: "E2" }
+sound PUTT_3 { instrument: bass, volume: 9, speed: 4, decay: 2, notes: "G2" }
+sound PUTT_4 { instrument: bass, volume: 9, speed: 4, decay: 2, notes: "B2" }
+sound PUTT_5 { instrument: bass, volume: 9, speed: 4, decay: 2, notes: "D3" }
+sound PUTT_6 { instrument: bass, volume: 9, speed: 4, decay: 2, notes: "F3" }
+
+// A summer morning before anybody has mown.
+music TITLE_SONG {
+    speed: 8,
+    track {
+        instrument: guitar, volume: 12,
+        notes: "C4 . E4 G4 . E4 G4 . | F4 . A4 C5 . A4 F4 . | C4 . E4 G4 . E4 G4 . | G4 . F4 D4 . B3 D4 .",
+    }
+    track {
+        instrument: flute, volume: 10,
+        notes: ". . . . . . . . | . . . . . . C5 D5 | E5 - - G5 - E5 D5 C5 | D5 - - - - - . .
+            . . . . . . . . | . . . . . . A5 G5 | E5 - D5 C5 - D5 E5 - | D5 - B4 G4 - - . .",
+    }
+    track {
+        instrument: bass, volume: 13,
+        notes: "C2 . . G2 C2 . G2 . | F2 . . C3 F2 . C3 . | C2 . . G2 C2 . G2 . | G2 . . D3 G2 . B2 .",
+    }
+    track { volume: 11, notes: "kick . hat . snare . hat ." }
+}
+
+// Six toys, one lawn, no brakes.
+music RACE_SONG {
+    speed: 6,
+    track {
+        instrument: guitar, volume: 12,
+        notes: "C4 . E4 G4 . E4 C4 E4 | G4 . E4 G4 C5 . G4 . | F4 . A4 C5 . A4 F4 A4 | C5 . A4 C5 F5 . C5 .
+            C4 . E4 G4 . E4 C4 E4 | A3 . C4 E4 . C4 A3 C4 | D4 . F4 A4 . F4 D4 . | G4 . B4 D5 . B4 G4 .",
+    }
+    track {
+        instrument: brass, volume: 11,
+        notes: "G4 - E4 G4 - C5 - . | B4 A4 G4 E4 - - . . | A4 - F4 A4 - C5 - . | D5 C5 A4 F4 - - . .
+            G4 - E4 G4 - C5 - . | E5 - D5 C5 - A4 - . | F4 A4 C5 D5 - C5 A4 - | B4 - D5 G5 - - . .
+            . . . . . . . . | E5 D5 C5 G4 . . . . | . . . . . . . . | F5 E5 C5 A4 . . . .
+            E5 . E5 E5 . D5 C5 . | E5 . E5 E5 . G5 E5 . | D5 . D5 F5 . E5 D5 . | G5 - F5 D5 - B4 G4 .",
+    }
+    track {
+        instrument: bass, volume: 13,
+        notes: "C2 . C3 C2 . C3 G2 . | C2 . C3 C2 . G2 E2 . | F2 . F3 F2 . F3 C3 . | F2 . F3 F2 . C3 A2 .
+            C2 . C3 C2 . C3 G2 . | A2 . A2 E3 . A2 E2 . | D2 . D3 D2 . D3 A2 . | G2 . G3 G2 . B2 D3 .",
+    }
+    track { volume: 12, notes: "kick . hat hat snare . hat kick | kick . hat kick snare . hat hat" }
+}

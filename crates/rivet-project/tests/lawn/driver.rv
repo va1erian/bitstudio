@@ -1,0 +1,51 @@
+// Added to the game by the test that races: who drives in the player's stead, with a stick, the
+// gas and the button for a drift. `lawn.rs` has `player.rv` ask here and not the pad.
+
+let mut hand_x: fix = 0.0;
+let mut hand_gas: bool = false;
+let mut hand_slides: bool = false;
+// How far to the side it goes to get past somebody.
+let mut dodges: fix = 0.0;
+
+// How far to the right a stop is that lies so many after the next one.
+fn turn_to(more: u16) -> fix {
+    let goal = after(next_stop[ADA], more);
+    let beside = (LINES[goal] * 0.9 + dodges).clamp(-3.4, 3.4);
+    let way = vec(
+        STOP_X[goal] + AHEAD_Z[goal] * beside - at[ADA].x, 0.0,
+        STOP_Z[goal] - AHEAD_X[goal] * beside - at[ADA].z,
+    );
+    ((way.yaw() - course[ADA]) as i16) as fix
+}
+
+fn see_others() {
+    dodges = dodges * 0.97;
+    let way = ahead(course[ADA]);
+    for j in 1..CARS {
+        let off = at[j] - at[ADA];
+        let before = off.dot(way);
+        let right = off.x * way.z - off.z * way.x;
+        if before > 0.5 && before < 7.0 && right.abs() < 2.4 {
+            dodges = if beside_road(ADA) + right > 0.0 { -2.8 } else { 2.8 };
+        }
+    }
+}
+
+fn move_hands() {
+    see_others();
+    hand_gas = true;
+    let far = turn_to(4);
+    if drift.side != 0.0 {
+        let near = turn_to(2) * drift.side;
+        hand_x = (drift.side * ((near - 2500.0) * 0.0004)).clamp(-1.0, 1.0);
+        hand_slides = far * drift.side >= 1500.0 && near >= 0.0;
+        return;
+    }
+    hand_slides = far.abs() > 7600.0 && speed[ADA] > 0.3 && !aloft[ADA] && on_road(ADA);
+    if hand_slides {
+        hand_x = if far > 0.0 { 1.0 } else { -1.0 };
+        return;
+    }
+    hand_x = (turn_to(1) * 0.0004).clamp(-1.0, 1.0);
+    hand_gas = speed[ADA] <= PACES[after(next_stop[ADA], 2)] * 1.12;
+}

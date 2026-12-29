@@ -1,0 +1,126 @@
+// What lies over the picture: places, laps, times, the chart, and words that matter.
+
+let PLACES = texture("gfx/places.png", 48, 32);
+let COUNT = texture("gfx/count.png", 64, 48);
+let LOGO = texture("gfx/logo.png");
+let CHART = texture("gfx/chart.png");
+let DOTS = texture("gfx/dots.png", 8, 8);
+let FINISHED = texture("gfx/finish.png");
+let LAST = texture("gfx/last_lap.png");
+let PANEL = texture("gfx/panel.png", half);
+let WRONG = texture("gfx/wrong_way.png");
+
+let WHITE = color(255, 255, 255);
+
+enum Word { Nothing, LastLap, Finish }
+
+struct Hud {
+    // 3 to 1 before the start, and the frames that GO is still shown.
+    count: u8 = 0,
+    go: u8 = 0,
+    word: Word = Word::Nothing,
+    word_left: u8 = 0,
+    // For how long the player has driven the wrong way.
+    wrong: u8 = 0,
+}
+let mut hud = Hud {};
+
+fn tell(word: Word) {
+    hud.word = word;
+    hud.word_left = 130;
+}
+
+system draw_hud {
+    match mode {
+        Mode::Title => draw_title(),
+        Mode::Grid => draw_count(),
+        Mode::Race => draw_race(),
+        Mode::Done => draw_word(),
+        Mode::Results => draw_results(),
+    }
+}
+
+fn draw_title() {
+    screen.draw(LOGO, 0, 56, 20, WHITE);
+    if screen.ticks & 32 == 0 { middle(196, "PRESS START"); }
+}
+
+fn middle(y: i16, words: text) { screen.text(160 - words.len() as i16 * 4, y, words); }
+
+fn draw_count() {
+    if hud.count > 0 { screen.draw(COUNT, 3 - hud.count, 128, 60, WHITE); }
+    draw_chart();
+}
+
+fn draw_race() {
+    if hud.go > 0 {
+        hud.go -= 1;
+        screen.draw(COUNT, 3, 128, 60, WHITE);
+    }
+    screen.draw(PLACES, place_of(ADA) as u8, 12, 12, WHITE);
+    screen.text(232, 16, "LAP  /");
+    screen.number(264, 16, lap_of(ADA) as i32, 1);
+    screen.number(280, 16, LAPS as i32, 1);
+    draw_time(232, 28, clock);
+    draw_chart();
+    draw_word();
+    if hud.wrong > 60 && screen.ticks & 16 == 0 { screen.draw(WRONG, 0, 68, 90, WHITE); }
+    if paused { middle(116, "PAUSED"); }
+}
+
+fn draw_word() {
+    if hud.word_left == 0 { return; }
+    hud.word_left -= 1;
+    match hud.word {
+        Word::Nothing => {}
+        Word::LastLap => screen.draw(LAST, 0, 80, 56, WHITE),
+        Word::Finish => screen.draw(FINISHED, 0, 80, 56, WHITE),
+    }
+}
+
+// Minutes, seconds and hundredths of so many frames.
+fn draw_time(x: i16, y: i16, frames: i32) {
+    let seconds = frames / 60;
+    screen.number(x, y, seconds / 60, 1);
+    screen.text(x + 8, y, ":");
+    screen.number(x + 16, y, seconds % 60, 2);
+    screen.text(x + 32, y, ".");
+    screen.number(x + 40, y, frames % 60 * 100 / 60, 2);
+}
+
+// The road from above: a pixel is three and a half units.
+let CHART_X: fix = 276.0;
+let CHART_Y: fix = 202.0;
+
+fn draw_chart() {
+    screen.draw(CHART, 0, 244, 178, WHITE);
+    for n in 0..CARS {
+        // The first ones over the last, and the player over all.
+        let i = CARS - 1 - n;
+        let x = CHART_X + at[i].x * 0.2857;
+        let y = CHART_Y - at[i].z * 0.2857;
+        screen.draw(DOTS, i as u8, x as i16 - 4, y as i16 - 4, WHITE);
+    }
+}
+
+fn draw_results() {
+    screen.draw(PANEL, 0, 40, 40, WHITE);
+    middle(24, if place_of(ADA) == 0 { "YOU WIN THE LAWN RALLY!" } else { "RESULTS" });
+    for n in 0..CARS {
+        let i = order[n];
+        let y = 56 + n as i16 * 18;
+        screen.number(72, y, n as i32 + 1, 1);
+        screen.draw(DOTS, i as u8, 92, y, WHITE);
+        screen.text(110, y, NAMES[i]);
+        if has_finished(i) { draw_time(184, y, done[i]); } else { screen.text(184, y, "ON ITS WAY"); }
+        if i == ADA && screen.ticks & 16 == 0 { screen.text(56, y, ">"); }
+    }
+    middle(196, "PRESS START");
+}
+
+// Whoever drives against the road for a second is told.
+system mind_way if mode == Mode::Race && !paused {
+    let off = (course[ADA] - way_at(next_stop[ADA])) as i16;
+    let is_wrong = (off > 20000 || off < -20000) && speed[ADA] > 0.08;
+    hud.wrong = if is_wrong { (hud.wrong + 1).min(200) } else { 0 };
+}

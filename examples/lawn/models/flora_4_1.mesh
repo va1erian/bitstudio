@@ -1,0 +1,198 @@
+# What stands on a plot of the garden. Made by tools/lawn_art/make.py.
+texture gnome gfx/gnome.png
+texture ball gfx/ball.png
+texture tuft gfx/tuft.png
+texture daisies gfx/daisies.png
+point p0 7.9453125 0 1.4296875
+point p1 7.2460938 0 1.3046875
+point p2 7.3164062 1.25 1.4960938
+point p3 7.4921875 1.25 1.5390625
+point p4 7.3632812 1.8710938 2.578125
+point p5 7.5742188 3.2109375 2.1992188
+point p6 6.9609375 1.9375 2.0664062
+point p7 7.9765625 1.8710938 2.3554688
+point p8 7.53125 3.2148438 2.1757812
+point p9 7.5703125 3.2148438 2.1484375
+point p10 7.84375 2 1.6992188
+point p11 7.9570312 1.9375 1.7070312
+point p12 7.0390625 1.25 1.9804688
+point p13 7.0117188 1.25 1.9335938
+point p14 6.7929688 0 1.8476562
+point p15 7.84375 1.9453125 1.671875
+point p16 7.859375 1.5 2.140625
+point p17 7.9335938 1.5 2.0507812
+point p18 7.8476562 1.5 1.8085938
+point p19 7.1132812 1.5 2.078125
+point p20 7.1992188 1.5 2.3164062
+point p21 7.3164062 1.5 2.3398438
+point p22 7.4023438 1.5 2.3515625
+point p23 7.6445312 1.5 2.3945312
+point p24 7.8046875 1.5 2.2070312
+point p25 7.8320312 1.25 1.6328125
+point p26 7.84375 1.25 1.6875
+point p27 7.7851562 1.4609375 1.6210938
+point p28 7.3125 2 1.484375
+point p29 7.8398438 2 1.6367188
+point p30 7.859375 1.8945312 2.1875
+point p31 7.34375 1.8945312 2.375
+point p32 7.0273438 1.9453125 1.96875
+point p33 7.0078125 2 1.9414062
+point p34 7.34375 1.296875 2.375
+point p35 7.3320312 2 1.5390625
+point p36 7.0429688 2 1.9882812
+point p37 7.859375 1.296875 2.1875
+point p38 8.1875 0 2.09375
+point p39 7.0390625 1.4609375 1.890625
+point p40 7.0351562 0 2.515625
+point p41 7.7304688 0 2.6367188
+point p42 7.2070312 1.25 1.640625
+point p43 1.8203125 0.3125 3.453125
+point p44 2.4648438 0.3125 3.6601562
+point p45 2 -0.04296875 4
+point p46 2.4648438 0.3125 4.3398438
+point p47 1.421875 0.3125 4
+point p48 1.8203125 0.3125 4.546875
+point p49 2.578125 0.88671875 4
+point p50 2.1796875 0.88671875 3.453125
+point p51 1.5351562 0.88671875 3.6601562
+point p52 1.5351562 0.88671875 4.3398438
+point p53 2.1796875 0.88671875 4.546875
+point p54 2 1.2460938 4
+point p55 -12.355469 1.8007812 -5.3632812
+point p56 -8.7851562 1.8007812 -5.8164062
+point p57 -8.7851562 0 -5.8164062
+point p58 -12.355469 0 -5.3632812
+point p59 -10.34375 1.8007812 -3.8046875
+point p60 -10.796875 1.8007812 -7.375
+point p61 -10.796875 0 -7.375
+point p62 -10.34375 0 -3.8046875
+point p63 0.93359375 1.8007812 -8.4453125
+point p64 -1.9570312 1.8007812 -6.3007812
+point p65 -1.9570312 0 -6.3007812
+point p66 0.93359375 0 -8.4453125
+point p67 -1.5820312 1.8007812 -8.8164062
+point p68 0.5625 1.8007812 -5.9257812
+point p69 0.5625 0 -5.9257812
+point p70 -1.5820312 0 -8.8164062
+point p71 2.203125 2.1015625 -6.453125
+point p72 5.6015625 2.1015625 -3.984375
+point p73 5.6015625 0 -3.984375
+point p74 2.203125 0 -6.453125
+point p75 2.6679688 2.1015625 -3.5195312
+point p76 5.1367188 2.1015625 -6.9179688
+point p77 5.1367188 0 -6.9179688
+point p78 2.6679688 0 -3.5195312
+point p79 3.4375 2.1015625 13.238281
+point p80 5.5820312 2.1015625 9.6289062
+point p81 5.5820312 0 9.6289062
+point p82 3.4375 0 13.238281
+point p83 6.3164062 2.1015625 12.503906
+point p84 2.703125 2.1015625 10.363281
+point p85 2.703125 0 10.363281
+point p86 6.3164062 0 12.503906
+point p87 9.5859375 2.1015625 -5.7265625
+point p88 11.4375 2.1015625 -9.4960938
+point p89 11.4375 0 -9.4960938
+point p90 9.5859375 0 -5.7265625
+point p91 12.398438 2.1015625 -6.6875
+point p92 8.6289062 2.1015625 -8.5390625
+point p93 8.6289062 0 -8.5390625
+point p94 12.398438 0 -6.6875
+face p0:57,10 p1:57,0 p2:39,1 p3:39,4 texture=gnome
+face p4:49,31 p5:30,36 p6:49,40 texture=gnome
+face p7:41,43 p5:22,43 p4:39,52 texture=gnome
+face p8:58,56 p5:59,55 p9:58,55 texture=gnome
+face p10:61,50 p9:44,43 p11:61,52 texture=gnome
+face p12:10,26 p13:10,27 p14:28,29 texture=gnome
+face p11:61,52 p15:62,50 p10:61,50 texture=gnome
+face p16:49,56 p17:47,55 p18:44,56 texture=gnome
+face p19:51,55 p20:54,56 p21:56,55 texture=gnome
+face p22:36,55 p23:39,57 p24:42,55 texture=gnome
+face p25:40,21 p26:40,22 p0:58,19 texture=gnome
+face p27:36,8 p3:39,4 p28:29,1 p29:29,9 texture=gnome
+face p22:5,11 p24:5,6 p30:0,5 p31:0,12 texture=gnome
+face p28:29,1 p3:39,4 p2:39,1 texture=gnome
+face p9:0,46 p5:0,47 p7:19,52 p11:19,43 texture=gnome
+face p32:1,26 p33:0,27 p13:10,27 texture=gnome
+face p21:7,20 p34:9,19 p31:1,19 texture=gnome
+face p9:0,61 p35:19,64 p36:18,57 texture=gnome
+face p36:18,57 p8:0,60 p9:0,61 texture=gnome
+face p28:27,55 p35:27,56 p10:33,60 p29:33,59 texture=gnome
+face p5:30,36 p8:30,36 p6:49,40 texture=gnome
+face p30:31,29 p37:40,29 p16:37,28 texture=gnome
+face p37:8,5 p38:26,0 p17:5,3 texture=gnome
+face p39:7,33 p13:10,32 p33:0,32 texture=gnome
+face p37:8,5 p24:5,6 p23:6,8 texture=gnome
+face p23:6,8 p22:5,11 p34:8,12 texture=gnome
+face p32:1,26 p19:7,24 p21:7,20 p31:1,19 texture=gnome
+face p36:18,57 p32:19,57 p6:19,55 texture=gnome
+face p15:31,22 p18:37,24 p25:40,21 texture=gnome
+face p24:5,6 p37:8,5 p30:0,5 texture=gnome
+face p20:7,21 p19:7,24 p12:10,26 texture=gnome
+face p15:31,22 p25:40,21 p29:30,21 texture=gnome
+face p13:10,27 p39:7,27 p14:28,29 texture=gnome
+face p29:30,21 p10:30,22 p15:31,22 texture=gnome
+face p31:0,12 p34:8,12 p22:5,11 texture=gnome
+face p34:8,12 p20:5,14 p40:26,17 texture=gnome
+face p36:21,60 p35:27,56 p28:27,55 p33:21,59 texture=gnome
+face p38:26,0 p37:8,5 p23:6,8 p41:26,8 texture=gnome
+face p34:8,12 p21:5,12 p20:5,14 texture=gnome
+face p32:1,26 p13:10,27 p19:7,24 texture=gnome
+face p16:37,28 p18:37,24 p15:31,22 p30:31,29 texture=gnome
+face p0:58,19 p27:37,21 p25:40,21 texture=gnome
+face p10:61,50 p35:63,43 p9:44,43 texture=gnome
+face p20:7,21 p12:10,26 p14:28,29 p40:28,19 texture=gnome
+face p42:10,37 p28:0,40 p2:10,40 texture=gnome
+face p42:10,37 p14:28,31 p39:7,33 texture=gnome
+face p13:10,27 p12:10,26 p19:7,24 texture=gnome
+face p26:40,22 p18:37,24 p17:37,27 texture=gnome
+face p37:8,5 p17:5,3 p16:5,5 texture=gnome
+face p32:1,26 p36:0,26 p33:0,27 texture=gnome
+face p8:0,60 p36:18,57 p6:19,55 texture=gnome
+face p17:37,27 p38:58,29 p0:58,19 p26:40,22 texture=gnome
+face p29:29,9 p25:39,9 p27:36,8 texture=gnome
+face p14:28,31 p42:10,37 p2:10,40 p1:28,41 texture=gnome
+face p18:37,24 p26:40,22 p25:40,21 texture=gnome
+face p40:26,17 p41:26,8 p23:6,8 p34:8,12 texture=gnome
+face p3:39,4 p27:36,8 p0:57,10 texture=gnome
+face p33:0,32 p28:0,40 p42:10,37 p39:7,33 texture=gnome
+face p43:27,0 p44:13,0 p45:23,13 texture=ball
+face p46:7,15 p45:23,13 p44:13,0 texture=ball
+face p47:12,45 p43:0,38 p45:2,49 texture=ball
+face p48:24,38 p47:12,45 p45:22,49 texture=ball
+face p46:7,15 p48:17,25 p45:23,13 texture=ball
+face p49:0,4 p46:7,15 p44:13,0 texture=ball
+face p50:37,27 p44:44,39 p43:48,29 texture=ball
+face p51:12,31 p43:0,38 p47:12,45 texture=ball
+face p52:12,31 p47:12,45 p48:24,38 texture=ball
+face p53:11,64 p48:22,62 p46:18,52 texture=ball
+face p50:37,27 p49:30,39 p44:44,39 texture=ball
+face p51:12,31 p50:2,27 p43:0,38 texture=ball
+face p52:43,0 p51:49,15 p47:56,4 texture=ball
+face p53:22,27 p52:12,31 p48:24,38 texture=ball
+face p49:4,52 p53:11,64 p46:18,52 texture=ball
+face p54:26,29 p49:30,39 p50:37,27 texture=ball
+face p54:32,13 p50:39,25 p51:49,15 texture=ball
+face p54:32,13 p51:49,15 p52:43,0 texture=ball
+face p54:32,13 p52:43,0 p53:29,0 texture=ball
+face p54:0,62 p53:11,64 p49:4,52 texture=ball
+face p55:0,0 p56:64,0 p57:64,32 p58:0,32 texture=tuft
+face p59:0,0 p60:64,0 p61:64,32 p62:0,32 texture=tuft
+face p56:0,0 p55:64,0 p58:64,32 p57:0,32 texture=tuft
+face p60:0,0 p59:64,0 p62:64,32 p61:0,32 texture=tuft
+face p63:0,0 p64:64,0 p65:64,32 p66:0,32 texture=tuft
+face p67:0,0 p68:64,0 p69:64,32 p70:0,32 texture=tuft
+face p64:0,0 p63:64,0 p66:64,32 p65:0,32 texture=tuft
+face p68:0,0 p67:64,0 p70:64,32 p69:0,32 texture=tuft
+face p71:0,0 p72:64,0 p73:64,32 p74:0,32 texture=daisies
+face p75:0,0 p76:64,0 p77:64,32 p78:0,32 texture=daisies
+face p72:0,0 p71:64,0 p74:64,32 p73:0,32 texture=daisies
+face p76:0,0 p75:64,0 p78:64,32 p77:0,32 texture=daisies
+face p79:0,0 p80:64,0 p81:64,32 p82:0,32 texture=daisies
+face p83:0,0 p84:64,0 p85:64,32 p86:0,32 texture=daisies
+face p80:0,0 p79:64,0 p82:64,32 p81:0,32 texture=daisies
+face p84:0,0 p83:64,0 p86:64,32 p85:0,32 texture=daisies
+face p87:0,0 p88:64,0 p89:64,32 p90:0,32 texture=daisies
+face p91:0,0 p92:64,0 p93:64,32 p94:0,32 texture=daisies
+face p88:0,0 p87:64,0 p90:64,32 p89:0,32 texture=daisies
+face p92:0,0 p91:64,0 p94:64,32 p93:0,32 texture=daisies

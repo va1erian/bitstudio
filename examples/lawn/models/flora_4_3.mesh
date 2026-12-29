@@ -1,0 +1,14 @@
+# What stands on a plot of the garden. Made by tools/lawn_art/make.py.
+texture tuft gfx/tuft.png
+point p0 -3.125 1.8007812 -5.2851562
+point p1 -4.9101562 1.8007812 -8.4140625
+point p2 -4.9101562 0 -8.4140625
+point p3 -3.125 0 -5.2851562
+point p4 -2.4570312 1.8007812 -7.7421875
+point p5 -5.5820312 1.8007812 -5.9570312
+point p6 -5.5820312 0 -5.9570312
+point p7 -2.4570312 0 -7.7421875
+face p0:0,0 p1:64,0 p2:64,32 p3:0,32 texture=tuft
+face p4:0,0 p5:64,0 p6:64,32 p7:0,32 texture=tuft
+face p1:0,0 p0:64,0 p3:64,32 p2:0,32 texture=tuft
+face p5:0,0 p4:64,0 p7:64,32 p6:0,32 texture=tuft

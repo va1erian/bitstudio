@@ -1,0 +1,35 @@
+# The road. Made by tools/lawn_art/make.py.
+texture track gfx/track.png
+texture chalk gfx/chalk.png
+point p0 -16.34375 0 -20.75
+point p1 -15.886719 0 -18.429688
+point p2 -6.921875 0 -19.234375
+point p3 -8.25 0 -24.683594
+point p4 -16.035156 0 -15.511719
+point p5 -7.1367188 0 -14.160156
+point p6 -16.734375 0 -12.734375
+point p7 -8.4609375 0 -9.1992188
+point p8 -18.167969 0 -10.433594
+point p9 -11.207031 0 -4.7304688
+point p10 -20.695312 0 -8.125
+point p11 -14.527344 0 -1.5703125
+point p12 -24.035156 0 -4.90625
+point p13 -17.007812 0 0.71875
+point p14 -26.75 0 -0.3046875
+point p15 -18.359375 0 2.953125
+point p16 -27.824219 0 4.6054688
+point p17 -18.914062 0 5.8710938
+point p18 -28.15625 0 8.7773438
+point p19 -19.203125 0 9.6914062
+point p20 -28.652344 0 12.710938
+point p21 -19.707031 0 13.707031
+face p0:0,64 p1:0,32 p2:64,32 p3:64,64 texture=track
+face p1:0,32 p4:0,0 p5:64,0 p2:64,32 texture=track
+face p4:0,64 p6:0,32 p7:64,32 p5:64,64 texture=track
+face p6:0,32 p8:0,0 p9:64,0 p7:64,32 texture=track
+face p8:0,64 p10:0,32 p11:64,32 p9:64,64 texture=track
+face p10:0,32 p12:0,0 p13:64,0 p11:64,32 texture=track
+face p12:0,64 p14:0,32 p15:64,32 p13:64,64 texture=track
+face p14:0,32 p16:0,0 p17:64,0 p15:64,32 texture=track
+face p16:0,64 p18:0,32 p19:64,32 p17:64,64 texture=track
+face p18:0,32 p20:0,0 p21:64,0 p19:64,32 #9e9e9e texture=chalk

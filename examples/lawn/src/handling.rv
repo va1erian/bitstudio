@@ -1,0 +1,55 @@
+// How cars handle, all in numbers. Speeds are units a frame, of which there are 60 a second:
+// 0.42 is about 25 units a second, eleven times the length of a car. Turns are 65536ths of
+// a full one.
+
+// ---- Speed ----
+
+let FASTEST: fix = 0.42;
+let SPURTING: fix = 0.53;
+let DRIFTING: fix = 0.36;
+let REVERSE: fix = -0.12;
+// On grass and soil beside the road.
+let ROUGH: fix = 0.26;
+// The part of what is missing to the top that the gas brings in a frame, and what it always does.
+let GAS: fix = 0.016;
+let GAS_LEAST: fix = 0.0008;
+let SPURT_GAS: fix = 0.05;
+let BRAKE: fix = 0.009;
+let COAST: fix = 0.0018;
+// What is lost in a frame of more than the top speed.
+let EASE: fix = 0.004;
+
+// ---- Turning ----
+
+// The circle at full lock is so wide when a car hardly moves, and so much wider for the square of
+// its speed: 13.5 at the top, where the hairpins have 7. One brakes, runs wide, or drifts.
+let CIRCLE: fix = 5.0;
+let CIRCLE_WIDER: fix = 48.0;
+// A 65536th of a full turn, for each unit that is driven on a circle of 1.
+let ROUND: fix = 10430.4;
+// The part of the way to the wheel's new place that it goes in a frame.
+let WHEEL: fix = 0.2;
+
+// ---- The drift ----
+
+// It begins above this speed and ends below the other one.
+let DRIFTS_FROM: fix = 0.22;
+let DRIFTS_TO: fix = 0.16;
+// The circle in a drift if the wheel is straight, and how much narrower and wider the wheel makes it.
+let DRIFT_CIRCLE: fix = 9.5;
+let DRIFT_TIGHTER: fix = 3.5;
+let DRIFT_WIDER: fix = 6.0;
+// How far the car then points into the bend, and by how much more with the wheel all the way in.
+let SLIP: fix = 5400.0;
+let SLIP_MORE: fix = 2600.0;
+// How far it has to have turned for a short spurt and for a long one, and how many frames these last.
+let PAYS_HALF: i32 = 7000;
+let PAYS_WHOLE: i32 = 16000;
+let HALF_SPURT: u8 = 32;
+let WHOLE_SPURT: u8 = 75;
+
+// ---- The air ----
+
+let GRAVITY: fix = 0.012;
+// A car leaves the ground that falls away by more than this in a frame.
+let LETS_GO: fix = 0.12;

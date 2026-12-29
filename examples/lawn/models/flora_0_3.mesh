@@ -1,0 +1,53 @@
+# What stands on a plot of the garden. Made by tools/lawn_art/make.py.
+texture blocks gfx/blocks.png
+texture tuft gfx/tuft.png
+texture daisies gfx/daisies.png
+point p0 10.40625 0 -4.90625
+point p1 10.40625 0.6015625 -4.90625
+point p2 11.246094 0.6015625 -4.359375
+point p3 11.246094 0 -4.359375
+point p4 7.1289062 0 0.1171875
+point p5 7.1289062 0.6015625 0.1171875
+point p6 7.9648438 0 0.6640625
+point p7 7.9648438 0.6015625 0.6640625
+point p8 -6.9296875 1.8007812 5.7226562
+point p9 -3.5078125 1.8007812 4.6015625
+point p10 -3.5078125 0 4.6015625
+point p11 -6.9296875 0 5.7226562
+point p12 -4.65625 1.8007812 6.8710938
+point p13 -5.7773438 1.8007812 3.4492188
+point p14 -5.7773438 0 3.4492188
+point p15 -4.65625 0 6.8710938
+point p16 11.613281 2.1015625 -1.1523438
+point p17 11.445312 2.1015625 -5.3476562
+point p18 11.445312 0 -5.3476562
+point p19 11.613281 0 -1.1523438
+point p20 13.628906 2.1015625 -3.3359375
+point p21 9.4296875 2.1015625 -3.1679688
+point p22 9.4296875 0 -3.1679688
+point p23 13.628906 0 -3.3359375
+point p24 -8.4921875 1.8007812 1.2382812
+point p25 -6.0820312 1.8007812 3.9140625
+point p26 -6.0820312 0 3.9140625
+point p27 -8.4921875 0 1.2382812
+point p28 -8.625 1.8007812 3.7773438
+point p29 -5.9492188 1.8007812 1.3710938
+point p30 -5.9492188 0 1.3710938
+point p31 -8.625 0 3.7773438
+face p0:75,24 p1:75,31 p2:87,31 p3:87,24 texture=blocks
+face p4:0,14 p5:0,21 p1:72,21 p0:72,14 texture=blocks
+face p6:90,24 p7:90,31 p5:102,31 p4:102,24 texture=blocks
+face p3:0,24 p2:0,31 p7:72,31 p6:72,24 texture=blocks
+face p7:0,12 p2:72,12 p1:72,0 p5:0,0 texture=blocks
+face p8:0,0 p9:64,0 p10:64,32 p11:0,32 texture=tuft
+face p12:0,0 p13:64,0 p14:64,32 p15:0,32 texture=tuft
+face p9:0,0 p8:64,0 p11:64,32 p10:0,32 texture=tuft
+face p13:0,0 p12:64,0 p15:64,32 p14:0,32 texture=tuft
+face p16:0,0 p17:64,0 p18:64,32 p19:0,32 texture=daisies
+face p20:0,0 p21:64,0 p22:64,32 p23:0,32 texture=daisies
+face p17:0,0 p16:64,0 p19:64,32 p18:0,32 texture=daisies
+face p21:0,0 p20:64,0 p23:64,32 p22:0,32 texture=daisies
+face p24:0,0 p25:64,0 p26:64,32 p27:0,32 texture=tuft
+face p28:0,0 p29:64,0 p30:64,32 p31:0,32 texture=tuft
+face p25:0,0 p24:64,0 p27:64,32 p26:0,32 texture=tuft
+face p29:0,0 p28:64,0 p31:64,32 p30:0,32 texture=tuft

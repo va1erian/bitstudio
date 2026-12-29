@@ -1,0 +1,62 @@
+// Dust behind wheels that slide or run through soil, and sparks once a drift is worth something.
+
+let PUFF = texture("gfx/puff.png", 16, 16);
+let SPARK = texture("gfx/spark.png", 8, 8, add);
+
+let PUFFS: u16 = 14;
+let GONE: u8 = 28;
+let NEAR_ENOUGH: fix = 26.0;
+
+let mut puff_at: [vec; PUFFS] = [vec(0.0, 0.0, 0.0); PUFFS];
+let mut puff_age: [u8; PUFFS] = [GONE; PUFFS];
+let mut newest: u16 = 0;
+
+let DUSTY = color(214, 190, 150);
+let HALF_PAID = color(255, 214, 40);
+let WHOLE_PAID = color(255, 110, 20);
+
+fn raise_dust(where: vec) {
+    newest = if newest == PUFFS - 1 { 0 } else { newest + 1 };
+    puff_at[newest] = where;
+    puff_age[newest] = 0;
+}
+
+fn slides(i: u16) -> bool {
+    let is_sideways = nose[i].abs() > 3000.0 || (speed[i] > 0.15 && !on_road(i));
+    !aloft[i] && speed[i] > 0.12 && (is_sideways || spurt[i] > 0)
+}
+
+system make_dust if is_moving() {
+    for i in 0..CARS {
+        // Each car on a frame of its own, and its wheels in turn.
+        if (screen.ticks + i) % 6 == 0 && slides(i) && (at[i] - camera.at).length() < NEAR_ENOUGH {
+            let side = if screen.ticks & 8 == 0 { SIDE } else { -SIDE };
+            raise_dust(at[i] + vec(side, 0.25, REAR - 0.2).turned(heading(i)));
+        }
+    }
+}
+
+system draw_dust {
+    for n in 0..PUFFS {
+        if puff_age[n] < GONE {
+            if !paused { puff_age[n] += 1; }
+            puff_at[n].y += 0.012;
+            let size = 0.45 + puff_age[n] as fix * 0.025;
+            // One right before the camera would hide the road.
+            if (puff_at[n] - camera.at).length() > 3.2 {
+                space.board(PUFF, puff_age[n] / 7, puff_at[n], size, DUSTY);
+            }
+        }
+    }
+    if drift.side != 0.0 && drift.pay >= PAYS_HALF && screen.ticks & 3 != 0 { draw_sparks(); }
+}
+
+fn draw_sparks() {
+    let tint = if drift.pay >= PAYS_WHOLE { WHOLE_PAID } else { HALF_PAID };
+    for n in 0..4 {
+        let side = if n & 1 == 0 { SIDE } else { -SIDE };
+        let jump = random(100) as fix * 0.006;
+        let there = vec(side + random(60) as fix * 0.01 - 0.3, 0.05 + jump, REAR - 0.3 - jump);
+        space.board(SPARK, 0, at[ADA] + there.turned(heading(ADA)), 0.32, tint);
+    }
+}

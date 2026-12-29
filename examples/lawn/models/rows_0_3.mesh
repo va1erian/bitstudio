@@ -1,0 +1,80 @@
+# What stands on a plot of the garden. Made by tools/lawn_art/make.py.
+texture bale gfx/bale.png
+texture bush gfx/bush.png
+point p0 1.6289062 0 -13.839844
+point p1 1.6289062 2.1992188 -13.839844
+point p2 3.515625 2.1992188 -12.199219
+point p3 3.515625 0 -12.199219
+point p4 -1.65625 0 -10.074219
+point p5 -1.65625 2.1992188 -10.074219
+point p6 0.2265625 0 -8.4296875
+point p7 0.2265625 2.1992188 -8.4296875
+point p8 -6.7734375 0.45703125 8.7304688
+point p9 -6.4101562 0.45703125 10.773438
+point p10 -8 -0.46484375 10
+point p11 -8.2460938 0.45703125 11.75
+point p12 -8.828125 0.45703125 8.4414062
+point p13 -9.7421875 0.45703125 10.308594
+point p14 -7.171875 1.9453125 11.558594
+point p15 -6.2578125 1.9453125 9.6914062
+point p16 -7.7539062 1.9453125 8.25
+point p17 -9.5898438 1.9453125 9.2265625
+point p18 -9.2265625 1.9453125 11.269531
+point p19 -8 2.8632812 10
+point p20 -6.1992188 0.45703125 -5.5742188
+point p21 -5.2539062 0.45703125 -3.7226562
+point p22 -7 -0.46484375 -4
+point p23 -6.7226562 0.45703125 -2.2539062
+point p24 -8.25 0.45703125 -5.25
+point p25 -8.5742188 0.45703125 -3.1992188
+point p26 -5.75 1.9453125 -2.75
+point p27 -5.4257812 1.9453125 -4.8007812
+point p28 -7.2773438 1.9453125 -5.7460938
+point p29 -8.7460938 1.9453125 -4.2773438
+point p30 -7.8007812 1.9453125 -2.4257812
+point p31 -7 2.8632812 -4
+face p0:34,18 p1:34,32 p2:50,32 p3:50,18 texture=bale
+face p4:18,35 p5:18,49 p1:50,49 p0:50,35 texture=bale
+face p6:0,35 p7:0,49 p5:16,49 p4:16,35 texture=bale
+face p3:0,18 p2:0,32 p7:32,32 p6:32,18 texture=bale
+face p7:0,16 p2:32,16 p1:32,0 p5:0,0 texture=bale
+face p8:6,48 p9:0,63 p10:15,63 texture=bush
+face p11:24,45 p10:28,31 p9:13,29 texture=bush
+face p12:24,48 p8:6,48 p10:15,63 texture=bush
+face p13:30,63 p12:24,48 p10:15,63 texture=bush
+face p11:13,0 p13:26,15 p10:28,0 texture=bush
+face p14:7,45 p11:24,45 p9:13,29 texture=bush
+face p15:32,15 p9:37,27 p8:49,17 texture=bush
+face p16:45,0 p8:49,17 p12:58,3 texture=bush
+face p17:45,29 p12:51,45 p13:58,31 texture=bush
+face p18:8,17 p13:26,15 p11:13,0 texture=bush
+face p15:0,31 p14:7,45 p9:13,29 texture=bush
+face p16:45,0 p15:32,15 p8:49,17 texture=bush
+face p17:45,29 p16:34,45 p12:51,45 texture=bush
+face p18:8,17 p17:20,27 p13:26,15 texture=bush
+face p14:0,3 p18:8,17 p11:13,0 texture=bush
+face p19:48,63 p14:39,48 p15:33,63 texture=bush
+face p19:30,0 p15:32,15 p16:45,0 texture=bush
+face p19:30,31 p16:34,45 p17:45,29 texture=bush
+face p19:48,63 p17:63,63 p18:57,48 texture=bush
+face p19:48,63 p18:57,48 p14:39,48 texture=bush
+face p20:6,48 p21:0,63 p22:15,63 texture=bush
+face p23:24,45 p22:28,31 p21:13,29 texture=bush
+face p24:24,48 p20:6,48 p22:15,63 texture=bush
+face p25:30,63 p24:24,48 p22:15,63 texture=bush
+face p23:13,0 p25:26,15 p22:28,0 texture=bush
+face p26:7,45 p23:24,45 p21:13,29 texture=bush
+face p27:32,15 p21:37,27 p20:49,17 texture=bush
+face p28:45,0 p20:49,17 p24:58,3 texture=bush
+face p29:45,29 p24:51,45 p25:58,31 texture=bush
+face p30:8,17 p25:26,15 p23:13,0 texture=bush
+face p27:0,31 p26:7,45 p21:13,29 texture=bush
+face p28:45,0 p27:32,15 p20:49,17 texture=bush
+face p29:45,29 p28:34,45 p24:51,45 texture=bush
+face p30:8,17 p29:20,27 p25:26,15 texture=bush
+face p26:0,3 p30:8,17 p23:13,0 texture=bush
+face p31:48,63 p26:39,48 p27:33,63 texture=bush
+face p31:30,0 p27:32,15 p28:45,0 texture=bush
+face p31:30,31 p28:34,45 p29:45,29 texture=bush
+face p31:48,63 p29:63,63 p30:57,48 texture=bush
+face p31:48,63 p30:57,48 p26:39,48 texture=bush

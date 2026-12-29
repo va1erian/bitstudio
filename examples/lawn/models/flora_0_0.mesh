@@ -1,0 +1,14 @@
+# What stands on a plot of the garden. Made by tools/lawn_art/make.py.
+texture daisies gfx/daisies.png
+point p0 8.2929688 2.1015625 7.015625
+point p1 5.8476562 2.1015625 3.6015625
+point p2 5.8476562 0 3.6015625
+point p3 8.2929688 0 7.015625
+point p4 8.7773438 2.1015625 4.0859375
+point p5 5.3632812 2.1015625 6.5351562
+point p6 5.3632812 0 6.5351562
+point p7 8.7773438 0 4.0859375
+face p0:0,0 p1:64,0 p2:64,32 p3:0,32 texture=daisies
+face p4:0,0 p5:64,0 p6:64,32 p7:0,32 texture=daisies
+face p1:0,0 p0:64,0 p3:64,32 p2:0,32 texture=daisies
+face p5:0,0 p4:64,0 p7:64,32 p6:0,32 texture=daisies

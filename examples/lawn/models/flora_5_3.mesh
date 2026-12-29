@@ -1,0 +1,15 @@
+# What stands on a plot of the garden. Made by tools/lawn_art/make.py.
+texture blocks gfx/blocks.png
+point p0 3.9296875 0 12.855469
+point p1 3.9296875 0.6015625 12.855469
+point p2 3.0742188 0.6015625 12.335938
+point p3 3.0742188 0 12.335938
+point p4 7.0390625 0 7.7226562
+point p5 7.0390625 0.6015625 7.7226562
+point p6 6.1835938 0 7.2070312
+point p7 6.1835938 0.6015625 7.2070312
+face p0:75,24 p1:75,31 p2:87,31 p3:87,24 texture=blocks
+face p4:0,14 p5:0,21 p1:72,21 p0:72,14 texture=blocks
+face p6:90,24 p7:90,31 p5:102,31 p4:102,24 texture=blocks
+face p3:0,24 p2:0,31 p7:72,31 p6:72,24 texture=blocks
+face p7:0,12 p2:72,12 p1:72,0 p5:0,0 texture=blocks
