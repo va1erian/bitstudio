@@ -14,6 +14,11 @@ const PLACES: &str = "
     fn stand(area: Area, x: i16, y: i16) {
         set(Flag::HearthSeen); set(Flag::TowerSeen); set(Flag::MirrorLit);
         glow = 5;
+        // The lantern's way, in the Long Night.
+        if area != Area::Hearthrow && area != Area::Tower {
+            set(Flag::FiresOut); set(Flag::PageTorn);
+            lantern = LANTERN_FULL;
+        }
         enter_area(area, x, y, Dir::Down);
         for (e: Entity, Prowler) { e.despawn(); }
         for (e: Entity, Wander) { e.despawn(); }
@@ -27,14 +32,25 @@ struct Place {
     size: [i32; 2],
 }
 
-/// In the middle of the screen, at all four edges, and beside floors that have light.
-const EVERYWHERE: [Place; 6] = [
+/// In the middle of the screen, at its edges, beside floors that have light, and with the lantern.
+const EVERYWHERE: [Place; 8] = [
     hearthrow(26, 35),
     hearthrow(3, 35),
     hearthrow(45, 35),
     hearthrow(20, 3),
     tower(9, 44),
     tower(8, 45),
+    // Beside water that is drawn over people, and at the lower edge.
+    Place {
+        area: "TollBridge",
+        cell: [18, 11],
+        size: [36, 26],
+    },
+    Place {
+        area: "GateRoad",
+        cell: [24, 25],
+        size: [40, 32],
+    },
 ];
 
 const fn hearthrow(x: i32, y: i32) -> Place {
