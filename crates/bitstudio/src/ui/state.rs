@@ -1,6 +1,7 @@
 //! What the window remembers, and building it.
 
 use super::clipboard::Clipboard;
+use super::custom::hide_surfaces_under;
 use super::debugger::{Debugger, DebuggerMsg};
 use super::form::Form;
 use super::layout::{Widgets, mount};
@@ -142,6 +143,7 @@ impl Studio {
             .require_existing(true)
             .filter("Rivet project", &["toml"])
             .on_accept(|path| Some(Msg::Open(path)));
+        hide_surfaces_under(ui, open_dialog.id())?;
 
         let proxy = ui.proxy();
         let checker = jobs::start(move |result| {

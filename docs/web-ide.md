@@ -50,8 +50,8 @@ On a PC a thread calls it, in a worker a timer (`Pump`).
 
 **The game's picture** has a canvas of its own over the panel, which the browser enlarges. In a
 4K window a frame of Brick Storm costs the main thread 6.5 ms that way, and 16.6 ms if the window
-paints it (headless Chromium, no graphics card). xui hides the canvas while a menu lies over it, and
-the window paints the picture meanwhile.
+paints it (headless Chromium, no graphics card). xui hides the canvas while a menu or a dialog lies over
+it, and the window paints the picture meanwhile.
 
 **Versions.** `index.html` names the hash of the whole site, and every part is fetched with it, so
 that parts of two versions never meet. The server has the newest version only, so a page fetches
