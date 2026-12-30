@@ -59,24 +59,41 @@ fn played(files: &Unsaved, frames: u32, target: Target) -> (Vec<i32>, Vec<i32>) 
     (lines, left_out)
 }
 
-#[test]
-fn who_drifts_is_among_the_first_and_everybody_arrives() {
-    // The time of each car, once all have one, and then the place of the player.
-    let probe = "let mut told: bool = false;
-        system tell_times if mode == Mode::Results && arrived == CARS && !told {
-            told = true;
-            for i in 0..CARS { log(done[i]); }
-            log(place_of(ADA) as i32 + 1);
-        }";
+/// Logs the time of each car, once all have one, and then the place of the player.
+const TELLS_TIMES: &str = "let mut told: bool = false;
+    system tell_times if mode == Mode::Results && arrived == CARS && !told {
+        told = true;
+        for i in 0..CARS { log(done[i]); }
+        log(place_of(ADA) as i32 + 1);
+    }";
+
+/// The place of the player in a whole race, once everybody has arrived about when they should.
+fn place_in_race(probe: &str) -> i32 {
     let (lines, _) = played(&driven(probe), 5300, Target::Pc3d);
     let (place, times) = lines.split_last().expect("they arrive");
-    assert!(*place <= 3, "{place} with {times:?}");
     assert_eq!(times.len(), 6);
     // Three laps take more than a minute, and nobody is far behind.
     assert!(
-        times.iter().all(|time| (3600..5000).contains(time)),
+        times.iter().all(|time| (3600..5100).contains(time)),
         "{times:?}"
     );
+    *place
+}
+
+#[test]
+fn who_drifts_is_among_the_first_and_everybody_arrives() {
+    // Without items, as they bring luck into it.
+    let probe = format!(
+        "{TELLS_TIMES}
+        system take_parcels {{ for (parcel: mut Parcel) {{ parcel.away = 9; }} }}"
+    );
+    let place = place_in_race(&probe);
+    assert!(place <= 3, "{place}");
+}
+
+#[test]
+fn everybody_arrives_in_a_race_with_items() {
+    place_in_race(TELLS_TIMES);
 }
 
 #[test]
@@ -132,6 +149,12 @@ fn every_way_one_can_look_has_room_for_all_faces() {
                     let row = ahead(way) * (if i < 3 { 0.0 } else { -20.0 });
                     put_car(i, vec(STOP_X[stop], 0.0, STOP_Z[stop]) + aside + row, way);
                     next_stop[i] = after(stop, 1);
+                    wound[i] = WOUND;
+                }
+                // Also with all that items bring onto the road.
+                for n in 0..BALLS {
+                    ball_left[n] = ROLLS_FOR;
+                    ball_at[n] = at[n] + ahead(way) * 6.0 + vec(0.0, BALL_RADIUS, 0.0);
                 }
                 jump_camera();
             }

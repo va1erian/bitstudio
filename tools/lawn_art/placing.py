@@ -149,4 +149,7 @@ def loose(road: Road) -> list[Put]:
              *_along(road, "cone", np.arange(54, 60, 2), 5.2), *_along(road, "cone", np.arange(54, 60, 2), -5.2)]
     cans = [*_along(road, "can", np.arange(3, 12, 1.5), 5.4), *_along(road, "can", np.arange(3, 12, 1.5), -5.4),
             *_along(road, "can", np.arange(75, 82, 1.5), 5.3), *_along(road, "can", np.arange(75, 82, 1.5), -5.3)]
-    return cones + cans
+    # Rows of three across the road, where it is straight.
+    rows = [road.beside(stop, aside)[:2] for stop in (21, 53, 88, 116) for aside in (-2.6, 0, 2.6)]
+    parcels = [Put("parcel", x, z, y=plan.ground_high(x, z) + 1) for x, z in rows]
+    return cones + cans + parcels

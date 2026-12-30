@@ -36,6 +36,7 @@ fn line_up() {
     clock = 0;
     arrived = 0;
     put_up_loose();
+    reset_items();
     for place in 0..CARS {
         let i = GRID[place];
         // Two and two, a stop apart, with the first a little ahead.
@@ -48,6 +49,11 @@ fn line_up() {
         done[i] = 0;
         order[place] = i;
     }
+}
+
+// A place on the road, so far to the right of the middle at a stop.
+fn spot_at(stop: u16, aside: fix) -> vec {
+    vec(STOP_X[stop] + AHEAD_Z[stop] * aside, 0.0, STOP_Z[stop] - AHEAD_X[stop] * aside)
 }
 
 fn way_at(stop: u16) -> u16 { vec(AHEAD_X[stop], 0.0, AHEAD_Z[stop]).yaw() }

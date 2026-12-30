@@ -18,7 +18,7 @@ import yard
 from meshes import Mesh
 
 # What is drawn over the scene or on boards, and not on a mesh.
-FLAT = {"places", "count", "logo", "chart", "dots", "finish", "last_lap", "wrong_way", "puff", "spark"}
+FLAT = {"places", "count", "logo", "chart", "dots", "finish", "last_lap", "wrong_way", "puff", "spark", "items"}
 # What only the pieces of buildings are made of.
 PIECES = {"wall", "wall_window", "wall_door", "shingles", "barn_wall", "barn_inside", "barn_gate", "tin", "rafters",
           "fence", "banner", "broom", "sky", "grass", "soil", "flags", "gravel", "floor", "track", "chalk", "checks",

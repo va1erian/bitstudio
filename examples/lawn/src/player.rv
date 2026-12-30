@@ -9,8 +9,6 @@ struct Drift {
     swing: fix = 0.0,
     // What it is worth so far.
     pay: i32 = 0,
-    // The frames until the car has turned around, once the rear has overtaken it.
-    spins: u8 = 0,
     // It is over, but the button is still held, which neither begins another one nor brakes.
     is_over: bool = false,
 }
@@ -23,8 +21,9 @@ fn drive_player() {
     let turned = pad.stick.x;
     wheel[ADA] += (turned - wheel[ADA]) * WHEEL;
     let slides = pad.b || pad.r || pad.l;
-    if drift.spins > 0 {
-        spin_around();
+    mind_button();
+    if spins[ADA] > 0 {
+        spin_around(ADA);
     } else if !aloft[ADA] {
         mind_drift(slides);
         pedals();
@@ -65,7 +64,7 @@ fn lose_drift() {
 fn forget_drift() {
     lose_drift();
     drift.is_over = false;
-    drift.spins = 0;
+    spins[ADA] = 0;
 }
 
 fn give_spurt(i: u16, frames: u8) {
@@ -116,8 +115,7 @@ fn slide() {
     let angle = nose[ADA] * drift.side;
     if angle > TOO_FAR_ROUND {
         lose_drift();
-        drift.spins = SPIN_FRAMES;
-        drift.swing = if nose[ADA] > 0.0 { SPIN } else { -SPIN };
+        spin_out(ADA, if nose[ADA] > 0.0 { 1.0 } else { -1.0 });
         play(BUMP);
         return;
     }
@@ -126,17 +124,10 @@ fn slide() {
     if angle > SLIDES_FROM && on_road(ADA) { earn((speed[ADA] * PAY) as i32); }
 }
 
-// Once around, while the car loses most of its speed.
-fn spin_around() {
-    drift.spins -= 1;
-    let turned = (nose[ADA] as i32 + drift.swing as i32) as i16;
-    nose[ADA] = turned as fix;
-    speed[ADA] = speed[ADA] * SPIN_COSTS;
-}
-
 fn earn(more: i32) {
     let before = drift.pay;
-    drift.pay += more;
+    // A wound car earns twice as much.
+    drift.pay += if wound[ADA] > 0 { more * 2 } else { more };
     if before < PAYS_WHOLE && drift.pay >= PAYS_WHOLE { play(CLICK_ORANGE); }
     if before < PAYS_HALF && drift.pay >= PAYS_HALF { play(CLICK_YELLOW); }
 }
