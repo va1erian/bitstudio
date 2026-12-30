@@ -1,0 +1,38 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture cards_office gfx/cards_office.png
+point p0 -3.1210938 4.3007812 9
+point p1 3.1210938 4.3007812 9
+point p2 3.1210938 0 9
+point p3 -3.1210938 0 9
+point p4 0 4.3007812 12.121094
+point p5 0 4.3007812 5.8789062
+point p6 0 0 5.8789062
+point p7 0 0 12.121094
+point p8 -5.6757812 5.6132812 11.5625
+point p9 -5.125 5.6132812 8.4375
+point p10 -5.125 0 8.4375
+point p11 -5.6757812 0 11.5625
+point p12 -3.7578125 5.6132812 10.289062
+point p13 -6.875 5.6132812 9.7382812
+point p14 -6.875 0 9.7382812
+point p15 -3.7578125 0 10.289062
+point p16 -0.578125 5.6132812 3.5390625
+point p17 2.578125 5.6132812 3.2617188
+point p18 2.578125 0 3.2617188
+point p19 -0.578125 0 3.5390625
+point p20 1.1445312 5.6132812 5.0625
+point p21 0.87109375 5.6132812 1.90625
+point p22 0.87109375 0 1.90625
+point p23 1.1445312 0 5.0625
+face p0:114,44 p1:155,44 p2:155,72 p3:114,72 texture=cards_office
+face p4:155,44 p5:196,44 p6:196,72 p7:155,72 texture=cards_office
+face p1:155,44 p0:114,44 p3:114,72 p2:155,72 texture=cards_office
+face p5:196,44 p4:155,44 p7:155,72 p6:196,72 texture=cards_office
+face p8:206,0 p9:227,0 p10:227,37 p11:206,37 texture=cards_office
+face p12:227,0 p13:248,0 p14:248,37 p15:227,37 texture=cards_office
+face p9:0,44 p8:21,44 p11:21,81 p10:0,81 texture=cards_office
+face p13:21,44 p12:42,44 p15:42,81 p14:21,81 texture=cards_office
+face p16:206,0 p17:227,0 p18:227,37 p19:206,37 texture=cards_office
+face p20:227,0 p21:248,0 p22:248,37 p23:227,37 texture=cards_office
+face p17:0,44 p16:21,44 p19:21,81 p18:0,81 texture=cards_office
+face p21:21,44 p20:42,44 p23:42,81 p22:21,81 texture=cards_office

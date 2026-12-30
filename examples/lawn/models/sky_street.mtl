@@ -1,0 +1,3 @@
+newmtl sky
+Kd 1 1 1
+map_Kd ../gfx/sky_city.png

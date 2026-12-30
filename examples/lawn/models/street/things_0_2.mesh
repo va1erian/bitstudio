@@ -1,0 +1,15 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture house_bricks gfx/house_bricks.png
+point p0 14.21875 0 8.515625
+point p1 14.21875 0.6015625 8.515625
+point p2 14.632812 0.6015625 9.4257812
+point p3 14.632812 0 9.4257812
+point p4 8.7617188 0 11.003906
+point p5 8.7617188 0.6015625 11.003906
+point p6 9.1757812 0 11.914062
+point p7 9.1757812 0.6015625 11.914062
+face p0:75,24 p1:75,31 p2:87,31 p3:87,24 texture=house_bricks
+face p4:0,14 p5:0,21 p1:72,21 p0:72,14 texture=house_bricks
+face p6:90,24 p7:90,31 p5:102,31 p4:102,24 texture=house_bricks
+face p3:0,24 p2:0,31 p7:72,31 p6:72,24 texture=house_bricks
+face p7:0,12 p2:72,12 p1:72,0 p5:0,0 texture=house_bricks

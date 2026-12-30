@@ -1,11 +1,11 @@
-// How far one sees what is in the garden, on the PC. See sight.rv.
+// How far one sees what is on a track, on the PC. See sight.rv.
 
 let SIGHT: fix = 200.0;
 let SIGHT_ACROSS: fix = 200.0;
 // And these are how far one sees the flat pictures.
 let FARTHEST: fix = 200.0;
 let FARTHEST_ACROSS: fix = 200.0;
-let PLOTS_A_FRAME: u16 = PLOTS;
+let PLOTS_A_FRAME: u16 = MOST_PLOTS;
 let CLOSE: fix = 24.0;
 let MOST_DETAILED: u8 = 6;
 let UNSEEN: fix = 200.0;

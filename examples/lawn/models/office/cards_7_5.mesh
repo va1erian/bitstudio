@@ -1,0 +1,58 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture counter gfx/counter.png
+texture fridge gfx/fridge.png
+point p0 -4.6484375 0 1
+point p1 -4.6484375 4.6015625 1
+point p2 -8.5507812 4.6015625 1
+point p3 -8.5507812 0 1
+point p4 -4.6484375 0 -7
+point p5 -4.6484375 4.6015625 -7
+point p6 -8.5507812 0 -7
+point p7 -8.5507812 4.6015625 -7
+point p8 -4.4492188 4.6015625 1
+point p9 -4.4492188 5 1
+point p10 -8.75 5 1
+point p11 -8.75 4.6015625 1
+point p12 -4.4492188 4.6015625 -7
+point p13 -4.4492188 5 -7
+point p14 -8.75 4.6015625 -7
+point p15 -8.75 5 -7
+point p16 -4.6484375 0 -15
+point p17 -4.6484375 4.6015625 -15
+point p18 -8.5507812 0 -15
+point p19 -8.5507812 4.6015625 -15
+point p20 -4.4492188 4.6015625 -15
+point p21 -4.4492188 5 -15
+point p22 -8.75 4.6015625 -15
+point p23 -8.75 5 -15
+point p24 -9.8007812 0 10.898438
+point p25 -9.8007812 10.398438 10.898438
+point p26 -9.8007812 10.398438 6.3007812
+point p27 -9.8007812 0 6.3007812
+point p28 -5 0 10.898438
+point p29 -5 10.398438 10.898438
+point p30 -5 0 6.3007812
+point p31 -5 10.398438 6.3007812
+face p0:51,20 p1:33,20 p2:33,35 p3:51,35 texture=counter
+face p4:0,0 p5:0,18 p1:31,18 p0:31,0 texture=counter
+face p6:18,39 p7:0,39 p5:0,54 p4:18,54 texture=counter
+face p3:33,0 p2:33,18 p7:64,18 p6:64,0 texture=counter
+face p8:33,57 p9:33,59 p10:50,59 p11:50,57 texture=counter
+face p12:20,39 p13:20,41 p9:51,41 p8:51,39 texture=counter
+face p14:0,61 p15:0,63 p13:17,63 p12:17,61 texture=counter
+face p11:0,57 p10:0,59 p15:31,59 p14:31,57 texture=counter
+face p15:0,37 p10:31,37 p9:31,20 p13:0,20 texture=counter
+face p4:51,20 p5:33,20 p7:33,35 p6:51,35 texture=counter
+face p16:0,0 p17:0,18 p5:31,18 p4:31,0 texture=counter
+face p18:18,39 p19:0,39 p17:0,54 p16:18,54 texture=counter
+face p6:33,0 p7:33,18 p19:64,18 p18:64,0 texture=counter
+face p12:33,57 p13:33,59 p15:50,59 p14:50,57 texture=counter
+face p20:20,39 p21:20,41 p13:51,41 p12:51,39 texture=counter
+face p22:0,61 p23:0,63 p21:17,63 p20:17,61 texture=counter
+face p14:0,57 p15:0,59 p23:31,59 p22:31,57 texture=counter
+face p23:0,37 p15:31,37 p13:31,20 p21:0,20 texture=counter
+face p24:32,34 p25:0,34 p26:0,48 p27:32,48 texture=fridge
+face p28:32,0 p29:0,0 p25:0,15 p24:32,15 texture=fridge
+face p30:32,50 p31:0,50 p29:0,64 p28:32,64 texture=fridge
+face p27:32,17 p26:0,17 p31:0,32 p30:32,32 texture=fridge
+face p31:34,64 p26:49,64 p25:49,50 p29:34,50 texture=fridge

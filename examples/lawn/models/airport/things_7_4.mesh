@@ -1,0 +1,15 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture chocks gfx/chocks.png
+point p0 -9.5976562 0 11.941406
+point p1 -10.117188 1.3007812 11.988281
+point p2 -10.671875 1.3007812 12.035156
+point p3 -11.191406 0 12.082031
+point p4 -10.007812 0 7.359375
+point p5 -10.527344 1.3007812 7.40625
+point p6 -11.601562 0 7.5
+point p7 -11.085938 1.3007812 7.4570312
+face p0:52,17 p1:58,31 p2:64,31 p3:69,17 texture=chocks
+face p4:0,17 p5:0,32 p1:49,32 p0:49,17 texture=chocks
+face p6:72,17 p7:78,31 p5:84,31 p4:89,17 texture=chocks
+face p3:0,0 p2:0,15 p7:49,15 p6:49,0 texture=chocks
+face p7:49,15 p2:99,15 p1:99,9 p5:49,9 texture=chocks

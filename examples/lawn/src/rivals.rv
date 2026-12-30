@@ -48,11 +48,8 @@ fn drive_rival(i: u16) {
 
 fn steer_rival(i: u16) {
     let goal = after(next_stop[i], 1);
-    let beside = (LINES[goal] * ON_LINE[i] + BESIDE[i] + aside[i]).clamp(-3.2, 3.2);
-    let way = vec(
-        STOP_X[goal] + AHEAD_Z[goal] * beside - at[i].x, 0.0,
-        STOP_Z[goal] - AHEAD_X[goal] * beside - at[i].z,
-    );
+    let beside = (line_at(goal) * ON_LINE[i] + BESIDE[i] + aside[i]).clamp(-3.2, 3.2);
+    let way = spot_at(goal, beside) - at[i];
     let off = ((way.yaw() - course[i]) as i16) as fix;
     let most = speed[i] * ROUND * 0.2 + 40.0;
     let turn = (off * 0.14).clamp(-most, most);
@@ -63,12 +60,13 @@ fn steer_rival(i: u16) {
 
 fn hold_pace(i: u16) {
     let goal = next_stop[i];
-    let straight = PACES[goal] > 0.4;
+    let pace = pace_at(goal);
+    let straight = pace > 0.4;
     let mut dares = form[i] + if straight { ON_STRAIGHTS[i] } else { IN_BENDS[i] };
     if wound[i] > 0 { dares += WOUND_UP; }
     if i == FRANK && lap_of(FRANK) == LAPS { dares += WAKES; }
     if mode == Mode::Race && passed[i] - passed[ADA] > TOO_FAR { dares = dares * WAITS; }
-    let top = PACES[goal] * dares;
+    let top = pace * dares;
     let now = speed[i];
     speed[i] = if now > top { (now - BRAKE).max(top) } else { now + (top - now) * GAS * 1.6 + GAS_LEAST };
 }

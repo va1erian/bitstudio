@@ -1,0 +1,80 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture house_bricks gfx/house_bricks.png
+texture kiosk gfx/kiosk.png
+texture letterbox gfx/letterbox.png
+point p0 -3.359375 0 -3.65625
+point p1 -3.359375 0.6015625 -3.65625
+point p2 -2.6796875 0.6015625 -4.390625
+point p3 -2.6796875 0 -4.390625
+point p4 1.0351562 0 0.4296875
+point p5 1.0351562 0.6015625 0.4296875
+point p6 1.7148438 0 -0.30078125
+point p7 1.7148438 0.6015625 -0.30078125
+point p8 -15 0 14
+point p9 -15 9.6015625 14
+point p10 -15 9.6015625 6
+point p11 -15 0 6
+point p12 -5 0 14
+point p13 -5 9.6015625 14
+point p14 -5 0 6
+point p15 -5 9.6015625 6
+point p16 -15.800781 9.5 14.800781
+point p17 -15.800781 10.5 14.800781
+point p18 -15.800781 10.5 5.1992188
+point p19 -15.800781 9.5 5.1992188
+point p20 -4.1992188 9.5 14.800781
+point p21 -4.1992188 10.5 14.800781
+point p22 -4.1992188 9.5 5.1992188
+point p23 -4.1992188 10.5 5.1992188
+point p24 -14 10.398438 13
+point p25 -11.199219 12 10.898438
+point p26 -11.199219 12 9.1015625
+point p27 -14 10.398438 7
+point p28 -6 10.398438 13
+point p29 -8.8007812 12 10.898438
+point p30 -6 10.398438 7
+point p31 -8.8007812 12 9.1015625
+point p32 -2.7851562 2 5.3515625
+point p33 -2.7851562 6.6015625 5.3515625
+point p34 -3.46875 6.6015625 3.4726562
+point p35 -3.46875 2 3.4726562
+point p36 -0.53125 2 4.5273438
+point p37 -0.53125 6.6015625 4.5273438
+point p38 -1.2148438 2 2.6484375
+point p39 -1.2148438 6.6015625 2.6484375
+point p40 -2.1796875 0 4.3828125
+point p41 -2.1796875 2 4.3828125
+point p42 -2.3828125 2 3.8203125
+point p43 -2.3828125 0 3.8203125
+point p44 -1.6171875 0 4.1796875
+point p45 -1.6171875 2 4.1796875
+point p46 -1.8203125 0 3.6171875
+point p47 -1.8203125 2 3.6171875
+face p0:75,24 p1:75,31 p2:87,31 p3:87,24 texture=house_bricks
+face p4:0,14 p5:0,21 p1:72,21 p0:72,14 texture=house_bricks
+face p6:90,24 p7:90,31 p5:102,31 p4:102,24 texture=house_bricks
+face p3:0,24 p2:0,31 p7:72,31 p6:72,24 texture=house_bricks
+face p7:0,12 p2:72,12 p1:72,0 p5:0,0 texture=house_bricks
+face p8:84,43 p9:44,43 p10:44,77 p11:84,77 texture=kiosk
+face p12:51,0 p13:51,40 p9:93,40 p8:93,0 texture=kiosk
+face p14:127,43 p15:87,43 p13:87,77 p12:127,77 texture=kiosk
+face p11:0,43 p10:0,83 p15:42,83 p14:42,43 texture=kiosk
+face p16:51,114 p17:51,118 p18:91,118 p19:91,114 texture=kiosk
+face p20:36,86 p21:36,90 p17:85,90 p16:85,86 texture=kiosk
+face p22:0,121 p23:0,125 p21:40,125 p20:40,121 texture=kiosk
+face p19:0,114 p18:0,118 p23:49,118 p22:49,114 texture=kiosk
+face p23:0,40 p18:49,40 p17:49,0 p21:0,0 texture=kiosk
+face p24:34,86 p25:22,95 p26:22,102 p27:34,111 texture=kiosk
+face p28:0,86 p29:12,95 p25:22,95 p24:34,86 texture=kiosk
+face p30:0,111 p31:12,102 p29:12,95 p28:0,86 texture=kiosk
+face p27:34,111 p26:22,102 p31:12,102 p30:0,111 texture=kiosk
+face p31:12,102 p26:22,102 p25:22,95 p29:12,95 texture=kiosk
+face p32:31,19 p33:0,19 p34:0,32 p35:31,32 texture=letterbox
+face p36:31,0 p37:0,0 p33:0,16 p32:31,16 texture=letterbox
+face p38:64,19 p39:33,19 p37:33,32 p36:64,32 texture=letterbox
+face p35:64,0 p34:33,0 p39:33,16 p38:64,16 texture=letterbox
+face p39:0,48 p34:16,48 p33:16,35 p37:0,35 texture=letterbox
+face p40:32,35 p41:19,35 p42:19,39 p43:32,39 texture=letterbox
+face p44:48,35 p45:35,35 p41:35,39 p40:48,39 texture=letterbox
+face p46:13,51 p47:0,51 p45:0,55 p44:13,55 texture=letterbox
+face p43:29,51 p42:16,51 p47:16,55 p46:29,55 texture=letterbox

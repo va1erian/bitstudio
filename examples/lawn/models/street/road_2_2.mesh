@@ -1,0 +1,58 @@
+# The road. Made by tools/lawn_art/make.py.
+texture chalk gfx/chalk.png
+point p0 23.964844 0 -28.113281
+point p1 19.84375 0 -26.808594
+point p2 23.003906 0 -18.382812
+point p3 26.5 0 -19.476562
+point p4 15.957031 0 -25.117188
+point p5 19.574219 0 -16.875
+point p6 12.191406 0 -23.457031
+point p7 16.027344 0 -15.316406
+point p8 8.2421875 0 -21.457031
+point p9 12.847656 0 -13.726562
+point p10 4.1523438 0 -18.554688
+point p11 10.394531 0 -12.070312
+point p12 0.8359375 0 -14.097656
+point p13 8.9492188 0 -10.199219
+point p14 -0.515625 0 -9.1679688
+point p15 8.3125 0 -7.4179688
+point p16 -1.0625 0 -5.2695312
+point p17 7.7460938 0 -3.40625
+point p18 -1.9023438 0 -2.234375
+point p19 6.40625 0 1.21875
+point p20 -3.5390625 0 0.6328125
+point p21 4.1445312 0 5.3164062
+point p22 -5.5078125 0 3.6132812
+point p23 1.7070312 0 8.9960938
+point p24 -7.5859375 0 6.125
+point p25 -1.3398438 0 12.601562
+point p26 -9.6679688 0 7.8046875
+point p27 -5.5429688 0 15.804688
+point p28 -12.121094 0 8.5039062
+point p29 -10.699219 0 17.390625
+point p30 -15.023438 0 8.5664062
+point p31 -15.765625 0 17.535156
+point p32 -17.765625 0 8.0664062
+point p33 -20.851562 0 16.519531
+point p34 -19.691406 0 7.0742188
+point p35 -25.835938 0 13.648438
+point p36 -20.90625 0 5.015625
+point p37 -28.953125 0 9.046875
+face p0:0,32 p1:0,0 p2:64,0 p3:64,32 texture=chalk
+face p1:0,64 p4:0,32 p5:64,32 p2:64,64 texture=chalk
+face p4:0,32 p6:0,0 p7:64,0 p5:64,32 texture=chalk
+face p6:0,64 p8:0,32 p9:64,32 p7:64,64 texture=chalk
+face p8:0,32 p10:0,0 p11:64,0 p9:64,32 texture=chalk
+face p10:0,64 p12:0,32 p13:64,32 p11:64,64 texture=chalk
+face p12:0,32 p14:0,0 p15:64,0 p13:64,32 texture=chalk
+face p14:0,64 p16:0,32 p17:64,32 p15:64,64 texture=chalk
+face p16:0,32 p18:0,0 p19:64,0 p17:64,32 texture=chalk
+face p18:0,64 p20:0,32 p21:64,32 p19:64,64 texture=chalk
+face p20:0,32 p22:0,0 p23:64,0 p21:64,32 texture=chalk
+face p22:0,64 p24:0,32 p25:64,32 p23:64,64 texture=chalk
+face p24:0,32 p26:0,0 p27:64,0 p25:64,32 texture=chalk
+face p26:0,64 p28:0,32 p29:64,32 p27:64,64 texture=chalk
+face p28:0,32 p30:0,0 p31:64,0 p29:64,32 texture=chalk
+face p30:0,64 p32:0,32 p33:64,32 p31:64,64 texture=chalk
+face p32:0,32 p34:0,0 p35:64,0 p33:64,32 texture=chalk
+face p34:0,64 p36:0,32 p37:64,32 p35:64,64 texture=chalk

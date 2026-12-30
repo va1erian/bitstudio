@@ -1,0 +1,41 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture house_bricks gfx/house_bricks.png
+point p0 -1.6796875 0 -2.671875
+point p1 -1.6796875 0.6015625 -2.671875
+point p2 -1.9921875 0.6015625 -3.6210938
+point p3 -1.9921875 0 -3.6210938
+point p4 4.0234375 0 -4.5351562
+point p5 4.0234375 0.6015625 -4.5351562
+point p6 3.7109375 0 -5.484375
+point p7 3.7109375 0.6015625 -5.484375
+point p8 -8.1679688 0 -4.4765625
+point p9 -8.1679688 0.6015625 -4.4765625
+point p10 -7.875 0.6015625 -5.4335938
+point p11 -7.875 0 -5.4335938
+point p12 -2.4335938 0 -2.7148438
+point p13 -2.4335938 0.6015625 -2.7148438
+point p14 -2.140625 0 -3.671875
+point p15 -2.140625 0.6015625 -3.671875
+point p16 -10.480469 0 -9.5859375
+point p17 -10.480469 0.6015625 -9.5859375
+point p18 -9.5859375 0.6015625 -10.03125
+point p19 -9.5859375 0 -10.03125
+point p20 -7.8007812 0 -4.21875
+point p21 -7.8007812 0.6015625 -4.21875
+point p22 -6.90625 0 -4.6640625
+point p23 -6.90625 0.6015625 -4.6640625
+face p0:75,24 p1:75,31 p2:87,31 p3:87,24 texture=house_bricks
+face p4:0,14 p5:0,21 p1:72,21 p0:72,14 texture=house_bricks
+face p6:90,24 p7:90,31 p5:102,31 p4:102,24 texture=house_bricks
+face p3:0,24 p2:0,31 p7:72,31 p6:72,24 texture=house_bricks
+face p7:0,12 p2:72,12 p1:72,0 p5:0,0 texture=house_bricks
+face p8:75,24 p9:75,31 p10:87,31 p11:87,24 texture=house_bricks
+face p12:0,14 p13:0,21 p9:72,21 p8:72,14 texture=house_bricks
+face p14:90,24 p15:90,31 p13:102,31 p12:102,24 texture=house_bricks
+face p11:0,24 p10:0,31 p15:72,31 p14:72,24 texture=house_bricks
+face p15:0,12 p10:72,12 p9:72,0 p13:0,0 texture=house_bricks
+face p16:75,24 p17:75,31 p18:87,31 p19:87,24 texture=house_bricks
+face p20:0,14 p21:0,21 p17:72,21 p16:72,14 texture=house_bricks
+face p22:90,24 p23:90,31 p21:102,31 p20:102,24 texture=house_bricks
+face p19:0,24 p18:0,31 p23:72,31 p22:72,24 texture=house_bricks
+face p23:0,12 p18:72,12 p17:72,0 p21:0,0 texture=house_bricks

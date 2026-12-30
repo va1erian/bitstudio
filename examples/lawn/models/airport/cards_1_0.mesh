@@ -1,0 +1,38 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture cards_airport gfx/cards_airport.png
+point p0 -6.3632812 3.3984375 -3.8476562
+point p1 -13.460938 3.3984375 -3.890625
+point p2 -13.460938 0 -3.890625
+point p3 -6.3632812 0 -3.8476562
+point p4 -9.90625 3.3984375 -4.671875
+point p5 -9.9179688 3.3984375 -3.0625
+point p6 -9.9179688 0 -3.0625
+point p7 -9.90625 0 -4.671875
+point p8 -12.050781 12.300781 -8.6015625
+point p9 -4.0507812 12.300781 -8.6015625
+point p10 -4.0507812 0 -8.6015625
+point p11 -12.050781 0 -8.6015625
+point p12 -8 12.300781 -6.5
+point p13 -8 12.300781 -10.699219
+point p14 -8 0 -10.699219
+point p15 -8 0 -6.5
+point p16 -2.0507812 12.300781 -8.6015625
+point p17 5.9492188 12.300781 -8.6015625
+point p18 5.9492188 0 -8.6015625
+point p19 -2.0507812 0 -8.6015625
+point p20 2 12.300781 -6.5
+point p21 2 12.300781 -10.699219
+point p22 2 0 -10.699219
+point p23 2 0 -6.5
+face p0:183,132 p1:227,132 p2:227,155 p3:183,155 texture=cards_airport
+face p4:227,132 p5:238,132 p6:238,155 p7:227,155 texture=cards_airport
+face p1:227,132 p0:183,132 p3:183,155 p2:227,155 texture=cards_airport
+face p5:238,132 p4:227,132 p7:227,155 p6:238,155 texture=cards_airport
+face p8:85,0 p9:129,0 p10:129,44 p11:85,44 texture=cards_airport
+face p12:129,0 p13:157,0 p14:157,44 p15:129,44 texture=cards_airport
+face p9:157,0 p8:201,0 p11:201,44 p10:157,44 texture=cards_airport
+face p13:201,0 p12:229,0 p15:229,44 p14:201,44 texture=cards_airport
+face p16:85,0 p17:129,0 p18:129,44 p19:85,44 texture=cards_airport
+face p20:129,0 p21:157,0 p22:157,44 p23:129,44 texture=cards_airport
+face p17:157,0 p16:201,0 p19:201,44 p18:157,44 texture=cards_airport
+face p21:201,0 p20:229,0 p23:229,44 p22:201,44 texture=cards_airport

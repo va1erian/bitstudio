@@ -1,0 +1,44 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture chocks gfx/chocks.png
+texture field_lamp gfx/field_lamp.png
+point p0 -11.511719 0 -3.9375
+point p1 -12.003906 1.3007812 -4.109375
+point p2 -12.535156 1.3007812 -4.2890625
+point p3 -13.023438 0 -4.4570312
+point p4 -10.019531 0 -8.2890625
+point p5 -10.511719 1.3007812 -8.4570312
+point p6 -11.53125 0 -8.8085938
+point p7 -11.039062 1.3007812 -8.640625
+point p8 -7.3671875 0 8.2070312
+point p9 -7.6835938 26 8.1015625
+point p10 -8 26 8.3320312
+point p11 -8 0 8.6679688
+point p12 -7.609375 0 7.4609375
+point p13 -7.8046875 26 7.7304688
+point p14 -8.390625 0 7.4609375
+point p15 -8.1953125 26 7.7304688
+point p16 -8.6328125 0 8.2070312
+point p17 -8.3164062 26 8.1015625
+point p18 -11 24.800781 8.3984375
+point p19 -11 27.199219 8.3984375
+point p20 -11 27.199219 7.6015625
+point p21 -11 24.800781 7.6015625
+point p22 -5 24.800781 8.3984375
+point p23 -5 27.199219 8.3984375
+point p24 -5 24.800781 7.6015625
+point p25 -5 27.199219 7.6015625
+face p0:52,17 p1:58,31 p2:64,31 p3:69,17 texture=chocks
+face p4:0,17 p5:0,32 p1:49,32 p0:49,17 texture=chocks
+face p6:72,17 p7:78,31 p5:84,31 p4:89,17 texture=chocks
+face p3:0,0 p2:0,15 p7:49,15 p6:49,0 texture=chocks
+face p7:49,15 p2:99,15 p1:99,9 p5:49,9 texture=chocks
+face p8:64,10 p9:0,10 p10:0,11 p11:64,12 texture=field_lamp
+face p12:64,14 p13:0,15 p9:0,16 p8:64,16 texture=field_lamp
+face p14:64,18 p15:0,18 p13:0,19 p12:64,20 texture=field_lamp
+face p16:64,22 p17:0,22 p15:0,23 p14:64,24 texture=field_lamp
+face p11:64,26 p10:0,26 p17:0,27 p16:64,28 texture=field_lamp
+face p18:23,30 p19:17,30 p20:17,32 p21:23,32 texture=field_lamp
+face p22:15,7 p23:15,0 p19:0,0 p18:0,7 texture=field_lamp
+face p24:31,30 p25:25,30 p23:25,32 p22:31,32 texture=field_lamp
+face p21:17,0 p20:17,6 p25:32,6 p24:32,0 texture=field_lamp
+face p25:0,32 p20:15,32 p19:15,30 p23:0,30 texture=field_lamp

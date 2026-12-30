@@ -32,15 +32,15 @@ fn jump_camera() {
     eye.room = BACK;
     place_camera(ADA);
     let across = looks_across();
-    for plot in 0..PLOTS { look_at_plot(plot, across); }
+    for plot in 0..plots { look_at_plot(plot, across); }
 }
 
 // Whom it follows, and how it turns.
 fn turn_eye() {
     let i = eye.whom;
-    if mode == Mode::Title && screen.ticks % 512 == 0 { eye.whom = random(CARS); }
+    if is_shown() && screen.ticks % 512 == 0 { eye.whom = random(CARS); }
     let mut way = course[i];
-    if mode == Mode::Title { way += TURNED[(screen.ticks >> 9) & 3]; }
+    if is_shown() { way += TURNED[(screen.ticks >> 9) & 3]; }
     if mode == Mode::Results { way = eye.yaw + 2400; }
     let off = ((way - eye.yaw) as i16) as fix;
     eye.yaw += ((off * 0.085) as i32) as u16;
@@ -68,11 +68,12 @@ fn looks_across() -> bool {
 }
 
 fn look_at_plot(plot: u16, across: bool) {
-    let x = (PLOT_X[plot] - camera.at.x).abs();
-    let z = (PLOT_Z[plot] - camera.at.z).abs();
+    let here = first_plot + plot;
+    let x = (PLOT_X[here] - camera.at.x).abs();
+    let z = (PLOT_Z[here] - camera.at.z).abs();
     let far = x.max(z);
     let is_near = far < if across { SIGHT_ACROSS } else { SIGHT };
-    show_plot(garden, plot, is_near, !is_near && far < if across { FARTHEST_ACROSS } else { FARTHEST });
+    show_plot(room, PLOT_NAMES[here], is_near, !is_near && far < if across { FARTHEST_ACROSS } else { FARTHEST });
 }
 
 // The plots have their turns, some in each frame.
@@ -82,7 +83,7 @@ system hide_plots {
     let across = looks_across();
     for n in 0..PLOTS_A_FRAME {
         look_at_plot(turn_of, across);
-        turn_of = if turn_of + 1 < PLOTS { turn_of + 1 } else { 0 };
+        turn_of = if turn_of + 1 < plots { turn_of + 1 } else { 0 };
     }
 }
 

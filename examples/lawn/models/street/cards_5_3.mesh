@@ -1,0 +1,166 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture cards_street gfx/cards_street.png
+texture kerbstone gfx/kerbstone.png
+texture menu gfx/menu.png
+texture bollard gfx/bollard.png
+texture leaves gfx/leaves.png
+point p0 -3.5898438 3.8203125 11.5625
+point p1 1.8398438 3.8203125 9.0039062
+point p2 1.8398438 0.00390625 9.0039062
+point p3 -3.5898438 0.00390625 11.5625
+point p4 -0.5546875 3.8203125 10.960938
+point p5 -1.1953125 3.8203125 9.6054688
+point p6 -1.1953125 0.00390625 9.6054688
+point p7 -0.5546875 0.00390625 10.960938
+point p8 -4 0 -11.550781
+point p9 -4 0.5 -11.550781
+point p10 -4 0.5 -12.449219
+point p11 -4 0 -12.449219
+point p12 4 0 -11.550781
+point p13 4 0.5 -11.550781
+point p14 4 0 -12.449219
+point p15 4 0.5 -12.449219
+point p16 12 0 -11.550781
+point p17 12 0.5 -11.550781
+point p18 12 0 -12.449219
+point p19 12 0.5 -12.449219
+point p20 -3.5507812 0 -4
+point p21 -3.5507812 0.5 -4
+point p22 -4.4492188 0.5 -4
+point p23 -4.4492188 0 -4
+point p24 -3.5507812 0 -12
+point p25 -3.5507812 0.5 -12
+point p26 -4.4492188 0 -12
+point p27 -4.4492188 0.5 -12
+point p28 -3.5507812 0 4
+point p29 -3.5507812 0.5 4
+point p30 -4.4492188 0.5 4
+point p31 -4.4492188 0 4
+point p32 -3.5507812 0 12
+point p33 -3.5507812 0.5 12
+point p34 -4.4492188 0.5 12
+point p35 -4.4492188 0 12
+point p36 2.90625 -0.01171875 3.3046875
+point p37 3.2460938 4.2773438 2.375
+point p38 3.1914062 4.3125 2.5234375
+point p39 2.8554688 0.0234375 3.453125
+point p40 0.46484375 -0.01171875 2.4179688
+point p41 0.8046875 4.2773438 1.4882812
+point p42 0.41015625 0.0234375 2.5625
+point p43 0.75 4.3125 1.6328125
+point p44 3.5898438 0.0234375 1.4375
+point p45 3.25 4.3125 2.3671875
+point p46 3.1953125 4.2773438 2.5117188
+point p47 3.5351562 -0.01171875 1.5820312
+point p48 1.1445312 0.0234375 0.546875
+point p49 0.80859375 4.3125 1.4765625
+point p50 1.09375 -0.01171875 0.6953125
+point p51 0.75390625 4.2773438 1.625
+point p52 2.6523438 19.433594 -7
+point p53 1.3476562 19.433594 -7
+point p54 1.3476562 0 -7
+point p55 2.6523438 0 -7
+point p56 2 19.433594 -7.7539062
+point p57 2 19.433594 -1.28125
+point p58 2 0 -1.28125
+point p59 2 0 -7.7539062
+point p60 8.4648438 0 -10.132812
+point p61 8.390625 4.3984375 -10.175781
+point p62 8 4.3984375 -9.9492188
+point p63 8 0 -9.8632812
+point p64 8.4648438 0 -10.667969
+point p65 8.390625 4.3984375 -10.625
+point p66 8 0 -10.9375
+point p67 8 4.3984375 -10.851562
+point p68 7.5351562 0 -10.667969
+point p69 7.609375 4.3984375 -10.625
+point p70 7.5351562 0 -10.132812
+point p71 7.609375 4.3984375 -10.175781
+point p72 7.84375 4.2890625 -10.886719
+point p73 8.4140625 4.2890625 -10.699219
+point p74 8 4.03125 -10.398438
+point p75 8.4140625 4.2890625 -10.097656
+point p76 7.4882812 4.2890625 -10.398438
+point p77 7.84375 4.2890625 -9.9140625
+point p78 8.5117188 4.7109375 -10.398438
+point p79 8.15625 4.7109375 -10.886719
+point p80 7.5859375 4.7109375 -10.699219
+point p81 7.5859375 4.7109375 -10.097656
+point p82 8.15625 4.7109375 -9.9140625
+point p83 8 4.96875 -10.398438
+point p84 4.8007812 0.05078125 9.6015625
+point p85 11.199219 0.05078125 9.6015625
+point p86 11.199219 0.05078125 6.3984375
+point p87 4.8007812 0.05078125 6.3984375
+face p0:215,132 p1:254,132 p2:254,157 p3:215,157 texture=cards_street
+face p4:0,168 p5:10,168 p6:10,193 p7:0,193 texture=cards_street
+face p1:254,132 p0:215,132 p3:215,157 p2:254,157 texture=cards_street
+face p5:10,168 p4:0,168 p7:0,193 p6:10,193 texture=cards_street
+face p8:65,10 p9:65,14 p10:72,14 p11:72,10 texture=kerbstone
+face p12:65,0 p13:65,4 p9:128,4 p8:128,0 texture=kerbstone
+face p14:75,10 p15:75,14 p13:82,14 p12:82,10 texture=kerbstone
+face p11:0,10 p10:0,14 p15:63,14 p14:63,10 texture=kerbstone
+face p15:0,7 p10:63,7 p9:63,0 p13:0,0 texture=kerbstone
+face p12:65,10 p13:65,14 p15:72,14 p14:72,10 texture=kerbstone
+face p16:65,0 p17:65,4 p13:128,4 p12:128,0 texture=kerbstone
+face p18:75,10 p19:75,14 p17:82,14 p16:82,10 texture=kerbstone
+face p14:0,10 p15:0,14 p19:63,14 p18:63,10 texture=kerbstone
+face p19:0,7 p15:63,7 p13:63,0 p17:0,0 texture=kerbstone
+face p20:65,10 p21:65,14 p22:72,14 p23:72,10 texture=kerbstone
+face p24:65,0 p25:65,4 p21:128,4 p20:128,0 texture=kerbstone
+face p26:75,10 p27:75,14 p25:82,14 p24:82,10 texture=kerbstone
+face p23:0,10 p22:0,14 p27:63,14 p26:63,10 texture=kerbstone
+face p27:0,7 p22:63,7 p21:63,0 p25:0,0 texture=kerbstone
+face p28:65,10 p29:65,14 p30:72,14 p31:72,10 texture=kerbstone
+face p20:65,0 p21:65,4 p29:128,4 p28:128,0 texture=kerbstone
+face p23:75,10 p22:75,14 p21:82,14 p20:82,10 texture=kerbstone
+face p31:0,10 p30:0,14 p22:63,14 p23:63,10 texture=kerbstone
+face p22:0,7 p30:63,7 p29:63,0 p21:0,0 texture=kerbstone
+face p32:65,10 p33:65,14 p34:72,14 p35:72,10 texture=kerbstone
+face p28:65,0 p29:65,4 p33:128,4 p32:128,0 texture=kerbstone
+face p31:75,10 p30:75,14 p29:82,14 p28:82,10 texture=kerbstone
+face p35:0,10 p34:0,14 p30:63,14 p31:63,10 texture=kerbstone
+face p30:0,7 p34:63,7 p33:63,0 p29:0,0 texture=kerbstone
+face p36:41,54 p37:0,54 p38:0,55 p39:41,55 texture=menu
+face p40:41,0 p41:0,0 p37:0,25 p36:41,25 texture=menu
+face p42:85,54 p43:44,54 p41:44,55 p40:85,55 texture=menu
+face p39:85,0 p38:44,0 p43:44,25 p42:85,25 texture=menu
+face p39:88,59 p42:112,59 p40:112,58 p36:88,58 texture=menu
+face p43:0,63 p38:24,63 p37:24,62 p41:0,62 texture=menu
+face p44:41,58 p45:0,58 p46:0,59 p47:41,59 texture=menu
+face p48:41,27 p49:0,27 p45:0,52 p44:41,52 texture=menu
+face p50:85,58 p51:44,58 p49:44,59 p48:85,59 texture=menu
+face p47:85,27 p46:44,27 p51:44,52 p50:85,52 texture=menu
+face p47:27,63 p50:51,63 p48:51,62 p44:27,62 texture=menu
+face p51:54,63 p46:78,63 p45:78,62 p49:54,62 texture=menu
+face p52:88,0 p53:97,0 p54:97,44 p55:88,44 texture=cards_street
+face p56:97,0 p57:140,0 p58:140,44 p59:97,44 texture=cards_street
+face p53:97,0 p52:88,0 p55:88,44 p54:97,44 texture=cards_street
+face p57:140,0 p56:97,0 p59:97,44 p58:140,44 texture=cards_street
+face p60:32,2 p61:0,2 p62:0,6 p63:32,6 texture=bollard
+face p64:32,0 p65:0,1 p61:0,2 p60:32,2 texture=bollard
+face p66:32,16 p67:0,16 p65:0,20 p64:32,20 texture=bollard
+face p68:32,10 p69:0,10 p67:0,14 p66:32,14 texture=bollard
+face p70:32,8 p71:0,9 p69:0,10 p68:32,10 texture=bollard
+face p63:32,22 p62:0,22 p71:0,26 p70:32,26 texture=bollard
+face p72:36,12 p73:41,12 p74:38,8 texture=bollard
+face p75:42,8 p74:38,8 p73:41,12 texture=bollard
+face p76:34,8 p72:36,12 p74:38,8 texture=bollard
+face p77:10,31 p76:15,32 p74:12,28 texture=bollard
+face p75:9,28 p77:10,31 p74:12,28 texture=bollard
+face p78:35,25 p75:37,22 p73:34,22 texture=bollard
+face p79:47,22 p73:45,25 p72:49,25 texture=bollard
+face p80:56,22 p72:54,25 p76:58,25 texture=bollard
+face p81:4,31 p76:6,28 p77:2,28 texture=bollard
+face p82:39,25 p77:41,22 p75:37,22 texture=bollard
+face p79:47,22 p78:43,22 p73:45,25 texture=bollard
+face p80:56,22 p79:52,22 p72:54,25 texture=bollard
+face p81:60,8 p80:63,12 p76:64,9 texture=bollard
+face p82:0,31 p81:4,31 p77:2,28 texture=bollard
+face p78:35,25 p82:39,25 p75:37,22 texture=bollard
+face p83:49,8 p78:47,12 p79:52,12 texture=bollard
+face p83:49,8 p79:52,12 p80:53,8 texture=bollard
+face p83:58,12 p80:63,12 p81:60,8 texture=bollard
+face p83:58,12 p81:60,8 p82:56,9 texture=bollard
+face p83:49,8 p82:45,8 p78:47,12 texture=bollard
+face p84:0,0 p85:64,0 p86:64,32 p87:0,32 texture=leaves

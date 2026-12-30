@@ -1,0 +1,221 @@
+# The ceiling. Made by tools/lawn_art/make.py.
+texture office_ceiling gfx/office_ceiling.png
+point p0 -88 14 -72
+point p1 -72 14 -72
+point p2 -72 14 -56
+point p3 -88 14 -56
+point p4 -72 14 -40
+point p5 -88 14 -40
+point p6 -72 14 -24
+point p7 -88 14 -24
+point p8 -72 14 -8
+point p9 -88 14 -8
+point p10 -72 14 8
+point p11 -88 14 8
+point p12 -72 14 24
+point p13 -88 14 24
+point p14 -72 14 40
+point p15 -88 14 40
+point p16 -72 14 56
+point p17 -88 14 56
+point p18 -72 14 72
+point p19 -88 14 72
+point p20 -56 14 -72
+point p21 -56 14 -56
+point p22 -56 14 -40
+point p23 -56 14 -24
+point p24 -56 14 -8
+point p25 -56 14 8
+point p26 -56 14 24
+point p27 -56 14 40
+point p28 -56 14 56
+point p29 -56 14 72
+point p30 -40 14 -72
+point p31 -40 14 -56
+point p32 -40 14 -40
+point p33 -40 14 -24
+point p34 -40 14 -8
+point p35 -40 14 8
+point p36 -40 14 24
+point p37 -40 14 40
+point p38 -40 14 56
+point p39 -40 14 72
+point p40 -24 14 -72
+point p41 -24 14 -56
+point p42 -24 14 -40
+point p43 -24 14 -24
+point p44 -24 14 -8
+point p45 -24 14 8
+point p46 -24 14 24
+point p47 -24 14 40
+point p48 -24 14 56
+point p49 -24 14 72
+point p50 -8 14 -72
+point p51 -8 14 -56
+point p52 -8 14 -40
+point p53 -8 14 -24
+point p54 -8 14 -8
+point p55 -8 14 8
+point p56 -8 14 24
+point p57 -8 14 40
+point p58 -8 14 56
+point p59 -8 14 72
+point p60 8 14 -72
+point p61 8 14 -56
+point p62 8 14 -40
+point p63 8 14 -24
+point p64 8 14 -8
+point p65 8 14 8
+point p66 8 14 24
+point p67 8 14 40
+point p68 8 14 56
+point p69 8 14 72
+point p70 24 14 -72
+point p71 24 14 -56
+point p72 24 14 -40
+point p73 24 14 -24
+point p74 24 14 -8
+point p75 24 14 8
+point p76 24 14 24
+point p77 24 14 40
+point p78 24 14 56
+point p79 24 14 72
+point p80 40 14 -72
+point p81 40 14 -56
+point p82 40 14 -40
+point p83 40 14 -24
+point p84 40 14 -8
+point p85 40 14 8
+point p86 40 14 24
+point p87 40 14 40
+point p88 40 14 56
+point p89 40 14 72
+point p90 56 14 -72
+point p91 56 14 -56
+point p92 56 14 -40
+point p93 56 14 -24
+point p94 56 14 -8
+point p95 56 14 8
+point p96 56 14 24
+point p97 56 14 40
+point p98 56 14 56
+point p99 56 14 72
+point p100 72 14 -72
+point p101 72 14 -56
+point p102 72 14 -40
+point p103 72 14 -24
+point p104 72 14 -8
+point p105 72 14 8
+point p106 72 14 24
+point p107 72 14 40
+point p108 72 14 56
+point p109 72 14 72
+point p110 88 14 -72
+point p111 88 14 -56
+point p112 88 14 -40
+point p113 88 14 -24
+point p114 88 14 -8
+point p115 88 14 8
+point p116 88 14 24
+point p117 88 14 40
+point p118 88 14 56
+point p119 88 14 72
+face p0:0,64 p1:64,64 p2:64,0 p3:0,0 texture=office_ceiling
+face p3:0,64 p2:64,64 p4:64,0 p5:0,0 texture=office_ceiling
+face p5:0,64 p4:64,64 p6:64,0 p7:0,0 texture=office_ceiling
+face p7:0,64 p6:64,64 p8:64,0 p9:0,0 texture=office_ceiling
+face p9:0,64 p8:64,64 p10:64,0 p11:0,0 texture=office_ceiling
+face p11:0,64 p10:64,64 p12:64,0 p13:0,0 texture=office_ceiling
+face p13:0,64 p12:64,64 p14:64,0 p15:0,0 texture=office_ceiling
+face p15:0,64 p14:64,64 p16:64,0 p17:0,0 texture=office_ceiling
+face p17:0,64 p16:64,64 p18:64,0 p19:0,0 texture=office_ceiling
+face p1:0,64 p20:64,64 p21:64,0 p2:0,0 texture=office_ceiling
+face p2:0,64 p21:64,64 p22:64,0 p4:0,0 texture=office_ceiling
+face p4:0,64 p22:64,64 p23:64,0 p6:0,0 texture=office_ceiling
+face p6:0,64 p23:64,64 p24:64,0 p8:0,0 texture=office_ceiling
+face p8:0,64 p24:64,64 p25:64,0 p10:0,0 texture=office_ceiling
+face p10:0,64 p25:64,64 p26:64,0 p12:0,0 texture=office_ceiling
+face p12:0,64 p26:64,64 p27:64,0 p14:0,0 texture=office_ceiling
+face p14:0,64 p27:64,64 p28:64,0 p16:0,0 texture=office_ceiling
+face p16:0,64 p28:64,64 p29:64,0 p18:0,0 texture=office_ceiling
+face p20:0,64 p30:64,64 p31:64,0 p21:0,0 texture=office_ceiling
+face p21:0,64 p31:64,64 p32:64,0 p22:0,0 texture=office_ceiling
+face p22:0,64 p32:64,64 p33:64,0 p23:0,0 texture=office_ceiling
+face p23:0,64 p33:64,64 p34:64,0 p24:0,0 texture=office_ceiling
+face p24:0,64 p34:64,64 p35:64,0 p25:0,0 texture=office_ceiling
+face p25:0,64 p35:64,64 p36:64,0 p26:0,0 texture=office_ceiling
+face p26:0,64 p36:64,64 p37:64,0 p27:0,0 texture=office_ceiling
+face p27:0,64 p37:64,64 p38:64,0 p28:0,0 texture=office_ceiling
+face p28:0,64 p38:64,64 p39:64,0 p29:0,0 texture=office_ceiling
+face p30:0,64 p40:64,64 p41:64,0 p31:0,0 texture=office_ceiling
+face p31:0,64 p41:64,64 p42:64,0 p32:0,0 texture=office_ceiling
+face p32:0,64 p42:64,64 p43:64,0 p33:0,0 texture=office_ceiling
+face p33:0,64 p43:64,64 p44:64,0 p34:0,0 texture=office_ceiling
+face p34:0,64 p44:64,64 p45:64,0 p35:0,0 texture=office_ceiling
+face p35:0,64 p45:64,64 p46:64,0 p36:0,0 texture=office_ceiling
+face p36:0,64 p46:64,64 p47:64,0 p37:0,0 texture=office_ceiling
+face p37:0,64 p47:64,64 p48:64,0 p38:0,0 texture=office_ceiling
+face p38:0,64 p48:64,64 p49:64,0 p39:0,0 texture=office_ceiling
+face p40:0,64 p50:64,64 p51:64,0 p41:0,0 texture=office_ceiling
+face p41:0,64 p51:64,64 p52:64,0 p42:0,0 texture=office_ceiling
+face p42:0,64 p52:64,64 p53:64,0 p43:0,0 texture=office_ceiling
+face p43:0,64 p53:64,64 p54:64,0 p44:0,0 texture=office_ceiling
+face p44:0,64 p54:64,64 p55:64,0 p45:0,0 texture=office_ceiling
+face p45:0,64 p55:64,64 p56:64,0 p46:0,0 texture=office_ceiling
+face p46:0,64 p56:64,64 p57:64,0 p47:0,0 texture=office_ceiling
+face p47:0,64 p57:64,64 p58:64,0 p48:0,0 texture=office_ceiling
+face p48:0,64 p58:64,64 p59:64,0 p49:0,0 texture=office_ceiling
+face p50:0,64 p60:64,64 p61:64,0 p51:0,0 texture=office_ceiling
+face p51:0,64 p61:64,64 p62:64,0 p52:0,0 texture=office_ceiling
+face p52:0,64 p62:64,64 p63:64,0 p53:0,0 texture=office_ceiling
+face p53:0,64 p63:64,64 p64:64,0 p54:0,0 texture=office_ceiling
+face p54:0,64 p64:64,64 p65:64,0 p55:0,0 texture=office_ceiling
+face p55:0,64 p65:64,64 p66:64,0 p56:0,0 texture=office_ceiling
+face p56:0,64 p66:64,64 p67:64,0 p57:0,0 texture=office_ceiling
+face p57:0,64 p67:64,64 p68:64,0 p58:0,0 texture=office_ceiling
+face p58:0,64 p68:64,64 p69:64,0 p59:0,0 texture=office_ceiling
+face p60:0,64 p70:64,64 p71:64,0 p61:0,0 texture=office_ceiling
+face p61:0,64 p71:64,64 p72:64,0 p62:0,0 texture=office_ceiling
+face p62:0,64 p72:64,64 p73:64,0 p63:0,0 texture=office_ceiling
+face p63:0,64 p73:64,64 p74:64,0 p64:0,0 texture=office_ceiling
+face p64:0,64 p74:64,64 p75:64,0 p65:0,0 texture=office_ceiling
+face p65:0,64 p75:64,64 p76:64,0 p66:0,0 texture=office_ceiling
+face p66:0,64 p76:64,64 p77:64,0 p67:0,0 texture=office_ceiling
+face p67:0,64 p77:64,64 p78:64,0 p68:0,0 texture=office_ceiling
+face p68:0,64 p78:64,64 p79:64,0 p69:0,0 texture=office_ceiling
+face p70:0,64 p80:64,64 p81:64,0 p71:0,0 texture=office_ceiling
+face p71:0,64 p81:64,64 p82:64,0 p72:0,0 texture=office_ceiling
+face p72:0,64 p82:64,64 p83:64,0 p73:0,0 texture=office_ceiling
+face p73:0,64 p83:64,64 p84:64,0 p74:0,0 texture=office_ceiling
+face p74:0,64 p84:64,64 p85:64,0 p75:0,0 texture=office_ceiling
+face p75:0,64 p85:64,64 p86:64,0 p76:0,0 texture=office_ceiling
+face p76:0,64 p86:64,64 p87:64,0 p77:0,0 texture=office_ceiling
+face p77:0,64 p87:64,64 p88:64,0 p78:0,0 texture=office_ceiling
+face p78:0,64 p88:64,64 p89:64,0 p79:0,0 texture=office_ceiling
+face p80:0,64 p90:64,64 p91:64,0 p81:0,0 texture=office_ceiling
+face p81:0,64 p91:64,64 p92:64,0 p82:0,0 texture=office_ceiling
+face p82:0,64 p92:64,64 p93:64,0 p83:0,0 texture=office_ceiling
+face p83:0,64 p93:64,64 p94:64,0 p84:0,0 texture=office_ceiling
+face p84:0,64 p94:64,64 p95:64,0 p85:0,0 texture=office_ceiling
+face p85:0,64 p95:64,64 p96:64,0 p86:0,0 texture=office_ceiling
+face p86:0,64 p96:64,64 p97:64,0 p87:0,0 texture=office_ceiling
+face p87:0,64 p97:64,64 p98:64,0 p88:0,0 texture=office_ceiling
+face p88:0,64 p98:64,64 p99:64,0 p89:0,0 texture=office_ceiling
+face p90:0,64 p100:64,64 p101:64,0 p91:0,0 texture=office_ceiling
+face p91:0,64 p101:64,64 p102:64,0 p92:0,0 texture=office_ceiling
+face p92:0,64 p102:64,64 p103:64,0 p93:0,0 texture=office_ceiling
+face p93:0,64 p103:64,64 p104:64,0 p94:0,0 texture=office_ceiling
+face p94:0,64 p104:64,64 p105:64,0 p95:0,0 texture=office_ceiling
+face p95:0,64 p105:64,64 p106:64,0 p96:0,0 texture=office_ceiling
+face p96:0,64 p106:64,64 p107:64,0 p97:0,0 texture=office_ceiling
+face p97:0,64 p107:64,64 p108:64,0 p98:0,0 texture=office_ceiling
+face p98:0,64 p108:64,64 p109:64,0 p99:0,0 texture=office_ceiling
+face p100:0,64 p110:64,64 p111:64,0 p101:0,0 texture=office_ceiling
+face p101:0,64 p111:64,64 p112:64,0 p102:0,0 texture=office_ceiling
+face p102:0,64 p112:64,64 p113:64,0 p103:0,0 texture=office_ceiling
+face p103:0,64 p113:64,64 p114:64,0 p104:0,0 texture=office_ceiling
+face p104:0,64 p114:64,64 p115:64,0 p105:0,0 texture=office_ceiling
+face p105:0,64 p115:64,64 p116:64,0 p106:0,0 texture=office_ceiling
+face p106:0,64 p116:64,64 p117:64,0 p107:0,0 texture=office_ceiling
+face p107:0,64 p117:64,64 p118:64,0 p108:0,0 texture=office_ceiling
+face p108:0,64 p118:64,64 p119:64,0 p109:0,0 texture=office_ceiling

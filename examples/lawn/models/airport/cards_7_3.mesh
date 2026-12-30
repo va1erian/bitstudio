@@ -1,0 +1,26 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture cards_airport gfx/cards_airport.png
+point p0 -9.3945312 5.8789062 0
+point p1 -6.6054688 5.8789062 0
+point p2 -6.6054688 0 0
+point p3 -9.3945312 0 0
+point p4 -8 5.8789062 1.328125
+point p5 -8 5.8789062 -1.328125
+point p6 -8 0 -1.328125
+point p7 -8 0 1.328125
+point p8 -13.101562 7.8007812 10
+point p9 -6.8984375 7.8007812 10
+point p10 -6.8984375 0 10
+point p11 -13.101562 0 10
+point p12 -10 7.8007812 14.898438
+point p13 -10 7.8007812 5.1015625
+point p14 -10 0 5.1015625
+point p15 -10 0 14.898438
+face p0:86,88 p1:105,88 p2:105,127 p3:86,127 texture=cards_airport
+face p4:105,88 p5:123,88 p6:123,127 p7:105,127 texture=cards_airport
+face p1:105,88 p0:86,88 p3:86,127 p2:105,127 texture=cards_airport
+face p5:123,88 p4:105,88 p7:105,127 p6:123,127 texture=cards_airport
+face p8:0,0 p9:41,0 p10:41,44 p11:0,44 texture=cards_airport
+face p12:41,0 p13:85,0 p14:85,44 p15:41,44 texture=cards_airport
+face p9:41,0 p8:0,0 p11:0,44 p10:41,44 texture=cards_airport
+face p13:85,0 p12:41,0 p15:41,44 p14:85,44 texture=cards_airport

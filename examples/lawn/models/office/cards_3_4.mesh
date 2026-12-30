@@ -1,0 +1,50 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture cards_office gfx/cards_office.png
+point p0 -12.539062 5.6132812 3.1171875
+point p1 -9.4609375 5.6132812 3.8828125
+point p2 -9.4609375 0 3.8828125
+point p3 -12.539062 0 3.1171875
+point p4 -11.402344 5.6132812 5.1171875
+point p5 -10.636719 5.6132812 2.046875
+point p6 -10.636719 0 2.046875
+point p7 -11.402344 0 5.1171875
+point p8 -3.578125 5.6132812 3.3632812
+point p9 -0.421875 5.6132812 3.6367188
+point p10 -0.421875 0 3.6367188
+point p11 -3.578125 0 3.3632812
+point p12 -2.1445312 5.6132812 5.1601562
+point p13 -1.8710938 5.6132812 2.0078125
+point p14 -1.8710938 0 2.0078125
+point p15 -2.1445312 0 5.1601562
+point p16 6.421875 5.6132812 3.6367188
+point p17 9.578125 5.6132812 3.3632812
+point p18 9.578125 0 3.3632812
+point p19 6.421875 0 3.6367188
+point p20 8.1445312 5.6132812 5.1601562
+point p21 7.8710938 5.6132812 2.0078125
+point p22 7.8710938 0 2.0078125
+point p23 8.1445312 0 5.1601562
+point p24 1.5273438 0.94921875 2
+point p25 2.7539062 0.94921875 2
+point p26 2.7539062 0 2
+point p27 1.5273438 0 2
+point p28 2 0.94921875 2.484375
+point p29 2 0.94921875 1.5625
+point p30 2 0 1.5625
+point p31 2 0 2.484375
+face p0:206,0 p1:227,0 p2:227,37 p3:206,37 texture=cards_office
+face p4:227,0 p5:248,0 p6:248,37 p7:227,37 texture=cards_office
+face p1:0,44 p0:21,44 p3:21,81 p2:0,81 texture=cards_office
+face p5:21,44 p4:42,44 p7:42,81 p6:21,81 texture=cards_office
+face p8:206,0 p9:227,0 p10:227,37 p11:206,37 texture=cards_office
+face p12:227,0 p13:248,0 p14:248,37 p15:227,37 texture=cards_office
+face p9:0,44 p8:21,44 p11:21,81 p10:0,81 texture=cards_office
+face p13:21,44 p12:42,44 p15:42,81 p14:21,81 texture=cards_office
+face p16:206,0 p17:227,0 p18:227,37 p19:206,37 texture=cards_office
+face p20:227,0 p21:248,0 p22:248,37 p23:227,37 texture=cards_office
+face p17:0,44 p16:21,44 p19:21,81 p18:0,81 texture=cards_office
+face p21:21,44 p20:42,44 p23:42,81 p22:21,81 texture=cards_office
+face p24:171,81 p25:179,81 p26:179,88 p27:171,88 texture=cards_office
+face p28:179,81 p29:185,81 p30:185,88 p31:179,88 texture=cards_office
+face p25:179,81 p24:171,81 p27:171,88 p26:179,88 texture=cards_office
+face p29:185,81 p28:179,81 p31:179,88 p30:185,88 texture=cards_office

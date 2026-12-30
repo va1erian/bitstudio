@@ -1,0 +1,12 @@
+# One of the models: ramp_belt. Made by tools/lawn_art/make.py.
+texture skin gfx/ramp_belt.png
+point p0 -4.6992188 1.8984375 3.75
+point p1 4.6992188 1.8984375 3.75
+point p2 4.6992188 0 -3.75
+point p3 -4.6992188 0 -3.75
+point p4 -4.6992188 0 3.75
+point p5 4.6992188 0 3.75
+face p0:0,53 p1:64,53 p2:64,0 p3:0,0 texture=skin
+face p4:128,40 p5:64,40 p1:64,53 p0:128,53 texture=skin
+face p1:0,55 p5:3,68 p2:53,55 texture=skin
+face p4:58,55 p0:55,68 p3:108,68 texture=skin

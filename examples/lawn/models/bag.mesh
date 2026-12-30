@@ -1,0 +1,28 @@
+# One of the models: bag. Made by tools/lawn_art/make.py.
+texture skin gfx/bag.png
+point p0 -0.4765625 0.07421875 0.25
+point p1 -0.4765625 1.125 0.25
+point p2 -0.4765625 1.125 -0.25
+point p3 -0.4765625 0.07421875 -0.25
+point p4 0.4765625 0.07421875 0.25
+point p5 0.4765625 1.125 0.25
+point p6 0.4765625 0.07421875 -0.25
+point p7 0.4765625 1.125 -0.25
+point p8 -0.19921875 1.0507812 0.05078125
+point p9 -0.19921875 1.4492188 0.05078125
+point p10 -0.19921875 1.4492188 -0.05078125
+point p11 -0.19921875 1.0507812 -0.05078125
+point p12 0.19921875 1.0507812 0.05078125
+point p13 0.19921875 1.4492188 0.05078125
+point p14 0.19921875 1.0507812 -0.05078125
+point p15 0.19921875 1.4492188 -0.05078125
+face p0:61,0 p1:42,0 p2:42,9 p3:61,9 texture=skin
+face p4:19,0 p5:0,0 p1:0,17 p0:19,17 texture=skin
+face p6:19,19 p7:0,19 p5:0,28 p4:19,28 texture=skin
+face p3:40,0 p2:21,0 p7:21,17 p6:40,17 texture=skin
+face p7:21,28 p2:38,28 p1:38,19 p5:21,19 texture=skin
+face p8:7,30 p9:0,30 p10:0,32 p11:7,32 texture=skin
+face p12:47,19 p13:40,19 p9:40,26 p8:47,26 texture=skin
+face p14:17,30 p15:10,30 p13:10,32 p12:17,32 texture=skin
+face p11:57,19 p10:50,19 p15:50,26 p14:57,26 texture=skin
+face p15:20,32 p10:27,32 p9:27,30 p13:20,30 texture=skin

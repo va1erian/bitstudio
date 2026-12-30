@@ -1,0 +1,47 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture pencils gfx/pencils.png
+texture cards_office gfx/cards_office.png
+texture papers gfx/papers.png
+point p0 2.4140625 0.05078125 6.5664062
+point p1 2.4140625 0.671875 6.5664062
+point p2 2.53125 0.671875 5.9570312
+point p3 2.53125 0.05078125 5.9570312
+point p4 8.0078125 0.05078125 7.6601562
+point p5 8.0078125 0.671875 7.6601562
+point p6 8.125 0.05078125 7.0507812
+point p7 8.125 0.671875 7.0507812
+point p8 -3.3320312 0.05078125 10.027344
+point p9 -3.3320312 0.671875 10.027344
+point p10 -3.6679688 0.671875 9.5078125
+point p11 -3.6679688 0.05078125 9.5078125
+point p12 1.453125 0.05078125 6.9335938
+point p13 1.453125 0.671875 6.9335938
+point p14 1.1171875 0.05078125 6.4140625
+point p15 1.1171875 0.671875 6.4140625
+point p16 9.8007812 7.1015625 -7.3984375
+point p17 0.6015625 7.1015625 -7.3984375
+point p18 0.6015625 0 -7.3984375
+point p19 9.8007812 0 -7.3984375
+point p20 5.1992188 7.1015625 -9.6992188
+point p21 5.1992188 7.1015625 -5.1015625
+point p22 5.1992188 0 -5.1015625
+point p23 5.1992188 0 -9.6992188
+point p24 -5.234375 0.05859375 -8.4296875
+point p25 -4.4023438 0.05859375 -13.15625
+point p26 -6.765625 0.05859375 -13.570312
+point p27 -7.5976562 0.05859375 -8.84375
+face p0:73,9 p1:66,9 p2:66,16 p3:73,16 texture=pencils
+face p4:0,9 p5:0,16 p1:64,16 p0:64,9 texture=pencils
+face p6:82,9 p7:75,9 p5:75,16 p4:82,16 texture=pencils
+face p3:0,0 p2:0,7 p7:64,7 p6:64,0 texture=pencils
+face p7:64,7 p2:128,7 p1:128,0 p5:64,0 texture=pencils
+face p8:73,9 p9:66,9 p10:66,16 p11:73,16 texture=pencils
+face p12:0,9 p13:0,16 p9:64,16 p8:64,9 texture=pencils
+face p14:82,9 p15:75,9 p13:75,16 p12:82,16 texture=pencils
+face p11:0,0 p10:0,7 p15:64,7 p14:64,0 texture=pencils
+face p15:64,7 p10:128,7 p9:128,0 p13:64,0 texture=pencils
+face p16:30,0 p17:74,0 p18:74,44 p19:30,44 texture=cards_office
+face p20:74,0 p21:104,0 p22:104,44 p23:74,44 texture=cards_office
+face p17:74,0 p16:30,0 p19:30,44 p18:74,44 texture=cards_office
+face p21:104,0 p20:74,0 p23:74,44 p22:104,44 texture=cards_office
+face p24:0,0 p25:64,0 p26:64,32 p27:0,32 texture=papers

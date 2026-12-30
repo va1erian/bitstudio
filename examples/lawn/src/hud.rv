@@ -3,7 +3,6 @@
 let PLACES = texture("gfx/places.png", 48, 32);
 let COUNT = texture("gfx/count.png", 64, 48);
 let LOGO = texture("gfx/logo.png");
-let CHART = texture("gfx/chart.png");
 let DOTS = texture("gfx/dots.png", 8, 8);
 let FINISHED = texture("gfx/finish.png");
 let LAST = texture("gfx/last_lap.png");
@@ -33,6 +32,7 @@ fn tell(word: Word) {
 system draw_hud {
     match mode {
         Mode::Title => draw_title(),
+        Mode::Pick => draw_pick(),
         Mode::Grid => draw_count(),
         Mode::Race => draw_race(),
         Mode::Done => draw_word(),
@@ -43,6 +43,18 @@ system draw_hud {
 fn draw_title() {
     screen.draw(LOGO, 0, 56, 20, WHITE);
     if screen.ticks & 32 == 0 { middle(196, "PRESS START"); }
+}
+
+fn draw_pick() {
+    screen.draw(PANEL, 0, 40, 64, WHITE);
+    middle(76, "CHOOSE A TRACK");
+    screen.draw(CHARTS[chosen], 0, 128, 96, WHITE);
+    middle(156, TITLES[chosen]);
+    if screen.ticks & 32 == 0 {
+        screen.text(56, 116, "<");
+        screen.text(256, 116, ">");
+    }
+    middle(174, "PRESS START");
 }
 
 fn middle(y: i16, words: text) { screen.text(160 - words.len() as i16 * 4, y, words); }
@@ -94,7 +106,7 @@ let CHART_X: fix = 276.0;
 let CHART_Y: fix = 202.0;
 
 fn draw_chart() {
-    screen.draw(CHART, 0, 244, 178, WHITE);
+    screen.draw(CHARTS[track], 0, 244, 178, WHITE);
     for n in 0..CARS {
         // The first ones over the last, and the player over all.
         let i = CARS - 1 - n;

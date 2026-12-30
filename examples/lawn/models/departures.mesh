@@ -1,0 +1,41 @@
+# One of the models: departures. Made by tools/lawn_art/make.py.
+texture skin gfx/departures.png
+point p0 -7.6484375 0 0.25
+point p1 -7.6484375 15 0.25
+point p2 -7.6484375 15 -0.25
+point p3 -7.6484375 0 -0.25
+point p4 -7.1484375 0 0.25
+point p5 -7.1484375 15 0.25
+point p6 -7.1484375 0 -0.25
+point p7 -7.1484375 15 -0.25
+point p8 7.1484375 0 0.25
+point p9 7.1484375 15 0.25
+point p10 7.1484375 15 -0.25
+point p11 7.1484375 0 -0.25
+point p12 7.6484375 0 0.25
+point p13 7.6484375 15 0.25
+point p14 7.6484375 0 -0.25
+point p15 7.6484375 15 -0.25
+point p16 -7.6992188 8.6015625 0.3984375
+point p17 -7.6992188 15 0.3984375
+point p18 -7.6992188 15 -0.3984375
+point p19 -7.6992188 8.6015625 -0.3984375
+point p20 7.6992188 8.6015625 0.3984375
+point p21 7.6992188 15 0.3984375
+point p22 7.6992188 8.6015625 -0.3984375
+point p23 7.6992188 15 -0.3984375
+face p0:235,55 p1:120,55 p2:120,59 p3:235,59 texture=skin
+face p4:235,51 p5:120,51 p1:120,55 p0:235,55 texture=skin
+face p6:217,102 p7:102,102 p5:102,106 p4:217,106 texture=skin
+face p3:115,111 p2:0,111 p7:0,115 p6:115,115 texture=skin
+face p7:117,123 p2:117,127 p1:121,127 p5:121,123 texture=skin
+face p8:232,111 p9:117,111 p10:117,115 p11:232,115 texture=skin
+face p12:115,117 p13:0,117 p9:0,121 p8:115,121 texture=skin
+face p14:232,117 p15:117,117 p13:117,121 p12:232,121 texture=skin
+face p11:115,123 p10:0,123 p15:0,127 p14:115,127 texture=skin
+face p15:123,123 p10:123,127 p9:127,127 p13:127,123 texture=skin
+face p16:49,102 p17:0,102 p18:0,108 p19:49,108 texture=skin
+face p20:0,51 p21:0,100 p17:118,100 p16:118,51 texture=skin
+face p22:100,102 p23:51,102 p21:51,108 p20:100,108 texture=skin
+face p19:0,0 p18:0,49 p23:118,49 p22:118,0 texture=skin
+face p23:118,49 p18:236,49 p17:236,43 p21:118,43 texture=skin

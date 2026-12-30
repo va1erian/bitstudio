@@ -1,0 +1,50 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture cards_airport gfx/cards_airport.png
+point p0 -2.3007812 5.0117188 -1
+point p1 -11.699219 5.0117188 -1
+point p2 -11.699219 0 -1
+point p3 -2.3007812 0 -1
+point p4 -7 5.0117188 -2.4804688
+point p5 -7 5.0117188 0.19921875
+point p6 -7 0 0.19921875
+point p7 -7 0 -2.4804688
+point p8 8.6992188 5.0117188 -1
+point p9 -0.69921875 5.0117188 -1
+point p10 -0.69921875 0 -1
+point p11 8.6992188 0 -1
+point p12 4 5.0117188 -2.4804688
+point p13 4 5.0117188 0.19921875
+point p14 4 0 0.19921875
+point p15 4 0 -2.4804688
+point p16 11.382812 2.6484375 -9.796875
+point p17 11.800781 2.6484375 -12.972656
+point p18 11.800781 0 -12.972656
+point p19 11.382812 0 -9.796875
+point p20 11.746094 2.6484375 -11.363281
+point p21 11.53125 2.6484375 -11.390625
+point p22 11.53125 0 -11.390625
+point p23 11.746094 0 -11.363281
+point p24 9.609375 1.8515625 -11.351562
+point p25 6.390625 1.8515625 -8.6484375
+point p26 6.390625 0.3984375 -8.6484375
+point p27 9.609375 0.3984375 -11.351562
+point p28 6.90625 1.8515625 -11.300781
+point p29 9.125 1.8515625 -8.6601562
+point p30 9.125 0.3984375 -8.6601562
+point p31 6.90625 0.3984375 -11.300781
+face p0:33,132 p1:77,132 p2:77,165 p3:33,165 texture=cards_airport
+face p4:77,132 p5:95,132 p6:95,165 p7:77,165 texture=cards_airport
+face p1:77,132 p0:33,132 p3:33,165 p2:77,165 texture=cards_airport
+face p5:95,132 p4:77,132 p7:77,165 p6:95,165 texture=cards_airport
+face p8:33,132 p9:77,132 p10:77,165 p11:33,165 texture=cards_airport
+face p12:77,132 p13:95,132 p14:95,165 p15:77,165 texture=cards_airport
+face p9:77,132 p8:33,132 p11:33,165 p10:77,165 texture=cards_airport
+face p13:95,132 p12:77,132 p15:77,165 p14:95,165 texture=cards_airport
+face p16:43,167 p17:64,167 p18:64,185 p19:43,185 texture=cards_airport
+face p20:64,167 p21:67,167 p22:67,185 p23:64,185 texture=cards_airport
+face p17:64,167 p16:43,167 p19:43,185 p18:64,185 texture=cards_airport
+face p21:67,167 p20:64,167 p23:64,185 p22:67,185 texture=cards_airport
+face p24:136,167 p25:164,167 p26:164,177 p27:136,177 texture=cards_airport
+face p28:164,167 p29:187,167 p30:187,177 p31:164,177 texture=cards_airport
+face p25:164,167 p24:136,167 p27:136,177 p26:164,177 texture=cards_airport
+face p29:187,167 p28:164,167 p31:164,177 p30:187,177 texture=cards_airport

@@ -1,0 +1,40 @@
+# The road. Made by tools/lawn_art/make.py.
+texture chalk gfx/chalk.png
+point p0 22.574219 0 -4.5390625
+point p1 18.476562 0 -4.609375
+point p2 18.476562 0 4.390625
+point p3 22.367188 0 4.4570312
+point p4 14.277344 0 -4.5390625
+point p5 14.691406 0 4.453125
+point p6 9.984375 0 -4.2109375
+point p7 11.023438 0 4.7265625
+point p8 5.6210938 0 -3.5195312
+point p9 7.5 0 5.28125
+point p10 1.3359375 0 -2.3671875
+point p11 4.078125 0 6.2070312
+point p12 -2.703125 0 -0.87109375
+point p13 0.6328125 0 7.4882812
+point p14 -6.5 0 0.75390625
+point p15 -2.9140625 0 9.0078125
+point p16 -10.128906 0 2.3554688
+point p17 -6.5898438 0 10.632812
+point p18 -13.78125 0 3.8671875
+point p19 -10.316406 0 12.171875
+point p20 -17.53125 0 5.4453125
+point p21 -13.925781 0 13.691406
+point p22 -21.144531 0 7.0859375
+point p23 -17.585938 0 15.355469
+point p24 -24.523438 0 8.46875
+point p25 -21.601562 0 16.984375
+face p0:0,32 p1:0,0 p2:64,0 p3:64,32 texture=chalk
+face p1:0,64 p4:0,32 p5:64,32 p2:64,64 texture=chalk
+face p4:0,32 p6:0,0 p7:64,0 p5:64,32 texture=chalk
+face p6:0,64 p8:0,32 p9:64,32 p7:64,64 texture=chalk
+face p8:0,32 p10:0,0 p11:64,0 p9:64,32 texture=chalk
+face p10:0,64 p12:0,32 p13:64,32 p11:64,64 texture=chalk
+face p12:0,32 p14:0,0 p15:64,0 p13:64,32 texture=chalk
+face p14:0,64 p16:0,32 p17:64,32 p15:64,64 texture=chalk
+face p16:0,32 p18:0,0 p19:64,0 p17:64,32 texture=chalk
+face p18:0,64 p20:0,32 p21:64,32 p19:64,64 texture=chalk
+face p20:0,32 p22:0,0 p23:64,0 p21:64,32 texture=chalk
+face p22:0,64 p24:0,32 p25:64,32 p23:64,64 texture=chalk

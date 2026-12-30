@@ -1,0 +1,36 @@
+# Shadows on a plot. Made by tools/lawn_art/make.py.
+point p0 -23.601562 0 -24
+point p1 -23.621094 0 -16
+point p2 -16 0 -16
+point p3 -16 0 -24
+point p4 -23.644531 0 -8
+point p5 -16.78125 0 -8
+point p6 -23.667969 0 0
+point p7 -16.789062 0 0
+point p8 -23.6875 0 8
+point p9 -16.800781 0 8
+point p10 -23.710938 0 16
+point p11 -16.808594 0 16
+point p12 -23.734375 0 24
+point p13 -16.816406 0 24
+point p14 -8 0 -16
+point p15 -8 0 -24
+point p16 0 0 -16
+point p17 0 0 -24
+point p18 8 0 -16
+point p19 8 0 -24
+point p20 16 0 -16
+point p21 16 0 -24
+point p22 24 0 -16
+point p23 24 0 -24
+face p0 p1 p2 p3 #1c2c50 mix=half
+face p4 p5 p2 p1 #1c2c50 mix=half
+face p6 p7 p5 p4 #1c2c50 mix=half
+face p8 p9 p7 p6 #1c2c50 mix=half
+face p10 p11 p9 p8 #1c2c50 mix=half
+face p12 p13 p11 p10 #1c2c50 mix=half
+face p3 p2 p14 p15 #1c2c50 mix=half
+face p15 p14 p16 p17 #1c2c50 mix=half
+face p17 p16 p18 p19 #1c2c50 mix=half
+face p19 p18 p20 p21 #1c2c50 mix=half
+face p21 p20 p22 p23 #1c2c50 mix=half

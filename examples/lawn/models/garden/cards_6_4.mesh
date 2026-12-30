@@ -1,0 +1,80 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture bale gfx/bale.png
+point p0 -7.4453125 0 -7.8515625
+point p1 -7.4453125 2.1992188 -7.8515625
+point p2 -9.734375 2.1992188 -8.8554688
+point p3 -9.734375 0 -8.8554688
+point p4 -5.4414062 0 -12.433594
+point p5 -5.4414062 2.1992188 -12.433594
+point p6 -7.7304688 0 -13.433594
+point p7 -7.7304688 2.1992188 -13.433594
+point p8 -10.78125 0 -3.265625
+point p9 -10.78125 2.1992188 -3.265625
+point p10 -12.785156 2.1992188 -4.7617188
+point p11 -12.785156 0 -4.7617188
+point p12 -7.7929688 0 -7.2773438
+point p13 -7.7929688 2.1992188 -7.2773438
+point p14 -9.8007812 0 -8.7695312
+point p15 -9.8007812 2.1992188 -8.7695312
+point p16 -3.5 0 8.25
+point p17 -3.5 2.1992188 8.25
+point p18 -3.5 2.1992188 5.75
+point p19 -3.5 0 5.75
+point p20 1.5 0 8.25
+point p21 1.5 2.1992188 8.25
+point p22 1.5 0 5.75
+point p23 1.5 2.1992188 5.75
+point p24 -8.8007812 0 9.5859375
+point p25 -8.8007812 2.1992188 9.5859375
+point p26 -9.1484375 2.1992188 7.109375
+point p27 -9.1484375 0 7.109375
+point p28 -3.8515625 0 8.890625
+point p29 -3.8515625 2.1992188 8.890625
+point p30 -4.1992188 0 6.4140625
+point p31 -4.1992188 2.1992188 6.4140625
+point p32 1.25 0 4.5
+point p33 1.25 2.1992188 4.5
+point p34 -1.25 2.1992188 4.5
+point p35 -1.25 0 4.5
+point p36 1.25 0 -0.5
+point p37 1.25 2.1992188 -0.5
+point p38 -1.25 0 -0.5
+point p39 -1.25 2.1992188 -0.5
+point p40 -6.40625 2.1992188 8.8203125
+point p41 -6.40625 4.3984375 8.8203125
+point p42 -6.5820312 4.3984375 6.328125
+point p43 -6.5820312 2.1992188 6.328125
+point p44 -1.4179688 2.1992188 8.4726562
+point p45 -1.4179688 4.3984375 8.4726562
+point p46 -1.59375 2.1992188 5.9804688
+point p47 -1.59375 4.3984375 5.9804688
+face p0:34,18 p1:34,32 p2:50,32 p3:50,18 texture=bale
+face p4:18,35 p5:18,49 p1:50,49 p0:50,35 texture=bale
+face p6:0,35 p7:0,49 p5:16,49 p4:16,35 texture=bale
+face p3:0,18 p2:0,32 p7:32,32 p6:32,18 texture=bale
+face p7:0,16 p2:32,16 p1:32,0 p5:0,0 texture=bale
+face p8:34,18 p9:34,32 p10:50,32 p11:50,18 texture=bale
+face p12:18,35 p13:18,49 p9:50,49 p8:50,35 texture=bale
+face p14:0,35 p15:0,49 p13:16,49 p12:16,35 texture=bale
+face p11:0,18 p10:0,32 p15:32,32 p14:32,18 texture=bale
+face p15:0,16 p10:32,16 p9:32,0 p13:0,0 texture=bale
+face p16:34,18 p17:34,32 p18:50,32 p19:50,18 texture=bale
+face p20:18,35 p21:18,49 p17:50,49 p16:50,35 texture=bale
+face p22:0,35 p23:0,49 p21:16,49 p20:16,35 texture=bale
+face p19:0,18 p18:0,32 p23:32,32 p22:32,18 texture=bale
+face p23:0,16 p18:32,16 p17:32,0 p21:0,0 texture=bale
+face p24:34,18 p25:34,32 p26:50,32 p27:50,18 texture=bale
+face p28:18,35 p29:18,49 p25:50,49 p24:50,35 texture=bale
+face p30:0,35 p31:0,49 p29:16,49 p28:16,35 texture=bale
+face p27:0,18 p26:0,32 p31:32,32 p30:32,18 texture=bale
+face p31:0,16 p26:32,16 p25:32,0 p29:0,0 texture=bale
+face p32:34,18 p33:34,32 p34:50,32 p35:50,18 texture=bale
+face p36:18,35 p37:18,49 p33:50,49 p32:50,35 texture=bale
+face p38:0,35 p39:0,49 p37:16,49 p36:16,35 texture=bale
+face p35:0,18 p34:0,32 p39:32,32 p38:32,18 texture=bale
+face p39:0,16 p34:32,16 p33:32,0 p37:0,0 texture=bale
+face p40:34,18 p41:34,32 p42:50,32 p43:50,18 texture=bale
+face p44:18,35 p45:18,49 p41:50,49 p40:50,35 texture=bale
+face p46:0,35 p47:0,49 p45:16,49 p44:16,35 texture=bale
+face p43:0,18 p42:0,32 p47:32,32 p46:32,18 texture=bale
+face p47:0,16 p42:32,16 p41:32,0 p45:0,0 texture=bale

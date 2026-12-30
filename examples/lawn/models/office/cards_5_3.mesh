@@ -1,0 +1,60 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture pencils gfx/pencils.png
+texture papers gfx/papers.png
+texture cards_office gfx/cards_office.png
+point p0 1.5820312 0.05078125 -8.4765625
+point p1 1.5820312 0.671875 -8.4765625
+point p2 1.3125 0.671875 -7.9179688
+point p3 1.3125 0.05078125 -7.9179688
+point p4 -3.5625 0.05078125 -10.941406
+point p5 -3.5625 0.671875 -10.941406
+point p6 -3.828125 0.05078125 -10.382812
+point p7 -3.828125 0.671875 -10.382812
+point p8 7.1992188 0.05078125 -1.6484375
+point p9 7.1992188 0.671875 -1.6484375
+point p10 6.65625 0.671875 -1.3476562
+point p11 6.65625 0.05078125 -1.3476562
+point p12 4.4257812 0.05078125 -6.6289062
+point p13 4.4257812 0.671875 -6.6289062
+point p14 3.8828125 0.05078125 -6.328125
+point p15 3.8828125 0.671875 -6.328125
+point p16 7.3828125 0.05078125 4.8007812
+point p17 7.3828125 0.671875 4.8007812
+point p18 6.765625 0.671875 4.8515625
+point p19 6.765625 0.05078125 4.8515625
+point p20 6.9492188 0.05078125 -0.87890625
+point p21 6.9492188 0.671875 -0.87890625
+point p22 6.328125 0.05078125 -0.83203125
+point p23 6.328125 0.671875 -0.83203125
+point p24 -6.15625 0.05859375 0.05078125
+point p25 -10.664062 0.05859375 1.6914062
+point p26 -9.84375 0.05859375 3.9492188
+point p27 -5.3359375 0.05859375 2.3085938
+point p28 -4.4726562 0.94921875 -4
+point p29 -3.2460938 0.94921875 -4
+point p30 -3.2460938 0 -4
+point p31 -4.4726562 0 -4
+point p32 -4 0.94921875 -3.515625
+point p33 -4 0.94921875 -4.4375
+point p34 -4 0 -4.4375
+point p35 -4 0 -3.515625
+face p0:73,9 p1:66,9 p2:66,16 p3:73,16 texture=pencils
+face p4:0,9 p5:0,16 p1:64,16 p0:64,9 texture=pencils
+face p6:82,9 p7:75,9 p5:75,16 p4:82,16 texture=pencils
+face p3:0,0 p2:0,7 p7:64,7 p6:64,0 texture=pencils
+face p7:64,7 p2:128,7 p1:128,0 p5:64,0 texture=pencils
+face p8:73,9 p9:66,9 p10:66,16 p11:73,16 texture=pencils
+face p12:0,9 p13:0,16 p9:64,16 p8:64,9 texture=pencils
+face p14:82,9 p15:75,9 p13:75,16 p12:82,16 texture=pencils
+face p11:0,0 p10:0,7 p15:64,7 p14:64,0 texture=pencils
+face p15:64,7 p10:128,7 p9:128,0 p13:64,0 texture=pencils
+face p16:73,9 p17:66,9 p18:66,16 p19:73,16 texture=pencils
+face p20:0,9 p21:0,16 p17:64,16 p16:64,9 texture=pencils
+face p22:82,9 p23:75,9 p21:75,16 p20:82,16 texture=pencils
+face p19:0,0 p18:0,7 p23:64,7 p22:64,0 texture=pencils
+face p23:64,7 p18:128,7 p17:128,0 p21:64,0 texture=pencils
+face p24:0,0 p25:64,0 p26:64,32 p27:0,32 texture=papers
+face p28:171,81 p29:179,81 p30:179,88 p31:171,88 texture=cards_office
+face p32:179,81 p33:185,81 p34:185,88 p35:179,88 texture=cards_office
+face p29:179,81 p28:171,81 p31:171,88 p30:179,88 texture=cards_office
+face p33:185,81 p32:179,81 p35:179,88 p34:185,88 texture=cards_office

@@ -1,8 +1,8 @@
-// How far one sees what is in the garden, on a console. The PC has a file of its own.
+// How far one sees what is on a track, on a console. The PC has a file of its own.
 
 // The things on a plot are flat pictures when its middle is farther away than this: a hundred models
-// are more than a console can draw. The road has little before it, but who looks across the
-// garden sees all of it at once, and so the models less far.
+// are more than a console can draw. The road has little before it, but who looks across it
+// sees all of it at once, and so the models less far.
 let SIGHT: fix = 32.0;
 let SIGHT_ACROSS: fix = 26.0;
 // And these are how far one sees the flat pictures.

@@ -1,0 +1,57 @@
+# The road. Made by tools/lawn_art/make.py.
+texture tape_lines gfx/tape_lines.png
+texture checks gfx/checks.png
+point p0 -3.9921875 0 -5.5
+point p1 -0.0078125 0 -5.5
+point p2 -0.0078125 0 -14.5
+point p3 -4.0078125 0 -14.5
+point p4 3.9882812 0 -5.5
+point p5 3.9882812 0 -14.5
+point p6 7.9804688 0 -5.5
+point p7 7.9804688 0 -14.5
+point p8 11.972656 0 -5.5
+point p9 11.972656 0 -14.5
+point p10 15.96875 0 -5.5
+point p11 15.96875 0 -14.5
+point p12 19.964844 0 -5.5
+point p13 19.957031 0 -14.5
+point p14 23.976562 0 -5.5039062
+point p15 23.933594 0 -14.503906
+point p16 -9.7265625 0 20.546875
+point p17 -13 0 15.914062
+point p18 -19.386719 0 22.253906
+point p19 -18.019531 0 24.042969
+point p20 -17.085938 0 12.867188
+point p21 -21.726562 0 20.582031
+point p22 -21.355469 0 10.800781
+point p23 -24.640625 0 19.179688
+point p24 -24.007812 0 -5.4414062
+point p25 -19.972656 0 -5.4257812
+point p26 -19.972656 0 -14.425781
+point p27 -23.925781 0 -14.441406
+point p28 -15.957031 0 -5.4414062
+point p29 -16.003906 0 -14.441406
+point p30 -11.960938 0 -5.4648438
+point p31 -12.015625 0 -14.464844
+point p32 -7.9726562 0 -5.4882812
+point p33 -8.0117188 0 -14.488281
+point p34 -5.1992188 0 -5.5
+point p35 -2.8007812 0 -5.5
+point p36 -2.8007812 0 -14.5
+point p37 -5.1992188 0 -14.5
+face p0:0,64 p1:0,32 p2:64,32 p3:64,64 texture=tape_lines
+face p1:0,32 p4:0,0 p5:64,0 p2:64,32 texture=tape_lines
+face p4:0,64 p6:0,32 p7:64,32 p5:64,64 texture=tape_lines
+face p6:0,32 p8:0,0 p9:64,0 p7:64,32 texture=tape_lines
+face p8:0,64 p10:0,32 p11:64,32 p9:64,64 texture=tape_lines
+face p10:0,32 p12:0,0 p13:64,0 p11:64,32 texture=tape_lines
+face p12:0,64 p14:0,32 p15:64,32 p13:64,64 texture=tape_lines
+face p16:0,64 p17:0,32 p18:64,32 p19:64,64 texture=tape_lines
+face p17:0,32 p20:0,0 p21:64,0 p18:64,32 texture=tape_lines
+face p20:0,64 p22:0,32 p23:64,32 p21:64,64 texture=tape_lines
+face p24:0,32 p25:0,0 p26:64,0 p27:64,32 texture=tape_lines
+face p25:0,64 p28:0,32 p29:64,32 p26:64,64 texture=tape_lines
+face p28:0,32 p30:0,0 p31:64,0 p29:64,32 texture=tape_lines
+face p30:0,64 p32:0,32 p33:64,32 p31:64,64 texture=tape_lines
+face p32:0,32 p0:0,0 p3:64,0 p33:64,32 texture=tape_lines
+face p34:0,32 p35:0,0 p36:128,0 p37:128,32 texture=checks

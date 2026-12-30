@@ -71,7 +71,7 @@ system draw_cars {
 }
 
 fn draw_car(i: u16, far: fix) {
-    let tint = if SHADES[next_stop[i]] { SHADED } else { WHITE };
+    let tint = if is_shaded(next_stop[i]) { SHADED } else { WHITE };
     let yaw = heading(i);
     let pitch = (tilt[i] as i32) as u16;
     let roll = (lean[i] as i32) as u16;
@@ -103,6 +103,6 @@ system lay_shadows {
         turn.yaw = heading(i);
         turn.pitch = if aloft[i] { 0 } else { (tilt[i] as i32) as u16 };
         // The shadow of a tree is no darker for that of a car.
-        model.size = if SHADES[next_stop[i]] { vec(0.25, 1.0, 0.25) } else { vec(1.0, 1.0, 1.0) };
+        model.size = if is_shaded(next_stop[i]) { vec(0.25, 1.0, 0.25) } else { vec(1.0, 1.0, 1.0) };
     }
 }

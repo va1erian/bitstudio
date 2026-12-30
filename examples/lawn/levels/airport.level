@@ -1,0 +1,333 @@
+# The airport, made by tools/lawn_art/make.py from tools/lawn_art/airport.py.
+light -0.42 -0.8 0.43 #d0c4a8 #8890a4
+backdrop #7cb0dc
+near 60
+
+mesh ground_0_0 models/airport/ground_0_0.mesh
+mesh ground_0_1 models/airport/ground_0_1.mesh
+mesh ground_0_2 models/airport/ground_0_2.mesh
+mesh ground_1_0 models/airport/ground_1_0.mesh
+mesh ground_1_1 models/airport/ground_1_1.mesh
+mesh ground_1_2 models/airport/ground_1_2.mesh
+mesh ground_2_0 models/airport/ground_2_0.mesh
+mesh ground_2_1 models/airport/ground_2_1.mesh
+mesh ground_2_2 models/airport/ground_2_2.mesh
+mesh ground_3_0 models/airport/ground_3_0.mesh
+mesh ground_3_1 models/airport/ground_3_1.mesh
+mesh ground_3_2 models/airport/ground_3_2.mesh
+mesh road_0_0 models/airport/road_0_0.mesh
+mesh road_0_1 models/airport/road_0_1.mesh
+mesh road_0_2 models/airport/road_0_2.mesh
+mesh road_1_0 models/airport/road_1_0.mesh
+mesh road_1_1 models/airport/road_1_1.mesh
+mesh road_1_2 models/airport/road_1_2.mesh
+mesh road_2_0 models/airport/road_2_0.mesh
+mesh road_2_1 models/airport/road_2_1.mesh
+mesh road_2_2 models/airport/road_2_2.mesh
+mesh road_3_0 models/airport/road_3_0.mesh
+mesh road_3_1 models/airport/road_3_1.mesh
+mesh road_3_2 models/airport/road_3_2.mesh
+mesh shade_0_0 models/airport/shade_0_0.mesh
+mesh shade_0_1 models/airport/shade_0_1.mesh
+mesh shade_0_2 models/airport/shade_0_2.mesh
+mesh shade_1_0 models/airport/shade_1_0.mesh
+mesh shade_1_1 models/airport/shade_1_1.mesh
+mesh shade_1_2 models/airport/shade_1_2.mesh
+mesh shade_2_0 models/airport/shade_2_0.mesh
+mesh shade_2_1 models/airport/shade_2_1.mesh
+mesh shade_2_2 models/airport/shade_2_2.mesh
+mesh shade_3_0 models/airport/shade_3_0.mesh
+mesh shade_3_1 models/airport/shade_3_1.mesh
+mesh shade_3_2 models/airport/shade_3_2.mesh
+mesh things_0_0 models/airport/things_0_0.mesh
+mesh things_0_1 models/airport/things_0_1.mesh
+mesh things_0_2 models/airport/things_0_2.mesh
+mesh things_0_3 models/airport/things_0_3.mesh
+mesh things_0_4 models/airport/things_0_4.mesh
+mesh things_0_5 models/airport/things_0_5.mesh
+mesh things_1_0 models/airport/things_1_0.mesh
+mesh things_1_1 models/airport/things_1_1.mesh
+mesh things_1_2 models/airport/things_1_2.mesh
+mesh things_1_3 models/airport/things_1_3.mesh
+mesh things_1_4 models/airport/things_1_4.mesh
+mesh things_1_5 models/airport/things_1_5.mesh
+mesh things_2_0 models/airport/things_2_0.mesh
+mesh things_2_1 models/airport/things_2_1.mesh
+mesh things_2_2 models/airport/things_2_2.mesh
+mesh things_2_3 models/airport/things_2_3.mesh
+mesh things_2_4 models/airport/things_2_4.mesh
+mesh things_3_0 models/airport/things_3_0.mesh
+mesh things_3_1 models/airport/things_3_1.mesh
+mesh things_3_2 models/airport/things_3_2.mesh
+mesh things_3_3 models/airport/things_3_3.mesh
+mesh things_3_4 models/airport/things_3_4.mesh
+mesh things_3_5 models/airport/things_3_5.mesh
+mesh things_4_0 models/airport/things_4_0.mesh
+mesh things_4_1 models/airport/things_4_1.mesh
+mesh things_4_2 models/airport/things_4_2.mesh
+mesh things_4_3 models/airport/things_4_3.mesh
+mesh things_5_0 models/airport/things_5_0.mesh
+mesh things_5_1 models/airport/things_5_1.mesh
+mesh things_5_3 models/airport/things_5_3.mesh
+mesh things_5_4 models/airport/things_5_4.mesh
+mesh things_5_5 models/airport/things_5_5.mesh
+mesh things_6_0 models/airport/things_6_0.mesh
+mesh things_6_1 models/airport/things_6_1.mesh
+mesh things_6_2 models/airport/things_6_2.mesh
+mesh things_6_3 models/airport/things_6_3.mesh
+mesh things_6_4 models/airport/things_6_4.mesh
+mesh things_6_5 models/airport/things_6_5.mesh
+mesh things_7_0 models/airport/things_7_0.mesh
+mesh things_7_1 models/airport/things_7_1.mesh
+mesh things_7_2 models/airport/things_7_2.mesh
+mesh things_7_3 models/airport/things_7_3.mesh
+mesh things_7_4 models/airport/things_7_4.mesh
+mesh things_7_5 models/airport/things_7_5.mesh
+mesh cards_0_0 models/airport/cards_0_0.mesh
+mesh cards_0_1 models/airport/cards_0_1.mesh
+mesh cards_0_2 models/airport/cards_0_2.mesh
+mesh cards_0_3 models/airport/cards_0_3.mesh
+mesh cards_0_4 models/airport/cards_0_4.mesh
+mesh cards_0_5 models/airport/cards_0_5.mesh
+mesh cards_1_0 models/airport/cards_1_0.mesh
+mesh cards_1_1 models/airport/cards_1_1.mesh
+mesh cards_1_2 models/airport/cards_1_2.mesh
+mesh cards_1_3 models/airport/cards_1_3.mesh
+mesh cards_1_4 models/airport/cards_1_4.mesh
+mesh cards_1_5 models/airport/cards_1_5.mesh
+mesh cards_2_0 models/airport/cards_2_0.mesh
+mesh cards_2_1 models/airport/cards_2_1.mesh
+mesh cards_2_2 models/airport/cards_2_2.mesh
+mesh cards_2_3 models/airport/cards_2_3.mesh
+mesh cards_2_4 models/airport/cards_2_4.mesh
+mesh cards_3_0 models/airport/cards_3_0.mesh
+mesh cards_3_1 models/airport/cards_3_1.mesh
+mesh cards_3_2 models/airport/cards_3_2.mesh
+mesh cards_3_3 models/airport/cards_3_3.mesh
+mesh cards_3_4 models/airport/cards_3_4.mesh
+mesh cards_3_5 models/airport/cards_3_5.mesh
+mesh cards_4_0 models/airport/cards_4_0.mesh
+mesh cards_4_1 models/airport/cards_4_1.mesh
+mesh cards_4_2 models/airport/cards_4_2.mesh
+mesh cards_4_3 models/airport/cards_4_3.mesh
+mesh cards_5_0 models/airport/cards_5_0.mesh
+mesh cards_5_1 models/airport/cards_5_1.mesh
+mesh cards_5_3 models/airport/cards_5_3.mesh
+mesh cards_5_4 models/airport/cards_5_4.mesh
+mesh cards_5_5 models/airport/cards_5_5.mesh
+mesh cards_6_0 models/airport/cards_6_0.mesh
+mesh cards_6_1 models/airport/cards_6_1.mesh
+mesh cards_6_2 models/airport/cards_6_2.mesh
+mesh cards_6_3 models/airport/cards_6_3.mesh
+mesh cards_6_4 models/airport/cards_6_4.mesh
+mesh cards_6_5 models/airport/cards_6_5.mesh
+mesh cards_7_0 models/airport/cards_7_0.mesh
+mesh cards_7_1 models/airport/cards_7_1.mesh
+mesh cards_7_2 models/airport/cards_7_2.mesh
+mesh cards_7_3 models/airport/cards_7_3.mesh
+mesh cards_7_4 models/airport/cards_7_4.mesh
+mesh cards_7_5 models/airport/cards_7_5.mesh
+mesh solids_northeast models/airport/solids_northeast.mesh
+mesh solids_northwest models/airport/solids_northwest.mesh
+mesh solids_southeast models/airport/solids_southeast.mesh
+mesh solids_southwest models/airport/solids_southwest.mesh
+mesh airport_walls models/airport_walls.mesh
+mesh airport_fence models/airport_fence.mesh
+mesh airport_roof models/airport_roof.mesh
+mesh airport_start models/airport_start.mesh
+mesh arch models/arch.mesh
+mesh departures models/departures.mesh
+mesh plane models/plane.mesh
+mesh ramp_belt models/ramp_belt.mesh
+
+put ground_0_0 -64 0 -48 behind=15
+put ground_0_1 -64 0 0 behind=15
+put ground_0_2 -64 0 48 behind=15
+put ground_1_0 -16 0 -48 behind=15
+put ground_1_1 -16 0 0 behind=15
+put ground_1_2 -16 0 48 behind=15
+put ground_2_0 32 0 -48 behind=15
+put ground_2_1 32 0 0 behind=15
+put ground_2_2 32 0 48 behind=15
+put ground_3_0 80 0 -48 behind=15
+put ground_3_1 80 0 0 behind=15
+put ground_3_2 80 0 48 behind=15
+put road_0_0 -64 0 -48 behind=7 ghost
+put road_0_1 -64 0 0 behind=7 ghost
+put road_0_2 -64 0 48 behind=7 ghost
+put road_1_0 -16 0 -48 behind=7 ghost
+put road_1_1 -16 0 0 behind=7 ghost
+put road_1_2 -16 0 48 behind=7 ghost
+put road_2_0 32 0 -48 behind=7 ghost
+put road_2_1 32 0 0 behind=7 ghost
+put road_2_2 32 0 48 behind=7 ghost
+put road_3_0 80 0 -48 behind=7 ghost
+put road_3_1 80 0 0 behind=7 ghost
+put road_3_2 80 0 48 behind=7 ghost
+put shade_0_0 -64 0 -48 behind=4 ghost
+put shade_0_1 -64 0 0 behind=4 ghost
+put shade_0_2 -64 0 48 behind=4 ghost
+put shade_1_0 -16 0 -48 behind=4 ghost
+put shade_1_1 -16 0 0 behind=4 ghost
+put shade_1_2 -16 0 48 behind=4 ghost
+put shade_2_0 32 0 -48 behind=4 ghost
+put shade_2_1 32 0 0 behind=4 ghost
+put shade_2_2 32 0 48 behind=4 ghost
+put shade_3_0 80 0 -48 behind=4 ghost
+put shade_3_1 80 0 0 behind=4 ghost
+put shade_3_2 80 0 48 behind=4 ghost
+put things_0_0 -76 0 -60 ghost name=things_0_0
+put things_0_1 -76 0 -36 ghost name=things_0_1
+put things_0_2 -76 0 -12 ghost name=things_0_2
+put things_0_3 -76 0 12 ghost name=things_0_3
+put things_0_4 -76 0 36 ghost name=things_0_4
+put things_0_5 -76 0 60 ghost name=things_0_5
+put things_1_0 -52 0 -60 ghost name=things_1_0
+put things_1_1 -52 0 -36 ghost name=things_1_1
+put things_1_2 -52 0 -12 ghost name=things_1_2
+put things_1_3 -52 0 12 ghost name=things_1_3
+put things_1_4 -52 0 36 ghost name=things_1_4
+put things_1_5 -52 0 60 ghost name=things_1_5
+put things_2_0 -28 0 -60 ghost name=things_2_0
+put things_2_1 -28 0 -36 ghost name=things_2_1
+put things_2_2 -28 0 -12 ghost name=things_2_2
+put things_2_3 -28 0 12 ghost name=things_2_3
+put things_2_4 -28 0 36 ghost name=things_2_4
+put things_3_0 -4 0 -60 ghost name=things_3_0
+put things_3_1 -4 0 -36 ghost name=things_3_1
+put things_3_2 -4 0 -12 ghost name=things_3_2
+put things_3_3 -4 0 12 ghost name=things_3_3
+put things_3_4 -4 0 36 ghost name=things_3_4
+put things_3_5 -4 0 60 ghost name=things_3_5
+put things_4_0 20 0 -60 ghost name=things_4_0
+put things_4_1 20 0 -36 ghost name=things_4_1
+put things_4_2 20 0 -12 ghost name=things_4_2
+put things_4_3 20 0 12 ghost name=things_4_3
+put things_5_0 44 0 -60 ghost name=things_5_0
+put things_5_1 44 0 -36 ghost name=things_5_1
+put things_5_3 44 0 12 ghost name=things_5_3
+put things_5_4 44 0 36 ghost name=things_5_4
+put things_5_5 44 0 60 ghost name=things_5_5
+put things_6_0 68 0 -60 ghost name=things_6_0
+put things_6_1 68 0 -36 ghost name=things_6_1
+put things_6_2 68 0 -12 ghost name=things_6_2
+put things_6_3 68 0 12 ghost name=things_6_3
+put things_6_4 68 0 36 ghost name=things_6_4
+put things_6_5 68 0 60 ghost name=things_6_5
+put things_7_0 92 0 -60 ghost name=things_7_0
+put things_7_1 92 0 -36 ghost name=things_7_1
+put things_7_2 92 0 -12 ghost name=things_7_2
+put things_7_3 92 0 12 ghost name=things_7_3
+put things_7_4 92 0 36 ghost name=things_7_4
+put things_7_5 92 0 60 ghost name=things_7_5
+put cards_0_0 -76 0 -60 ghost name=cards_0_0
+put cards_0_1 -76 0 -36 ghost name=cards_0_1
+put cards_0_2 -76 0 -12 ghost name=cards_0_2
+put cards_0_3 -76 0 12 ghost name=cards_0_3
+put cards_0_4 -76 0 36 ghost name=cards_0_4
+put cards_0_5 -76 0 60 ghost name=cards_0_5
+put cards_1_0 -52 0 -60 ghost name=cards_1_0
+put cards_1_1 -52 0 -36 ghost name=cards_1_1
+put cards_1_2 -52 0 -12 ghost name=cards_1_2
+put cards_1_3 -52 0 12 ghost name=cards_1_3
+put cards_1_4 -52 0 36 ghost name=cards_1_4
+put cards_1_5 -52 0 60 ghost name=cards_1_5
+put cards_2_0 -28 0 -60 ghost name=cards_2_0
+put cards_2_1 -28 0 -36 ghost name=cards_2_1
+put cards_2_2 -28 0 -12 ghost name=cards_2_2
+put cards_2_3 -28 0 12 ghost name=cards_2_3
+put cards_2_4 -28 0 36 ghost name=cards_2_4
+put cards_3_0 -4 0 -60 ghost name=cards_3_0
+put cards_3_1 -4 0 -36 ghost name=cards_3_1
+put cards_3_2 -4 0 -12 ghost name=cards_3_2
+put cards_3_3 -4 0 12 ghost name=cards_3_3
+put cards_3_4 -4 0 36 ghost name=cards_3_4
+put cards_3_5 -4 0 60 ghost name=cards_3_5
+put cards_4_0 20 0 -60 ghost name=cards_4_0
+put cards_4_1 20 0 -36 ghost name=cards_4_1
+put cards_4_2 20 0 -12 ghost name=cards_4_2
+put cards_4_3 20 0 12 ghost name=cards_4_3
+put cards_5_0 44 0 -60 ghost name=cards_5_0
+put cards_5_1 44 0 -36 ghost name=cards_5_1
+put cards_5_3 44 0 12 ghost name=cards_5_3
+put cards_5_4 44 0 36 ghost name=cards_5_4
+put cards_5_5 44 0 60 ghost name=cards_5_5
+put cards_6_0 68 0 -60 ghost name=cards_6_0
+put cards_6_1 68 0 -36 ghost name=cards_6_1
+put cards_6_2 68 0 -12 ghost name=cards_6_2
+put cards_6_3 68 0 12 ghost name=cards_6_3
+put cards_6_4 68 0 36 ghost name=cards_6_4
+put cards_6_5 68 0 60 ghost name=cards_6_5
+put cards_7_0 92 0 -60 ghost name=cards_7_0
+put cards_7_1 92 0 -36 ghost name=cards_7_1
+put cards_7_2 92 0 -12 ghost name=cards_7_2
+put cards_7_3 92 0 12 ghost name=cards_7_3
+put cards_7_4 92 0 36 ghost name=cards_7_4
+put cards_7_5 92 0 60 ghost name=cards_7_5
+put solids_northeast 0 0 0 hidden
+put solids_northwest 0 0 0 hidden
+put solids_southeast 0 0 0 hidden
+put solids_southwest 0 0 0 hidden
+put airport_walls 0 0 0 behind=2 ghost
+put airport_fence 0 0 0 behind=3 ghost
+put airport_roof 0 0 0 behind=3 ghost
+
+put plane 6.00 0.00 45.30 ghost
+put arch 54.47 0.00 -22.59 yaw=49230 ghost
+put airport_start -36.00 0.00 -57.00 yaw=16368 ghost
+put ramp_belt 11.92 0.00 -57.00 yaw=16384
+put departures 43.86 0.00 -57.11 yaw=15965 ghost
+
+thing bag -20.03 0.00 -62.40
+thing bag -14.44 0.00 -62.40
+thing bag -8.84 0.00 -62.40
+thing bag -3.25 0.00 -62.40
+thing bag 2.34 0.00 -62.40
+thing bag -20.03 0.00 -51.60
+thing bag -14.44 0.00 -51.60
+thing bag -8.84 0.00 -51.60
+thing bag -3.25 0.00 -51.60
+thing bag 2.34 0.00 -51.60
+thing bag 46.53 0.00 -12.08
+thing bag 53.09 0.00 -9.12
+thing bag 59.16 0.00 -4.44
+thing bag 62.99 0.00 2.11
+thing cone 55.50 0.00 66.20
+thing cone 46.92 0.00 64.30
+thing cone 38.72 0.00 61.57
+thing cone 31.27 0.00 57.86
+thing cone 24.76 0.00 55.05
+thing cone 17.83 0.00 53.75
+thing cone 10.27 0.00 53.27
+thing cone 2.48 0.00 53.09
+thing cone -4.89 0.00 53.42
+thing cone -11.71 0.00 54.87
+thing cone -18.63 0.00 57.65
+thing cone 56.71 0.00 55.87
+thing cone 49.72 0.00 54.28
+thing cone 42.77 0.00 51.99
+thing cone 35.93 0.00 48.56
+thing cone 27.77 0.00 45.10
+thing cone 19.03 0.00 43.42
+thing cone 10.65 0.00 42.88
+thing cone 2.48 0.00 42.69
+thing cone -6.10 0.00 43.09
+thing cone -14.88 0.00 44.97
+thing cone -22.78 0.00 48.11
+thing bag -64.81 0.00 10.66
+thing bag -64.65 0.00 5.03
+thing bag -62.36 0.00 -2.55
+thing bag -56.36 0.00 -7.69
+thing bag -51.04 0.00 -10.10
+thing parcel 43.15 1.00 -26.41
+thing parcel 42.58 1.00 -23.87
+thing parcel 42.01 1.00 -21.34
+thing parcel 21.38 1.00 -3.38
+thing parcel 21.24 1.00 -5.98
+thing parcel 21.10 1.00 -8.57
+thing parcel 2.48 1.00 45.29
+thing parcel 2.48 1.00 47.89
+thing parcel 2.48 1.00 50.49
+thing parcel -53.78 1.00 -36.41
+thing parcel -53.94 1.00 -33.82
+thing parcel -54.09 1.00 -31.22

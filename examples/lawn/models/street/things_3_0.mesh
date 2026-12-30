@@ -1,0 +1,67 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture lamp gfx/lamp.png
+point p0 0.37109375 0 -6.8789062
+point p1 0.234375 19 -6.9257812
+point p2 0 19 -6.7539062
+point p3 0 0 -6.609375
+point p4 0.23046875 0 -7.3164062
+point p5 0.14453125 19 -7.1992188
+point p6 -0.23046875 0 -7.3164062
+point p7 -0.14453125 19 -7.1992188
+point p8 -0.37109375 0 -6.8789062
+point p9 -0.234375 19 -6.9257812
+point p10 0 1.8007812 -6.515625
+point p11 0.41796875 1.8007812 -6.7578125
+point p12 0.41796875 1.8007812 -7.2421875
+point p13 0.65234375 0 -6.625
+point p14 0 0 -6.2460938
+point p15 0.65234375 0 -7.375
+point p16 0 0 -7.7539062
+point p17 0 1.8007812 -7.484375
+point p18 -0.65234375 0 -7.375
+point p19 -0.41796875 1.8007812 -7.2421875
+point p20 -0.65234375 0 -6.625
+point p21 -0.41796875 1.8007812 -6.7578125
+point p22 -0.17578125 18.566406 -6.7304688
+point p23 -0.17578125 18.914062 -6.6953125
+point p24 -0.17578125 19.433594 -11.667969
+point p25 -0.17578125 19.085938 -11.703125
+point p26 0.17578125 18.566406 -6.7304688
+point p27 0.17578125 18.914062 -6.6953125
+point p28 0.17578125 19.085938 -11.703125
+point p29 0.17578125 19.433594 -11.667969
+point p30 -0.5 18.636719 -10.53125
+point p31 -0.5 19.132812 -10.480469
+point p32 -0.5 19.363281 -12.667969
+point p33 -0.5 18.867188 -12.71875
+point p34 0.5 18.636719 -10.53125
+point p35 0.5 19.132812 -10.480469
+point p36 0.5 18.867188 -12.71875
+point p37 0.5 19.363281 -12.667969
+face p0:64,16 p1:0,16 p2:0,17 p3:64,18 texture=lamp
+face p4:64,20 p5:0,20 p1:0,21 p0:64,21 texture=lamp
+face p6:64,7 p7:0,8 p5:0,8 p4:64,8 texture=lamp
+face p8:64,6 p9:0,7 p7:0,8 p6:64,7 texture=lamp
+face p3:64,24 p2:0,24 p9:0,25 p8:64,26 texture=lamp
+face p10:52,12 p11:51,11 p12:50,11 texture=lamp
+face p13:37,11 p11:31,11 p10:31,13 p14:37,14 texture=lamp
+face p15:26,1 p12:20,2 p11:20,3 p13:26,4 texture=lamp
+face p16:26,0 p17:20,1 p12:20,2 p15:26,1 texture=lamp
+face p18:46,11 p19:40,11 p17:40,13 p16:46,14 texture=lamp
+face p20:35,3 p21:29,2 p19:29,3 p18:35,4 texture=lamp
+face p14:35,0 p10:29,1 p21:29,2 p20:35,3 texture=lamp
+face p22:17,13 p23:17,11 p24:0,11 p25:0,13 texture=lamp
+face p26:62,28 p27:60,28 p23:60,29 p22:61,29 texture=lamp
+face p28:0,28 p29:0,29 p27:17,29 p26:17,28 texture=lamp
+face p25:1,32 p24:0,32 p29:0,33 p28:1,33 texture=lamp
+face p2:6,33 p1:5,32 p5:4,32 texture=lamp
+face p29:19,28 p24:19,29 p23:36,29 p27:36,28 texture=lamp
+face p30:28,14 p31:27,11 p32:20,11 p33:21,14 texture=lamp
+face p34:52,30 p35:51,28 p31:48,28 p30:48,30 texture=lamp
+face p36:38,28 p37:38,30 p35:45,30 p34:45,28 texture=lamp
+face p33:57,30 p32:57,28 p37:54,28 p36:54,30 texture=lamp
+face p33:0,0 p36:0,3 p34:7,3 p30:7,0 texture=lamp
+face p37:10,0 p32:10,3 p31:17,3 p35:17,0 texture=lamp
+face p19:50,14 p21:51,14 p10:52,12 texture=lamp
+face p9:5,33 p2:6,33 p5:4,32 p7:4,33 texture=lamp
+face p12:50,11 p17:49,12 p19:50,14 p10:52,12 texture=lamp

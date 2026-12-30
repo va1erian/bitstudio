@@ -1,0 +1,19 @@
+# The road. Made by tools/lawn_art/make.py.
+texture tape_lines gfx/tape_lines.png
+point p0 -10.804688 0 -26.78125
+point p1 -12.609375 0 -24.34375
+point p2 -6.1367188 0 -18.09375
+point p3 -3.15625 0 -22.039062
+point p4 -14.710938 0 -22.628906
+point p5 -10.230469 0 -14.820312
+point p6 -17.371094 0 -21.648438
+point p7 -15.011719 0 -12.964844
+point p8 -20.554688 0 -21.121094
+point p9 -19.695312 0 -12.164062
+point p10 -23.902344 0 -21.039062
+point p11 -24.324219 0 -12.046875
+face p0:0,64 p1:0,32 p2:64,32 p3:64,64 texture=tape_lines
+face p1:0,32 p4:0,0 p5:64,0 p2:64,32 texture=tape_lines
+face p4:0,64 p6:0,32 p7:64,32 p5:64,64 texture=tape_lines
+face p6:0,32 p8:0,0 p9:64,0 p7:64,32 texture=tape_lines
+face p8:0,64 p10:0,32 p11:64,32 p9:64,64 texture=tape_lines

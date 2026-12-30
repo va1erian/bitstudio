@@ -1,0 +1,49 @@
+# The road. Made by tools/lawn_art/make.py.
+texture tape_lines gfx/tape_lines.png
+point p0 24.691406 0 -2.7382812
+point p1 20.675781 0 -2.6015625
+point p2 20.941406 0 6.3945312
+point p3 24.90625 0 6.2578125
+point p4 16.710938 0 -2.5039062
+point p5 16.925781 0 6.4960938
+point p6 12.644531 0 -2.4101562
+point p7 13.007812 0 6.5820312
+point p8 8.6015625 0 -2.1757812
+point p9 9.0742188 0 6.8125
+point p10 4.7929688 0 -1.9960938
+point p11 4.90625 0 7.0039062
+point p12 1.2890625 0 -2.0625
+point p13 0.4296875 0 6.8984375
+point p14 -2.0195312 0 -2.6328125
+point p15 -4.125 0 6.1171875
+point p16 -5.2578125 0 -3.640625
+point p17 -8.5078125 0 4.75
+point p18 -8.1953125 0 -5
+point p19 -12.800781 0 2.7304688
+point p20 -10.457031 0 -6.6289062
+point p21 -16.9375 0 -0.3828125
+point p22 -11.804688 0 -8.5546875
+point p23 -20.066406 0 -4.9882812
+point p24 -12.335938 0 -11.335938
+point p25 -21.234375 0 -9.9882812
+point p26 -12.652344 0 -15.117188
+point p27 -21.601562 0 -14.167969
+point p28 -13.226562 0 -19.546875
+point p29 -22.027344 0 -17.652344
+point p30 -14.53125 0 -23.847656
+point p31 -23.066406 0 -20.984375
+face p0:0,32 p1:0,0 p2:64,0 p3:64,32 texture=tape_lines
+face p1:0,64 p4:0,32 p5:64,32 p2:64,64 texture=tape_lines
+face p4:0,32 p6:0,0 p7:64,0 p5:64,32 texture=tape_lines
+face p6:0,64 p8:0,32 p9:64,32 p7:64,64 texture=tape_lines
+face p8:0,32 p10:0,0 p11:64,0 p9:64,32 texture=tape_lines
+face p10:0,64 p12:0,32 p13:64,32 p11:64,64 texture=tape_lines
+face p12:0,32 p14:0,0 p15:64,0 p13:64,32 texture=tape_lines
+face p14:0,64 p16:0,32 p17:64,32 p15:64,64 texture=tape_lines
+face p16:0,32 p18:0,0 p19:64,0 p17:64,32 texture=tape_lines
+face p18:0,64 p20:0,32 p21:64,32 p19:64,64 texture=tape_lines
+face p20:0,32 p22:0,0 p23:64,0 p21:64,32 texture=tape_lines
+face p22:0,64 p24:0,32 p25:64,32 p23:64,64 texture=tape_lines
+face p24:0,32 p26:0,0 p27:64,0 p25:64,32 texture=tape_lines
+face p26:0,64 p28:0,32 p29:64,32 p27:64,64 texture=tape_lines
+face p28:0,32 p30:0,0 p31:64,0 p29:64,32 texture=tape_lines

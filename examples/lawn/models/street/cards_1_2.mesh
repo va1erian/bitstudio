@@ -1,0 +1,32 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture cards_street gfx/cards_street.png
+texture manhole gfx/manhole.png
+point p0 3 3.8203125 -4.5
+point p1 9 3.8203125 -4.5
+point p2 9 0.00390625 -4.5
+point p3 3 0.00390625 -4.5
+point p4 6 3.8203125 -3.75
+point p5 6 3.8203125 -5.25
+point p6 6 0.00390625 -5.25
+point p7 6 0.00390625 -3.75
+point p8 3 3.8203125 -11
+point p9 9 3.8203125 -11
+point p10 9 0.00390625 -11
+point p11 3 0.00390625 -11
+point p12 6 3.8203125 -10.25
+point p13 6 3.8203125 -11.75
+point p14 6 0.00390625 -11.75
+point p15 6 0.00390625 -10.25
+point p16 -8.5 0.0390625 -5.5
+point p17 -3.5 0.0390625 -5.5
+point p18 -3.5 0.0390625 -10.5
+point p19 -8.5 0.0390625 -10.5
+face p0:215,132 p1:254,132 p2:254,157 p3:215,157 texture=cards_street
+face p4:0,168 p5:10,168 p6:10,193 p7:0,193 texture=cards_street
+face p1:254,132 p0:215,132 p3:215,157 p2:254,157 texture=cards_street
+face p5:10,168 p4:0,168 p7:0,193 p6:10,193 texture=cards_street
+face p8:215,132 p9:254,132 p10:254,157 p11:215,157 texture=cards_street
+face p12:0,168 p13:10,168 p14:10,193 p15:0,193 texture=cards_street
+face p9:254,132 p8:215,132 p11:215,157 p10:254,157 texture=cards_street
+face p13:10,168 p12:0,168 p15:0,193 p14:10,193 texture=cards_street
+face p16:0,0 p17:32,0 p18:32,32 p19:0,32 texture=manhole

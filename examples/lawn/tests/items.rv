@@ -21,7 +21,7 @@ test "a parcel gives an item once, and is back after a while" {
     press(c);
     wait(2);
     expect(holds[ADA] != Item::Nothing);
-    put_car(ADA, vec(STOP_X[0], 0.0, STOP_Z[0]), way_at(0));
+    put_car(ADA, stop_at(0), way_at(0));
     let mut gone: u16 = 0;
     for (parcel: Parcel) { if parcel.away > 0 { gone += 1; } }
     expect(gone == 1);
@@ -30,17 +30,19 @@ test "a parcel gives an item once, and is back after a while" {
 }
 
 test "every parcel lies above the ground, on the road" {
-    begin();
-    let mut count: u16 = 0;
-    for (pos: Pos, Parcel) {
-        count += 1;
-        let high = pos.at.y - space.floor(pos.at);
-        expect(high > 0.7 && high < 1.5);
-        let mut nearest: fix = 100.0;
-        for stop in 0..STOPS { nearest = nearest.min((vec(pos.at.x, 0.0, pos.at.z) - spot_at(stop, 0.0)).length()); }
-        expect(nearest < 3.5);
+    for which in 0..TRACKS {
+        race_on(which);
+        let mut count: u16 = 0;
+        for (pos: Pos, Parcel) {
+            count += 1;
+            let high = pos.at.y - space.floor(pos.at);
+            expect(high > 0.7 && high < 1.5);
+            let mut nearest: fix = 100.0;
+            for stop in 0..stops { nearest = nearest.min((vec(pos.at.x, 0.0, pos.at.z) - spot_at(stop, 0.0)).length()); }
+            expect(nearest < 3.5);
+        }
+        expect(count == 12);
     }
-    expect(count == 12);
 }
 
 test "a ball rolls along the road and turns around the first car before it" {
@@ -59,8 +61,8 @@ test "a ball rolls along the road and turns around the first car before it" {
 }
 
 test "a ball stays on the road for as long as it rolls" {
-    for n in 0..5 {
-        go_to(n as u16 * 29);
+    for n in 0..20 {
+        go_to_track(n as u16 / 5, n as u16 % 5 * 29);
         give(ADA, Item::Ball);
         press(c);
         wait(2);
@@ -217,6 +219,13 @@ test "with a wall behind the car the puddle is where the car is" {
     for (pos: Pos, Puddle) { expect((pos.at.y - ground).abs() < 0.2); }
     wait(10);
     expect(spins[ADA] == 0);
+}
+
+test "with a wall between two rooms behind the car the puddle is where the car is" {
+    go_to_track(1, 0);
+    put_car(ADA, vec(10.0, 0.0, 33.5), 0);
+    spill(ADA);
+    for (pos: Pos, Puddle) { expect(pos.at.z > 33.0); }
 }
 
 test "a third ball takes the place of the oldest one" {

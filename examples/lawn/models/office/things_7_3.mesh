@@ -1,0 +1,27 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture copier gfx/copier.png
+point p0 -12.5 0 -1
+point p1 -12.5 4.6015625 -1
+point p2 -7.5 4.6015625 -1
+point p3 -7.5 0 -1
+point p4 -12.5 0 5
+point p5 -12.5 4.6015625 5
+point p6 -7.5 0 5
+point p7 -7.5 4.6015625 5
+point p8 -12.5 4.5507812 -1
+point p9 -12.5 5.4492188 -1
+point p10 -7.5 5.4492188 -1
+point p11 -7.5 4.5507812 -1
+point p12 -12.5 4.5507812 5
+point p13 -12.5 5.4492188 5
+point p14 -7.5 4.5507812 5
+point p15 -7.5 5.4492188 5
+face p0:24,21 p1:24,38 p2:42,38 p3:42,21 texture=copier
+face p4:24,0 p5:24,17 p1:46,17 p0:46,0 texture=copier
+face p6:45,21 p7:45,38 p5:63,38 p4:63,21 texture=copier
+face p3:0,21 p2:0,38 p7:22,38 p6:22,21 texture=copier
+face p8:0,46 p9:0,49 p10:18,49 p11:18,46 texture=copier
+face p12:0,40 p13:0,43 p9:22,43 p8:22,40 texture=copier
+face p14:21,46 p15:21,49 p13:39,49 p12:39,46 texture=copier
+face p11:24,40 p10:24,43 p15:46,43 p14:46,40 texture=copier
+face p15:0,18 p10:22,18 p9:22,0 p13:0,0 texture=copier

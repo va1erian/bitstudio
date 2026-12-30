@@ -1,0 +1,103 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture house_bricks gfx/house_bricks.png
+texture street_tree gfx/street_tree.png
+texture leaves gfx/leaves.png
+point p0 -3.0976562 0 6.9492188
+point p1 -3.0976562 0.6015625 6.9492188
+point p2 -2.5117188 0.6015625 7.7617188
+point p3 -2.5117188 0 7.7617188
+point p4 -7.9609375 0 10.460938
+point p5 -7.9609375 0.6015625 10.460938
+point p6 -7.3789062 0 11.273438
+point p7 -7.3789062 0.6015625 11.273438
+point p8 3.53125 0 6.3320312
+point p9 3.53125 0.6015625 6.3320312
+point p10 3.6601562 0.6015625 7.3242188
+point p11 3.6601562 0 7.3242188
+point p12 -2.4179688 0 7.1054688
+point p13 -2.4179688 0.6015625 7.1054688
+point p14 -2.2890625 0 8.0976562
+point p15 -2.2890625 0.6015625 8.0976562
+point p16 8.3515625 0 -7.5664062
+point p17 8.265625 9 -7.4257812
+point p18 8.484375 9 -6.8789062
+point p19 8.6484375 0 -6.8398438
+point p20 7.5703125 0 -7.5117188
+point p21 7.6796875 9 -7.3828125
+point p22 7.3828125 0 -6.75
+point p23 7.5351562 9 -6.8125
+point p24 8.046875 0 -6.3359375
+point p25 8.0351562 9 -6.5
+point p26 6.5820312 0.19921875 -5.53125
+point p27 8.5625 0.19921875 -5.0390625
+point p28 9.9804688 0.19921875 -6.5078125
+point p29 9.4179688 0 -8.46875
+point p30 9.4179688 0.19921875 -8.46875
+point p31 9.9804688 0 -6.5078125
+point p32 7.4375 0 -8.9609375
+point p33 7.4375 0.19921875 -8.9609375
+point p34 6.0195312 0 -7.4921875
+point p35 6.0195312 0.19921875 -7.4921875
+point p36 6.5820312 0 -5.53125
+point p37 8.5625 0 -5.0390625
+point p38 2.8046875 10.34375 -6.6367188
+point p39 6.046875 10.34375 -11.828125
+point p40 8 7.1796875 -7
+point p41 11.992188 10.34375 -10.347656
+point p42 6.7382812 10.34375 -1.9453125
+point p43 12.417969 10.34375 -4.2382812
+point p44 9.2617188 15.457031 -12.054688
+point p45 3.5820312 15.457031 -9.7617188
+point p46 4.0078125 15.457031 -3.6523438
+point p47 9.953125 15.457031 -2.171875
+point p48 13.195312 15.457031 -7.3632812
+point p49 8 18.621094 -7
+point p50 11.28125 0.05078125 -2.578125
+point p51 7.1679688 0.05078125 -7.4804688
+point p52 4.71875 0.05078125 -5.421875
+point p53 8.8320312 0.05078125 -0.51953125
+face p0:75,24 p1:75,31 p2:87,31 p3:87,24 texture=house_bricks
+face p4:0,14 p5:0,21 p1:72,21 p0:72,14 texture=house_bricks
+face p6:90,24 p7:90,31 p5:102,31 p4:102,24 texture=house_bricks
+face p3:0,24 p2:0,31 p7:72,31 p6:72,24 texture=house_bricks
+face p7:0,12 p2:72,12 p1:72,0 p5:0,0 texture=house_bricks
+face p8:75,24 p9:75,31 p10:87,31 p11:87,24 texture=house_bricks
+face p12:0,14 p13:0,21 p9:72,21 p8:72,14 texture=house_bricks
+face p14:90,24 p15:90,31 p13:102,31 p12:102,24 texture=house_bricks
+face p11:0,24 p10:0,31 p15:72,31 p14:72,24 texture=house_bricks
+face p15:0,12 p10:72,12 p9:72,0 p13:0,0 texture=house_bricks
+face p16:84,119 p17:43,119 p18:43,122 p19:84,123 texture=street_tree
+face p20:42,111 p21:1,111 p17:0,115 p16:41,117 texture=street_tree
+face p22:41,122 p23:0,122 p21:0,124 p20:41,125 texture=street_tree
+face p24:41,119 p25:0,120 p23:0,122 p22:41,122 texture=street_tree
+face p19:87,111 p18:46,111 p25:45,115 p24:86,117 texture=street_tree
+face p26:111,85 p27:101,85 p28:96,91 texture=street_tree
+face p29:106,120 p30:106,119 p28:97,119 p31:97,120 texture=street_tree
+face p32:109,119 p33:109,120 p30:118,120 p29:118,119 texture=street_tree
+face p34:95,120 p35:95,119 p33:86,122 p32:86,123 texture=street_tree
+face p36:9,128 p26:9,127 p35:0,127 p34:0,128 texture=street_tree
+face p37:101,84 p27:101,85 p26:111,85 p36:111,84 texture=street_tree
+face p31:21,128 p28:21,127 p27:12,127 p37:12,128 texture=street_tree
+face p28:96,91 p30:101,98 p33:111,98 texture=street_tree
+face p38:54,56 p39:27,52 p40:44,81 texture=street_tree
+face p41:10,81 p40:44,81 p39:27,52 texture=street_tree
+face p42:7,23 p38:0,50 p40:28,50 texture=street_tree
+face p43:41,19 p42:7,23 p40:28,50 texture=street_tree
+face p41:54,43 p43:41,19 p40:28,50 texture=street_tree
+face p44:0,56 p41:10,81 p39:27,52 texture=street_tree
+face p45:5,84 p39:0,109 p38:18,109 texture=street_tree
+face p46:34,84 p38:18,109 p42:46,109 texture=street_tree
+face p47:21,0 p42:7,23 p43:41,19 texture=street_tree
+face p48:66,84 p43:53,109 p41:81,109 texture=street_tree
+face p45:70,19 p44:104,23 p39:90,0 texture=street_tree
+face p46:34,84 p45:5,84 p38:18,109 texture=street_tree
+face p47:84,52 p46:101,81 p42:111,56 texture=street_tree
+face p48:66,84 p47:48,84 p43:53,109 texture=street_tree
+face p44:94,84 p48:66,84 p41:81,109 texture=street_tree
+face p49:84,50 p44:104,23 p45:70,19 texture=street_tree
+face p49:84,50 p45:70,19 p46:57,43 texture=street_tree
+face p49:68,81 p46:101,81 p47:84,52 texture=street_tree
+face p49:68,81 p47:84,52 p48:57,56 texture=street_tree
+face p49:84,50 p48:111,50 p44:104,23 texture=street_tree
+face p33:111,98 p35:115,91 p26:111,85 p28:96,91 texture=street_tree
+face p50:0,0 p51:64,0 p52:64,32 p53:0,32 texture=leaves

@@ -1,0 +1,237 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture house_bricks gfx/house_bricks.png
+texture kerbstone gfx/kerbstone.png
+texture hydrant gfx/hydrant.png
+texture bollard gfx/bollard.png
+point p0 6.46875 0 -3.78125
+point p1 6.46875 0.6015625 -3.78125
+point p2 5.4960938 0.6015625 -3.5585938
+point p3 5.4960938 0 -3.5585938
+point p4 5.1328125 0 -9.6289062
+point p5 5.1328125 0.6015625 -9.6289062
+point p6 4.15625 0 -9.40625
+point p7 4.15625 0.6015625 -9.40625
+point p8 -12 0 -3.5507812
+point p9 -12 0.5 -3.5507812
+point p10 -12 0.5 -4.4492188
+point p11 -12 0 -4.4492188
+point p12 -4 0 -3.5507812
+point p13 -4 0.5 -3.5507812
+point p14 -4 0 -4.4492188
+point p15 -4 0.5 -4.4492188
+point p16 4 0 -3.5507812
+point p17 4 0.5 -3.5507812
+point p18 4 0 -4.4492188
+point p19 4 0.5 -4.4492188
+point p20 0.66015625 0 -7.4726562
+point p21 0.66015625 0.30078125 -7.4726562
+point p22 0 0.30078125 -7.15625
+point p23 0 0 -7.15625
+point p24 0.8203125 0 -8.1875
+point p25 0.8203125 0.30078125 -8.1875
+point p26 0.3671875 0 -8.7578125
+point p27 0.3671875 0.30078125 -8.7578125
+point p28 -0.3671875 0 -8.7578125
+point p29 -0.3671875 0.30078125 -8.7578125
+point p30 -0.8203125 0 -8.1875
+point p31 -0.8203125 0.30078125 -8.1875
+point p32 -0.66015625 0 -7.4726562
+point p33 -0.66015625 0.30078125 -7.4726562
+point p34 0.453125 0.30078125 -7.640625
+point p35 0.453125 2.8984375 -7.640625
+point p36 0 2.8984375 -7.421875
+point p37 0 0.30078125 -7.421875
+point p38 0.56640625 0.30078125 -8.1289062
+point p39 0.56640625 2.8984375 -8.1289062
+point p40 0.25 0.30078125 -8.5234375
+point p41 0.25 2.8984375 -8.5234375
+point p42 -0.25 0.30078125 -8.5234375
+point p43 -0.25 2.8984375 -8.5234375
+point p44 -0.56640625 0.30078125 -8.1289062
+point p45 -0.56640625 2.8984375 -8.1289062
+point p46 -0.453125 0.30078125 -7.640625
+point p47 -0.453125 2.8984375 -7.640625
+point p48 -0.1875 2.6210938 -8.5742188
+point p49 0.48828125 2.6210938 -8.3554688
+point p50 0 2.2773438 -8
+point p51 0.48828125 2.6210938 -7.6445312
+point p52 -0.60546875 2.6210938 -8
+point p53 -0.1875 2.6210938 -7.4257812
+point p54 0.60546875 3.1796875 -8
+point p55 0.1875 3.1796875 -8.5742188
+point p56 -0.48828125 3.1796875 -8.3554688
+point p57 -0.48828125 3.1796875 -7.6445312
+point p58 0.1875 3.1796875 -7.4257812
+point p59 0 3.5234375 -8
+point p60 -0.94921875 1.7617188 -7.890625
+point p61 0.94921875 1.7617188 -7.890625
+point p62 0.94921875 2.1015625 -7.6445312
+point p63 -0.94921875 2.1015625 -7.6445312
+point p64 -0.94921875 1.890625 -8.2890625
+point p65 0.94921875 1.890625 -8.2890625
+point p66 -0.94921875 2.3085938 -8.2890625
+point p67 0.94921875 2.3085938 -8.2890625
+point p68 0.94921875 2.4375 -7.890625
+point p69 -0.94921875 2.4375 -7.890625
+point p70 0.46484375 0 10.269531
+point p71 0.390625 4.3984375 10.226562
+point p72 0 4.3984375 10.453125
+point p73 0 0 10.539062
+point p74 0.46484375 0 9.7304688
+point p75 0.390625 4.3984375 9.7734375
+point p76 0 0 9.4609375
+point p77 0 4.3984375 9.546875
+point p78 -0.46484375 0 9.7304688
+point p79 -0.390625 4.3984375 9.7734375
+point p80 -0.46484375 0 10.269531
+point p81 -0.390625 4.3984375 10.226562
+point p82 -0.15625 4.2890625 9.5117188
+point p83 0.4140625 4.2890625 9.6992188
+point p84 0 4.03125 10
+point p85 0.4140625 4.2890625 10.300781
+point p86 -0.51171875 4.2890625 10
+point p87 -0.15625 4.2890625 10.488281
+point p88 0.51171875 4.7109375 10
+point p89 0.15625 4.7109375 9.5117188
+point p90 -0.4140625 4.7109375 9.6992188
+point p91 -0.4140625 4.7109375 10.300781
+point p92 0.15625 4.7109375 10.488281
+point p93 0 4.96875 10
+point p94 0.46484375 0 2.2695312
+point p95 0.390625 4.3984375 2.2265625
+point p96 0 4.3984375 2.453125
+point p97 0 0 2.5390625
+point p98 0.46484375 0 1.7304688
+point p99 0.390625 4.3984375 1.7734375
+point p100 0 0 1.4609375
+point p101 0 4.3984375 1.546875
+point p102 -0.46484375 0 1.7304688
+point p103 -0.390625 4.3984375 1.7734375
+point p104 -0.46484375 0 2.2695312
+point p105 -0.390625 4.3984375 2.2265625
+point p106 -0.15625 4.2890625 1.5117188
+point p107 0.4140625 4.2890625 1.6992188
+point p108 0 4.03125 2
+point p109 0.4140625 4.2890625 2.3007812
+point p110 -0.51171875 4.2890625 2
+point p111 -0.15625 4.2890625 2.4882812
+point p112 0.51171875 4.7109375 2
+point p113 0.15625 4.7109375 1.5117188
+point p114 -0.4140625 4.7109375 1.6992188
+point p115 -0.4140625 4.7109375 2.3007812
+point p116 0.15625 4.7109375 2.4882812
+point p117 0 4.96875 2
+face p0:75,24 p1:75,31 p2:87,31 p3:87,24 texture=house_bricks
+face p4:0,14 p5:0,21 p1:72,21 p0:72,14 texture=house_bricks
+face p6:90,24 p7:90,31 p5:102,31 p4:102,24 texture=house_bricks
+face p3:0,24 p2:0,31 p7:72,31 p6:72,24 texture=house_bricks
+face p7:0,12 p2:72,12 p1:72,0 p5:0,0 texture=house_bricks
+face p8:65,10 p9:65,14 p10:72,14 p11:72,10 texture=kerbstone
+face p12:65,0 p13:65,4 p9:128,4 p8:128,0 texture=kerbstone
+face p14:75,10 p15:75,14 p13:82,14 p12:82,10 texture=kerbstone
+face p11:0,10 p10:0,14 p15:63,14 p14:63,10 texture=kerbstone
+face p15:0,7 p10:63,7 p9:63,0 p13:0,0 texture=kerbstone
+face p12:65,10 p13:65,14 p15:72,14 p14:72,10 texture=kerbstone
+face p16:65,0 p17:65,4 p13:128,4 p12:128,0 texture=kerbstone
+face p18:75,10 p19:75,14 p17:82,14 p16:82,10 texture=kerbstone
+face p14:0,10 p15:0,14 p19:63,14 p18:63,10 texture=kerbstone
+face p19:0,7 p15:63,7 p13:63,0 p17:0,0 texture=kerbstone
+face p20:27,46 p21:27,50 p22:37,51 p23:37,46 texture=hydrant
+face p24:7,58 p25:7,53 p21:0,53 p20:0,57 texture=hydrant
+face p26:18,57 p27:18,53 p25:7,53 p24:7,58 texture=hydrant
+face p28:25,60 p29:25,63 p27:32,63 p26:32,60 texture=hydrant
+face p30:20,60 p31:20,63 p29:25,63 p28:25,60 texture=hydrant
+face p32:34,60 p33:34,63 p31:41,63 p30:41,60 texture=hydrant
+face p23:37,46 p22:37,51 p33:44,50 p32:44,46 texture=hydrant
+face p27:14,12 p29:15,5 p31:11,0 texture=hydrant
+face p34:24,18 p35:0,18 p36:0,23 p37:24,23 texture=hydrant
+face p38:52,23 p39:27,23 p35:27,26 p34:51,26 texture=hydrant
+face p40:52,18 p41:27,18 p39:27,23 p38:52,23 texture=hydrant
+face p42:25,31 p43:0,31 p41:0,36 p40:25,36 texture=hydrant
+face p44:24,28 p45:0,28 p43:0,31 p42:25,31 texture=hydrant
+face p31:11,0 p33:4,0 p22:0,5 texture=hydrant
+face p46:24,46 p47:0,46 p45:0,51 p44:24,51 texture=hydrant
+face p37:24,23 p36:0,23 p47:0,26 p46:25,26 texture=hydrant
+face p22:0,5 p21:2,12 p25:8,15 texture=hydrant
+face p48:36,0 p49:33,6 p50:40,6 texture=hydrant
+face p51:38,10 p50:40,6 p49:33,6 texture=hydrant
+face p52:43,0 p48:36,0 p50:40,6 texture=hydrant
+face p53:44,6 p52:43,0 p50:40,6 texture=hydrant
+face p51:28,6 p53:20,6 p50:25,10 texture=hydrant
+face p54:14,38 p51:12,43 p49:17,43 texture=hydrant
+face p55:3,38 p49:0,44 p48:7,44 texture=hydrant
+face p56:29,28 p48:27,36 p52:34,36 texture=hydrant
+face p57:39,28 p52:34,36 p53:42,36 texture=hydrant
+face p58:24,0 p53:20,6 p51:28,6 texture=hydrant
+face p55:20,38 p54:14,38 p49:17,43 texture=hydrant
+face p56:10,38 p55:3,38 p48:7,44 texture=hydrant
+face p57:39,28 p56:29,28 p52:34,36 texture=hydrant
+face p58:24,0 p57:18,1 p53:20,6 texture=hydrant
+face p54:30,0 p58:24,0 p51:28,6 texture=hydrant
+face p59:52,6 p54:49,10 p55:56,10 texture=hydrant
+face p59:52,6 p55:56,10 p56:58,4 texture=hydrant
+face p59:52,6 p56:58,4 p57:52,0 texture=hydrant
+face p59:52,6 p57:52,0 p58:47,4 texture=hydrant
+face p59:52,6 p58:47,4 p54:49,10 texture=hydrant
+face p60:63,28 p61:45,28 p62:46,32 p63:64,32 texture=hydrant
+face p64:20,57 p65:38,57 p61:38,53 p60:20,53 texture=hydrant
+face p66:58,53 p67:40,53 p65:40,57 p64:58,57 texture=hydrant
+face p65:29,39 p67:25,38 p68:23,40 texture=hydrant
+face p69:0,64 p68:18,64 p67:18,60 p66:0,60 texture=hydrant
+face p63:64,32 p62:46,32 p68:45,35 p69:63,35 texture=hydrant
+face p61:29,43 p65:29,39 p68:23,40 p62:25,43 texture=hydrant
+face p63:37,38 p69:33,38 p66:32,42 p60:38,42 texture=hydrant
+face p66:32,42 p64:35,44 p60:38,42 texture=hydrant
+face p25:8,15 p27:14,12 p31:11,0 p22:0,5 texture=hydrant
+face p70:32,2 p71:0,2 p72:0,6 p73:32,6 texture=bollard
+face p74:32,0 p75:0,1 p71:0,2 p70:32,2 texture=bollard
+face p76:32,16 p77:0,16 p75:0,20 p74:32,20 texture=bollard
+face p78:32,10 p79:0,10 p77:0,14 p76:32,14 texture=bollard
+face p80:32,8 p81:0,9 p79:0,10 p78:32,10 texture=bollard
+face p73:32,22 p72:0,22 p81:0,26 p80:32,26 texture=bollard
+face p82:36,12 p83:41,12 p84:38,8 texture=bollard
+face p85:42,8 p84:38,8 p83:41,12 texture=bollard
+face p86:34,8 p82:36,12 p84:38,8 texture=bollard
+face p87:10,31 p86:15,32 p84:12,28 texture=bollard
+face p85:9,28 p87:10,31 p84:12,28 texture=bollard
+face p88:35,25 p85:37,22 p83:34,22 texture=bollard
+face p89:47,22 p83:45,25 p82:49,25 texture=bollard
+face p90:56,22 p82:54,25 p86:58,25 texture=bollard
+face p91:4,31 p86:6,28 p87:2,28 texture=bollard
+face p92:39,25 p87:41,22 p85:37,22 texture=bollard
+face p89:47,22 p88:43,22 p83:45,25 texture=bollard
+face p90:56,22 p89:52,22 p82:54,25 texture=bollard
+face p91:60,8 p90:63,12 p86:64,9 texture=bollard
+face p92:0,31 p91:4,31 p87:2,28 texture=bollard
+face p88:35,25 p92:39,25 p85:37,22 texture=bollard
+face p93:49,8 p88:47,12 p89:52,12 texture=bollard
+face p93:49,8 p89:52,12 p90:53,8 texture=bollard
+face p93:58,12 p90:63,12 p91:60,8 texture=bollard
+face p93:58,12 p91:60,8 p92:56,9 texture=bollard
+face p93:49,8 p92:45,8 p88:47,12 texture=bollard
+face p94:32,2 p95:0,2 p96:0,6 p97:32,6 texture=bollard
+face p98:32,0 p99:0,1 p95:0,2 p94:32,2 texture=bollard
+face p100:32,16 p101:0,16 p99:0,20 p98:32,20 texture=bollard
+face p102:32,10 p103:0,10 p101:0,14 p100:32,14 texture=bollard
+face p104:32,8 p105:0,9 p103:0,10 p102:32,10 texture=bollard
+face p97:32,22 p96:0,22 p105:0,26 p104:32,26 texture=bollard
+face p106:36,12 p107:41,12 p108:38,8 texture=bollard
+face p109:42,8 p108:38,8 p107:41,12 texture=bollard
+face p110:34,8 p106:36,12 p108:38,8 texture=bollard
+face p111:10,31 p110:15,32 p108:12,28 texture=bollard
+face p109:9,28 p111:10,31 p108:12,28 texture=bollard
+face p112:35,25 p109:37,22 p107:34,22 texture=bollard
+face p113:47,22 p107:45,25 p106:49,25 texture=bollard
+face p114:56,22 p106:54,25 p110:58,25 texture=bollard
+face p115:4,31 p110:6,28 p111:2,28 texture=bollard
+face p116:39,25 p111:41,22 p109:37,22 texture=bollard
+face p113:47,22 p112:43,22 p107:45,25 texture=bollard
+face p114:56,22 p113:52,22 p106:54,25 texture=bollard
+face p115:60,8 p114:63,12 p110:64,9 texture=bollard
+face p116:0,31 p115:4,31 p111:2,28 texture=bollard
+face p112:35,25 p116:39,25 p109:37,22 texture=bollard
+face p117:49,8 p112:47,12 p113:52,12 texture=bollard
+face p117:49,8 p113:52,12 p114:53,8 texture=bollard
+face p117:58,12 p114:63,12 p115:60,8 texture=bollard
+face p117:58,12 p115:60,8 p116:56,9 texture=bollard
+face p117:49,8 p116:45,8 p112:47,12 texture=bollard

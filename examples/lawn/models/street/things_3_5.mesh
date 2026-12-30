@@ -1,0 +1,136 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture street_tree gfx/street_tree.png
+texture lamp gfx/lamp.png
+point p0 -7.421875 0 4.3320312
+point p1 -7.5664062 9 4.25
+point p2 -8.1054688 9 4.4882812
+point p3 -8.140625 0 4.6523438
+point p4 -7.5039062 0 3.5546875
+point p5 -7.6289062 9 3.6640625
+point p6 -8.2695312 0 3.390625
+point p7 -8.203125 9 3.5429688
+point p8 -8.6640625 0 4.0703125
+point p9 -8.4960938 9 4.0507812
+point p10 -9.515625 0.19921875 2.6328125
+point p11 -9.9414062 0.19921875 4.6328125
+point p12 -8.4257812 0.19921875 5.9960938
+point p13 -6.484375 0 5.3671875
+point p14 -6.484375 0.19921875 5.3671875
+point p15 -8.4257812 0 5.9960938
+point p16 -6.0585938 0 3.3671875
+point p17 -6.0585938 0.19921875 3.3671875
+point p18 -7.5742188 0 2.0039062
+point p19 -7.5742188 0.19921875 2.0039062
+point p20 -9.515625 0 2.6328125
+point p21 -9.9414062 0 4.6328125
+point p22 -8.5429688 10.34375 -1.1796875
+point p23 -3.2421875 10.34375 1.8828125
+point p24 -8 7.1796875 4
+point p25 -4.515625 10.34375 7.8710938
+point p26 -13.09375 10.34375 2.9179688
+point p27 -10.605469 10.34375 8.5117188
+point p28 -2.90625 15.457031 5.0820312
+point p29 -5.3945312 15.457031 -0.51171875
+point p30 -11.484375 15.457031 0.12890625
+point p31 -12.757812 15.457031 6.1171875
+point p32 -7.4570312 15.457031 9.1796875
+point p33 -8 18.621094 4
+point p34 8.6210938 0 5.6289062
+point p35 8.5742188 19 5.765625
+point p36 8.7460938 19 6
+point p37 8.890625 0 6
+point p38 8.1835938 0 5.7695312
+point p39 8.3007812 19 5.8554688
+point p40 8.1835938 0 6.2304688
+point p41 8.3007812 19 6.1445312
+point p42 8.6210938 0 6.3710938
+point p43 8.5742188 19 6.234375
+point p44 8.984375 1.8007812 6
+point p45 8.7421875 1.8007812 5.5820312
+point p46 8.2578125 1.8007812 5.5820312
+point p47 8.875 0 5.3476562
+point p48 9.2539062 0 6
+point p49 8.125 0 5.3476562
+point p50 7.7460938 0 6
+point p51 8.015625 1.8007812 6
+point p52 8.125 0 6.6523438
+point p53 8.2578125 1.8007812 6.4179688
+point p54 8.875 0 6.6523438
+point p55 8.7421875 1.8007812 6.4179688
+point p56 8.7695312 18.566406 6.1757812
+point p57 8.8046875 18.914062 6.1757812
+point p58 3.8320312 19.433594 6.1757812
+point p59 3.796875 19.085938 6.1757812
+point p60 8.7695312 18.566406 5.8242188
+point p61 8.8046875 18.914062 5.8242188
+point p62 3.796875 19.085938 5.8242188
+point p63 3.8320312 19.433594 5.8242188
+point p64 4.96875 18.636719 6.5
+point p65 5.0195312 19.132812 6.5
+point p66 2.8320312 19.363281 6.5
+point p67 2.78125 18.867188 6.5
+point p68 4.96875 18.636719 5.5
+point p69 5.0195312 19.132812 5.5
+point p70 2.78125 18.867188 5.5
+point p71 2.8320312 19.363281 5.5
+face p0:84,119 p1:43,119 p2:43,122 p3:84,123 texture=street_tree
+face p4:42,111 p5:1,111 p1:0,115 p0:41,117 texture=street_tree
+face p6:41,122 p7:0,122 p5:0,124 p4:41,125 texture=street_tree
+face p8:41,119 p9:0,120 p7:0,122 p6:41,122 texture=street_tree
+face p3:87,111 p2:46,111 p9:45,115 p8:86,117 texture=street_tree
+face p10:111,85 p11:101,85 p12:96,91 texture=street_tree
+face p13:106,120 p14:106,119 p12:97,119 p15:97,120 texture=street_tree
+face p16:109,119 p17:109,120 p14:118,120 p13:118,119 texture=street_tree
+face p18:95,120 p19:95,119 p17:86,122 p16:86,123 texture=street_tree
+face p20:9,128 p10:9,127 p19:0,127 p18:0,128 texture=street_tree
+face p21:101,84 p11:101,85 p10:111,85 p20:111,84 texture=street_tree
+face p15:21,128 p12:21,127 p11:12,127 p21:12,128 texture=street_tree
+face p12:96,91 p14:101,98 p17:111,98 texture=street_tree
+face p22:54,56 p23:27,52 p24:44,81 texture=street_tree
+face p25:10,81 p24:44,81 p23:27,52 texture=street_tree
+face p26:7,23 p22:0,50 p24:28,50 texture=street_tree
+face p27:41,19 p26:7,23 p24:28,50 texture=street_tree
+face p25:54,43 p27:41,19 p24:28,50 texture=street_tree
+face p28:0,56 p25:10,81 p23:27,52 texture=street_tree
+face p29:5,84 p23:0,109 p22:18,109 texture=street_tree
+face p30:34,84 p22:18,109 p26:46,109 texture=street_tree
+face p31:21,0 p26:7,23 p27:41,19 texture=street_tree
+face p32:66,84 p27:53,109 p25:81,109 texture=street_tree
+face p29:70,19 p28:104,23 p23:90,0 texture=street_tree
+face p30:34,84 p29:5,84 p22:18,109 texture=street_tree
+face p31:84,52 p30:101,81 p26:111,56 texture=street_tree
+face p32:66,84 p31:48,84 p27:53,109 texture=street_tree
+face p28:94,84 p32:66,84 p25:81,109 texture=street_tree
+face p33:84,50 p28:104,23 p29:70,19 texture=street_tree
+face p33:84,50 p29:70,19 p30:57,43 texture=street_tree
+face p33:68,81 p30:101,81 p31:84,52 texture=street_tree
+face p33:68,81 p31:84,52 p32:57,56 texture=street_tree
+face p33:84,50 p32:111,50 p28:104,23 texture=street_tree
+face p17:111,98 p19:115,91 p10:111,85 p12:96,91 texture=street_tree
+face p34:64,16 p35:0,16 p36:0,17 p37:64,18 texture=lamp
+face p38:64,20 p39:0,20 p35:0,21 p34:64,21 texture=lamp
+face p40:64,7 p41:0,8 p39:0,8 p38:64,8 texture=lamp
+face p42:64,6 p43:0,7 p41:0,8 p40:64,7 texture=lamp
+face p37:64,24 p36:0,24 p43:0,25 p42:64,26 texture=lamp
+face p44:52,12 p45:51,11 p46:50,11 texture=lamp
+face p47:37,11 p45:31,11 p44:31,13 p48:37,14 texture=lamp
+face p49:26,1 p46:20,2 p45:20,3 p47:26,4 texture=lamp
+face p50:26,0 p51:20,1 p46:20,2 p49:26,1 texture=lamp
+face p52:46,11 p53:40,11 p51:40,13 p50:46,14 texture=lamp
+face p54:35,3 p55:29,2 p53:29,3 p52:35,4 texture=lamp
+face p48:35,0 p44:29,1 p55:29,2 p54:35,3 texture=lamp
+face p56:17,13 p57:17,11 p58:0,11 p59:0,13 texture=lamp
+face p60:62,28 p61:60,28 p57:60,29 p56:61,29 texture=lamp
+face p62:0,28 p63:0,29 p61:17,29 p60:17,28 texture=lamp
+face p59:1,32 p58:0,32 p63:0,33 p62:1,33 texture=lamp
+face p36:6,33 p35:5,32 p39:4,32 texture=lamp
+face p63:19,28 p58:19,29 p57:36,29 p61:36,28 texture=lamp
+face p64:28,14 p65:27,11 p66:20,11 p67:21,14 texture=lamp
+face p68:52,30 p69:51,28 p65:48,28 p64:48,30 texture=lamp
+face p70:38,28 p71:38,30 p69:45,30 p68:45,28 texture=lamp
+face p67:57,30 p66:57,28 p71:54,28 p70:54,30 texture=lamp
+face p67:0,0 p70:0,3 p68:7,3 p64:7,0 texture=lamp
+face p71:10,0 p66:10,3 p65:17,3 p69:17,0 texture=lamp
+face p53:50,14 p55:51,14 p44:52,12 texture=lamp
+face p43:5,33 p36:6,33 p39:4,32 p41:4,33 texture=lamp
+face p46:50,11 p51:49,12 p53:50,14 p44:52,12 texture=lamp

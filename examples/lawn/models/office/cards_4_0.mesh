@@ -1,0 +1,90 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture cards_office gfx/cards_office.png
+texture cabinet gfx/cabinet.png
+point p0 0.6015625 7.1015625 11.398438
+point p1 9.8007812 7.1015625 11.398438
+point p2 9.8007812 0 11.398438
+point p3 0.6015625 0 11.398438
+point p4 5.1992188 7.1015625 13.699219
+point p5 5.1992188 7.1015625 9.1015625
+point p6 5.1992188 0 9.1015625
+point p7 5.1992188 0 13.699219
+point p8 -7.6015625 0 -7.3007812
+point p9 -7.6015625 7.1992188 -7.3007812
+point p10 -7.6015625 7.1992188 -11.5
+point p11 -7.6015625 0 -11.5
+point p12 -4.3984375 0 -7.3007812
+point p13 -4.3984375 7.1992188 -7.3007812
+point p14 -4.3984375 0 -11.5
+point p15 -4.3984375 7.1992188 -11.5
+point p16 -4.1992188 0 -7.3007812
+point p17 -4.1992188 7.1992188 -7.3007812
+point p18 -4.1992188 7.1992188 -11.5
+point p19 -4.1992188 0 -11.5
+point p20 -1 0 -7.3007812
+point p21 -1 7.1992188 -7.3007812
+point p22 -1 0 -11.5
+point p23 -1 7.1992188 -11.5
+point p24 -0.80078125 0 -7.3007812
+point p25 -0.80078125 7.1992188 -7.3007812
+point p26 -0.80078125 7.1992188 -11.5
+point p27 -0.80078125 0 -11.5
+point p28 2.3984375 0 -7.3007812
+point p29 2.3984375 7.1992188 -7.3007812
+point p30 2.3984375 0 -11.5
+point p31 2.3984375 7.1992188 -11.5
+point p32 7.9726562 3.3515625 -3.234375
+point p33 8 3.3515625 -5.8359375
+point p34 8 0 -5.8359375
+point p35 7.9726562 0 -3.234375
+point p36 8.2226562 3.3515625 -4.53125
+point p37 7.9101562 3.3515625 -4.5351562
+point p38 7.9101562 0 -4.5351562
+point p39 8.2226562 0 -4.53125
+point p40 1.5273438 0.94921875 10
+point p41 2.7539062 0.94921875 10
+point p42 2.7539062 0 10
+point p43 1.5273438 0 10
+point p44 2 0.94921875 10.484375
+point p45 2 0.94921875 9.5625
+point p46 2 0 9.5625
+point p47 2 0 10.484375
+point p48 5.0117188 0.6015625 8
+point p49 6.9882812 0.6015625 8
+point p50 6.9882812 0 8
+point p51 5.0117188 0 8
+point p52 6 0.6015625 8.9882812
+point p53 6 0.6015625 7.0117188
+point p54 6 0 7.0117188
+point p55 6 0 8.9882812
+face p0:30,0 p1:74,0 p2:74,44 p3:30,44 texture=cards_office
+face p4:74,0 p5:104,0 p6:104,44 p7:74,44 texture=cards_office
+face p1:74,0 p0:30,0 p3:30,44 p2:74,44 texture=cards_office
+face p5:104,0 p4:74,0 p7:74,44 p6:104,44 texture=cards_office
+face p8:31,0 p9:0,0 p10:0,18 p11:31,18 texture=cabinet
+face p12:31,21 p13:0,21 p9:0,35 p8:31,35 texture=cabinet
+face p14:64,0 p15:33,0 p13:33,18 p12:64,18 texture=cabinet
+face p11:64,21 p10:33,21 p15:33,35 p14:64,35 texture=cabinet
+face p15:0,37 p10:0,51 p9:18,51 p13:18,37 texture=cabinet
+face p16:31,0 p17:0,0 p18:0,18 p19:31,18 texture=cabinet
+face p20:31,21 p21:0,21 p17:0,35 p16:31,35 texture=cabinet
+face p22:64,0 p23:33,0 p21:33,18 p20:64,18 texture=cabinet
+face p19:64,21 p18:33,21 p23:33,35 p22:64,35 texture=cabinet
+face p23:0,37 p18:0,51 p17:18,51 p21:18,37 texture=cabinet
+face p24:31,0 p25:0,0 p26:0,18 p27:31,18 texture=cabinet
+face p28:31,21 p29:0,21 p25:0,35 p24:31,35 texture=cabinet
+face p30:64,0 p31:33,0 p29:33,18 p28:64,18 texture=cabinet
+face p27:64,21 p26:33,21 p31:33,35 p30:64,35 texture=cabinet
+face p31:0,37 p26:0,51 p25:18,51 p29:18,37 texture=cabinet
+face p32:0,81 p33:17,81 p34:17,103 p35:0,103 texture=cards_office
+face p36:17,81 p37:20,81 p38:20,103 p39:17,103 texture=cards_office
+face p33:20,81 p32:37,81 p35:37,103 p34:20,103 texture=cards_office
+face p37:37,81 p36:40,81 p39:40,103 p38:37,103 texture=cards_office
+face p40:171,81 p41:179,81 p42:179,88 p43:171,88 texture=cards_office
+face p44:179,81 p45:185,81 p46:185,88 p47:179,88 texture=cards_office
+face p41:179,81 p40:171,81 p43:171,88 p42:179,88 texture=cards_office
+face p45:185,81 p44:179,81 p47:179,88 p46:185,88 texture=cards_office
+face p48:185,81 p49:198,81 p50:198,85 p51:185,85 texture=cards_office
+face p52:198,81 p53:211,81 p54:211,85 p55:198,85 texture=cards_office
+face p49:198,81 p48:185,81 p51:185,85 p50:198,85 texture=cards_office
+face p53:211,81 p52:198,81 p55:198,85 p54:211,85 texture=cards_office

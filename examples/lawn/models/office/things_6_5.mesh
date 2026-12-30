@@ -1,0 +1,71 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture pencils gfx/pencils.png
+texture counter gfx/counter.png
+point p0 -6.09375 0.05078125 -5.3046875
+point p1 -6.09375 0.671875 -5.3046875
+point p2 -6.7109375 0.671875 -5.2460938
+point p3 -6.7109375 0.05078125 -5.2460938
+point p4 -6.6210938 0.05078125 -10.980469
+point p5 -6.6210938 0.671875 -10.980469
+point p6 -7.2382812 0.05078125 -10.921875
+point p7 -7.2382812 0.671875 -10.921875
+point p8 -9.3867188 0.05078125 -0.3984375
+point p9 -9.3867188 0.671875 -0.3984375
+point p10 -9.8710938 0.671875 -0.78515625
+point p11 -9.8710938 0.05078125 -0.78515625
+point p12 -5.828125 0.05078125 -4.8515625
+point p13 -5.828125 0.671875 -4.8515625
+point p14 -6.3125 0.05078125 -5.2382812
+point p15 -6.3125 0.671875 -5.2382812
+point p16 -4 0 11.351562
+point p17 -4 4.6015625 11.351562
+point p18 -4 4.6015625 7.4492188
+point p19 -4 0 7.4492188
+point p20 4 0 11.351562
+point p21 4 4.6015625 11.351562
+point p22 4 0 7.4492188
+point p23 4 4.6015625 7.4492188
+point p24 -4 4.6015625 11.550781
+point p25 -4 5 11.550781
+point p26 -4 5 7.25
+point p27 -4 4.6015625 7.25
+point p28 4 4.6015625 11.550781
+point p29 4 5 11.550781
+point p30 4 4.6015625 7.25
+point p31 4 5 7.25
+point p32 12 0 11.351562
+point p33 12 4.6015625 11.351562
+point p34 12 0 7.4492188
+point p35 12 4.6015625 7.4492188
+point p36 12 4.6015625 11.550781
+point p37 12 5 11.550781
+point p38 12 4.6015625 7.25
+point p39 12 5 7.25
+face p0:73,9 p1:66,9 p2:66,16 p3:73,16 texture=pencils
+face p4:0,9 p5:0,16 p1:64,16 p0:64,9 texture=pencils
+face p6:82,9 p7:75,9 p5:75,16 p4:82,16 texture=pencils
+face p3:0,0 p2:0,7 p7:64,7 p6:64,0 texture=pencils
+face p7:64,7 p2:128,7 p1:128,0 p5:64,0 texture=pencils
+face p8:73,9 p9:66,9 p10:66,16 p11:73,16 texture=pencils
+face p12:0,9 p13:0,16 p9:64,16 p8:64,9 texture=pencils
+face p14:82,9 p15:75,9 p13:75,16 p12:82,16 texture=pencils
+face p11:0,0 p10:0,7 p15:64,7 p14:64,0 texture=pencils
+face p15:64,7 p10:128,7 p9:128,0 p13:64,0 texture=pencils
+face p16:51,20 p17:33,20 p18:33,35 p19:51,35 texture=counter
+face p20:0,0 p21:0,18 p17:31,18 p16:31,0 texture=counter
+face p22:18,39 p23:0,39 p21:0,54 p20:18,54 texture=counter
+face p19:33,0 p18:33,18 p23:64,18 p22:64,0 texture=counter
+face p24:33,57 p25:33,59 p26:50,59 p27:50,57 texture=counter
+face p28:20,39 p29:20,41 p25:51,41 p24:51,39 texture=counter
+face p30:0,61 p31:0,63 p29:17,63 p28:17,61 texture=counter
+face p27:0,57 p26:0,59 p31:31,59 p30:31,57 texture=counter
+face p31:0,37 p26:31,37 p25:31,20 p29:0,20 texture=counter
+face p20:51,20 p21:33,20 p23:33,35 p22:51,35 texture=counter
+face p32:0,0 p33:0,18 p21:31,18 p20:31,0 texture=counter
+face p34:18,39 p35:0,39 p33:0,54 p32:18,54 texture=counter
+face p22:33,0 p23:33,18 p35:64,18 p34:64,0 texture=counter
+face p28:33,57 p29:33,59 p31:50,59 p30:50,57 texture=counter
+face p36:20,39 p37:20,41 p29:51,41 p28:51,39 texture=counter
+face p38:0,61 p39:0,63 p37:17,63 p36:17,61 texture=counter
+face p30:0,57 p31:0,59 p39:31,59 p38:31,57 texture=counter
+face p39:0,37 p31:31,37 p29:31,20 p37:0,20 texture=counter

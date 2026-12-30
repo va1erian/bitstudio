@@ -1,0 +1,43 @@
+# The road. Made by tools/lawn_art/make.py.
+texture tape_lines gfx/tape_lines.png
+point p0 24.234375 0 11.144531
+point p1 20.945312 0 11.347656
+point p2 20.953125 0 20.347656
+point p3 25.628906 0 20.035156
+point p4 17.628906 0 11.140625
+point p5 16.304688 0 20.042969
+point p6 14.875 0 10.546875
+point p7 11.304688 0 18.808594
+point p8 12.585938 0 8.9726562
+point p9 6.9609375 0 16
+point p10 9.9296875 0 6.3945312
+point p11 3.859375 0 13.042969
+point p12 6.4023438 0 3.3789062
+point p13 1.359375 0 10.832031
+point p14 2.0898438 0 1.140625
+point p15 -1.4140625 0 9.4296875
+point p16 -2.1875 0 -0.3125
+point p17 -4.6992188 0 8.328125
+point p18 -6.3945312 0 -1.34375
+point p19 -8.25 0 7.4648438
+point p20 -10.589844 0 -2.0859375
+point p21 -11.921875 0 6.8164062
+point p22 -14.847656 0 -2.6054688
+point p23 -15.589844 0 6.3632812
+point p24 -19.140625 0 -2.7929688
+point p25 -19.273438 0 6.2070312
+point p26 -23.308594 0 -2.7382812
+point p27 -23.09375 0 6.2578125
+face p0:0,64 p1:0,32 p2:64,32 p3:64,64 texture=tape_lines
+face p1:0,32 p4:0,0 p5:64,0 p2:64,32 texture=tape_lines
+face p4:0,64 p6:0,32 p7:64,32 p5:64,64 texture=tape_lines
+face p6:0,32 p8:0,0 p9:64,0 p7:64,32 texture=tape_lines
+face p8:0,64 p10:0,32 p11:64,32 p9:64,64 texture=tape_lines
+face p10:0,32 p12:0,0 p13:64,0 p11:64,32 texture=tape_lines
+face p12:0,64 p14:0,32 p15:64,32 p13:64,64 texture=tape_lines
+face p14:0,32 p16:0,0 p17:64,0 p15:64,32 texture=tape_lines
+face p16:0,64 p18:0,32 p19:64,32 p17:64,64 texture=tape_lines
+face p18:0,32 p20:0,0 p21:64,0 p19:64,32 texture=tape_lines
+face p20:0,64 p22:0,32 p23:64,32 p21:64,64 texture=tape_lines
+face p22:0,32 p24:0,0 p25:64,0 p23:64,32 texture=tape_lines
+face p24:0,64 p26:0,32 p27:64,32 p25:64,64 texture=tape_lines

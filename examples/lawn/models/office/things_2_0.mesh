@@ -1,0 +1,7 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture papers gfx/papers.png
+point p0 -3.84375 0.05859375 11.949219
+point p1 0.6640625 0.05859375 10.308594
+point p2 -0.15625 0.05859375 8.0507812
+point p3 -4.6640625 0.05859375 9.6914062
+face p0:0,0 p1:64,0 p2:64,32 p3:0,32 texture=papers

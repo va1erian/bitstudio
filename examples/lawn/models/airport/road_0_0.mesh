@@ -1,0 +1,73 @@
+# The road. Made by tools/lawn_art/make.py.
+texture blue_lines gfx/blue_lines.png
+point p0 28.316406 0 13.652344
+point p1 23.488281 0 10.871094
+point p2 20.464844 0 19.347656
+point p3 22.496094 0 20.515625
+point p4 18.5 0 9.9804688
+point p5 17.589844 0 18.933594
+point p6 14.210938 0 9.8046875
+point p7 13.898438 0 18.800781
+point p8 10.339844 0 9.6914062
+point p9 9.7890625 0 18.671875
+point p10 6.40625 0 9.328125
+point p11 5.7734375 0 18.304688
+point p12 2.3320312 0 9.125
+point p13 1.8710938 0 18.113281
+point p14 -1.4257812 0 8.9296875
+point p15 -2.3476562 0 17.882812
+point p16 -4.5195312 0 8.4960938
+point p17 -7.1367188 0 17.109375
+point p18 -6.875 0 7.4101562
+point p19 -11.96875 0 14.828125
+point p20 -8.7773438 0 5.5546875
+point p21 -15.8125 0 11.167969
+point p22 -10.105469 0 3.4257812
+point p23 -18.578125 0 6.46875
+point p24 -10.449219 0 1.5390625
+point p25 -19.394531 0 0.5625
+point p26 -9.5898438 0 -0.453125
+point p27 -17.429688 0 -4.8710938
+point p28 -7.9570312 0 -2.5429688
+point p29 -14.164062 0 -9.0585938
+point p30 -5.96875 0 -3.9804688
+point p31 -9.6523438 0 -12.191406
+point p32 -3.3554688 0 -4.5351562
+point p33 -4.5273438 0 -13.457031
+point p34 0.05859375 0 -4.6171875
+point p35 0.0390625 0 -13.617188
+point p36 3.9726562 0 -4.515625
+point p37 4.109375 0 -13.515625
+point p38 8.0625 0 -4.5
+point p39 8.0039062 0 -13.5
+point p40 12.066406 0 -4.5664062
+point p41 11.988281 0 -13.566406
+point p42 16.003906 0 -4.5703125
+point p43 16.035156 0 -13.570312
+point p44 19.980469 0 -4.5429688
+point p45 20.046875 0 -13.542969
+point p46 23.984375 0 -4.5117188
+point p47 24.03125 0 -13.511719
+face p0:0,32 p1:0,0 p2:64,0 p3:64,32 texture=blue_lines
+face p1:0,64 p4:0,32 p5:64,32 p2:64,64 texture=blue_lines
+face p4:0,32 p6:0,0 p7:64,0 p5:64,32 texture=blue_lines
+face p6:0,64 p8:0,32 p9:64,32 p7:64,64 texture=blue_lines
+face p8:0,32 p10:0,0 p11:64,0 p9:64,32 texture=blue_lines
+face p10:0,64 p12:0,32 p13:64,32 p11:64,64 texture=blue_lines
+face p12:0,32 p14:0,0 p15:64,0 p13:64,32 texture=blue_lines
+face p14:0,64 p16:0,32 p17:64,32 p15:64,64 texture=blue_lines
+face p16:0,32 p18:0,0 p19:64,0 p17:64,32 texture=blue_lines
+face p18:0,64 p20:0,32 p21:64,32 p19:64,64 texture=blue_lines
+face p20:0,32 p22:0,0 p23:64,0 p21:64,32 texture=blue_lines
+face p22:0,64 p24:0,32 p25:64,32 p23:64,64 texture=blue_lines
+face p24:0,32 p26:0,0 p27:64,0 p25:64,32 texture=blue_lines
+face p26:0,64 p28:0,32 p29:64,32 p27:64,64 texture=blue_lines
+face p28:0,32 p30:0,0 p31:64,0 p29:64,32 texture=blue_lines
+face p30:0,64 p32:0,32 p33:64,32 p31:64,64 texture=blue_lines
+face p32:0,32 p34:0,0 p35:64,0 p33:64,32 texture=blue_lines
+face p34:0,64 p36:0,32 p37:64,32 p35:64,64 texture=blue_lines
+face p36:0,32 p38:0,0 p39:64,0 p37:64,32 texture=blue_lines
+face p38:0,64 p40:0,32 p41:64,32 p39:64,64 texture=blue_lines
+face p40:0,32 p42:0,0 p43:64,0 p41:64,32 texture=blue_lines
+face p42:0,64 p44:0,32 p45:64,32 p43:64,64 texture=blue_lines
+face p44:0,32 p46:0,0 p47:64,0 p45:64,32 texture=blue_lines
