@@ -46,11 +46,16 @@ fn spill(i: u16) {
     space.play(SPLASH, place, 40.0);
 }
 
+// Turns around the first car in a puddle that can be: next to it may be one that has peace.
+fn catches(place: vec) -> bool {
+    for i in 0..CARS { if touches(i, place, WET) && upset(i) { return true; } }
+    false
+}
+
 fn mind_puddles() {
     for (e: Entity, pos: Pos, puddle: mut Puddle) {
         puddle.left -= 1;
-        let i = who_touches(pos.at, WET);
-        let is_hit = i < CARS && upset(i);
+        let is_hit = catches(pos.at);
         if is_hit {
             space.play(SPLASH, pos.at, 40.0);
             for n in 0..3 { raise(pos.at + vec(n as fix - 1.0, 0.3, 0.0), DROPS); }
@@ -59,17 +64,24 @@ fn mind_puddles() {
     }
 }
 
-// How far to the right of a car a puddle lies that it is about to drive into, or NO_PUDDLE.
+// How far to the right of a car the nearest puddle lies that it is about to drive into, or
+// NO_PUDDLE. From nearer than this nobody gets out of its way in time.
 let NO_PUDDLE: fix = 100.0;
+let SEES_WET: fix = 18.0;
 
 fn puddle_before(i: u16) -> fix {
     let way = ahead(course[i]);
+    let mut nearest = SEES_WET;
     let mut found = NO_PUDDLE;
     for (pos: Pos, Puddle) {
         let off = pos.at - at[i];
-        if off.x.abs() < 11.0 && off.z.abs() < 11.0 {
+        if off.x.abs() < SEES_WET && off.z.abs() < SEES_WET {
+            let before = off.dot(way);
             let right = off.x * way.z - off.z * way.x;
-            if off.dot(way) > 1.0 && right.abs() < 1.9 { found = right; }
+            if before > 1.0 && before < nearest && right.abs() < 1.9 {
+                nearest = before;
+                found = right;
+            }
         }
     }
     found

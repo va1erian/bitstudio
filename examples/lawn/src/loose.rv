@@ -77,12 +77,12 @@ fn move_loose() {
     }
 }
 
+fn touches(i: u16, place: vec, reach: fix) -> bool {
+    (at[i].x - place.x).abs() < reach && (at[i].z - place.z).abs() < reach && at[i].y < place.y + 1.0 && speed[i] > 0.03
+}
+
 // The car that is nearer to a place than `reach`, or CARS.
 fn who_touches(place: vec, reach: fix) -> u16 {
-    for i in 0..CARS {
-        if (at[i].x - place.x).abs() < reach && (at[i].z - place.z).abs() < reach && at[i].y < place.y + 1.0 && speed[i] > 0.03 {
-            return i;
-        }
-    }
+    for i in 0..CARS { if touches(i, place, reach) { return i; } }
     CARS
 }
