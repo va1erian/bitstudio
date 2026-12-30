@@ -10,6 +10,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "clay"), str(HERE.parent / "undergr
 import bpy  # noqa: E402, F401 - `bmesh` is found only after it
 
 import airport_models  # noqa: E402
+import airport_surfaces  # noqa: E402
 import bake  # noqa: E402
 import buildings  # noqa: E402
 import cars  # noqa: E402
@@ -19,10 +20,11 @@ import office_models  # noqa: E402
 import pickups  # noqa: E402
 import props  # noqa: E402
 import street_models  # noqa: E402
+import street_surfaces  # noqa: E402
 import words  # noqa: E402
 
 MODELS = {**cars.MODELS, **props.MODELS, **buildings.MODELS, **grounds.MODELS, **words.MODELS, **pickups.MODELS,
-          **office_models.MODELS, **airport_models.MODELS, **street_models.MODELS,
+          **office_models.MODELS, **airport_models.MODELS, **airport_surfaces.MODELS, **street_models.MODELS, **street_surfaces.MODELS,
           "ramp": lambda: props.ramp_model(garden.RAMP_LONG, garden.RAMP_WIDE, garden.RAMP_HIGH)}
 ROUND = cars.ROUND | props.ROUND | pickups.ROUND
 LAWN = (0.10, 0.20, 0.04)

@@ -96,7 +96,7 @@ Solids that only touch or are pushed into each other are drawn in the wrong orde
 ## Fine models on few faces
 
 Lawn Rally builds each part twice (`tools/lawn_art/kit.py`): round and bevelled for the picture, and with few corners for the game. `bake.py` has Cycles
-bake the first onto the second. All its models take about a minute.
+bake the first onto the second. Its 186 models take some minutes.
 
 - **Only light from the sky is baked**, so that a thing is dark where it touches another. The sun is the game's, as things turn in it.
 - 8 samples are enough at 4 times the size of the texture, as each pixel of the game is then the mean of 16.
@@ -108,7 +108,7 @@ bake the first onto the second. All its models take about a minute.
 ```bash
 pip install bpy==5.3.1 numpy pillow shapely          # Python 3.13
 python tools/lawn_art/make.py                        # bakes and composes; needs no program Blender and no stand-in
-python tools/lawn_art/make.py --compose              # after a change of placing.py
+python tools/lawn_art/make.py --compose              # after a change of where things stand, as in garden.py
 ```
 
 ## A whole place

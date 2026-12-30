@@ -4,7 +4,7 @@ import numpy as np
 
 import plan
 import rooms
-from plan import FOUR, TWO, Put, gray
+from plan import TWO, Put, gray
 from rooms import Wall
 from route import along, kerbs
 
@@ -63,7 +63,7 @@ def _pavement(road) -> list[Put]:
 
 def _things(road) -> list[Put]:
     post, bench, tree = {"solid": (1.2, 1.2)}, {"solid": (7.4, 2.6)}, {"solid": (3.0, 3.0)}
-    chair, table, bin_ = {"solid": (2.4, 2.4)}, {"solid": (3.6, 3.6)}, {"solid": (3.8, 4)}
+    chair, bin_ = {"solid": (2.4, 2.4)}, {"solid": (3.8, 4)}
     paper = {"shadow": False}
     return [
         Put("van", *VAN, 90),

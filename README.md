@@ -59,8 +59,8 @@ in the evening and lights its lamps, and each brings another instrument into the
 
 ![Six toy cars race through a garden, on the PC, the PlayStation and the Nintendo 64](docs/images/lawn.png)
 
-*[Lawn Rally](examples/lawn), the sequel to Clay Rally in 3D: six toy cars race around a house, through a barn and
-over a ramp, with the camera behind yours. On the PC, the PlayStation and the Nintendo 64.*
+*[Lawn Rally](examples/lawn), the sequel to Clay Rally in 3D: six toy cars race around a house, through an office,
+down a street and across an airport, with the camera behind yours. On the PC, the PlayStation and the Nintendo 64.*
 
 ```rust
 let STAR = image("gfx/star.png", 8, 8);

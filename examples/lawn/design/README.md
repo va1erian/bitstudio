@@ -1,6 +1,6 @@
 # Lawn Rally: the design
 
-Status: the first piece is built, which is one car to drive, five rivals and one track, on all three machines of a 3D project.
+Status: the first piece is built, which is one car to drive, five rivals and four tracks, on all three machines of a 3D project.
 Everything under [What comes next](#what-comes-next) is a proposal.
 
 ## In short
@@ -19,7 +19,7 @@ Everything under [What comes next](#what-comes-next) is a proposal.
 
 ## Items
 
-- **Parcels** lie in four rows of three. In a track they are things of the level, `thing parcel x y z`, which `placing.py` lines up like the cones. One
+- **Parcels** lie in four rows of three. In a track they are things of the level, `thing parcel x y z`, and the file of each track says at which stops they lie (`parcels` in `garden.py`). One
   that was taken is back after 80 frames, so that whoever comes a few lengths later finds one too.
 - **Nothing gives a spurt for free**, as the first player found those of the first drift too easy to get. The key makes a slide earn twice as much, and
   who does not slide has nothing of it. The rivals earn no spurts, and drive 4% faster with it.
@@ -53,14 +53,33 @@ A **stop** is a place in the middle of the road, 4 units from the one before. `t
 that one draws, and with them the best line and how fast one can go there. The game counts laps by them, the rivals drive by them, and
 the tool lines things up along them.
 
+## The other tracks
+
+All are as large as the garden, and each has one ramp and four rows of parcels.
+
+| | Stops | A lap with a scripted driver | What it is about |
+|---|---|---|---|
+| Office | 188 | 32 to 34 s | the slowest: narrow bends between the desks, two rooms to go through, and a turn among the servers |
+| Street | 184 | 31 to 33 s | two long straights, below the van and beside the parked cars, and the yard at the end |
+| Airport | 181 | 30 to 33 s | wide bends across the hall, with a ramp right after the start, and out on the field below the plane |
+
+A track is a class in `tools/lawn_art` made from `plan.Place`: the points that the road goes through, what the ground is made of, what stands there, and the light. The tool makes a level, its meshes and its
+chart of it, and adds its stops to the tables in `route.rv`. In the game `tracks.rv` lists the levels, and only it knows where in the tables a track begins.
+
+A track has a **stage** of its own, so that only the one that is driven is in memory. Consoles would not have room for all four. With stages a PlayStation game
+is a disc, which takes about a second to load a track, and so the chosen one is loaded only once the choice rests for 24 frames.
+
 ## What it costs
 
 *Measured* in the emulators that BitStudio plays with, not on consoles.
 
 | | Room | Speed |
 |---|---|---|
-| PlayStation | 45% of the memory, 43% of the room for textures | over a lap, four of ten pictures are in time for 30 a second and nearly all others for 20 |
-| Nintendo 64 | 60% of the memory | 30 pictures a second over a lap |
+| PlayStation | 43% of the memory, 58% of the room for textures | over a lap of the garden, four of ten pictures are in time for 30 a second and nearly all others for 20 |
+| Nintendo 64 | 68% of the memory | 30 pictures a second over a lap |
+
+The new tracks cost about as much. In the first 19 seconds of a race the systems run 804 times on a PlayStation in the garden, 820 in the office, 922 in the street and 785 at the
+airport, and a Nintendo 64 is never late on any of them.
 
 The race goes on as fast when a picture is late: what moves takes the steps that are missing (`go` in `main.rv`). Neither emulator counts
 the time of the drawing chip, so a console may show fewer pictures than that. Large faces before the camera are what a Nintendo 64 is slowest at.
@@ -87,5 +106,5 @@ In this order, as each step makes the next one worth more:
 2. **More items** than the [four there are](#items). A garden has a hose, a sprinkler, a mole.
 3. **Living things that cross the road**: a cat that lies down on the line, hens at the barn, a mower that comes around once a lap.
 4. **More tracks in the same garden**: at dusk with lamps, after rain with puddles, the other way around. They need no new models.
-5. **More places**: the attic, the beach, a building site. Each needs a plan, some thirty models and a day.
+5. **More places** than the garden, [the office, the street and the airport](#the-other-tracks): the attic, the beach, a building site. Each needs a plan and some thirty models.
 6. **Two players**, one half of the screen each. A PlayStation could not draw that as it is.

@@ -1,11 +1,11 @@
-"""Makes the pictures, models and the level of `examples/lawn` from 3D models: Blender builds
+"""Makes the pictures, models and the levels of `examples/lawn` from 3D models: Blender builds
 and bakes them, and the rest reduces them to what the consoles draw.
 
 Needs `pip install bpy==5.3.1 numpy pillow shapely`, which is Blender as a module of Python.
 
-    python tools/lawn_art/make.py                 bakes everything, in a minute
+    python tools/lawn_art/make.py                 bakes everything, in some minutes
     python tools/lawn_art/make.py gnome car_red   bakes these again
-    python tools/lawn_art/make.py --compose       uses the renders there are, for the garden's plan
+    python tools/lawn_art/make.py --compose       uses the renders there are, for the plans of the tracks
 """
 
 import os
