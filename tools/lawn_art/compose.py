@@ -19,7 +19,7 @@ from tracks import PLACES
 
 # Models that the game itself draws, wherever the race is.
 CARS = [f"{kind}_{color}" for kind in ("car", "far") for color in ("red", "black", "white", "yellow", "violet", "blue")]
-ALWAYS = {*CARS, "wheel"}
+ALWAYS = {*CARS, "wheel", "key", "parcel", "puddle", "tennis"}
 
 
 def pictures(models: yard.Models, names, game: pathlib.Path) -> None:
@@ -62,7 +62,7 @@ class Composer:
         buildings = place.buildings(self.models)
         for name, (built, _) in buildings.items():
             built.mesh.write(self.game / f"models/{name}.mesh")
-        puts, loose = place.puts(road), place.loose(road)
+        puts, loose = place.puts(road), place.loose(road) + place.parcel_rows(road)
         for name in {put.what for put in puts + loose} - place.strewn:
             self.mesh(name)
         shadows = yard.Shadows(place, self._shaded(place, buildings, puts))

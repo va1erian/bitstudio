@@ -98,6 +98,7 @@ class Airport(plan.Place):
              "cooler": TWO, "tug": TWO, "baggage_cart": TWO, "fuel": TWO, "stairs": TWO, "belt": TWO, "sign": TWO, "sign_left": TWO, "neck_pillow": TWO,
              "toy_plane": TWO, "chocks": TWO, "field_lamp": TWO}
     atlas = (256, 256)
+    parcels = (42, 67, 110, 161)
     walls = (*(box for wall in (*WALLS, *FENCES) for box in wall.boxes()), *WHEELS)
 
     def tile(self, x, z, dice):

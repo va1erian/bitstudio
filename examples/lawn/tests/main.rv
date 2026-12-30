@@ -1,8 +1,10 @@
-// What a car can do in the garden, and what a race counts. That one can be won from the start to
+// What a car can do, mostly in the garden, and what a race counts. That one can be won from the start to
 // the finish is tested on all machines, in `crates/rivet-project/tests/lawn.rs`.
 
-fn begin() {
-    open_track(0);
+fn begin() { race_on(0); }
+
+fn race_on(which: u16) {
+    open_track(which);
     reset_rivals();
     line_up();
     make_shadows();
@@ -11,8 +13,10 @@ fn begin() {
 }
 
 // Puts the player's car alone on the road, at a stop.
-fn go_to(stop: u16) {
-    begin();
+fn go_to(stop: u16) { go_to_track(0, stop); }
+
+fn go_to_track(which: u16, stop: u16) {
+    race_on(which);
     // The others are far away.
     for i in 1..CARS { put_car(i, vec(-80.0, 0.0, -60.0), 0); }
     put_car(ADA, stop_at(stop), way_at(stop));
@@ -60,7 +64,7 @@ test "in a slide the nose turns further than the car goes, and the wheel straigh
 test "with the wheel all the way in the car spins, and earns nothing" {
     throw_car();
     let mut frames: u16 = 0;
-    while drift.spins == 0 {
+    while spins[ADA] == 0 {
         wait(1);
         frames += 1;
         expect(frames < 90);
@@ -68,7 +72,7 @@ test "with the wheel all the way in the car spins, and earns nothing" {
     // There is time to catch it.
     expect(frames > 25);
     wait(SPIN_FRAMES as u16 + 2);
-    expect(drift.spins == 0 && drift.side == 0.0 && spurt[ADA] == 0);
+    expect(spins[ADA] == 0 && drift.side == 0.0 && spurt[ADA] == 0);
     expect(nose[ADA].abs() < 1500.0 && speed[ADA] < 0.2);
 }
 
@@ -80,7 +84,7 @@ test "the wheel against it catches the slide" {
     for n in 0..15 {
         wait(1);
         // Also with the button still held it does not begin one to the other side, or brake.
-        expect(drift.side != -1.0 && drift.spins == 0);
+        expect(drift.side != -1.0 && spins[ADA] == 0);
     }
     expect(drift.side == 0.0 && speed[ADA] > DRIFTS_FROM);
     // Only when it is pressed again. The pool is near by now.
@@ -109,10 +113,10 @@ test "a long slide pays with a spurt, and a short one does not" {
     }
 }
 
-test "nobody leaves the garden" {
-    // Straight on from several places of the road, over grass and beds and into what is there.
+// Straight on from several places of the road, over grass and beds and into what is there.
+fn drive_straight_on(which: u16) {
     for n in 0..7 {
-        go_to(n as u16 * 21);
+        go_to_track(which, n as u16 * 21);
         speed[ADA] = SPURTING;
         hold(a);
         for frame in 0..260 {
@@ -122,6 +126,29 @@ test "nobody leaves the garden" {
         }
         release(a);
         wait(1);
+    }
+}
+
+test "nobody leaves the garden" { drive_straight_on(0); }
+test "nobody leaves the office" { drive_straight_on(1); }
+test "nobody leaves the street" { drive_straight_on(2); }
+test "nobody leaves the airport" { drive_straight_on(3); }
+
+// The stops before the ramps.
+let RAMPS: [u16; TRACKS] = [58, 37, 68, 9];
+
+test "the ramp of each track throws a car into the air, and it comes down again" {
+    for which in 0..TRACKS {
+        go_to_track(which, RAMPS[which]);
+        speed[ADA] = FASTEST;
+        hold(a);
+        let mut highest: fix = 0.0;
+        for n in 0..100 {
+            wait(1);
+            if aloft[ADA] { highest = highest.max(at[ADA].y); }
+        }
+        expect(highest > 1.5 && !aloft[ADA]);
+        release(a);
     }
 }
 
@@ -252,6 +279,27 @@ test "the camera sees the car with a wall behind it" {
     jump_camera();
     wait(20);
     expect(eye.back < BACK - 1.0);
+}
+
+test "left and right pick a track, which is there once the choice rests" {
+    go_to(0);
+    run(pick_track);
+    wait(2);
+    press(left);
+    wait(3);
+    // Not yet, as it may go on to another one.
+    expect(chosen == TRACKS - 1 && track == 0);
+    wait(RESTS as u16 + 2);
+    expect(track == TRACKS - 1 && mode == Mode::Pick);
+    press(right);
+    wait(3);
+    press(right);
+    wait(3);
+    expect(chosen == 1 && track == TRACKS - 1);
+    // Whoever does not wait gets the one that is shown, too.
+    press(a);
+    wait(3);
+    expect(track == 1 && stops == STOP_COUNTS[1]);
 }
 
 test "the first of two is who has passed more" {

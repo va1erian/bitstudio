@@ -9,16 +9,20 @@ let NEAR_ENOUGH: fix = 26.0;
 
 let mut puff_at: [vec; PUFFS] = [vec(0.0, 0.0, 0.0); PUFFS];
 let mut puff_age: [u8; PUFFS] = [GONE; PUFFS];
+let mut puff_tint: [color; PUFFS] = [DUSTY; PUFFS];
 let mut newest: u16 = 0;
 
 let DUSTY = color(214, 190, 150);
 let HALF_PAID = color(255, 214, 40);
 let WHOLE_PAID = color(255, 110, 20);
 
-fn raise_dust(where: vec) {
+fn raise_dust(where: vec) { raise(where, DUSTY); }
+
+fn raise(where: vec, tint: color) {
     newest = if newest == PUFFS - 1 { 0 } else { newest + 1 };
     puff_at[newest] = where;
     puff_age[newest] = 0;
+    puff_tint[newest] = tint;
 }
 
 fn slides(i: u16) -> bool {
@@ -47,7 +51,7 @@ system draw_dust {
             let size = 0.45 + puff_age[n] as fix * 0.025;
             // One right before the camera would hide the road.
             if (puff_at[n] - camera.at).length() > 3.2 {
-                space.board(PUFF, puff_age[n] / 7, puff_at[n], size, DUSTY);
+                space.board(PUFF, puff_age[n] / 7, puff_at[n], size, puff_tint[n]);
             }
         }
     }

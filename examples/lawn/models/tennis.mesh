@@ -1,0 +1,34 @@
+# One of the models: tennis. Made by tools/lawn_art/make.py.
+texture skin gfx/tennis.png
+point p0 -0.23046875 -0.37109375 -0.70703125
+point p1 0.6015625 -0.37109375 -0.4375
+point p2 0 -0.83203125 0
+point p3 0.6015625 -0.37109375 0.4375
+point p4 -0.74609375 -0.37109375 0
+point p5 -0.23046875 -0.37109375 0.70703125
+point p6 0.74609375 0.37109375 0
+point p7 0.23046875 0.37109375 -0.70703125
+point p8 -0.6015625 0.37109375 -0.4375
+point p9 -0.6015625 0.37109375 0.4375
+point p10 0.23046875 0.37109375 0.70703125
+point p11 0 0.83203125 0
+face p0:27,0 p1:13,0 p2:23,13 texture=skin
+face p3:7,15 p2:23,13 p1:13,0 texture=skin
+face p4:12,45 p0:0,38 p2:2,49 texture=skin
+face p5:24,38 p4:12,45 p2:22,49 texture=skin
+face p3:7,15 p5:17,25 p2:23,13 texture=skin
+face p6:0,4 p3:7,15 p1:13,0 texture=skin
+face p7:37,27 p1:44,39 p0:48,29 texture=skin
+face p8:12,31 p0:0,38 p4:12,45 texture=skin
+face p9:12,31 p4:12,45 p5:24,38 texture=skin
+face p10:11,64 p5:22,62 p3:18,52 texture=skin
+face p7:37,27 p6:30,39 p1:44,39 texture=skin
+face p8:12,31 p7:2,27 p0:0,38 texture=skin
+face p9:43,0 p8:49,15 p4:56,4 texture=skin
+face p10:22,27 p9:12,31 p5:24,38 texture=skin
+face p6:4,52 p10:11,64 p3:18,52 texture=skin
+face p11:26,29 p6:30,39 p7:37,27 texture=skin
+face p11:32,13 p7:39,25 p8:49,15 texture=skin
+face p11:32,13 p8:49,15 p9:43,0 texture=skin
+face p11:32,13 p9:43,0 p10:29,0 texture=skin
+face p11:0,62 p10:11,64 p6:4,52 texture=skin

@@ -111,6 +111,7 @@ class Street(plan.Place):
              "bistro_chair": TWO, "kiosk": TWO, "bench": TWO, "street_tree": TWO, "lamp": TWO, "hydrant": TWO, "skip": TWO, "bin": TWO,
              "letterbox": TWO, "sign": TWO, "sign_left": TWO, "pigeon": TWO}
     atlas = (256, 256)
+    parcels = (34, 84, 116, 168)
     walls = (*(box for wall in (*WALLS, *FENCES) for box in wall.boxes()), *WHEELS)
 
     def tile(self, x, z, dice):

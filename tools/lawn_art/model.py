@@ -16,14 +16,15 @@ import cars  # noqa: E402
 import grounds  # noqa: E402
 import garden  # noqa: E402
 import office_models  # noqa: E402
+import pickups  # noqa: E402
 import props  # noqa: E402
 import street_models  # noqa: E402
 import words  # noqa: E402
 
-MODELS = {**cars.MODELS, **props.MODELS, **buildings.MODELS, **grounds.MODELS, **words.MODELS, **office_models.MODELS, **airport_models.MODELS, **street_models.MODELS,
-         
+MODELS = {**cars.MODELS, **props.MODELS, **buildings.MODELS, **grounds.MODELS, **words.MODELS, **pickups.MODELS,
+          **office_models.MODELS, **airport_models.MODELS, **street_models.MODELS,
           "ramp": lambda: props.ramp_model(garden.RAMP_LONG, garden.RAMP_WIDE, garden.RAMP_HIGH)}
-ROUND = cars.ROUND | props.ROUND
+ROUND = cars.ROUND | props.ROUND | pickups.ROUND
 LAWN = (0.10, 0.20, 0.04)
 
 

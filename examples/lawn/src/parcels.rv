@@ -1,0 +1,42 @@
+// Parcels lie across the road in rows, and each has an item in it. A track says where they
+// are, and they are back a few seconds after somebody took them.
+
+let PARCEL = mesh("models/parcel.mesh");
+
+// `away` is how many frames it is not there.
+struct Parcel { away: u16 = 0 }
+
+// Always there, as the others take them where nobody looks.
+@place(always, PARCEL) fn parcel(at: vec) -> Entity { spawn(Pos { at: at }, Parcel { }) }
+
+// Soon enough for whoever comes a few lengths later.
+let COMES_BACK: u16 = 80;
+let TAKES: fix = 1.4;
+
+fn bring_parcels() {
+    for (parcel: mut Parcel) { parcel.away = 0; }
+}
+
+fn mind_parcels() {
+    for (pos: Pos, parcel: mut Parcel) {
+        if parcel.away > 0 {
+            parcel.away -= 1;
+        } else {
+            let i = who_touches(pos.at, TAKES);
+            if i < CARS {
+                parcel.away = COMES_BACK;
+                get_item(i);
+                space.play(TAKEN, pos.at, 30.0);
+            }
+        }
+    }
+}
+
+system draw_parcels {
+    let up = vec(0.0, sin((whirl >> 8) as u8) * 0.12, 0.0);
+    for (pos: Pos, parcel: Parcel) {
+        if parcel.away == 0 && (pos.at - camera.at).length() < PARCELS_SEEN {
+            space.draw(PARCEL, pos.at + up, whirl, 0, 0, WHITE);
+        }
+    }
+}

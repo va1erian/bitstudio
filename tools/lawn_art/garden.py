@@ -156,6 +156,7 @@ class Garden(plan.Place):
              "watering_can": TWO, "table": TWO, "wagon": TWO, "pool": TWO, "gnome": FOUR, "kennel": FOUR, "sign": FOUR,
              "sign_left": FOUR}
     roofs = (HOUSE, BARN)
+    parcels = (21, 53, 88, 116)
     walls = (HOUSE, *garden_house.barn_walls(), *plan.EDGE)
 
     def ground_high(self, x, z):

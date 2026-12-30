@@ -1,0 +1,7 @@
+# One of the models: puddle. Made by tools/lawn_art/make.py.
+texture skin gfx/puddle.png
+point p0 -2 0 2
+point p1 2 0 2
+point p2 2 0 -2
+point p3 -2 0 -2
+face p0:0,0 p1:64,0 p2:64,64 p3:0,64 texture=skin

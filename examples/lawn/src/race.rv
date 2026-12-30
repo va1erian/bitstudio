@@ -36,6 +36,7 @@ fn line_up() {
     clock = 0;
     arrived = 0;
     put_up_loose();
+    reset_items();
     for place in 0..CARS {
         let i = GRID[place];
         // Two and two, a stop apart, with the first a little ahead.

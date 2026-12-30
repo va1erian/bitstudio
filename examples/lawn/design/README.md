@@ -17,6 +17,20 @@ Everything under [What comes next](#what-comes-next) is a proposal.
 - **The rivals are the same people.** Bruno does not go around anybody and is hard to push. Clara drives the best line and is
   fastest in bends. Diego is fastest on straights and lies in every bend for the look of it. Emma keeps to the outside, and Frank wakes up in the last lap.
 
+## Items
+
+- **Parcels** lie in four rows of three. In a track they are things of the level, `thing parcel x y z`, which `placing.py` lines up like the cones. One
+  that was taken is back after 80 frames, so that whoever comes a few lengths later finds one too.
+- **Nothing gives a spurt for free**, as the first player found those of the first drift too easy to get. The key makes a slide earn twice as much, and
+  who does not slide has nothing of it. The rivals earn no spurts, and drive 4% faster with it.
+- **Items close a race up**: the first gets puddles, and those behind balls (`BY_PLACE` in `items.rv`).
+- **Who was hit has two seconds of peace.** Turning around takes half a second and most of the speed.
+- **One can do something about each**: a ball leans only a little towards a car, and is announced. A spring jumps over it, and over puddles. The rivals see two of three puddles.
+- *Measured* in eight races with a scripted driver, who uses each item at once: about 25 items are used in a race, each car is hit two or three times, and the driver comes in
+  anywhere from 2nd to 6th, with all six cars within six to eight seconds. Without items the same driver is among the first three.
+- **They cost little.** In the first 25 seconds of a race the systems run 1,022 times on a PlayStation, where it was 1,101 times without items, and a Nintendo 64 is as fast as before.
+  To have room for all faces, a console shows the flat pictures of what is far away up to 72 units, and no longer 90.
+
 ## The garden
 
 A unit is about 20 cm of the garden, and a car is 2.2 units long. The garden is 176 by 144 units, and a lap is 588, which takes 23 to
@@ -45,8 +59,8 @@ the tool lines things up along them.
 
 | | Room | Speed |
 |---|---|---|
-| PlayStation | 44% of the memory, 42% of the room for textures | over a lap, four of ten pictures are in time for 30 a second and nearly all others for 20 |
-| Nintendo 64 | 59% of the memory | 30 pictures a second over a lap |
+| PlayStation | 45% of the memory, 43% of the room for textures | over a lap, four of ten pictures are in time for 30 a second and nearly all others for 20 |
+| Nintendo 64 | 60% of the memory | 30 pictures a second over a lap |
 
 The race goes on as fast when a picture is late: what moves takes the steps that are missing (`go` in `main.rv`). Neither emulator counts
 the time of the drawing chip, so a console may show fewer pictures than that. Large faces before the camera are what a Nintendo 64 is slowest at.
@@ -70,7 +84,7 @@ In this order, as each step makes the next one worth more:
 
 1. **Drive it more.** The first player found the drift of Clay Rally too easy, which is why there is a slide now. Its numbers are in
    `handling.rv`, and were found with a driver that never errs.
-2. **Items**, which Clay Rally has: a lump that rolls ahead, a puddle, a spring. A garden has others too: a hose, a sprinkler, a mole.
+2. **More items** than the [four there are](#items). A garden has a hose, a sprinkler, a mole.
 3. **Living things that cross the road**: a cat that lies down on the line, hens at the barn, a mower that comes around once a lap.
 4. **More tracks in the same garden**: at dusk with lamps, after rain with puddles, the other way around. They need no new models.
 5. **More places**: the attic, the beach, a building site. Each needs a plan, some thirty models and a day.

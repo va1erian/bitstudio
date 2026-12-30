@@ -105,6 +105,7 @@ class Office(plan.Place):
     flora = frozenset(("pencils", "papers", "mug", "stapler", "tape", "basket"))
     sides = {"binders": TWO, "archive": TWO, "desk": TWO, "chair": FOUR, "rack": TWO, "plant": TWO, "copier": TWO, "cooler": TWO,
              "round_table": TWO, "note": FOUR, "note_left": FOUR, "stapler": TWO, "mug": TWO, "basket": TWO, "tape": TWO}
+    parcels = (17, 67, 94, 137)
     walls = (*(box for wall in WALLS for box in wall.boxes()), *LEGS)
 
     def tile(self, x, z, dice):

@@ -25,6 +25,9 @@ let mut aloft: [bool; CARS] = [false; CARS];
 let mut shove: [vec; CARS] = [vec(0.0, 0.0, 0.0); CARS];
 // The frames its spurt still lasts.
 let mut spurt: [u8; CARS] = [0; CARS];
+// The frames until a car has turned around that lost its hold, and how far it turns in each.
+let mut spins: [u8; CARS] = [0; CARS];
+let mut spin_way: [fix; CARS] = [0.0; CARS];
 
 // How far a car keeps from walls, and what is lower than this is no wall.
 let REACH: fix = 0.9;
@@ -47,6 +50,7 @@ fn put_car(i: u16, place: vec, yaw: u16) {
     aloft[i] = false;
     shove[i] = vec(0.0, 0.0, 0.0);
     spurt[i] = 0;
+    spins[i] = 0;
     level_out(i);
 }
 
@@ -68,6 +72,21 @@ fn go_on(i: u16) {
         at[i].z += way.z;
     }
     fall(i);
+}
+
+// Turns a car around once, to the right with a `way` of 1, until it points where it goes.
+fn spin_out(i: u16, way: fix) {
+    spins[i] = SPIN_FRAMES;
+    spurt[i] = 0;
+    // A full turn is 2048 for each of 32 frames, and it may have begun already.
+    spin_way[i] = way * 2048.0 - nose[i] * 0.03125;
+}
+
+fn spin_around(i: u16) {
+    spins[i] -= 1;
+    let turned = (nose[i] as i32 + spin_way[i] as i32) as i16;
+    nose[i] = turned as fix;
+    speed[i] = speed[i] * SPIN_COSTS;
 }
 
 // What a wall takes: the speed that went into it. The car is turned along it.

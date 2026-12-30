@@ -52,7 +52,6 @@ let DRAG: fix = 0.009;
 let GRIPS: fix = 0.05;
 // Around in so many frames, and what is left of the speed after each.
 let SPIN_FRAMES: u8 = 32;
-let SPIN: fix = 1690.0;
 let SPIN_COSTS: fix = 0.965;
 // Only a slide at more than 15 degrees earns something, and the more the faster it is: about 80
 // in a frame. So a short spurt takes most of a second of it, and a long one two bends in one go.

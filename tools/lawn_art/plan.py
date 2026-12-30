@@ -85,6 +85,8 @@ class Place:
     roofs: tuple = ()
     # Areas that nobody gets into.
     walls: tuple = ()
+    # The stops with a row of three parcels across the road, which goes about straight on there.
+    parcels: tuple = ()
 
     def ground_high(self, x: float, z: float) -> float:
         """How high the ground is."""
@@ -113,6 +115,11 @@ class Place:
     def loose(self, road) -> list[Put]:
         """What flies away when a car hits it."""
         return []
+
+    def parcel_rows(self, road) -> list[Put]:
+        """What one takes in passing. The middle of a parcel is 1 above the ground."""
+        spots = [road.beside(stop, aside)[:2] for stop in self.parcels for aside in (-2.6, 0, 2.6)]
+        return [Put("parcel", x, z, y=self.ground_high(x, z) + 1) for x, z in spots]
 
     def buildings(self, models) -> dict:
         """What is as large as the place, by its name: a `structures.Built`, and what it is drawn behind."""
