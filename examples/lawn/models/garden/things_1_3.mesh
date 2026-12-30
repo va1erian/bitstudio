@@ -1,0 +1,200 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture blocks gfx/blocks.png
+texture watering_can gfx/watering_can.png
+texture pot gfx/pot.png
+texture bush gfx/bush.png
+texture daisies gfx/daisies.png
+point p0 -8.3242188 0 -7.8515625
+point p1 -8.3242188 0.6015625 -7.8515625
+point p2 -7.8046875 0.6015625 -6.9960938
+point p3 -7.8046875 0 -6.9960938
+point p4 -13.445312 0 -4.7226562
+point p5 -13.445312 0.6015625 -4.7226562
+point p6 -12.925781 0 -3.8671875
+point p7 -12.925781 0.6015625 -3.8671875
+point p8 -10.230469 0 -2.3554688
+point p9 -10.210938 1.6992188 -2.2851562
+point p10 -9.59375 1.6992188 -2.203125
+point p11 -9.5585938 0 -2.265625
+point p12 -10.765625 0 -1.9414062
+point p13 -10.703125 1.6992188 -1.90625
+point p14 -10.855469 0 -1.2695312
+point p15 -10.785156 1.6992188 -1.2890625
+point p16 -10.441406 0 -0.734375
+point p17 -10.40625 1.6992188 -0.796875
+point p18 -9.7695312 0 -0.64453125
+point p19 -9.7890625 1.6992188 -0.71484375
+point p20 -9.234375 0 -1.0585938
+point p21 -9.296875 1.6992188 -1.09375
+point p22 -9.1445312 0 -1.7304688
+point p23 -9.2148438 1.6992188 -1.7109375
+point p24 -9.8867188 0.5 -2.125
+point p25 -9.1171875 1.7695312 -3.3125
+point p26 -8.9453125 1.6640625 -3.3242188
+point p27 -9.6289062 0.33984375 -2.1445312
+point p28 -9.7734375 0.66015625 -1.8945312
+point p29 -9.0429688 1.8789062 -3.1601562
+point p30 -8.5 1.7539062 -3.3164062
+point p31 -8.7617188 1.5859375 -3.6445312
+point p32 -9.328125 2.0898438 -3.4453125
+point p33 -8.6523438 2.0898438 -3.0546875
+point p34 -9.515625 0.5 -1.9140625
+point p35 -8.8710938 1.7695312 -3.171875
+point p36 -9.125 1.65625 -3.3125
+point p37 -9.1757812 1.7539062 -3.7070312
+point p38 -8.96875 1.59375 -3.2890625
+point p39 -9.1835938 1.7851562 -3.2148438
+point p40 -9.0820312 1.8476562 -3.0898438
+point p41 -9.0664062 2.2578125 -3.1210938
+point p42 -8.9257812 1.7851562 -3.0664062
+point p43 -8.8671875 1.65625 -3.1640625
+point p44 -9.7070312 2.3203125 -1.8515625
+point p45 -10.355469 2.3203125 -0.72265625
+point p46 -10.355469 2.1796875 -0.72265625
+point p47 -9.7070312 2.1796875 -1.8515625
+point p48 -9.84375 2.3203125 -1.9296875
+point p49 -10.496094 2.3203125 -0.8046875
+point p50 -9.84375 2.1796875 -1.9296875
+point p51 -10.496094 2.1796875 -0.8046875
+point p52 -10.363281 1.0117188 -0.71484375
+point p53 -10.585938 2.234375 -0.328125
+point p54 -10.648438 2.1875 -0.21484375
+point p55 -10.425781 0.96484375 -0.6015625
+point p56 -10.5 1.0117188 -0.79296875
+point p57 -10.722656 2.234375 -0.41015625
+point p58 -10.566406 0.96484375 -0.6796875
+point p59 -10.789062 2.1875 -0.29296875
+point p60 6.8476562 0 -5.9726562
+point p61 6.75 1.3984375 -6.3359375
+point p62 7.6835938 1.3984375 -6.0820312
+point p63 7.4179688 0 -5.8164062
+point p64 6.4296875 0 -5.5546875
+point p65 6.0664062 1.3984375 -5.6484375
+point p66 6.5820312 0 -4.9804688
+point p67 6.3164062 1.3984375 -4.7148438
+point p68 7.1523438 0 -4.828125
+point p69 7.25 1.3984375 -4.4648438
+point p70 7.5703125 0 -5.2460938
+point p71 7.9335938 1.3984375 -5.1484375
+point p72 6.375 2.0976562 -6.0234375
+point p73 6.8632812 1.4023438 -6.2734375
+point p74 6.1289062 1.4023438 -5.5390625
+point p75 6.2109375 2.0976562 -5
+point p76 6.5976562 1.4023438 -4.6132812
+point p77 7.1367188 2.0976562 -4.5273438
+point p78 7.625 1.4023438 -4.7734375
+point p79 7.8710938 2.0976562 -5.2617188
+point p80 7.7890625 1.4023438 -5.8007812
+point p81 7.4023438 2.0976562 -6.1875
+point p82 7 2.53125 -5.3984375
+point p83 -4.3554688 0.45703125 6.1367188
+point p84 -4.5 0.45703125 4.0625
+point p85 -3 -0.46484375 5
+point p86 -2.5742188 0.45703125 3.2851562
+point p87 -2.3398438 0.45703125 6.640625
+point p88 -1.2382812 0.45703125 4.875
+point p89 -3.6601562 1.9453125 3.359375
+point p90 -4.7617188 1.9453125 5.125
+point p91 -3.4257812 1.9453125 6.7148438
+point p92 -1.5 1.9453125 5.9375
+point p93 -1.6445312 1.9453125 3.8632812
+point p94 -3 2.8632812 5
+point p95 -6.890625 2.1015625 -2.25
+point p96 -2.703125 2.1015625 -2.53125
+point p97 -2.703125 0 -2.53125
+point p98 -6.890625 0 -2.25
+point p99 -4.6523438 2.1015625 -0.296875
+point p100 -4.9375 2.1015625 -4.484375
+point p101 -4.9375 0 -4.484375
+point p102 -4.6523438 0 -0.296875
+face p0:75,24 p1:75,31 p2:87,31 p3:87,24 texture=blocks
+face p4:0,14 p5:0,21 p1:72,21 p0:72,14 texture=blocks
+face p6:90,24 p7:90,31 p5:102,31 p4:102,24 texture=blocks
+face p3:0,24 p2:0,31 p7:72,31 p6:72,24 texture=blocks
+face p7:0,12 p2:72,12 p1:72,0 p5:0,0 texture=blocks
+face p8:64,0 p9:44,1 p10:44,7 p11:64,7 texture=watering_can
+face p12:20,28 p13:0,28 p9:0,35 p8:20,35 texture=watering_can
+face p14:20,21 p15:0,22 p13:0,28 p12:20,28 texture=watering_can
+face p16:19,9 p17:0,9 p15:2,18 p14:22,18 texture=watering_can
+face p18:22,0 p19:2,1 p17:0,9 p16:19,9 texture=watering_can
+face p20:42,28 p21:22,28 p19:22,35 p18:42,35 texture=watering_can
+face p22:42,21 p23:22,22 p21:22,28 p20:42,28 texture=watering_can
+face p11:64,7 p10:44,7 p23:44,14 p22:64,15 texture=watering_can
+face p24:45,40 p25:23,40 p26:23,42 p27:45,43 texture=watering_can
+face p28:45,38 p29:23,39 p25:23,40 p24:45,40 texture=watering_can
+face p30:44,28 p31:49,31 p32:54,23 p33:44,23 texture=watering_can
+face p34:22,49 p35:0,49 p29:0,51 p28:22,52 texture=watering_can
+face p27:22,47 p26:0,48 p35:0,49 p34:22,49 texture=watering_can
+face p36:17,43 p37:20,39 p31:15,38 p38:15,43 texture=watering_can
+face p39:27,47 p32:25,50 p37:30,50 p36:29,47 texture=watering_can
+face p40:4,41 p41:2,39 p32:0,43 p39:3,43 texture=watering_can
+face p42:6,41 p33:7,38 p41:2,39 p40:4,41 texture=watering_can
+face p43:37,50 p30:38,47 p33:33,47 p42:35,50 texture=watering_can
+face p38:15,43 p31:15,38 p30:10,39 p43:13,43 texture=watering_can
+face p44:33,56 p45:48,56 p46:48,54 p47:33,54 texture=watering_can
+face p48:0,56 p49:15,56 p45:15,54 p44:0,54 texture=watering_can
+face p50:30,54 p51:15,54 p49:15,56 p48:30,56 texture=watering_can
+face p19:41,12 p21:41,5 p15:29,17 p17:36,17 texture=watering_can
+face p47:20,62 p50:18,62 p48:18,64 p44:20,64 texture=watering_can
+face p51:24,62 p46:22,62 p45:22,63 p49:24,63 texture=watering_can
+face p52:15,58 p53:0,58 p54:0,60 p55:15,60 texture=watering_can
+face p56:33,58 p57:18,58 p53:18,60 p52:33,60 texture=watering_can
+face p58:51,58 p59:36,58 p57:36,60 p56:51,60 texture=watering_can
+face p55:15,62 p54:0,62 p59:0,64 p58:15,64 texture=watering_can
+face p55:28,62 p58:26,62 p56:26,64 p52:28,64 texture=watering_can
+face p59:32,62 p54:30,62 p53:30,64 p57:32,64 texture=watering_can
+face p31:49,31 p37:54,28 p32:54,23 texture=watering_can
+face p43:7,43 p42:6,41 p40:4,41 p36:5,45 texture=watering_can
+face p32:54,23 p41:49,21 p33:44,23 texture=watering_can
+face p36:5,45 p38:7,45 p43:7,43 texture=watering_can
+face p40:4,41 p39:3,43 p36:5,45 texture=watering_can
+face p9:24,5 p13:24,12 p23:36,0 p10:29,0 texture=watering_can
+face p21:41,5 p23:36,0 p13:24,12 p15:29,17 texture=watering_can
+face p60:16,23 p61:0,21 p62:0,32 p63:16,30 texture=pot
+face p64:35,23 p65:19,21 p61:19,32 p60:35,30 texture=pot
+face p66:54,23 p67:38,21 p65:38,32 p64:54,30 texture=pot
+face p68:16,36 p69:0,34 p67:0,45 p66:16,43 texture=pot
+face p70:56,1 p71:56,17 p69:63,16 p68:60,0 texture=pot
+face p63:49,0 p62:45,16 p71:56,17 p70:56,1 texture=pot
+face p61:22,9 p65:16,0 p69:0,9 p62:16,19 texture=pot
+face p65:16,0 p67:5,0 p69:0,9 texture=pot
+face p69:0,9 p71:5,19 p62:16,19 texture=pot
+face p72:46,47 p73:40,55 p74:52,55 texture=pot
+face p75:31,34 p74:24,43 p76:37,43 texture=pot
+face p77:32,47 p76:26,55 p78:38,55 texture=pot
+face p79:11,55 p78:17,47 p80:5,47 texture=pot
+face p81:52,43 p80:58,34 p73:45,34 texture=pot
+face p75:31,34 p72:19,36 p74:24,43 texture=pot
+face p77:32,47 p75:21,49 p76:26,55 texture=pot
+face p79:11,55 p77:19,54 p78:17,47 texture=pot
+face p81:0,54 p79:11,55 p80:5,47 texture=pot
+face p72:40,41 p81:52,43 p73:45,34 texture=pot
+face p82:34,8 p72:39,0 p75:28,0 texture=pot
+face p82:34,8 p75:28,0 p77:24,11 texture=pot
+face p82:34,8 p77:24,11 p79:33,18 texture=pot
+face p82:34,8 p79:33,18 p81:43,11 texture=pot
+face p82:34,8 p81:43,11 p72:39,0 texture=pot
+face p83:6,48 p84:0,63 p85:15,63 texture=bush
+face p86:24,45 p85:28,31 p84:13,29 texture=bush
+face p87:24,48 p83:6,48 p85:15,63 texture=bush
+face p88:30,63 p87:24,48 p85:15,63 texture=bush
+face p86:13,0 p88:26,15 p85:28,0 texture=bush
+face p89:7,45 p86:24,45 p84:13,29 texture=bush
+face p90:32,15 p84:37,27 p83:49,17 texture=bush
+face p91:45,0 p83:49,17 p87:58,3 texture=bush
+face p92:45,29 p87:51,45 p88:58,31 texture=bush
+face p93:8,17 p88:26,15 p86:13,0 texture=bush
+face p90:0,31 p89:7,45 p84:13,29 texture=bush
+face p91:45,0 p90:32,15 p83:49,17 texture=bush
+face p92:45,29 p91:34,45 p87:51,45 texture=bush
+face p93:8,17 p92:20,27 p88:26,15 texture=bush
+face p89:0,3 p93:8,17 p86:13,0 texture=bush
+face p94:48,63 p89:39,48 p90:33,63 texture=bush
+face p94:30,0 p90:32,15 p91:45,0 texture=bush
+face p94:30,31 p91:34,45 p92:45,29 texture=bush
+face p94:48,63 p92:63,63 p93:57,48 texture=bush
+face p94:48,63 p93:57,48 p89:39,48 texture=bush
+face p95:0,0 p96:64,0 p97:64,32 p98:0,32 texture=daisies
+face p99:0,0 p100:64,0 p101:64,32 p102:0,32 texture=daisies
+face p96:0,0 p95:64,0 p98:64,32 p97:0,32 texture=daisies
+face p100:0,0 p99:64,0 p102:64,32 p101:0,32 texture=daisies

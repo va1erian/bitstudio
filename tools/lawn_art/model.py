@@ -13,12 +13,12 @@ import bake  # noqa: E402
 import buildings  # noqa: E402
 import cars  # noqa: E402
 import grounds  # noqa: E402
-import plan  # noqa: E402
+import garden  # noqa: E402
 import props  # noqa: E402
 import words  # noqa: E402
 
 MODELS = {**cars.MODELS, **props.MODELS, **buildings.MODELS, **grounds.MODELS, **words.MODELS,
-          "ramp": lambda: props.ramp_model(plan.RAMP_LONG, plan.RAMP_WIDE, plan.RAMP_HIGH)}
+          "ramp": lambda: props.ramp_model(garden.RAMP_LONG, garden.RAMP_WIDE, garden.RAMP_HIGH)}
 ROUND = cars.ROUND | props.ROUND
 LAWN = (0.10, 0.20, 0.04)
 

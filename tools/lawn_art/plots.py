@@ -1,4 +1,4 @@
-"""Cuts the garden into plots. What is out of sight takes a console no time, and what is small
+"""Cuts a track into plots. What is out of sight takes a console no time, and what is small
 takes it less when many of it are one mesh."""
 
 import math
@@ -9,13 +9,6 @@ from plan import turned
 
 # How long the sides of a plot are, for the ground and for what is on it.
 WIDE, SMALL = 48, 24
-# What only stands there, and is one mesh with all of it that is on the same plot.
-ROWS = {"hedge", "tyres", "bale", "bush", "pot", "sunflower", "sign", "sign_left", "wagon", "table", "laundry",
-        "kennel", "pool"}
-# That which nobody misses from afar, so that it is not drawn there. It throws no shadow either.
-FLORA = {"tuft", "daisies", "cabbage", "pumpkin", "border", "blocks", "mushrooms", "gnome", "bin", "watering_can", "ball"}
-STREWN = ROWS | FLORA
-
 
 def plot(x: float, z: float, side: int) -> tuple[int, int]:
     """The plot of a place, counted from the southwest."""
@@ -52,32 +45,39 @@ class Plots:
         return found
 
 
-def strewn(kind: str, puts, faces_of) -> Plots:
-    """What there is of `STREWN`. `faces_of` gives the faces of a model by its name."""
-    found = Plots(kind, "What stands on a plot of the garden.", SMALL)
+def strewn(kind: str, place, puts, faces_of) -> Plots:
+    """What there is of `place.strewn`. `faces_of` gives the faces of a model by its name."""
+    found = Plots(kind, "What stands on a plot.", SMALL)
     for put in puts:
-        if put.what in STREWN:
+        if put.what in place.strewn:
             for name, corners, places in faces_of(put.what):
                 moved = [turned(corner, put.yaw) for corner in corners]
-                found.face((put.x, put.z), [(put.x + x, put.high + y, put.z + z) for x, y, z in moved], places, name)
+                found.face((put.x, put.z), [(put.x + x, place.high(put) + y, put.z + z) for x, y, z in moved], places, name)
     return found
 
 
-def write_switches(path, things) -> None:
-    """Writes the part of the game that shows a plot with what stands there or with flat pictures
-    of it: the names of the plots, and where they are."""
-    lines = ["// The plots of the garden, to change what is far away. Made by tools/lawn_art/make.py.", "",
-             f"let PLOTS: u16 = {len(things)};",
-             f"let PLOT_X: [fix; PLOTS] = [{', '.join(f'{x:.1f}' for _, x, _ in things)}];",
-             f"let PLOT_Z: [fix; PLOTS] = [{', '.join(f'{z:.1f}' for _, _, z in things)}];", "",
+def write_switches(path, tracks: list) -> None:
+    """Writes the part of the game that shows a plot with what stands there or with flat pictures of
+    it. `tracks` has the plots of each: their names, and where they are."""
+    names = sorted({name for things in tracks for name, _, _ in things})
+    every = [(names.index(name), x, z) for things in tracks for name, x, z in things]
+    counts = [len(things) for things in tracks]
+    row = lambda values: ", ".join(map(str, values))
+    lines = ["// The plots of all tracks, one after the other, to change what is far away. Made by tools/lawn_art/make.py.", "",
+             f"let ALL_PLOTS: u16 = {len(every)};", f"let MOST_PLOTS: u16 = {max(counts)};",
+             f"let FIRST_PLOTS: [u16; TRACKS] = [{row(sum(counts[:i]) for i in range(len(counts)))}];",
+             f"let PLOT_COUNTS: [u16; TRACKS] = [{row(counts)}];",
+             "// Which name of those below a plot has, and where its middle is.",
+             f"let PLOT_NAMES: [u8; ALL_PLOTS] = [{row(name for name, _, _ in every)}];",
+             f"let PLOT_X: [fix; ALL_PLOTS] = [{', '.join(f'{x:.1f}' for _, x, _ in every)}];",
+             f"let PLOT_Z: [fix; ALL_PLOTS] = [{', '.join(f'{z:.1f}' for _, _, z in every)}];", "",
              "// Shows what stands on a plot, or flat pictures of it.",
-             "fn show_plot(room: u8, plot: u16, is_near: bool, is_far: bool) {",
-             *_switched([name for name, _, _ in things], "is_near"),
-             *_switched([name.replace("things", "cards") for name, _, _ in things], "is_far"), "}"]
+             "fn show_plot(room: u8, name: u8, is_near: bool, is_far: bool) {",
+             *_switched(names, "is_near"), *_switched([name.replace("things", "cards") for name in names], "is_far"), "}"]
     path.write_text("\n".join(lines) + "\n", "utf-8", newline="\n")
 
 
 def _switched(names: list[str], when: str) -> list[str]:
     """The names have to be in the program, one by one."""
-    return ["    match plot {", *(f'        {i} => space.switch(room, "{name}", {when}),' for i, name in enumerate(names)),
+    return ["    match name {", *(f'        {i} => space.switch(room, "{name}", {when}),' for i, name in enumerate(names)),
             "        _ => {}", "    }"]

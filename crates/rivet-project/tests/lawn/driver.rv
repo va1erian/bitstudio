@@ -10,11 +10,8 @@ let mut dodges: fix = 0.0;
 // How far to the right a stop is that lies so many after the next one.
 fn turn_to(more: u16) -> fix {
     let goal = after(next_stop[ADA], more);
-    let beside = (LINES[goal] * 0.9 + dodges).clamp(-3.4, 3.4);
-    let way = vec(
-        STOP_X[goal] + AHEAD_Z[goal] * beside - at[ADA].x, 0.0,
-        STOP_Z[goal] - AHEAD_X[goal] * beside - at[ADA].z,
-    );
+    let beside = (line_at(goal) * 0.9 + dodges).clamp(-3.4, 3.4);
+    let way = spot_at(goal, beside) - at[ADA];
     ((way.yaw() - course[ADA]) as i16) as fix
 }
 
@@ -49,5 +46,5 @@ fn move_hands() {
         return;
     }
     hand_x = (turn_to(1) * 0.0004).clamp(-1.0, 1.0);
-    hand_gas = speed[ADA] <= PACES[after(next_stop[ADA], 2)] * 1.12;
+    hand_gas = speed[ADA] <= pace_at(after(next_stop[ADA], 2)) * 1.12;
 }

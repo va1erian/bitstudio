@@ -41,7 +41,7 @@ fn move_loose() {
             thing.way.y -= GRAVITY;
             turn.pitch += thing.spin;
             turn.yaw += thing.spin >> 1;
-            // The back of the garden lies higher. From a little above, or it could be below that.
+            // A part of the garden lies higher. From a little above, or it could be below that.
             let ground = space.floor(pos.at + vec(0.0, 1.0, 0.0)) + LYING;
             if ground < NOWHERE {
                 // Into the house or over the fence: it bounces off.

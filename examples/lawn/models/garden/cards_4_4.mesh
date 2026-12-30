@@ -1,0 +1,40 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture blocks gfx/blocks.png
+texture cards_garden gfx/cards_garden.png
+point p0 -1.2148438 0.4140625 4.8515625
+point p1 -1.2148438 1.015625 4.8515625
+point p2 -1.71875 1.015625 3.9882812
+point p3 -1.71875 0.4140625 3.9882812
+point p4 3.9609375 0.4140625 1.8164062
+point p5 3.9609375 1.015625 1.8164062
+point p6 3.4570312 0.4140625 0.953125
+point p7 3.4570312 1.015625 0.953125
+point p8 7.6015625 6.0078125 7.3515625
+point p9 7.6015625 6.0078125 3.6484375
+point p10 7.6015625 0.25 3.6484375
+point p11 7.6015625 0.25 7.3515625
+point p12 9.7460938 6.0078125 5.5
+point p13 5.6484375 6.0078125 5.5
+point p14 5.6484375 0.25 5.5
+point p15 9.7460938 0.25 5.5
+point p16 7.40625 6.2109375 11.839844
+point p17 7.7929688 6.2109375 8.1601562
+point p18 7.7929688 0.453125 8.1601562
+point p19 7.40625 0.453125 11.839844
+point p20 9.734375 6.2109375 10.222656
+point p21 5.6601562 6.2109375 9.796875
+point p22 5.6601562 0.453125 9.796875
+point p23 9.734375 0.453125 10.222656
+face p0:75,24 p1:75,31 p2:87,31 p3:87,24 texture=blocks
+face p4:0,14 p5:0,21 p1:72,21 p0:72,14 texture=blocks
+face p6:90,24 p7:90,31 p5:102,31 p4:102,24 texture=blocks
+face p3:0,24 p2:0,31 p7:72,31 p6:72,24 texture=blocks
+face p7:0,12 p2:72,12 p1:72,0 p5:0,0 texture=blocks
+face p8:88,0 p9:113,0 p10:113,38 p11:88,38 texture=cards_garden
+face p12:113,0 p13:140,0 p14:140,38 p15:113,38 texture=cards_garden
+face p9:113,0 p8:88,0 p11:88,38 p10:113,38 texture=cards_garden
+face p13:140,0 p12:113,0 p15:113,38 p14:140,38 texture=cards_garden
+face p16:88,0 p17:113,0 p18:113,38 p19:88,38 texture=cards_garden
+face p20:113,0 p21:140,0 p22:140,38 p23:113,38 texture=cards_garden
+face p17:113,0 p16:88,0 p19:88,38 p18:113,38 texture=cards_garden
+face p21:140,0 p20:113,0 p23:113,38 p22:140,38 texture=cards_garden

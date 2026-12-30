@@ -1,0 +1,62 @@
+// The tracks, and which one the race is on. Their roads are tables one after the other in
+// `route.rv`, and their plots in `plots.rv`: whoever wants to know something of a stop asks here.
+
+let GARDEN = level("levels/garden.level");
+let SKY_GARDEN = mesh("models/sky_garden.obj");
+let CHART_GARDEN = texture("gfx/chart_garden.png");
+
+// What a track needs is in memory only as long as it is driven.
+let GARDEN_STAGE = stage(GARDEN, SKY_GARDEN);
+
+let LEVELS: [level; TRACKS] = [GARDEN];
+let STAGES: [stage; TRACKS] = [GARDEN_STAGE];
+let SKIES: [mesh; TRACKS] = [SKY_GARDEN];
+let CHARTS: [texture; TRACKS] = [CHART_GARDEN];
+let TITLES: [text; TRACKS] = ["THE GARDEN"];
+
+let mut track: u16 = 0;
+// The room that its level is open in.
+let mut room: u8 = 0;
+// How many stops its road has, and which of the tables is the first of them.
+let mut stops: u16 = STOP_COUNTS[0];
+let mut first_stop: u16 = 0;
+// The same of its plots.
+let mut plots: u16 = PLOT_COUNTS[0];
+let mut first_plot: u16 = 0;
+
+struct Sky;
+
+fn make_sky() { spawn(Pos { }, Model { mesh: SKIES[0], size: vec(4.0, 4.0, 4.0) }, Sky); }
+
+// Goes to a track. Whoever calls this lines the cars up on it.
+fn open_track(which: u16) {
+    track = which;
+    first_stop = FIRST_STOPS[which];
+    stops = STOP_COUNTS[which];
+    first_plot = FIRST_PLOTS[which];
+    plots = PLOT_COUNTS[which];
+    turn_of = 0;
+    screen.stage(STAGES[which]);
+    room = space.open(LEVELS[which]);
+    for (model: mut Model, Sky) { model.mesh = SKIES[which]; }
+}
+
+// The middle of the road at a stop, and the way ahead there, with a length of 1.
+fn stop_at(stop: u16) -> vec { vec(STOP_X[first_stop + stop], 0.0, STOP_Z[first_stop + stop]) }
+
+fn ahead_at(stop: u16) -> vec { vec(AHEAD_X[first_stop + stop], 0.0, AHEAD_Z[first_stop + stop]) }
+
+// So far to the right of the middle.
+fn spot_at(stop: u16, aside: fix) -> vec {
+    let way = ahead_at(stop);
+    stop_at(stop) + vec(way.z * aside, 0.0, -way.x * aside)
+}
+
+fn way_at(stop: u16) -> u16 { ahead_at(stop).yaw() }
+
+// Where the best line is there, how fast one can be, and whether the sun is hidden.
+fn line_at(stop: u16) -> fix { LINES[first_stop + stop] }
+
+fn pace_at(stop: u16) -> fix { PACES[first_stop + stop] }
+
+fn is_shaded(stop: u16) -> bool { SHADES[first_stop + stop] }

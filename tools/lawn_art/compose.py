@@ -1,4 +1,4 @@
-"""Writes the pictures, the models and the level of `examples/lawn` from the renders."""
+"""Writes the pictures, the models and the levels of `examples/lawn` from the renders."""
 
 import functools
 import pathlib
@@ -8,7 +8,6 @@ from PIL import Image
 
 import cards
 import inks
-import placing
 import plan
 import plots
 import reduce
@@ -16,14 +15,11 @@ import route
 import structures
 import yard
 from meshes import Mesh
+from tracks import PLACES
 
-# What is drawn over the scene or on boards, and not on a mesh.
-FLAT = {"places", "count", "logo", "chart", "dots", "finish", "last_lap", "wrong_way", "puff", "spark"}
-# What only the pieces of buildings are made of.
-PIECES = {"wall", "wall_window", "wall_door", "shingles", "barn_wall", "barn_inside", "barn_gate", "tin", "rafters",
-          "fence", "banner", "broom", "sky", "grass", "soil", "flags", "gravel", "floor", "track", "chalk", "checks",
-          "tuft", "daisies", "sunflower"}
-LIGHT, SHADE, BACKDROP = "#f0dcb4", "#8c94ac", "#5a96d2"
+# Models that the game itself draws, wherever the race is.
+CARS = [f"{kind}_{color}" for kind in ("car", "far") for color in ("red", "black", "white", "yellow", "violet", "blue")]
+ALWAYS = {*CARS, "wheel"}
 
 
 def pictures(models: yard.Models, names, game: pathlib.Path) -> None:
@@ -35,42 +31,79 @@ def pictures(models: yard.Models, names, game: pathlib.Path) -> None:
 
 
 def _panel(game: pathlib.Path) -> None:
-    """What darkens the garden behind the results; the game mixes it with the picture."""
+    """What darkens the picture behind the results; the game mixes it with it."""
     Image.new("P", (240, 128)).save(game / "gfx/panel.png")
+
+
+class Composer:
+    """What the tracks are put together from: the renders, and what is built of several."""
+
+    def __init__(self, renders: pathlib.Path, game: pathlib.Path):
+        self.models, self.game = yard.Models(renders), game
+        self.built = {"start": structures.start(self.models), "sign_left": structures.mirrored(self.models, "sign"),
+                      **{name: structures.crossed(self.models, name) for name in ("tuft", "daisies", "sunflower")}}
+        self.light = functools.cache(lambda name: _light(game / f"gfx/{name}.png"))
+
+    def painted(self, name: str) -> list:
+        """The faces of a thing, each with the name of its picture and what of that is on its corners."""
+        if name in self.built:
+            return self.built[name].painted
+        return [(name, [corner[:3] for corner in face], [corner[3:] for corner in face]) for face in self.models[name]["faces"]]
+
+    def mesh(self, name: str) -> None:
+        """Writes a thing that is a mesh by itself."""
+        mesh = self.built[name].mesh if name in self.built else _model(name, self.models[name])
+        mesh.write(self.game / f"models/{name}.mesh")
+
+    def compose(self, place: plan.Place, road: route.Road) -> tuple[list[bool], list]:
+        """Writes the level of a track and its meshes. Tells which stops are in the shade, and its plots."""
+        buildings = place.buildings(self.models)
+        for name, (built, _) in buildings.items():
+            built.mesh.write(self.game / f"models/{name}.mesh")
+        puts, loose = place.puts(road), place.loose(road)
+        for name in {put.what for put in puts + loose} - place.strewn:
+            self.mesh(name)
+        shadows = yard.Shadows(place, self._shaded(place, buildings, puts))
+        sun, shade = ([int(color[at:at + 2], 16) / 255 for at in (1, 3, 5)] for color in (place.light, place.shade))
+        flat = cards.Cards(place, self.painted, self.light, sun, shade)
+        flat.picture.save(self.game / f"gfx/cards_{place.name}.png", optimize=True)
+        folder = self.game / "models" / place.name
+        for old in folder.glob("*.mesh"):
+            old.unlink()
+        parts = (yard.ground(place), yard.road_plots(place, road), shadows.plots(), plots.strewn("things", place, puts, self.painted),
+                 plots.strewn("cards", place, puts, flat.faces))
+        cut = {part.name: part.write(folder) for part in parts}
+        boxes = [yard.around(put) for put in puts if put.solid] + [yard.box(*wall) for wall in place.walls]
+        quarters = {f"solids_{name}": mesh for name, mesh in yard.solids(place, boxes).items()}
+        for name, mesh in quarters.items():
+            mesh.write(folder / f"{name}.mesh")
+        yard.write_sky(self.game / "models", place, tuple(a + b for a, b in zip(sun, shade)))
+        _level(self.game / f"levels/{place.name}.level", place, puts, loose, sorted(quarters), cut, buildings)
+        return [shadows.dark(*at) for at in road.middle], cut["things"]
+
+    def _shaded(self, place, buildings, puts) -> list:
+        """The faces of all that throws a shadow, where they are."""
+        faces = [face for built, _ in buildings.values() for face in built.faces]
+        for put in puts:
+            if put.shadow and put.what not in place.flora and not place.is_dark(put.x, put.z):
+                at = (put.x, place.high(put), put.z)
+                faces += [[[p + q for p, q in zip(plan.turned(corner, put.yaw), at)] for corner in corners]
+                          for _, corners, _ in self.painted(put.what)]
+        return faces
 
 
 def write(renders: pathlib.Path, names, game: pathlib.Path) -> None:
     """Makes all that the tool makes for the game, from the renders called `names`."""
-    models, road = yard.Models(renders), placing.Road()
-    pictures(models, names, game)
+    composer = Composer(renders, game)
+    pictures(composer.models, names, game)
     _panel(game)
-    built = {"house": structures.house(models), "barn": structures.barn(models), "fence": structures.fence(models),
-             "start": structures.start(models), "sign_left": structures.mirrored(models, "sign"),
-             **{name: structures.crossed(models, name) for name in ("tuft", "daisies", "sunflower")}}
-    for name in built.keys() - plots.STREWN:
-        built[name].mesh.write(game / f"models/{name}.mesh")
-    for name in set(names) - FLAT - PIECES - plots.STREWN:
-        _model(name, models[name]).write(game / f"models/{name}.mesh")
+    for name in ALWAYS:
+        composer.mesh(name)
     _spot().write(game / "models/spot.mesh")
-    puts = placing.kerbs(road) + placing.barriers(road) + placing.garden(road)
-    shadows = yard.Shadows(_shaded(models, built, puts))
-    painted = lambda name: (built[name].painted if name in built else
-                            [(name, [corner[:3] for corner in face], [corner[3:] for corner in face]) for face in models[name]["faces"]])
-    for old in (game / "models").glob("*_[0-9]*_[0-9]*.mesh"):
-        old.unlink()
-    sun, shade = ([int(color[at:at + 2], 16) / 255 for at in (1, 3, 5)] for color in (LIGHT, SHADE))
-    flat = cards.Cards(painted, functools.cache(lambda name: _light(game / f"gfx/{name}.png")), sun, shade)
-    flat.picture.save(game / "gfx/cards.png", optimize=True)
-    parts = (yard.ground(), yard.road_plots(road), shadows.plots(), plots.strewn("things", puts, painted),
-             plots.strewn("cards", puts, flat.faces))
-    cut = {part.name: part.write(game / "models") for part in parts}
-    quarters = {f"solids_{name}": mesh for name, mesh in yard.solids(_boxes(puts)).items()}
-    for name, mesh in quarters.items():
-        mesh.write(game / f"models/{name}.mesh")
-    yard.write_sky(game / "models", tuple(a + b for a, b in zip(sun, shade)))
-    route.write(game / "src/route.rv", [shadows.dark(*at) for at in road.middle])
-    plots.write_switches(game / "src/plots.rv", cut["things"])
-    _level(game / "levels/garden.level", puts, placing.loose(road), sorted(quarters), cut)
+    roads = [route.Road(place.route) for place in PLACES]
+    made = [composer.compose(place, road) for place, road in zip(PLACES, roads)]
+    route.write(game / "src/route.rv", roads, [dark for shades, _ in made for dark in shades])
+    plots.write_switches(game / "src/plots.rv", [things for _, things in made])
 
 
 def _model(name: str, about: dict) -> Mesh:
@@ -97,50 +130,29 @@ def _spot() -> Mesh:
     return mesh
 
 
-def _shaded(models, built, puts) -> list:
-    """The faces of all that throws a shadow, where they are."""
-    faces = [*built["house"].faces, *built["barn"].faces, *built["fence"].faces]
-    for put in puts:
-        if put.shadow and put.what not in plots.FLORA and not plan.inside(plan.BARN, put.x, put.z):
-            own = built[put.what].faces if put.what in built else models[put.what]["faces"]
-            faces += [[[p + q for p, q in zip(plan.turned(corner[:3], put.yaw), (put.x, put.high, put.z))]
-                       for corner in face] for face in own]
-    return faces
-
-
-def _boxes(puts) -> list:
-    """What stops cars: things, the walls of the buildings, and the fence from inside."""
-    x0, z0, x1, z1 = plan.BARN
-    thick = 0.6
-    walls = [plan.HOUSE, (x0, z1 - thick, x1, z1), (x1 - thick, z0, x1, z1),
-             (x0, z0, x0 + 18, z0 + thick), (x0 + 30, z0, x1, z0 + thick),
-             (x0, z0, x0 + thick, z1 - 22), (x0, z1 - 10, x0 + thick, z1),
-             (-90, -74, 90, -71.5), (-90, 71.5, 90, 74), (-90, -74, -87.5, 74), (87.5, -74, 90, 74)]
-    return [yard.around(put) for put in puts if put.solid] + [yard.box(*wall) for wall in walls]
-
-
 def _flat(kind: str, name: str, x: float, z: float) -> str:
     """The line for one of the plots. Only the ground carries cars."""
     behind = f" behind={yard.BEHIND[kind]}" if kind in yard.BEHIND else ""
     return f"put {name} {x:g} 0 {z:g}{behind}" + {"ground": "", "things": f" ghost name={name}", "cards": f" ghost name={name}"}.get(kind, " ghost")
 
 
-def _level(path: pathlib.Path, puts, loose, quarters, cut) -> None:
-    puts = [put for put in puts if put.what not in plots.STREWN]
+def _level(path: pathlib.Path, place, puts, loose, quarters, cut, buildings) -> None:
+    puts = [put for put in puts if put.what not in place.strewn]
     names = sorted({put.what for put in puts})
-    cut_names = [name for places in cut.values() for name, _, _ in places]
-    sun = " ".join(f"{part:g}" for part in plan.SUN)
-    lines = ["# The garden, made by tools/lawn_art/make.py from tools/lawn_art/placing.py.",
-             f"light {sun} {LIGHT} {SHADE}", f"backdrop {BACKDROP}", "near 60", "",
-             *(f"mesh {name} models/{name}.mesh" for name in (*cut_names, *quarters, "house", "barn", "fence", *names)), "",
-             *(_flat(kind, *place) for kind, places in cut.items() for place in places),
+    own = [name for places in cut.values() for name, _, _ in places] + quarters
+    sun = " ".join(f"{part:g}" for part in place.sun)
+    lines = [f"# {place.title.capitalize()}, made by tools/lawn_art/make.py from tools/lawn_art/{place.name}.py.",
+             f"light {sun} {place.light} {place.shade}", f"backdrop {place.backdrop}", "near 60", "",
+             *(f"mesh {name} models/{place.name}/{name}.mesh" for name in own),
+             *(f"mesh {name} models/{name}.mesh" for name in (*buildings, *names)), "",
+             *(_flat(kind, *spot) for kind, spots in cut.items() for spot in spots),
              *(f"put {name} 0 0 0 hidden" for name in quarters),
-             "put house 0 0 0 behind=1 ghost", "put barn 0 0 0 behind=1 ghost", "put fence 0 0 0 behind=2 ghost", ""]
+             *(f"put {name} 0 0 0 behind={behind} ghost" for name, (_, behind) in buildings.items()), ""]
     for put in puts:
         yaw = round(put.yaw % 360 * 65536 / 360) % 65536
-        words = [f"put {put.what} {put.x:.2f} {put.high:.2f} {put.z:.2f}", f"yaw={yaw}" if yaw else "",
-                 f"behind={put.behind:g}" if put.behind else "", "" if put.what == "ramp" else "ghost"]
+        words = [f"put {put.what} {put.x:.2f} {place.high(put):.2f} {put.z:.2f}", f"yaw={yaw}" if yaw else "",
+                 f"behind={put.behind:g}" if put.behind else "", "" if put.floor else "ghost"]
         lines.append(" ".join(word for word in words if word))
-    lines += ["", *(f"thing {put.what} {put.x:.2f} {put.high:.2f} {put.z:.2f}" for put in loose)]
+    lines += ["", *(f"thing {put.what} {put.x:.2f} {place.high(put):.2f} {put.z:.2f}" for put in loose)]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", "utf-8", newline="\n")

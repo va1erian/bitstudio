@@ -2,7 +2,7 @@
 // the finish is tested on all machines, in `crates/rivet-project/tests/lawn.rs`.
 
 fn begin() {
-    garden = space.open(GARDEN);
+    open_track(0);
     reset_rivals();
     line_up();
     make_shadows();
@@ -15,7 +15,7 @@ fn go_to(stop: u16) {
     begin();
     // The others are far away.
     for i in 1..CARS { put_car(i, vec(-80.0, 0.0, -60.0), 0); }
-    put_car(ADA, vec(STOP_X[stop], 0.0, STOP_Z[stop]), way_at(stop));
+    put_car(ADA, stop_at(stop), way_at(stop));
     next_stop[ADA] = after(stop, 1);
     passed[ADA] = stop as i16;
     jump_camera();
@@ -84,7 +84,7 @@ test "the wheel against it catches the slide" {
     }
     expect(drift.side == 0.0 && speed[ADA] > DRIFTS_FROM);
     // Only when it is pressed again. The pool is near by now.
-    put_car(ADA, vec(STOP_X[3], 0.0, STOP_Z[3]), way_at(3));
+    put_car(ADA, stop_at(3), way_at(3));
     speed[ADA] = FASTEST;
     release(b);
     wait(4);
@@ -144,7 +144,7 @@ test "who backs over the line and drives over it again has no lap" {
     go_to(3);
     course[ADA] += 32768;
     hold(a);
-    while beyond(ADA, STOPS - 4) > 0.0 { wait(1); }
+    while beyond(ADA, stops - 4) > 0.0 { wait(1); }
     release(a);
     expect(passed[ADA] == 3 && lap_of(ADA) == 1);
     // The way of the course is turned back, and the car goes over the line as it should.
@@ -175,7 +175,7 @@ test "a cone flies when it is hit, also where the ground is high, and a new race
     hold(a);
     while !one[Loose].flies { wait(1); }
     release(a);
-    put_car(ADA, vec(STOP_X[90], 0.0, STOP_Z[90]), 0);
+    put_car(ADA, stop_at(90), 0);
     while one[Loose].flies { wait(1); }
     wait(1);
     // It lies on the ground, and whoever comes by can hit it again.

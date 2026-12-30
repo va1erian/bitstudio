@@ -1,4 +1,4 @@
-"""Flat pictures of what stands in the garden, for where it is far away: four upright sheets through
+"""Flat pictures of what stands on a track, for where it is far away: four upright sheets through
 the middle of a thing, of which one sees two. Each shows the thing from its own side."""
 
 import math
@@ -6,15 +6,9 @@ import math
 import numpy as np
 from PIL import Image
 
-import plan
 import reduce
 from plan import turned
 
-# What has a picture, with the sides it is seen from. All others have no more faces than the sheets.
-TWO, FOUR = (0, 90, 0, 90), (0, 90, 180, 270)
-SIDES = {"bush": TWO, "pot": TWO, "tyres": TWO, "pumpkin": TWO, "cabbage": TWO, "mushrooms": TWO, "ball": TWO, "bin": TWO,
-         "watering_can": TWO, "table": TWO, "wagon": TWO, "pool": TWO, "gnome": FOUR, "kennel": FOUR, "sign": FOUR,
-         "sign_left": FOUR}
 # Small ones that are two sheets already.
 WEEDS = {"tuft", "daisies"}
 # How large a unit is on them, which is what 40 units of distance leave of it, and the longest side of one.
@@ -24,9 +18,9 @@ FINER, ATLAS = 4, (256, 128)
 COLORS = 31
 
 
-def _sun_on(up: float) -> float:
+def _sun_on(sun: tuple, up: float) -> float:
     """What falls of the sun on a face that looks up so much, whichever way it is turned, on average."""
-    x, y, z = np.array(plan.SUN) / np.linalg.norm(plan.SUN)
+    x, y, z = np.array(sun) / np.linalg.norm(sun)
     around = np.cos(np.linspace(0, math.tau, 32, endpoint=False)) * math.hypot(x, z) * math.sqrt(max(0, 1 - up * up))
     return float(np.maximum(0, around - up * y).mean())
 
@@ -35,11 +29,12 @@ class Cards:
     """The pictures, which `faces` puts on sheets. `faces_of` gives the faces of a model by its
     name, `textures` a picture by its own, and `light` and `shade` are those of the level."""
 
-    def __init__(self, faces_of, textures, light, shade):
+    def __init__(self, place, faces_of, textures, light, shade):
+        self.place = place
         self.faces_of, self.textures = faces_of, textures
         self.light, self.shade = np.array(light), np.array(shade)
         self.spots: dict[tuple[str, int], tuple] = {}
-        views = {(name, yaw): self._view(name, yaw) for name, sides in SIDES.items() for yaw in dict.fromkeys(sides)}
+        views = {(name, yaw): self._view(name, yaw) for name, sides in place.sides.items() for yaw in dict.fromkeys(sides)}
         self.picture = self._packed(views)
 
     def _view(self, name: str, yaw: int):
@@ -64,7 +59,7 @@ class Cards:
         """How much more light the face gets than the sheet, which stands upright."""
         normal = np.cross(corners[1] - corners[0], corners[2] - corners[0])
         up = normal[1] / (np.linalg.norm(normal) or 1)
-        return (self.shade + self.light * _sun_on(up)) / (self.shade + self.light * _sun_on(0))
+        return (self.shade + self.light * _sun_on(self.place.sun, up)) / (self.shade + self.light * _sun_on(self.place.sun, 0))
 
     def _packed(self, views) -> Image.Image:
         """All of them in one picture, in rows from the tallest on."""
@@ -83,12 +78,12 @@ class Cards:
 
     def faces(self, name: str):
         """The faces of a thing that is far away."""
-        if name not in SIDES:
+        if name not in self.place.sides:
             faces = list(self.faces_of(name))
             # Of two sheets that cross, one is enough.
             yield from faces[::2] if name in WEEDS else faces
             return
-        for yaw, side in zip((0, 90, 180, 270), SIDES[name]):
+        for yaw, side in zip((0, 90, 180, 270), self.place.sides[name]):
             x, y, wide, tall, ((left, low), (right, high)) = self.spots[name, side]
             if side != yaw:
                 left, right = -right, -left
@@ -97,7 +92,7 @@ class Cards:
             if side != yaw:
                 # The same picture from behind.
                 places = [places[at] for at in (1, 0, 3, 2)]
-            yield "cards", [turned(corner, yaw) for corner in corners], places
+            yield f"cards_{self.place.name}", [turned(corner, yaw) for corner in corners], places
 
 
 def _triangle(canvas, depths, flat, deep, places, texture, bright) -> None:

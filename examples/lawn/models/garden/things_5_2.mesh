@@ -1,0 +1,222 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture watering_can gfx/watering_can.png
+texture pumpkin gfx/pumpkin.png
+texture cabbage gfx/cabbage.png
+point p0 6.8554688 0 3.2695312
+point p1 6.7851562 1.6992188 3.2890625
+point p2 6.703125 1.6992188 3.90625
+point p3 6.765625 0 3.9414062
+point p4 6.4414062 0 2.734375
+point p5 6.40625 1.6992188 2.796875
+point p6 5.7695312 0 2.6445312
+point p7 5.7890625 1.6992188 2.7148438
+point p8 5.234375 0 3.0585938
+point p9 5.296875 1.6992188 3.09375
+point p10 5.1445312 0 3.7304688
+point p11 5.2148438 1.6992188 3.7109375
+point p12 5.5585938 0 4.265625
+point p13 5.59375 1.6992188 4.203125
+point p14 6.2304688 0 4.3554688
+point p15 6.2109375 1.6992188 4.2851562
+point p16 6.625 0.5 3.6132812
+point p17 7.8125 1.7695312 4.3828125
+point p18 7.8242188 1.6640625 4.5546875
+point p19 6.6445312 0.33984375 3.8710938
+point p20 6.3945312 0.66015625 3.7265625
+point p21 7.6601562 1.8789062 4.4570312
+point p22 7.8164062 1.7539062 5
+point p23 8.1445312 1.5859375 4.7382812
+point p24 7.9453125 2.0898438 4.171875
+point p25 7.5546875 2.0898438 4.8476562
+point p26 6.4140625 0.5 3.984375
+point p27 7.671875 1.7695312 4.6289062
+point p28 7.8125 1.65625 4.375
+point p29 8.2070312 1.7539062 4.3242188
+point p30 7.7890625 1.59375 4.53125
+point p31 7.7148438 1.7851562 4.3164062
+point p32 7.5898438 1.8476562 4.4179688
+point p33 7.6210938 2.2578125 4.4335938
+point p34 7.5664062 1.7851562 4.5742188
+point p35 7.6640625 1.65625 4.6328125
+point p36 6.3515625 2.3203125 3.7929688
+point p37 5.2226562 2.3203125 3.1445312
+point p38 5.2226562 2.1796875 3.1445312
+point p39 6.3515625 2.1796875 3.7929688
+point p40 6.4296875 2.3203125 3.65625
+point p41 5.3046875 2.3203125 3.0039062
+point p42 6.4296875 2.1796875 3.65625
+point p43 5.3046875 2.1796875 3.0039062
+point p44 5.2148438 1.0117188 3.1367188
+point p45 4.828125 2.234375 2.9140625
+point p46 4.7148438 2.1875 2.8515625
+point p47 5.1015625 0.96484375 3.0742188
+point p48 5.2929688 1.0117188 3
+point p49 4.9101562 2.234375 2.7773438
+point p50 5.1796875 0.96484375 2.9335938
+point p51 4.7929688 2.1875 2.7109375
+point p52 0.921875 0.328125 -8.8710938
+point p53 0.16015625 0.328125 -8.0820312
+point p54 0 -0.1328125 -9
+point p55 -0.8203125 0.328125 -8.5625
+point p56 0.40625 0.328125 -9.8359375
+point p57 -0.66796875 0.328125 -9.6445312
+point p58 -0.40625 1.0703125 -8.1640625
+point p59 0.66796875 1.0703125 -8.3554688
+point p60 0.8203125 1.0703125 -9.4375
+point p61 -0.16015625 1.0703125 -9.9179688
+point p62 -0.921875 1.0703125 -9.1289062
+point p63 0 1.53125 -9
+point p64 6.4140625 0.328125 -9.7226562
+point p65 7.5078125 0.328125 -9.78125
+point p66 7 -0.1328125 -9
+point p67 7.8984375 0.328125 -8.7578125
+point p68 6.1328125 0.328125 -8.6679688
+point p69 7.046875 0.328125 -8.0703125
+point p70 7.8671875 1.0703125 -9.3320312
+point p71 6.953125 1.0703125 -9.9296875
+point p72 6.1015625 1.0703125 -9.2421875
+point p73 6.4921875 1.0703125 -8.21875
+point p74 7.5859375 1.0703125 -8.2773438
+point p75 7 1.53125 -9
+point p76 0.875 0.1640625 -2.8789062
+point p77 0.15234375 0.1640625 -2.1289062
+point p78 0 -0.25 -3
+point p79 -0.78125 0.1640625 -2.5859375
+point p80 0.38671875 0.1640625 -3.7929688
+point p81 -0.63671875 0.1640625 -3.6132812
+point p82 -0.38671875 0.8359375 -2.2070312
+point p83 0.63671875 0.8359375 -2.3867188
+point p84 0.78125 0.8359375 -3.4140625
+point p85 -0.15234375 0.8359375 -3.8710938
+point p86 -0.875 0.8359375 -3.1210938
+point p87 0 1.25 -3
+point p88 6.4453125 0.1640625 -3.6875
+point p89 7.4804688 0.1640625 -3.7421875
+point p90 7 -0.25 -3
+point p91 7.8554688 0.1640625 -2.7695312
+point p92 6.1757812 0.1640625 -2.6835938
+point p93 7.046875 0.1640625 -2.1171875
+point p94 7.8242188 0.8359375 -3.3164062
+point p95 6.953125 0.8359375 -3.8828125
+point p96 6.1445312 0.8359375 -3.2304688
+point p97 6.5195312 0.8359375 -2.2578125
+point p98 7.5546875 0.8359375 -2.3125
+point p99 7 1.25 -3
+face p0:64,0 p1:44,1 p2:44,7 p3:64,7 texture=watering_can
+face p4:20,28 p5:0,28 p1:0,35 p0:20,35 texture=watering_can
+face p6:20,21 p7:0,22 p5:0,28 p4:20,28 texture=watering_can
+face p8:19,9 p9:0,9 p7:2,18 p6:22,18 texture=watering_can
+face p10:22,0 p11:2,1 p9:0,9 p8:19,9 texture=watering_can
+face p12:42,28 p13:22,28 p11:22,35 p10:42,35 texture=watering_can
+face p14:42,21 p15:22,22 p13:22,28 p12:42,28 texture=watering_can
+face p3:64,7 p2:44,7 p15:44,14 p14:64,15 texture=watering_can
+face p16:45,40 p17:23,40 p18:23,42 p19:45,43 texture=watering_can
+face p20:45,38 p21:23,39 p17:23,40 p16:45,40 texture=watering_can
+face p22:44,28 p23:49,31 p24:54,23 p25:44,23 texture=watering_can
+face p26:22,49 p27:0,49 p21:0,51 p20:22,52 texture=watering_can
+face p19:22,47 p18:0,48 p27:0,49 p26:22,49 texture=watering_can
+face p28:17,43 p29:20,39 p23:15,38 p30:15,43 texture=watering_can
+face p31:27,47 p24:25,50 p29:30,50 p28:29,47 texture=watering_can
+face p32:4,41 p33:2,39 p24:0,43 p31:3,43 texture=watering_can
+face p34:6,41 p25:7,38 p33:2,39 p32:4,41 texture=watering_can
+face p35:37,50 p22:38,47 p25:33,47 p34:35,50 texture=watering_can
+face p30:15,43 p23:15,38 p22:10,39 p35:13,43 texture=watering_can
+face p36:33,56 p37:48,56 p38:48,54 p39:33,54 texture=watering_can
+face p40:0,56 p41:15,56 p37:15,54 p36:0,54 texture=watering_can
+face p42:30,54 p43:15,54 p41:15,56 p40:30,56 texture=watering_can
+face p11:41,12 p13:41,5 p7:29,17 p9:36,17 texture=watering_can
+face p39:20,62 p42:18,62 p40:18,64 p36:20,64 texture=watering_can
+face p43:24,62 p38:22,62 p37:22,63 p41:24,63 texture=watering_can
+face p44:15,58 p45:0,58 p46:0,60 p47:15,60 texture=watering_can
+face p48:33,58 p49:18,58 p45:18,60 p44:33,60 texture=watering_can
+face p50:51,58 p51:36,58 p49:36,60 p48:51,60 texture=watering_can
+face p47:15,62 p46:0,62 p51:0,64 p50:15,64 texture=watering_can
+face p47:28,62 p50:26,62 p48:26,64 p44:28,64 texture=watering_can
+face p51:32,62 p46:30,62 p45:30,64 p49:32,64 texture=watering_can
+face p23:49,31 p29:54,28 p24:54,23 texture=watering_can
+face p35:7,43 p34:6,41 p32:4,41 p28:5,45 texture=watering_can
+face p24:54,23 p33:49,21 p25:44,23 texture=watering_can
+face p28:5,45 p30:7,45 p35:7,43 texture=watering_can
+face p32:4,41 p31:3,43 p28:5,45 texture=watering_can
+face p1:24,5 p5:24,12 p15:36,0 p2:29,0 texture=watering_can
+face p13:41,5 p15:36,0 p5:24,12 p7:29,17 texture=watering_can
+face p52:8,0 p53:17,10 p54:19,0 texture=pumpkin
+face p55:32,32 p54:42,31 p53:39,21 texture=pumpkin
+face p56:59,10 p52:63,0 p54:52,0 texture=pumpkin
+face p57:46,10 p56:59,10 p54:52,0 texture=pumpkin
+face p55:42,0 p57:46,10 p54:52,0 texture=pumpkin
+face p58:28,21 p55:32,32 p53:39,21 texture=pumpkin
+face p59:6,11 p53:17,10 p52:8,0 texture=pumpkin
+face p60:54,32 p52:63,31 p56:58,21 texture=pumpkin
+face p61:31,18 p56:40,16 p57:34,7 texture=pumpkin
+face p62:22,8 p57:34,7 p55:25,0 texture=pumpkin
+face p59:6,11 p58:14,18 p53:17,10 texture=pumpkin
+face p60:0,2 p59:6,11 p52:8,0 texture=pumpkin
+face p61:46,21 p60:54,32 p56:58,21 texture=pumpkin
+face p62:22,8 p61:31,18 p57:34,7 texture=pumpkin
+face p58:28,21 p62:23,31 p55:32,32 texture=pumpkin
+face p63:10,21 p58:4,31 p59:17,31 texture=pumpkin
+face p63:10,21 p59:17,31 p60:21,21 texture=pumpkin
+face p63:44,31 p60:54,32 p61:46,21 texture=pumpkin
+face p63:21,18 p61:31,18 p62:22,8 texture=pumpkin
+face p63:10,21 p62:0,21 p58:4,31 texture=pumpkin
+face p64:8,0 p65:17,10 p66:19,0 texture=pumpkin
+face p67:32,32 p66:42,31 p65:39,21 texture=pumpkin
+face p68:59,10 p64:63,0 p66:52,0 texture=pumpkin
+face p69:46,10 p68:59,10 p66:52,0 texture=pumpkin
+face p67:42,0 p69:46,10 p66:52,0 texture=pumpkin
+face p70:28,21 p67:32,32 p65:39,21 texture=pumpkin
+face p71:6,11 p65:17,10 p64:8,0 texture=pumpkin
+face p72:54,32 p64:63,31 p68:58,21 texture=pumpkin
+face p73:31,18 p68:40,16 p69:34,7 texture=pumpkin
+face p74:22,8 p69:34,7 p67:25,0 texture=pumpkin
+face p71:6,11 p70:14,18 p65:17,10 texture=pumpkin
+face p72:0,2 p71:6,11 p64:8,0 texture=pumpkin
+face p73:46,21 p72:54,32 p68:58,21 texture=pumpkin
+face p74:22,8 p73:31,18 p69:34,7 texture=pumpkin
+face p70:28,21 p74:23,31 p67:32,32 texture=pumpkin
+face p75:10,21 p70:4,31 p71:17,31 texture=pumpkin
+face p75:10,21 p71:17,31 p72:21,21 texture=pumpkin
+face p75:44,31 p72:54,32 p73:46,21 texture=pumpkin
+face p75:21,18 p73:31,18 p74:22,8 texture=pumpkin
+face p75:10,21 p74:0,21 p70:4,31 texture=pumpkin
+face p76:8,0 p77:17,10 p78:18,0 texture=cabbage
+face p79:31,32 p78:42,31 p77:40,21 texture=cabbage
+face p80:59,11 p76:63,0 p78:52,0 texture=cabbage
+face p81:46,11 p80:59,11 p78:52,0 texture=cabbage
+face p79:42,0 p81:46,11 p78:52,0 texture=cabbage
+face p82:28,21 p79:31,32 p77:40,21 texture=cabbage
+face p83:6,11 p77:17,10 p76:8,0 texture=cabbage
+face p84:54,32 p76:63,31 p80:57,21 texture=cabbage
+face p85:22,10 p80:25,18 p81:33,11 texture=cabbage
+face p86:31,0 p81:33,11 p79:39,2 texture=cabbage
+face p83:6,11 p82:15,18 p77:17,10 texture=cabbage
+face p84:0,2 p83:6,11 p76:8,0 texture=cabbage
+face p85:46,21 p84:54,32 p80:57,21 texture=cabbage
+face p86:31,0 p85:22,10 p81:33,11 texture=cabbage
+face p82:28,21 p86:23,31 p79:31,32 texture=cabbage
+face p87:10,21 p82:4,32 p83:17,32 texture=cabbage
+face p87:10,21 p83:17,32 p84:21,21 texture=cabbage
+face p87:44,31 p84:54,32 p85:46,21 texture=cabbage
+face p87:21,0 p85:22,10 p86:31,0 texture=cabbage
+face p87:10,21 p86:0,21 p82:4,32 texture=cabbage
+face p88:8,0 p89:17,10 p90:18,0 texture=cabbage
+face p91:31,32 p90:42,31 p89:40,21 texture=cabbage
+face p92:59,11 p88:63,0 p90:52,0 texture=cabbage
+face p93:46,11 p92:59,11 p90:52,0 texture=cabbage
+face p91:42,0 p93:46,11 p90:52,0 texture=cabbage
+face p94:28,21 p91:31,32 p89:40,21 texture=cabbage
+face p95:6,11 p89:17,10 p88:8,0 texture=cabbage
+face p96:54,32 p88:63,31 p92:57,21 texture=cabbage
+face p97:22,10 p92:25,18 p93:33,11 texture=cabbage
+face p98:31,0 p93:33,11 p91:39,2 texture=cabbage
+face p95:6,11 p94:15,18 p89:17,10 texture=cabbage
+face p96:0,2 p95:6,11 p88:8,0 texture=cabbage
+face p97:46,21 p96:54,32 p92:57,21 texture=cabbage
+face p98:31,0 p97:22,10 p93:33,11 texture=cabbage
+face p94:28,21 p98:23,31 p91:31,32 texture=cabbage
+face p99:10,21 p94:4,32 p95:17,32 texture=cabbage
+face p99:10,21 p95:17,32 p96:21,21 texture=cabbage
+face p99:44,31 p96:54,32 p97:46,21 texture=cabbage
+face p99:21,0 p97:22,10 p98:31,0 texture=cabbage
+face p99:10,21 p98:0,21 p94:4,32 texture=cabbage

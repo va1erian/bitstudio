@@ -7,7 +7,7 @@ import bpy
 
 import cars
 import route
-import plan
+import tracks
 from kit import Model, look
 from props import ORANGE, RED, WHITE, YELLOW
 
@@ -97,17 +97,17 @@ def banner():
     return model
 
 
-def chart():
-    """The road from above, in a corner of the picture: 4 units of the garden are a pixel."""
+def chart(place):
+    """The road from above, in a corner of the picture: 3.5 units are a pixel."""
     model = _sheet(64, 48)
-    points = route.middle(6.0)
+    points = route.middle(place.route, 6.0)
     for near, far in zip(points, list(points[1:]) + [points[0]]):
         x, z = (near + far) / 2 / 28
         long = math.hypot(*(far - near)) / 28
         turn = -math.degrees(math.atan2(*(far - near)[::-1]))
         for name, color, wide, back in (("chart", WHITE, 0.30, 0.0), ("edge", DARK, 0.56, 0.4)):
             model.box(look(name, color), (long + 0.12, 0.1, wide), (x, back, z + 3), (0, turn, 0), 0, only="fine")
-    x, z = plan.ROUTE[0][0] / 28, plan.ROUTE[0][1] / 28 + 3
+    x, z = place.route[0][0] / 28, place.route[0][1] / 28 + 3
     model.box(look("red", RED), (0.2, 0.1, 0.62), (x, -0.2, z), only="fine")
     return model
 
@@ -141,7 +141,8 @@ def spark():
     return model
 
 
-MODELS = {"puff": puff, "spark": spark, "places": places, "count": count, "logo": logo, "banner": banner, "chart": chart, "dots": dots,
+MODELS = {**{f"chart_{place.name}": (lambda place=place: chart(place)) for place in tracks.PLACES},
+          "puff": puff, "spark": spark, "places": places, "count": count, "logo": logo, "banner": banner, "dots": dots,
           "finish": lambda: _line("FINISH!", 160, "yellow", YELLOW),
           "last_lap": lambda: _line("LAST LAP", 160, "orange", ORANGE, 3.0),
           "wrong_way": lambda: _line("WRONG WAY", 184, "red", RED, 3.0)}

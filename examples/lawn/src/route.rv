@@ -1,9 +1,14 @@
-// The road, made by tools/lawn_art/make.py.
+// The roads of all tracks, one after the other, made by tools/lawn_art/make.py. `tracks.rv` reads them.
 
-let STOPS: u16 = 147;
+let TRACKS: u16 = 1;
+let ALL_STOPS: u16 = 147;
+
+// Where the stops of a track begin, and how many it has.
+let FIRST_STOPS: [u16; TRACKS] = [0];
+let STOP_COUNTS: [u16; TRACKS] = [147];
 
 // The middle of the road, every four units. The first is at the start line.
-let STOP_X: [fix; STOPS] = [
+let STOP_X: [fix; ALL_STOPS] = [
     -16.000, -11.993, -7.985, -3.978, 0.029, 4.036, 8.043, 12.050, 16.057, 20.064, 24.069, 28.070,
     32.068, 36.054, 40.010, 43.896, 47.699, 51.347, 54.650, 56.957, 58.230, 59.667, 62.210, 65.201,
     67.705, 68.597, 68.413, 67.402, 65.312, 62.387, 59.479, 57.446, 56.633, 56.320, 55.820, 55.433,
@@ -19,7 +24,7 @@ let STOP_X: [fix; STOPS] = [
     -28.022, -24.015, -20.007,
 ];
 
-let STOP_Z: [fix; STOPS] = [
+let STOP_Z: [fix; ALL_STOPS] = [
     -50.000, -50.000, -50.000, -50.000, -50.000, -50.000, -50.032, -50.095, -50.143, -50.129, -49.996, -49.776,
     -49.497, -49.087, -48.454, -47.482, -46.222, -44.571, -42.317, -39.086, -35.289, -31.557, -28.482, -25.816,
     -22.716, -18.832, -14.837, -10.967, -7.583, -4.847, -2.095, 1.324, 5.239, 9.233, 13.208, 17.196,
@@ -36,7 +41,7 @@ let STOP_Z: [fix; STOPS] = [
 ];
 
 // The way ahead, with a length of 1.
-let AHEAD_X: [fix; STOPS] = [
+let AHEAD_X: [fix; ALL_STOPS] = [
     1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 0.999, 0.998,
     0.996, 0.991, 0.980, 0.960, 0.931, 0.872, 0.715, 0.454, 0.339, 0.505, 0.694, 0.690,
     0.437, 0.090, -0.150, -0.393, -0.634, -0.728, -0.625, -0.362, -0.141, -0.101, -0.111, -0.134,
@@ -52,7 +57,7 @@ let AHEAD_X: [fix; STOPS] = [
     1.000, 1.000, 1.000,
 ];
 
-let AHEAD_Z: [fix; STOPS] = [
+let AHEAD_Z: [fix; ALL_STOPS] = [
     0.000, 0.000, 0.000, 0.000, -0.000, -0.004, -0.012, -0.014, -0.004, 0.018, 0.044, 0.062,
     0.086, 0.130, 0.201, 0.279, 0.364, 0.490, 0.699, 0.891, 0.941, 0.863, 0.720, 0.724,
     0.899, 0.996, 0.989, 0.919, 0.774, 0.685, 0.781, 0.932, 0.990, 0.995, 0.994, 0.991,
@@ -69,7 +74,7 @@ let AHEAD_Z: [fix; STOPS] = [
 ];
 
 // How far to the right of the middle the best line is.
-let LINES: [fix; STOPS] = [
+let LINES: [fix; ALL_STOPS] = [
     1.306, 1.242, 1.195, 1.165, 1.148, 1.134, 1.076, 0.958, 0.802, 0.633, 0.478, 0.277,
     -0.028, -0.400, -0.779, -1.086, -1.412, -1.699, -1.817, -1.194, 0.136, 1.033, 0.435, -1.001,
     -2.218, -2.448, -2.448, -2.277, -1.515, -0.014, 1.396, 1.882, 1.367, 0.470, -0.270, -1.246,
@@ -86,7 +91,7 @@ let LINES: [fix; STOPS] = [
 ];
 
 // How fast one can be there without a slide.
-let PACES: [fix; STOPS] = [
+let PACES: [fix; ALL_STOPS] = [
     0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420,
     0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420,
     0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420, 0.420,
@@ -103,4 +108,4 @@ let PACES: [fix; STOPS] = [
 ];
 
 // Where the sun does not get to.
-let SHADES: [bool; STOPS] = [false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, true, true, true, true, true, true, false, false, false, false, true, true, true, true, false, false, false, false, false, false, true, true, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false, false];
+let SHADES: [bool; ALL_STOPS] = [false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, true, true, true, true, true, true, false, false, false, false, true, true, true, true, false, false, false, false, false, false, true, true, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, false, false, false, false, false, false, false, false, false, false, false];

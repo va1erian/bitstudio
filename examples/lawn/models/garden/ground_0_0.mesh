@@ -1,0 +1,87 @@
+# The ground. Made by tools/lawn_art/make.py.
+texture grass gfx/grass.png
+point p0 -24 0 -24
+point p1 -24 0 -16
+point p2 -16 0 -16
+point p3 -16 0 -24
+point p4 -24 0 -8
+point p5 -16 0 -8
+point p6 -24 0 0
+point p7 -16 0 0
+point p8 -24 0 8
+point p9 -16 0 8
+point p10 -24 0 16
+point p11 -16 0 16
+point p12 -24 0 24
+point p13 -16 0 24
+point p14 -8 0 -16
+point p15 -8 0 -24
+point p16 -8 0 -8
+point p17 -8 0 0
+point p18 -8 0 8
+point p19 -8 0 16
+point p20 -8 0 24
+point p21 0 0 -16
+point p22 0 0 -24
+point p23 0 0 -8
+point p24 0 0 0
+point p25 0 0 8
+point p26 0 0 16
+point p27 0 0 24
+point p28 8 0 -16
+point p29 8 0 -24
+point p30 8 0 -8
+point p31 8 0 0
+point p32 8 0 8
+point p33 8 0 16
+point p34 8 0 24
+point p35 16 0 -16
+point p36 16 0 -24
+point p37 16 0 -8
+point p38 16 0 0
+point p39 16 0 8
+point p40 16 0 16
+point p41 16 0 24
+point p42 24 0 -16
+point p43 24 0 -24
+point p44 24 0 -8
+point p45 24 0 0
+point p46 24 0 8
+point p47 24 0 16
+point p48 24 0 24
+face p0:0,64 p1:0,0 p2:64,0 p3:64,64 #f8f1e9 texture=grass
+face p1:0,64 p4:0,0 p5:64,0 p2:64,64 #f9f2eb texture=grass
+face p4:0,64 p6:0,0 p7:64,0 p5:64,64 #fff8f0 texture=grass
+face p6:0,64 p8:0,0 p9:64,0 p7:64,64 #fdf6ee texture=grass
+face p8:0,64 p10:0,0 p11:64,0 p9:64,64 #f8f1e9 texture=grass
+face p10:0,64 p12:0,0 p13:64,0 p11:64,64 #fbf4ed texture=grass
+face p3:0,64 p2:0,0 p14:64,0 p15:64,64 #d4d4d4 texture=grass
+face p2:0,64 p5:0,0 p16:64,0 p14:64,64 #d1d1d1 texture=grass
+face p5:0,64 p7:0,0 p17:64,0 p16:64,64 #cecece texture=grass
+face p7:0,64 p9:0,0 p18:64,0 p17:64,64 #d7d7d7 texture=grass
+face p9:0,64 p11:0,0 p19:64,0 p18:64,64 #d1d1d1 texture=grass
+face p11:0,64 p13:0,0 p20:64,0 p19:64,64 #d1d1d1 texture=grass
+face p15:0,64 p14:0,0 p21:64,0 p22:64,64 #faf3eb texture=grass
+face p14:0,64 p16:0,0 p23:64,0 p21:64,64 #fff7f0 texture=grass
+face p16:0,64 p17:0,0 p24:64,0 p23:64,64 #fef7f0 texture=grass
+face p17:0,64 p18:0,0 p25:64,0 p24:64,64 #f9f2eb texture=grass
+face p18:0,64 p19:0,0 p26:64,0 p25:64,64 #fff8f1 texture=grass
+face p19:0,64 p20:0,0 p27:64,0 p26:64,64 #fef6ef texture=grass
+face p22:0,64 p21:0,0 p28:64,0 p29:64,64 #d6d6d6 texture=grass
+face p21:0,64 p23:0,0 p30:64,0 p28:64,64 #d1d1d1 texture=grass
+face p23:0,64 p24:0,0 p31:64,0 p30:64,64 #d3d3d3 texture=grass
+face p24:0,64 p25:0,0 p32:64,0 p31:64,64 #d2d2d2 texture=grass
+face p25:0,64 p26:0,0 p33:64,0 p32:64,64 #d4d4d4 texture=grass
+face p26:0,64 p27:0,0 p34:64,0 p33:64,64 #d0d0d0 texture=grass
+face p29:0,64 p28:0,0 p35:64,0 p36:64,64 #fff8f0 texture=grass
+face p28:0,64 p30:0,0 p37:64,0 p35:64,64 #fff8f0 texture=grass
+face p30:0,64 p31:0,0 p38:64,0 p37:64,64 #f7f0e9 texture=grass
+face p31:0,64 p32:0,0 p39:64,0 p38:64,64 #fbf3ec texture=grass
+face p32:0,64 p33:0,0 p40:64,0 p39:64,64 #f8f1e9 texture=grass
+face p33:0,64 p34:0,0 p41:64,0 p40:64,64 #f9f2ea texture=grass
+face p36:0,64 p35:0,0 p42:64,0 p43:64,64 #d4d4d4 texture=grass
+face p35:0,64 p37:0,0 p44:64,0 p42:64,64 #d1d1d1 texture=grass
+face p37:0,64 p38:0,0 p45:64,0 p44:64,64 #d3d3d3 texture=grass
+face p38:0,64 p39:0,0 p46:64,0 p45:64,64 #d4d4d4 texture=grass
+face p39:0,64 p40:0,0 p47:64,0 p46:64,64 #d4d4d4 texture=grass
+face p40:0,64 p41:0,0 p48:64,0 p47:64,64 #d3d3d3 texture=grass

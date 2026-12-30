@@ -1,0 +1,38 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture cards_garden gfx/cards_garden.png
+point p0 -7.7265625 2.53125 -6.2421875
+point p1 -8.2734375 2.53125 -4.5585938
+point p2 -8.2734375 0 -4.5585938
+point p3 -7.7265625 0 -6.2421875
+point p4 -8.9179688 2.53125 -5.6992188
+point p5 -7.0820312 2.53125 -5.1015625
+point p6 -7.0820312 0 -5.1015625
+point p7 -8.9179688 0 -5.6992188
+point p8 -0.63671875 2.53125 -6.015625
+point p9 0.63671875 2.53125 -4.7851562
+point p10 0.63671875 0 -4.7851562
+point p11 -0.63671875 0 -6.015625
+point p12 -0.671875 2.53125 -4.703125
+point p13 0.671875 2.53125 -6.09375
+point p14 0.671875 0 -6.09375
+point p15 -0.671875 0 -4.703125
+point p16 7.1679688 2.53125 -5.0976562
+point p17 8.8320312 2.53125 -5.703125
+point p18 8.8320312 0 -5.703125
+point p19 7.1679688 0 -5.0976562
+point p20 8.3320312 2.53125 -4.4921875
+point p21 7.6679688 2.53125 -6.3085938
+point p22 7.6679688 0 -6.3085938
+point p23 8.3320312 0 -4.4921875
+face p0:96,82 p1:108,82 p2:108,99 p3:96,99 texture=cards_garden
+face p4:108,82 p5:121,82 p6:121,99 p7:108,99 texture=cards_garden
+face p1:108,82 p0:96,82 p3:96,99 p2:108,99 texture=cards_garden
+face p5:121,82 p4:108,82 p7:108,99 p6:121,99 texture=cards_garden
+face p8:96,82 p9:108,82 p10:108,99 p11:96,99 texture=cards_garden
+face p12:108,82 p13:121,82 p14:121,99 p15:108,99 texture=cards_garden
+face p9:108,82 p8:96,82 p11:96,99 p10:108,99 texture=cards_garden
+face p13:121,82 p12:108,82 p15:108,99 p14:121,99 texture=cards_garden
+face p16:96,82 p17:108,82 p18:108,99 p19:96,99 texture=cards_garden
+face p20:108,82 p21:121,82 p22:121,99 p23:108,99 texture=cards_garden
+face p17:108,82 p16:96,82 p19:96,99 p18:108,99 texture=cards_garden
+face p21:121,82 p20:108,82 p23:108,99 p22:121,99 texture=cards_garden

@@ -1,20 +1,14 @@
-// Lawn Rally: six toy cars race around a house, through a barn and across the terrace. The
-// garden and its road are made by tools/lawn_art; what is planned beyond this one race is in
-// the folder `design`.
+// Lawn Rally: six toy cars race around a house, through an office, down a street and across an
+// airport. The tracks are made by tools/lawn_art; what is planned beyond them is in the folder
+// `design`.
 
-let GARDEN = level("levels/garden.level");
-let SKY = mesh("models/sky.obj");
-
-enum Mode { Title, Grid, Race, Done, Results }
+enum Mode { Title, Pick, Grid, Race, Done, Results }
 let mut mode: Mode = Mode::Title;
 let mut paused: bool = false;
 
-struct Sky;
-let mut garden: u8 = 0;
-
 on start {
-    garden = space.open(GARDEN);
-    spawn(Pos { }, Model { mesh: SKY, size: vec(4.0, 4.0, 4.0) }, Sky);
+    make_sky();
+    open_track(0);
     make_shadows();
     run(play_on);
 }
@@ -23,6 +17,7 @@ on start {
 fn play_on() {
     loop {
         show_title();
+        pick_track();
         race();
         while !has_finished(ADA) { wait(1); }
         finish();
@@ -41,7 +36,43 @@ fn show_title() {
     wait(20);
     while !pad.pressed.start && !pad.pressed.a { wait(1); }
     play(CHOSEN);
+}
+
+// The track that the player looks at, and for how many frames.
+let mut chosen: u16 = 0;
+let RESTS: u8 = 24;
+
+// Left and right show one after the other. The race behind it goes there once the choice rests, as
+// a PlayStation takes a second to load a track.
+fn pick_track() {
+    mode = Mode::Pick;
+    chosen = track;
+    let mut rested: u8 = 0;
+    loop {
+        wait(1);
+        if pad.pressed.start || pad.pressed.a { break; }
+        if pad.pressed.left || pad.pressed.right {
+            let step = if pad.pressed.right { 1 } else { TRACKS - 1 };
+            chosen = (chosen + step) % TRACKS;
+            rested = 0;
+            play(CLICK_YELLOW);
+        }
+        if chosen != track {
+            rested += 1;
+            if rested == RESTS { show_track(); }
+        }
+    }
+    if chosen != track { open_track(chosen); }
+    play(CHOSEN);
     stop_music();
+}
+
+// A race on the chosen track, by itself.
+fn show_track() {
+    open_track(chosen);
+    line_up();
+    reset_rivals();
+    jump_camera();
 }
 
 fn race() {
@@ -83,6 +114,9 @@ fn finish() {
     play_music(TITLE_SONG);
     mode = Mode::Results;
 }
+
+// Whether the race is only there to be looked at.
+fn is_shown() -> bool { mode == Mode::Title || mode == Mode::Pick }
 
 // Whether the cars drive.
 fn is_moving() -> bool { !paused && mode != Mode::Grid }
