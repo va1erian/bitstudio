@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::fs;
 use std::rc::Rc;
 
-use bitstudio_editors::{Asset, EditorCommand, EditorTab, OnMove, TabHooks};
+use bitstudio_editors::{Asset, EditorCommand, EditorTab, EditorWindow, OnMove, TabHooks};
 use common::{Scratch, ball, capture, child, project, read_picture, with_host, write_picture};
 use rivet_mir::Target;
 use xui_canvas::OffscreenBackend;
@@ -127,9 +127,19 @@ fn a_picture_goes_to_a_window_and_back_with_what_was_drawn() {
     });
 }
 
+/// Presses "As a tab" in `window`, the last button of its first bar. Where that is depends on
+/// the system's font.
+fn press_as_a_tab(backend: &OffscreenBackend, id: WindowId, window: &EditorWindow) {
+    for x in (0..1100).rev().step_by(20) {
+        if window.is_open() {
+            click(backend, id, x, 22);
+        }
+    }
+}
+
 /// Deletes what is on `line` of the file, takes its editor from a window to a tab, a window and
-/// a tab again, and saves it there. The button for that is `as_a_tab` from the left.
-fn goes_around(asset: Asset, line: usize, as_a_tab: i32, shot: &'static str) {
+/// a tab again, and saves it there.
+fn goes_around(asset: Asset, line: usize, shot: &'static str) {
     let path = asset.path().to_owned();
     let original = fs::read_to_string(&path).unwrap();
     let gone = original.lines().nth(line - 1).unwrap().to_owned();
@@ -141,7 +151,7 @@ fn goes_around(asset: Asset, line: usize, as_a_tab: i32, shot: &'static str) {
         press(backend, child(), Key::DELETE, false);
         assert!(window.has_unsaved_changes());
         capture(backend, child(), shot);
-        click(backend, child(), as_a_tab, 22);
+        press_as_a_tab(backend, child(), &window);
         assert!(!window.is_open(), "it closed without a question");
         let given = moved.borrow_mut().pop().expect("the file was given up");
 
@@ -160,7 +170,7 @@ fn goes_around(asset: Asset, line: usize, as_a_tab: i32, shot: &'static str) {
         assert!(!window.has_unsaved_changes());
         press(backend, second, Key::Y, true);
         assert!(window.has_unsaved_changes(), "the step can be redone");
-        click(backend, second, as_a_tab, 22);
+        press_as_a_tab(backend, second, &window);
         let given = moved.borrow_mut().pop().expect("and once more");
 
         let tab = widget(ui, &given, &moved);
@@ -179,7 +189,7 @@ fn a_map_goes_around_with_its_changes() {
     let text = fs::read_to_string(&path).unwrap() + "thing nope 40 55\n";
     fs::write(&path, &text).unwrap();
     let asset = Asset::map(&scratch.0, &path, |_| {}).unwrap();
-    goes_around(asset, text.lines().count(), 956, "map-attach-dark.png");
+    goes_around(asset, text.lines().count(), "map-attach-dark.png");
 }
 
 /// A square, whose first corner is far off.
@@ -192,7 +202,7 @@ fn a_mesh_goes_around_with_its_changes() {
     let path = scratch.0.join("square.mesh");
     fs::write(&path, MESH).unwrap();
     let asset = Asset::mesh(&scratch.0, &path, |_| {}).unwrap();
-    goes_around(asset, 5, 788, "mesh-attach-dark.png");
+    goes_around(asset, 5, "mesh-attach-dark.png");
 }
 
 #[test]
@@ -203,5 +213,5 @@ fn a_level_goes_around_with_its_changes() {
     let text = "mesh square square.mesh\nput square 0 0 0\nthing gem 5.5 0 0\n";
     fs::write(&path, text).unwrap();
     let asset = Asset::level(&scratch.0, &path, |_| {}).unwrap();
-    goes_around(asset, 3, 623, "level-attach-dark.png");
+    goes_around(asset, 3, "level-attach-dark.png");
 }

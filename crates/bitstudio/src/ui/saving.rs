@@ -160,11 +160,11 @@ impl Studio {
         };
         tab.settle();
         if tab.dirty() {
-            let name = tab.name().to_owned();
+            let question = format!("{} has unsaved changes.", tab.name());
+            let then = Pending::CloseTab(tab.id);
             // It is easier to decide about what one can see.
             self.select_tab(index);
-            let question = format!("{name} has unsaved changes.");
-            self.ask_unsaved(&question, Pending::CloseTab(name), ui);
+            self.ask_unsaved(&question, then, ui);
         } else {
             self.close_tab(index);
         }
@@ -186,8 +186,8 @@ impl Studio {
     /// Saves what `then` is about to drop: one file, or all of them.
     pub(super) fn save_before(&mut self, then: &Pending, ui: &Ui<Msg>) -> bool {
         match then {
-            Pending::CloseTab(name) => {
-                let index = self.tabs.iter().position(|t| t.name() == name);
+            Pending::CloseTab(id) => {
+                let index = self.tabs.iter().position(|t| t.id == *id);
                 let indices: Vec<usize> = index.into_iter().collect();
                 self.save(&indices, ui)
             }

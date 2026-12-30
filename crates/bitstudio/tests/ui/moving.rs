@@ -142,6 +142,41 @@ fn a_file_in_a_window_can_be_a_text_too() {
 }
 
 #[test]
+fn of_two_tabs_of_a_file_the_asked_one_closes() {
+    for (button, saves) in [(0, true), (1, false)] {
+        let fixture = Fixture::new("asset-two-tabs");
+        let root = project(&fixture);
+        let before = saved(&root, MESH);
+        let shelf = Shelf::default();
+        let shown = Rc::clone(&shelf.shown);
+        let mut config = fixture.config(Some(&root));
+        config.editors = Box::new(shelf);
+        drive(Theme::light(), config, move |d| {
+            d.checked();
+            d.open(MESH);
+            d.send(Msg::Do(Cmd::SelectAll));
+            d.key(Key::DELETE, true);
+            d.send(Msg::Do(Cmd::DetachTab));
+            d.send(Msg::Do(Cmd::OpenAsText));
+            d.type_text("#");
+            let (asset, back) = shown.borrow_mut().pop().unwrap();
+            back(asset);
+            d.send(Msg::Tick);
+            assert_eq!(d.state().tabs.len(), 3, "the source, the text and the mesh");
+
+            d.send(Msg::Do(Cmd::CloseTab));
+            assert_eq!(d.state().form.as_deref(), Some("Unsaved changes"));
+            d.send(Msg::FormButton(button));
+            assert_eq!(d.state().form, None);
+            assert_eq!(d.state().tabs.len(), 2);
+            assert_eq!(tab(d, MESH), Some(true), "the text is still there, unsaved");
+            assert_eq!(d.state().caret, Some((1, 2)));
+            assert_eq!(saved(&root, MESH) != before, saves);
+        });
+    }
+}
+
+#[test]
 fn unsaved_changes_stay_when_the_other_editor_is_asked_for() {
     let fixture = Fixture::new("asset-unsaved");
     let root = project(&fixture);

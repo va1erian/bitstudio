@@ -61,8 +61,8 @@ pub enum Purpose {
 /// What waits for the answer about unsaved changes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Pending {
-    /// Close the tab of this file.
-    CloseTab(String),
+    /// Close the tab with this number. A file can be in two, as text and in its editor.
+    CloseTab(u64),
     /// Open another project.
     Open(std::path::PathBuf),
     /// Show the start page.

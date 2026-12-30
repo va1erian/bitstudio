@@ -241,8 +241,8 @@ impl Studio {
             return;
         }
         match then {
-            Pending::CloseTab(name) => {
-                if let Some(index) = self.tabs.iter().position(|t| t.name() == name) {
+            Pending::CloseTab(id) => {
+                if let Some(index) = self.tabs.iter().position(|t| t.id == id) {
                     self.close_tab(index);
                 }
             }
