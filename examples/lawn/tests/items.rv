@@ -247,3 +247,39 @@ test "a rival gets out of the way of a puddle to where the road is" {
     }
     expect(aside[ADA] > 0.0);
 }
+
+fn wet_spot(stop: u16, aside: fix) {
+    spawn(Pos { at: spot_at(stop, aside) }, Turn { }, Model { mesh: PUDDLE, behind: 2.0 }, Puddle { left: DRIES });
+}
+
+test "a puddle also catches the car beside one that was just hit" {
+    go_to(90);
+    put_car(EMMA, at[ADA] + vec(0.5, 0.0, 0.0), 0);
+    speed[ADA] = 0.1;
+    speed[EMMA] = 0.1;
+    safe[ADA] = 100;
+    wet_spot(90, 0.0);
+    mind_puddles();
+    expect(spins[ADA] == 0 && spins[EMMA] > 0);
+}
+
+test "of two puddles the nearer one counts" {
+    go_to(90);
+    wet_spot(91, 1.0);
+    wet_spot(93, -1.0);
+    expect(puddle_before(ADA) > 0.0 && puddle_before(ADA) < 1.9);
+}
+
+test "the rivals get past most puddles" {
+    let mut hits: u16 = 0;
+    for n in 0..24 {
+        go_to(86);
+        mode = Mode::Title;
+        speed[ADA] = 0.38;
+        // Right on the line that it takes.
+        wet_spot(94, LINES[94] * ON_LINE[ADA]);
+        wait(100 + n as u16 % 5);
+        if safe[ADA] > 0 { hits += 1; }
+    }
+    expect(hits < 12);
+}
