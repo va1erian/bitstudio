@@ -1,12 +1,12 @@
 //! What the window remembers, and building it.
 
+use super::asset_tabs::Moving;
 use super::clipboard::Clipboard;
 use super::custom::hide_surfaces_under;
 use super::debugger::{Debugger, DebuggerMsg};
 use super::form::Form;
 use super::layout::{Widgets, mount};
 use super::msg::{Cmd, Msg};
-use super::pictures::Moving;
 use super::sound::Listening;
 use super::tab::Tab;
 use super::targets::Chooser;
@@ -46,7 +46,7 @@ pub struct Config {
     pub players: Option<PathBuf>,
     /// Where new projects are suggested to go.
     pub projects_folder: PathBuf,
-    /// The editors of pictures and maps.
+    /// The windows of the editors.
     pub editors: Box<dyn AssetEditors>,
     /// Where notes are copied to.
     pub clipboard: Clipboard,
@@ -84,7 +84,7 @@ pub struct Studio {
     pub(super) selected: Option<String>,
     pub(super) tabs: Vec<Tab>,
     pub(super) next_tab: u64,
-    /// Pictures on their way between a tab and a window.
+    /// Assets on their way between a tab and a window.
     pub(super) moving: Moving,
     pub(super) index: Rc<RefCell<Index>>,
     pub(super) checker: Worker<CheckRequest>,

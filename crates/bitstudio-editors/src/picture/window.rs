@@ -11,19 +11,23 @@ use xui_core::app::{App, Ui};
 use xui_core::backend::{Result, WidgetId};
 use xui_core::widget::{TaskDialog, TaskDialogAction, TaskDialogIcon};
 use xui_paint::model::{Format, Model};
-use xui_paint::view::{CanvasMsg, Observer, PaintApp, Report, Setup};
+use xui_paint::view::{CanvasMsg, Command, Observer, PaintApp, Report, Setup};
 use xui_paint::{Msg, Storage};
 
+use super::Picture;
 use super::clipboard::DesktopClipboard;
 use super::machines::machines;
 use super::palettes::FolderPalettes;
 use super::storage::FileStorage;
-use super::{Picture, Placement};
 use crate::EditorError;
-use crate::window::Editor;
+use crate::window::{Ask, Editor, EditorCommand, Placement, Spot};
 
 /// Menu rows that would turn the window to another picture.
 const NO_ROWS: [Msg; 3] = [Msg::New, Msg::NewTransparent, Msg::SaveAs];
+
+/// Keys and rows that mean something else in the host's window: Ctrl+O opens a
+/// project there.
+const WITHHELD: [Msg; 1] = [Msg::Open];
 
 /// What the window is asking.
 #[derive(Clone, Copy)]
@@ -37,7 +41,7 @@ enum Question {
     Changed { closing: bool },
 }
 
-/// The app that edits one picture. [`Picture`] makes one in a window or in a
+/// The app that edits one picture. An [`Asset`](crate::Asset) makes one in a window or in a
 /// widget; [`PictureWindow::build`] makes one for a window the host already has.
 pub struct PictureWindow {
     paint: PaintApp,
@@ -61,10 +65,13 @@ pub struct PictureWindow {
 }
 
 impl PictureWindow {
+    /// The window's size at 96 dpi.
+    pub(crate) const SIZE: (f32, f32) = (900.0, 640.0);
+
     /// Builds the editor for the PNG at `path` in the window of `ui`.
     /// The colours are shown as `target` has them at first. `on_saved` is told
     /// the path after each successful save, of palettes too. Copies stay in
-    /// this window; those of [`Picture`]'s editors go to the desktop's
+    /// this window; those of an [`Asset`](crate::Asset)'s editors go to the desktop's
     /// clipboard.
     pub fn build(
         ui: &mut Ui<Msg>,
@@ -78,7 +85,7 @@ impl PictureWindow {
 
     /// Builds the editor of `picture`, going on where another left off. What
     /// the picture has is taken up last, so a failure leaves it as it was.
-    pub(super) fn create(
+    pub(crate) fn create(
         ui: &mut Ui<Msg>,
         picture: &Picture,
         placement: Option<Placement>,
@@ -121,11 +128,6 @@ impl PictureWindow {
         Ok(window)
     }
 
-    /// The node the picture is drawn on.
-    pub(super) fn canvas(&self) -> WidgetId {
-        self.paint.canvas().id()
-    }
-
     /// What the paint editor shows: tool, zoom, history and layers.
     pub fn observer(&self) -> Rc<RefCell<Observer>> {
         Rc::clone(&self.observer)
@@ -165,7 +167,7 @@ impl PictureWindow {
         let session = self.paint.leave(ui);
         *self.picture.session.borrow_mut() = Some(session);
         self.left = true;
-        (placement.on_move)(self.picture.clone());
+        (placement.on_move)();
         ui.close();
     }
 
@@ -331,14 +333,18 @@ fn setup(picture: &Picture, placement: Option<&Placement>) -> Setup {
     let palettes = FolderPalettes::beside(picture.path(), picture.storage.on_saved());
     let storage: Rc<dyn Storage> = picture.storage.clone();
     let mut withheld = NO_ROWS.to_vec();
-    withheld.extend(placement.map_or(&[][..], |placement| placement.withheld));
+    let spot = placement.map(|placement| placement.spot);
+    if spot == Some(Spot::Tab) {
+        withheld.extend(WITHHELD);
+    }
     let setup = Setup::new(storage)
         .with_palettes(Rc::new(palettes))
         .with_machines(machines(picture.target))
         .with_session(Rc::clone(&picture.session))
         .without(&withheld);
-    match placement {
-        Some(placement) => setup.with_move(placement.move_label),
+    match spot {
+        Some(Spot::Tab) => setup.with_move("&Detach to a Window"),
+        Some(Spot::Window) => setup.with_move("Attac&h as a Tab"),
         None => setup,
     }
 }
@@ -348,7 +354,26 @@ impl Editor for PictureWindow {
         Rc::clone(&self.dirty)
     }
 
-    fn close_message() -> Msg {
-        Msg::Quit
+    fn canvas(&self) -> Option<WidgetId> {
+        Some(self.paint.canvas().id())
+    }
+
+    fn messages(ask: Ask) -> Vec<Msg> {
+        match ask {
+            Ask::Close => vec![Msg::Quit],
+            // Pasted or moved pixels become part of the picture first.
+            Ask::Save => vec![Msg::FloatCommit, Msg::Save],
+            Ask::Do(command) => vec![match command {
+                EditorCommand::Undo => Msg::Undo,
+                EditorCommand::Redo => Msg::Redo,
+                EditorCommand::Cut => Msg::Command(Command::Cut),
+                EditorCommand::Copy => Msg::Command(Command::Copy),
+                EditorCommand::Paste => Msg::Command(Command::Paste),
+                EditorCommand::SelectAll => Msg::Command(Command::SelectAll),
+                EditorCommand::Move => Msg::Move,
+            }],
+            // What floats is an unsaved change already, and a picture shows no other file.
+            Ask::Settle | Ask::Reload | Ask::ShowLine(_) => Vec::new(),
+        }
     }
 }

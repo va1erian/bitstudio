@@ -105,33 +105,49 @@ impl Studio {
         self.open_file_at(name, None, ui);
     }
 
-    /// Opens a file of the project and, in a map or a level, shows what is on
-    /// `line`.
+    /// Opens a file of the project and, in a map, a level or a mesh, shows what is on `line`.
     pub(super) fn open_file_at(&mut self, name: &str, line: Option<usize>, ui: &Ui<Msg>) {
-        let kind = FileKind::of(name);
-        if kind == FileKind::Text {
+        if FileKind::of(name) == FileKind::Text {
             self.open_text(name);
-            return;
+        } else if !self.select_asset(name, line)
+            && let Err(problem) = self.open_in_editor(name, line, ui)
+        {
+            self.open_form(Form::message("Cannot open the file", &problem), ui);
         }
+    }
+
+    /// Opens a file that has another editor than that of the code, and no tab with it yet.
+    fn open_in_editor(
+        &mut self,
+        name: &str,
+        line: Option<usize>,
+        ui: &Ui<Msg>,
+    ) -> Result<(), String> {
         let Some(project) = &self.project else {
-            return;
+            return Ok(());
         };
-        if !rivet_files::is_file(&project.root().join(name)) {
+        let path = project.root().join(name);
+        if !rivet_files::is_file(&path) {
             self.refresh_tree();
-            let text = format!("{name} is no longer there.");
-            self.open_form(Form::message("Cannot open the file", &text), ui);
-            return;
+            return Err(format!("{name} is no longer there."));
+        }
+        let kind = FileKind::of(name);
+        if kind == FileKind::Wave {
+            return self.open_wave(name);
+        }
+        if self.asset_editors.is_open(&path) {
+            return self.show_in_window(name, &path, line);
         }
         // Only as text can what is wrong be seen and put right.
         let mistake = match kind {
-            FileKind::Level => mistake_in_level(&project.root().join(name)),
-            FileKind::Mesh => mistake_in_mesh(&project.root().join(name)),
-            FileKind::Figure => mistake_in_figure(&project.root().join(name)),
+            FileKind::Level => mistake_in_level(&path),
+            FileKind::Mesh => mistake_in_mesh(&path),
+            FileKind::Figure => mistake_in_figure(&path),
             _ => None,
         };
         if let Some(line) = mistake {
             self.go_to(name, line, 1);
-            return;
+            return Ok(());
         }
         let proxy = ui.proxy();
         let file = AssetFile {
@@ -139,25 +155,47 @@ impl Studio {
             name: name.to_owned(),
             // A picture may be there for other machines than the chosen one.
             target: project.machine_of(name, self.target()),
-            line,
             saved: Arc::new(move || {
                 let _ = proxy.send(Msg::AssetSaved);
             }),
         };
-        let outcome = match kind {
-            FileKind::Map | FileKind::Level | FileKind::Mesh | FileKind::Figure => {
-                self.asset_editors.open_window(ui, file)
+        let asset = file.open()?;
+        // It is in one tab, as text or in its editor.
+        if let Some(index) = self.tabs.iter().position(|tab| tab.name() == name) {
+            if self.tabs[index].dirty() {
+                self.select_tab(index);
+                self.say(&format!("Save {name} first to see it in its editor"));
+                return Ok(());
             }
-            FileKind::Wave => self.open_wave(name),
-            FileKind::Picture | FileKind::Text => self.open_picture(file),
-        };
-        if let Err(problem) = outcome {
-            self.open_form(Form::message("Cannot open the file", &problem), ui);
+            self.close_tab(index);
         }
+        self.show_asset(name, &asset)?;
+        if line.is_some() {
+            self.select_asset(name, line);
+        }
+        Ok(())
+    }
+
+    /// Shows what is on `line` of a file in the window that has its editor. The window cannot
+    /// be brought to the front from here.
+    fn show_in_window(
+        &mut self,
+        name: &str,
+        path: &Path,
+        line: Option<usize>,
+    ) -> Result<(), String> {
+        let Some(line) = line else {
+            return Err(format!(
+                "{name} is open in its own window. Attach it as a tab there to have it here."
+            ));
+        };
+        self.asset_editors.show_line(path, line);
+        self.say(&format!("{name}: line {line} is shown in its own window"));
+        Ok(())
     }
 
     pub(super) fn asset_saved(&mut self) {
-        self.asset_editors.reload_assets();
+        self.reload_assets();
         self.refresh_tree();
         self.request_check();
     }
@@ -289,7 +327,10 @@ impl Studio {
             self.say("Select a file in the explorer first");
             return;
         };
-        let unsaved = self.tabs.iter().any(|t| t.name() == name && t.dirty());
+        let unsaved = self.tabs.iter().any(|tab| {
+            tab.settle();
+            tab.name() == name && tab.dirty()
+        });
         let mut form = Form::new("Delete", "Delete", Purpose::Delete(name.clone()))
             .note(&format!("Delete {name}? This cannot be undone."));
         if unsaved {
@@ -317,7 +358,7 @@ impl Studio {
             return Ok(());
         }
         self.refuse_while_edited(&root, from)?;
-        if self.picture_open_in(from) {
+        if self.asset_open_in(from) {
             return Err(format!("Close the tab editing {from} first."));
         }
         let code = holds_code(&root, from) || is_code(&to);
@@ -351,8 +392,8 @@ impl Studio {
         };
         self.refuse_while_edited(&root, name)?;
         let itself = self.tabs.iter().any(|t| t.name() == name);
-        if !itself && self.picture_open_in(name) {
-            return Err(format!("Close the pictures of {name} first."));
+        if !itself && self.asset_open_in(name) {
+            return Err(format!("Close the tabs of the files in {name} first."));
         }
         files::delete(&root, name)?;
         while let Some(index) = self.tabs.iter().position(|t| t.name() == name) {

@@ -4,7 +4,7 @@ use super::guide::{self, GuidePage};
 use super::msg::Msg;
 use super::sound::Faces;
 use crate::model::document::Document;
-use bitstudio_editors::PictureTab;
+use bitstudio_editors::EditorTab;
 use bitstudio_sound::{Clip, WaveView};
 use xui::arrange::Handle;
 use xui_code_editor::Editor;
@@ -20,7 +20,7 @@ pub struct Tab {
 /// The file of a tab and its editor.
 pub(super) enum Page {
     Text(Box<TextPage>),
-    Picture(PicturePage),
+    Asset(AssetPage),
     Wave(Box<WavePage>),
     Guide(GuidePage),
     Library(LibraryPage),
@@ -33,10 +33,11 @@ pub(super) struct TextPage {
     pub(super) faces: Option<Faces>,
 }
 
-pub(super) struct PicturePage {
+/// A picture, map, level or mesh in its editor, or a figure that is shown.
+pub(super) struct AssetPage {
     /// The file's path from the project's folder, with `/`.
     pub(super) name: String,
-    pub(super) editor: Handle<PictureTab<Msg>>,
+    pub(super) editor: Handle<EditorTab<Msg>>,
 }
 
 /// A recording, which is only looked at and heard.
@@ -59,7 +60,7 @@ impl Tab {
     pub(super) fn name(&self) -> &str {
         match &self.page {
             Page::Text(text) => &text.document.name,
-            Page::Picture(picture) => &picture.name,
+            Page::Asset(asset) => &asset.name,
             Page::Wave(wave) => &wave.name,
             Page::Guide(_) => guide::TAB,
             Page::Library(library) => &library.name,
@@ -70,28 +71,35 @@ impl Tab {
     pub(super) fn dirty(&self) -> bool {
         match &self.page {
             Page::Text(text) => text.document.dirty(),
-            Page::Picture(picture) => picture.editor.get().has_unsaved_changes(),
+            Page::Asset(asset) => asset.editor.get().has_unsaved_changes(),
             Page::Wave(_) | Page::Guide(_) | Page::Library(_) => false,
+        }
+    }
+
+    /// Takes up what is half done in the editor, so that [`dirty`](Tab::dirty) knows of it.
+    pub(super) fn settle(&self) {
+        if let Page::Asset(asset) = &self.page {
+            asset.editor.get().settle();
         }
     }
 
     pub(super) fn text(&self) -> Option<&TextPage> {
         match &self.page {
             Page::Text(text) => Some(text),
-            Page::Picture(_) | Page::Wave(_) | Page::Guide(_) | Page::Library(_) => None,
+            Page::Asset(_) | Page::Wave(_) | Page::Guide(_) | Page::Library(_) => None,
         }
     }
 
     pub(super) fn text_mut(&mut self) -> Option<&mut TextPage> {
         match &mut self.page {
             Page::Text(text) => Some(text),
-            Page::Picture(_) | Page::Wave(_) | Page::Guide(_) | Page::Library(_) => None,
+            Page::Asset(_) | Page::Wave(_) | Page::Guide(_) | Page::Library(_) => None,
         }
     }
 
-    pub(super) fn picture(&self) -> Option<&PicturePage> {
+    pub(super) fn asset(&self) -> Option<&AssetPage> {
         match &self.page {
-            Page::Picture(picture) => Some(picture),
+            Page::Asset(asset) => Some(asset),
             Page::Text(_) | Page::Wave(_) | Page::Guide(_) | Page::Library(_) => None,
         }
     }
@@ -99,14 +107,14 @@ impl Tab {
     pub(super) fn guide(&self) -> Option<&GuidePage> {
         match &self.page {
             Page::Guide(guide) => Some(guide),
-            Page::Text(_) | Page::Picture(_) | Page::Wave(_) | Page::Library(_) => None,
+            Page::Text(_) | Page::Asset(_) | Page::Wave(_) | Page::Library(_) => None,
         }
     }
 
     pub(super) fn library(&self) -> Option<&LibraryPage> {
         match &self.page {
             Page::Library(library) => Some(library),
-            Page::Text(_) | Page::Picture(_) | Page::Wave(_) | Page::Guide(_) => None,
+            Page::Text(_) | Page::Asset(_) | Page::Wave(_) | Page::Guide(_) => None,
         }
     }
 
@@ -115,17 +123,17 @@ impl Tab {
         match &self.page {
             Page::Text(text) => Some(&text.editor),
             Page::Library(library) => Some(&library.editor),
-            Page::Picture(_) | Page::Wave(_) | Page::Guide(_) => None,
+            Page::Asset(_) | Page::Wave(_) | Page::Guide(_) => None,
         }
     }
 
-    /// The name a renamed file is followed by. A picture's tab has to be
+    /// The name a renamed file is followed by. That of an asset has to be
     /// closed first, and the others are of no file.
     pub(super) fn movable_name(&mut self) -> Option<&mut String> {
         match &mut self.page {
             Page::Text(text) => Some(&mut text.document.name),
             Page::Wave(wave) => Some(&mut wave.name),
-            Page::Picture(_) | Page::Guide(_) | Page::Library(_) => None,
+            Page::Asset(_) | Page::Guide(_) | Page::Library(_) => None,
         }
     }
 

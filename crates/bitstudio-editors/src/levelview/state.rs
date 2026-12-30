@@ -177,6 +177,13 @@ impl State {
         self.editor.let_go();
     }
 
+    /// Ends what the pointer is doing on the canvas, as it is not over it any more.
+    pub(super) fn rest(&mut self) {
+        self.let_go();
+        self.hover = None;
+        self.touch();
+    }
+
     pub(super) fn step_back(&mut self, redo: bool) {
         self.let_go();
         self.editor.step(redo);

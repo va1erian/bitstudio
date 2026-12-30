@@ -6,4 +6,4 @@ mod state;
 mod watched;
 mod window;
 
-pub use window::{FigureMsg, FigureWindow, open_figure};
+pub use window::{FigureMsg, FigureWindow, Watch};

@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use bitstudio_editors::{EditorError, EditorWindow, Picture};
+use bitstudio_editors::{Asset, EditorError, EditorWindow};
 use rivet_mir::Target;
 use xui_canvas::OffscreenBackend;
 use xui_core::app::{App, Ui, run_app};
@@ -285,5 +285,10 @@ pub fn open_picture(
     target: Target,
     on_saved: impl Fn(&Path) + 'static,
 ) -> Result<EditorWindow, EditorError> {
-    Picture::open(path, target, on_saved)?.in_window(ui, Rc::new(|_| {}))
+    Asset::picture(path, target, on_saved)?.in_window(ui, Rc::new(|_| {}))
+}
+
+/// Opens the map `name` of the project at `root` in the same way.
+pub fn open_map(ui: &Ui<()>, root: &Path, name: &str) -> Result<EditorWindow, EditorError> {
+    Asset::map(root, root.join(name), |_| {})?.in_window(ui, Rc::new(|_| {}))
 }

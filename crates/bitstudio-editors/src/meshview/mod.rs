@@ -1,4 +1,4 @@
-//! The mesh editor's window, over the model in [`crate::mesh`].
+//! The mesh editor's widgets, over the model in [`crate::mesh`].
 
 mod disk;
 mod file;
@@ -14,5 +14,5 @@ mod window;
 
 pub use file::MeshFile;
 pub use panel::PanelMsg;
-pub use view::{MeshMsg, MeshView, mesh_shortcut};
-pub use window::{MeshWindow, MeshWindowMsg, open_mesh};
+pub use view::{MeshMsg, MeshView, MeshWork, mesh_shortcut};
+pub use window::{MeshWindow, MeshWindowMsg};

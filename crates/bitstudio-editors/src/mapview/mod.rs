@@ -1,4 +1,4 @@
-//! The map editor's widgets and window.
+//! The map editor's widgets.
 
 mod disk;
 mod fields;
@@ -18,5 +18,5 @@ mod window;
 pub use fields::ThingMsg;
 pub use file::MapFile;
 pub use state::Guide;
-pub use view::{MapMsg, MapView, map_shortcut};
-pub use window::{MapWindow, MapWindowMsg, open_map};
+pub use view::{MapMsg, MapView, MapWork, map_shortcut};
+pub use window::{MapWindow, MapWindowMsg};

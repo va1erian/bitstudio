@@ -1,9 +1,9 @@
 //! The other ways into a project, and leaving with an editor open.
 
 use crate::common::{Driver, Fixture, drive};
-use bitstudio::assets::{AssetEditors, AssetFile};
+use bitstudio::assets::AssetEditors;
 use bitstudio::ui::{Cmd, Msg};
-use bitstudio_editors::{OnMove, Picture};
+use bitstudio_editors::{Asset, OnMove};
 use std::cell::Cell;
 use std::path::Path;
 use std::rc::Rc;
@@ -43,13 +43,11 @@ fn recent_projects_open_and_a_vanished_one_is_reported() {
 struct Holding(Rc<Cell<u32>>);
 
 impl AssetEditors for Holding {
-    fn show_picture(&mut self, _: &Ui<Msg>, _: &Picture, _: OnMove) -> Result<(), String> {
+    fn show(&mut self, _: &Ui<Msg>, _: &Asset, _: OnMove) -> Result<(), String> {
         Ok(())
     }
 
-    fn open_window(&mut self, _ui: &Ui<Msg>, _file: AssetFile) -> Result<(), String> {
-        Ok(())
-    }
+    fn show_line(&self, _: &Path, _: usize) {}
 
     fn close_unsaved(&mut self) -> bool {
         self.0.set(self.0.get() + 1);
@@ -83,7 +81,7 @@ fn an_editor_with_unsaved_changes_holds_the_project_open() {
 }
 
 #[test]
-fn a_map_opens_once_in_a_window_and_a_picture_once_in_a_tab() {
+fn a_map_and_a_picture_open_once_in_tabs() {
     let fixture = Fixture::new("editors");
     let root = fixture.starter();
     std::fs::create_dir_all(root.join("maps")).unwrap();
@@ -96,20 +94,22 @@ fn a_map_opens_once_in_a_window_and_a_picture_once_in_a_tab() {
             d.open(name);
             d.state().form
         };
-        assert_eq!(open("maps/one.map"), None);
-        let again = open("maps/one.map");
-        assert_eq!(again.as_deref(), Some("Cannot open the file"));
-        d.send(Msg::FormButton(0));
         for _ in 0..2 {
-            assert_eq!(open("gfx/ship.png"), None);
-            assert_eq!(d.state().tabs.len(), 2, "the source and the picture");
-            assert_eq!(d.state().current.as_deref(), Some("gfx/ship.png"));
+            for name in ["maps/one.map", "gfx/ship.png"] {
+                assert_eq!(open(name), None);
+                assert_eq!(d.state().current.as_deref(), Some(name));
+            }
+            assert_eq!(
+                d.state().tabs.len(),
+                3,
+                "the source, the map and the picture"
+            );
             d.send(Msg::TreeActivate(0));
             d.open("src/main.rv");
         }
         assert!(open("gfx/broken.png").is_some());
         d.send(Msg::FormButton(0));
-        assert_eq!(d.state().tabs.len(), 2, "nothing is left of it");
+        assert_eq!(d.state().tabs.len(), 3, "nothing is left of it");
         d.send(Msg::Do(Cmd::CloseProject));
         assert_eq!(d.state().project, None, "nothing was changed");
     });

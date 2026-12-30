@@ -24,11 +24,11 @@ impl Studio {
         }
     }
 
-    /// Whether a picture or map editor still has to be answered.
+    /// Whether an editor in a window still has to be answered.
     fn editors_hold_changes(&mut self) -> bool {
         let holding = self.asset_editors.close_unsaved();
         if holding {
-            self.say("Answer the picture and map editors first");
+            self.say("Answer the editors in their windows first");
         }
         holding
     }
@@ -241,8 +241,8 @@ impl Studio {
             return;
         }
         match then {
-            Pending::CloseTab(name) => {
-                if let Some(index) = self.tabs.iter().position(|t| t.name() == name) {
+            Pending::CloseTab(id) => {
+                if let Some(index) = self.tabs.iter().position(|t| t.id == id) {
                     self.close_tab(index);
                 }
             }

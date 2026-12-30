@@ -1,14 +1,14 @@
-//! The seam to the editors of pictures, maps and levels, and to what shows figures.
+//! The seam to the editors of pictures, maps, levels and meshes, and to what shows figures.
 
 use crate::model::files::FileKind;
 use crate::ui::Msg;
-use bitstudio_editors::{EditorWindow, OnMove, Picture};
+use bitstudio_editors::{Asset, EditorWindow, OnMove};
 use rivet_project::Target;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use xui::Ui;
 
-/// A picture, map or level to edit, or a figure to look at.
+/// A picture, map, level or mesh to edit, or a figure to look at.
 #[derive(Clone)]
 pub struct AssetFile {
     /// The project's folder.
@@ -17,44 +17,61 @@ pub struct AssetFile {
     pub name: String,
     /// The machine the user builds for.
     pub target: Target,
-    /// The line of the file to show, counting from 1, when a problem leads
-    /// there.
-    pub line: Option<usize>,
     /// Call this after writing the file, from any thread: the IDE reads the
     /// project again and rechecks it.
     pub saved: Arc<dyn Fn() + Send + Sync>,
 }
 
-/// The editors that have windows of their own: every map, level and
-/// figure, and the pictures moved out of their tab.
-pub trait AssetEditors {
-    /// Goes on editing a picture in a window. `on_move` is told when the user
-    /// wants it back in a tab.
-    ///
-    /// # Errors
-    ///
-    /// A message for people when there is no window; `picture` then still has
-    /// everything it had.
-    fn show_picture(
-        &mut self,
-        ui: &Ui<Msg>,
-        picture: &Picture,
-        on_move: OnMove,
-    ) -> Result<(), String>;
-
-    /// Edits a map or a level, or shows a figure.
+impl AssetFile {
+    /// Reads the file, to be shown in the editor for its kind.
     ///
     /// # Errors
     ///
     /// A message for people when the editor cannot open the file.
-    fn open_window(&mut self, ui: &Ui<Msg>, file: AssetFile) -> Result<(), String>;
+    pub fn open(self) -> Result<Asset, String> {
+        let AssetFile {
+            project,
+            name,
+            target,
+            saved,
+        } = self;
+        let path = project.join(&name);
+        let saved = move |_: &Path| saved();
+        let asset = match FileKind::of(&name) {
+            FileKind::Map => Asset::map(project, path, saved),
+            FileKind::Level => Asset::level(project, path, saved),
+            FileKind::Mesh => Asset::mesh(project, path, saved),
+            // Nothing is changed there, and so nothing is saved.
+            FileKind::Figure => Asset::figure(project, path),
+            FileKind::Picture | FileKind::Wave | FileKind::Text => {
+                Asset::picture(path, target, saved)
+            }
+        };
+        asset.map_err(|error| error.to_string())
+    }
+}
+
+/// The editors that were moved out of their tab to a window.
+pub trait AssetEditors {
+    /// Goes on with a file in a window. `on_move` is told when the user wants
+    /// it back in a tab.
+    ///
+    /// # Errors
+    ///
+    /// A message for people when there is no window; `asset` then still has
+    /// everything it had.
+    fn show(&mut self, ui: &Ui<Msg>, asset: &Asset, on_move: OnMove) -> Result<(), String>;
+
+    /// Shows what is on `line` of the file at `path`, counting from 1, in the
+    /// window that it is open in.
+    fn show_line(&self, path: &Path, line: usize);
 
     /// Asked before the project or the program is closed: every editor with
     /// unsaved changes is told to close, which lets it ask its user. True when
     /// there was one, and the IDE then stays as it is.
     fn close_unsaved(&mut self) -> bool;
 
-    /// Whether a window is editing the file at `path`, or one in that folder.
+    /// Whether a window shows the file at `path`, or one in that folder.
     fn is_open(&self, path: &Path) -> bool;
 
     /// Told after any editor wrote a file: maps and levels show pictures and meshes that may be new,
@@ -69,43 +86,16 @@ pub struct EditorWindows {
 }
 
 impl AssetEditors for EditorWindows {
-    fn show_picture(
-        &mut self,
-        ui: &Ui<Msg>,
-        picture: &Picture,
-        on_move: OnMove,
-    ) -> Result<(), String> {
+    fn show(&mut self, ui: &Ui<Msg>, asset: &Asset, on_move: OnMove) -> Result<(), String> {
         self.windows.retain(EditorWindow::is_open);
-        let window = picture.in_window(ui, on_move);
+        let window = asset.in_window(ui, on_move);
         self.windows.push(window.map_err(|e| e.to_string())?);
         Ok(())
     }
 
-    fn open_window(&mut self, ui: &Ui<Msg>, file: AssetFile) -> Result<(), String> {
-        self.windows.retain(EditorWindow::is_open);
-        let path = file.project.join(&file.name);
-        if let Some(window) = self.windows.iter().find(|w| w.path() == path) {
-            let Some(line) = file.line else {
-                return Err(format!("{} is already open in its own window.", file.name));
-            };
-            window.show_line(line);
-            return Ok(());
-        }
-        let saved = file.saved;
-        let saved = move |_: &Path| saved();
-        let window = match FileKind::of(&file.name) {
-            FileKind::Level => bitstudio_editors::open_level(ui, file.project, path, saved),
-            FileKind::Mesh => bitstudio_editors::open_mesh(ui, file.project, path, saved),
-            // Nothing is changed there, and so nothing is saved.
-            FileKind::Figure => bitstudio_editors::open_figure(ui, file.project, path),
-            _ => bitstudio_editors::open_map(ui, file.project, path, saved),
-        };
-        let window = window.map_err(|e| e.to_string())?;
-        if let Some(line) = file.line {
-            window.show_line(line);
-        }
-        self.windows.push(window);
-        Ok(())
+    fn show_line(&self, path: &Path, line: usize) {
+        let windows = self.windows.iter().filter(|w| w.path() == path);
+        windows.for_each(|window| window.show_line(line));
     }
 
     fn close_unsaved(&mut self) -> bool {

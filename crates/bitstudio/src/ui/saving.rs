@@ -59,6 +59,7 @@ impl Studio {
         let Some(root) = self.project.as_ref().map(|p| p.root().to_owned()) else {
             return true;
         };
+        self.tabs.iter().for_each(Tab::settle);
         let changed: Vec<usize> = indices
             .iter()
             .copied()
@@ -78,9 +79,9 @@ impl Studio {
                 Page::Text(text) => text.document.save(&root),
                 // These never have changes.
                 Page::Wave(_) | Page::Guide(_) | Page::Library(_) => Ok(()),
-                Page::Picture(picture) if picture.editor.get().save() => Ok(()),
+                Page::Asset(asset) if asset.editor.get().save() => Ok(()),
                 // Its editor says why, or asks what to do.
-                Page::Picture(_) => {
+                Page::Asset(_) => {
                     self.select_tab(index);
                     return false;
                 }
@@ -100,7 +101,7 @@ impl Studio {
     fn saved_files(&mut self) {
         self.say("Saved");
         // An open map shows the things that the code declares.
-        self.asset_editors.reload_assets();
+        self.reload_assets();
         self.reload_manifest();
         self.refresh_tree();
         self.request_check();
@@ -157,18 +158,21 @@ impl Studio {
         let Some(tab) = self.tabs.get(index) else {
             return;
         };
+        tab.settle();
         if tab.dirty() {
-            let name = tab.name().to_owned();
+            let question = format!("{} has unsaved changes.", tab.name());
+            let then = Pending::CloseTab(tab.id);
             // It is easier to decide about what one can see.
             self.select_tab(index);
-            let question = format!("{name} has unsaved changes.");
-            self.ask_unsaved(&question, Pending::CloseTab(name), ui);
+            self.ask_unsaved(&question, then, ui);
         } else {
             self.close_tab(index);
         }
     }
 
+    /// Whether something is lost if all tabs close.
     pub(super) fn any_dirty(&self) -> bool {
+        self.tabs.iter().for_each(Tab::settle);
         self.tabs.iter().any(Tab::dirty)
     }
 
@@ -182,8 +186,8 @@ impl Studio {
     /// Saves what `then` is about to drop: one file, or all of them.
     pub(super) fn save_before(&mut self, then: &Pending, ui: &Ui<Msg>) -> bool {
         match then {
-            Pending::CloseTab(name) => {
-                let index = self.tabs.iter().position(|t| t.name() == name);
+            Pending::CloseTab(id) => {
+                let index = self.tabs.iter().position(|t| t.id == *id);
                 let indices: Vec<usize> = index.into_iter().collect();
                 self.save(&indices, ui)
             }

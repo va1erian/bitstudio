@@ -9,7 +9,7 @@ use super::tab::{Page, Tab, TextPage, title};
 use crate::model::complete::{self, Index};
 use crate::model::document::Document;
 use crate::model::highlight::{RivetHighlighter, SoundHighlighter};
-use bitstudio_editors::PictureCommand;
+use bitstudio_editors::EditorCommand;
 use rivet_compiler::is_sound_file;
 use rivet_files::time::Instant;
 use std::cell::RefCell;
@@ -103,15 +103,15 @@ fn new_editor(
     }))
 }
 
-/// What a command of the Edit menu is to the picture editor.
-fn picture_command(command: Cmd) -> PictureCommand {
+/// What a command of the Edit menu is to the editor of an asset.
+fn asset_command(command: Cmd) -> EditorCommand {
     match command {
-        Cmd::Undo => PictureCommand::Undo,
-        Cmd::Redo => PictureCommand::Redo,
-        Cmd::Cut => PictureCommand::Cut,
-        Cmd::Copy => PictureCommand::Copy,
-        Cmd::Paste => PictureCommand::Paste,
-        _ => PictureCommand::SelectAll,
+        Cmd::Undo => EditorCommand::Undo,
+        Cmd::Redo => EditorCommand::Redo,
+        Cmd::Cut => EditorCommand::Cut,
+        Cmd::Copy => EditorCommand::Copy,
+        Cmd::Paste => EditorCommand::Paste,
+        _ => EditorCommand::SelectAll,
     }
 }
 
@@ -121,7 +121,7 @@ impl Studio {
         self.tabs.get(selected)
     }
 
-    /// The current tab's text, unless it is a picture.
+    /// The current tab's text, if it has one.
     pub(super) fn current_text(&self) -> Option<&TextPage> {
         self.current_tab()?.text()
     }
@@ -139,9 +139,11 @@ impl Studio {
         self.ui.set_visible(self.widgets.no_file.get().id(), empty);
     }
 
-    /// Opens a text file of the project in a tab, or selects its tab.
+    /// Opens a file of the project as text in a tab, or selects its tab. The editor for its
+    /// kind makes room, as a file is in one tab; with unsaved changes it stays, and is shown.
     pub(super) fn open_text(&mut self, name: &str) -> bool {
-        if let Some(index) = self.tabs.iter().position(|t| t.name() == name) {
+        let shows_it = |tab: &Tab| tab.name() == name && tab.asset().is_none();
+        if let Some(index) = self.tabs.iter().position(shows_it) {
             self.select_tab(index);
             return true;
         }
@@ -158,6 +160,15 @@ impl Studio {
                 return false;
             }
         };
+        if let Some(index) = self.asset_tab(name) {
+            self.tabs[index].settle();
+            if self.tabs[index].dirty() {
+                self.select_tab(index);
+                self.say(&format!("Save {name} first to see it as text"));
+                return false;
+            }
+            self.close_tab(index);
+        }
         if let Err(error) = self.add_text(document) {
             self.log(format!("cannot show {name}: {error}"));
             return false;
@@ -223,7 +234,7 @@ impl Studio {
             title,
         });
         self.show_tabs();
-        // A picture moved here may have unsaved changes already.
+        // What was moved here may have unsaved changes already.
         self.retitle(self.tabs.len() - 1);
         self.select_tab(self.tabs.len() - 1);
         self.show_markers();
@@ -248,7 +259,7 @@ impl Studio {
                 Some(faces) if faces.open() => faces.focus(&self.ui),
                 _ => text.editor.get().focus(),
             },
-            Some(Page::Picture(picture)) => picture.editor.get().focus(&self.ui),
+            Some(Page::Asset(asset)) => asset.editor.get().focus(&self.ui),
             Some(Page::Wave(wave)) => wave.view.focus(&self.ui),
             Some(Page::Library(library)) => library.editor.get().focus(),
             Some(Page::Guide(guide)) => guide.focus(),
@@ -327,8 +338,8 @@ impl Studio {
         let id = tab.id;
         let editor = match &tab.page {
             Page::Text(text) => text.editor.get(),
-            Page::Picture(picture) => {
-                picture.editor.get().run(picture_command(command));
+            Page::Asset(asset) => {
+                asset.editor.get().run(asset_command(command));
                 self.focus_editor();
                 return;
             }

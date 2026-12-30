@@ -43,7 +43,7 @@ pub enum Cmd {
     SaveAll,
     /// Close the current tab.
     CloseTab,
-    /// Move the current tab's picture, or the guide, to a window of its own.
+    /// Move the current tab's editor, or the guide, to a window of its own.
     DetachTab,
     /// Quit.
     Exit,
@@ -263,12 +263,12 @@ pub enum Msg {
     GuideNews(GuideNews),
     /// A tab was dragged out of the strip.
     TabPulled(usize),
-    /// The picture in the tab with this number got or lost unsaved changes.
-    PictureChanged(u64),
-    /// The picture editor in the tab with this number closed itself.
-    PictureClosed(u64),
-    /// Pictures wait to be shown in a window or a tab instead.
-    PicturesMoved,
+    /// The asset in the tab with this number got or lost unsaved changes.
+    AssetChanged(u64),
+    /// The asset's editor in the tab with this number closed itself.
+    AssetClosed(u64),
+    /// Assets wait to be shown in a window or a tab instead.
+    AssetsMoved,
     /// The text in the editor with this number changed.
     Edited(u64),
     /// The margin of the editor with this number was clicked beside this line,
@@ -320,7 +320,7 @@ pub enum Msg {
     Wave(u64, WaveMsg),
     /// The recording that plays has come further.
     WaveNews,
-    /// A picture or map editor wrote its file.
+    /// The editor of an asset wrote its file.
     AssetSaved,
     /// Something was done on the Debugger panel.
     Debugger(DebuggerMsg),

@@ -115,7 +115,26 @@ fn level_key(key: Key) -> Option<ThingMsg> {
     })
 }
 
-/// The map editor inside a host's window.
+/// A map file while it is edited, for one [`MapView`] after the other. The clones share it.
+#[derive(Clone)]
+pub struct MapWork {
+    state: Rc<RefCell<State>>,
+    file: OpenFile,
+    pictures: Rc<Vec<String>>,
+}
+
+impl MapWork {
+    /// Begins to edit `file`. `on_saved` is told the path after each save.
+    pub(super) fn new(file: MapFile, on_saved: impl Fn(&Path) + 'static) -> MapWork {
+        MapWork {
+            state: Rc::new(RefCell::new(State::new(&file))),
+            file: OpenFile::new(file.path, file.disk, on_saved),
+            pictures: Rc::new(file.pictures),
+        }
+    }
+}
+
+/// The widgets of the map editor.
 ///
 /// Make one with [`MapView::new`], mount the layout it returns, call
 /// [`sync`](MapView::sync), then hand every [`MapMsg`] to
@@ -124,7 +143,9 @@ pub struct MapView<M: 'static> {
     pub(super) state: Rc<RefCell<State>>,
     pub(super) handles: Handles<M>,
     pub(super) file: OpenFile,
-    pictures: Vec<String>,
+    pictures: Rc<Vec<String>>,
+    /// Whether the side panel has the width it opens at.
+    panel_placed: bool,
     /// The map size last written into the size fields, so that typing in them
     /// is not undone by the next message.
     pub(super) sized: (u16, u16),
@@ -135,23 +156,29 @@ pub struct MapView<M: 'static> {
 }
 
 impl<M: 'static> MapView<M> {
-    /// A view of `file`, and its layout. `lift` turns the view's messages into
-    /// the host's; `on_saved` is told the path after each save. `dpi` is the
-    /// window's ([`Ui::dpi`]).
-    pub fn new(
-        file: MapFile,
+    /// A view that goes on with `work`, and its layout with `corner` at the end of its first
+    /// bar. `lift` turns the view's messages into the host's. `dpi` is the window's
+    /// ([`Ui::dpi`]).
+    pub(super) fn new(
+        work: MapWork,
         dpi: u32,
-        on_saved: impl Fn(&Path) + 'static,
+        corner: Option<Layout<M>>,
         lift: impl Fn(MapMsg) -> M + 'static,
     ) -> (MapView<M>, Layout<M>) {
-        let state = Rc::new(RefCell::new(State::new(&file, dpi)));
+        let MapWork {
+            state,
+            file,
+            pictures,
+        } = work;
+        state.borrow_mut().open_at(dpi);
         let handles = Handles::default();
-        let layout = layout::build(&state, &handles, &file.pictures, Rc::new(lift));
+        let layout = layout::build(&state, &handles, &pictures, corner, Rc::new(lift));
         let view = MapView {
             state,
             handles,
-            file: OpenFile::new(file.path, file.disk, on_saved),
-            pictures: file.pictures,
+            file,
+            pictures,
+            panel_placed: false,
             sized: (0, 0),
             shown_things: RefCell::default(),
             shown_fields: Cell::new(0),
@@ -229,9 +256,10 @@ impl<M: 'static> MapView<M> {
         Some((middle(&self.handles.width)?, middle(&self.handles.height)?))
     }
 
-    /// Once the canvas has a size, opens at a zoom that shows a whole screen.
+    /// Once the canvas has a size, gives the side panel its part of it, and opens a map at a
+    /// zoom that shows a whole screen.
     fn fit_screen(&mut self, ui: &Ui<M>) {
-        if self.state.borrow().map_fitted {
+        if self.panel_placed {
             return;
         }
         ui.relayout();
@@ -242,6 +270,7 @@ impl<M: 'static> MapView<M> {
             let width = Px(ui.bounds(split.id()).width()).to_dip(ui.dpi());
             split.set_position(layout::panel_width(width));
             ui.relayout();
+            self.panel_placed = true;
         }
         if let Some(canvas) = self.handles.canvas.try_get() {
             let bounds = ui.bounds(canvas.id());

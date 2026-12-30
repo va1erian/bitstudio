@@ -127,7 +127,7 @@ sound in the IDE are designed here, not tested.
 |---|---|---|
 | Code editor, highlighting, live problems | same | seen |
 | Picture editor | same; pictures on the clipboard through the async API | opens |
-| Map editor | same, in a window inside the page | seen, with saving |
+| Map editor | same, in a tab or in a window inside the page | seen, with saving |
 | Sound editor and song preview | same, after a first click (browsers block sound before) | not tried |
 | Guide | same | seen |
 | Run on PC, Mega Drive, Super Nintendo, PlayStation | same | first two seen in the IDE, all four in a worker |
@@ -140,7 +140,7 @@ sound in the IDE are designed here, not tested.
 | Screenshot | a download | replaced |
 | "Open folder" | download the project as a zip | **replaced** |
 | Open ROM in an external emulator | download the ROM | **not possible** |
-| Detached tabs, map and guide windows | windows inside the page, not on a second screen | **reduced** |
+| Detached tabs | windows inside the page, not on a second screen | **reduced** |
 | Ctrl+N, Ctrl+W | the browser keeps them; other keys or the menu | **reduced** |
 | Files changed by other programs | only with a real folder | **reduced** |
 

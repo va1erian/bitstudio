@@ -1,4 +1,4 @@
-//! The window itself: what its widgets ask, and what they show.
+//! The app itself: what its widgets ask, and what they show.
 
 use std::cell::{Cell, RefCell};
 use std::mem;
@@ -7,22 +7,19 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use rivet_space::figure::Move;
-use xui_core::Dip;
 use xui_core::app::{App, Ui};
-use xui_core::backend::{PlatformSpec, Result, WidgetId};
+use xui_core::backend::{Result, WidgetId};
 use xui_core::message::{Key, Modifiers};
 use xui_core::widget::Lucide;
 
 use super::layout::{Handles, SPEEDS, build};
 use super::state::State;
+use crate::EditorError;
 use crate::figure::length;
+use crate::file_window::move_button;
 use crate::project::file_name;
 use crate::widgets::{Pointer, capture};
-use crate::window::{Editor, open_editor};
-use crate::{EditorError, EditorWindow};
-
-/// The window's size at 96 dpi.
-const SIZE: (f32, f32) = (1000.0, 680.0);
+use crate::window::{Ask, Editor, EditorCommand, Placement};
 
 /// How often the figure moves on, in milliseconds.
 const FRAME_MS: u32 = 16;
@@ -58,6 +55,8 @@ pub enum FigureMsg {
     Frame,
     /// Time to see whether another program changed the files.
     Check,
+    /// Give the figure up, to be shown in the other place.
+    Move,
     /// The window's close button.
     Close,
 }
@@ -90,7 +89,32 @@ fn shortcut(key: Key, modifiers: Modifiers) -> Option<FigureMsg> {
     }))
 }
 
-/// The app of a window that shows a figure. [`open_figure`] makes one in a secondary window;
+/// A figure while it is looked at, for one [`FigureWindow`] after the other. The clones share
+/// it.
+#[derive(Clone)]
+pub struct Watch {
+    state: Rc<RefCell<State>>,
+    path: PathBuf,
+}
+
+impl Watch {
+    /// The figure in the file `path` of the project at `project_root`.
+    ///
+    /// # Errors
+    ///
+    /// The file is not in the project.
+    pub(crate) fn new(project_root: &Path, path: &Path) -> std::result::Result<Watch, EditorError> {
+        let inside = inside(project_root, path)
+            .ok_or_else(|| EditorError::file(path, "it is not in the project"))?;
+        let state = State::new(project_root.to_owned(), inside);
+        Ok(Watch {
+            state: Rc::new(RefCell::new(state)),
+            path: path.to_owned(),
+        })
+    }
+}
+
+/// The app that shows a figure. An [`Asset`](crate::Asset) makes one in a window or in a tab;
 /// [`build`](FigureWindow::build) makes one for a window the host already has.
 pub struct FigureWindow {
     state: Rc<RefCell<State>>,
@@ -104,9 +128,14 @@ pub struct FigureWindow {
     listed: u64,
     /// Never set, as nothing is changed here.
     dirty: Rc<Cell<bool>>,
+    /// `None` in a window it cannot leave.
+    placement: Option<Placement>,
 }
 
 impl FigureWindow {
+    /// The window's size at 96 dpi.
+    pub(crate) const SIZE: (f32, f32) = (1000.0, 680.0);
+
     /// Shows the figure in the file `path` of the project at `project_root` in the window of
     /// `ui`. While it cannot be read, the window says why.
     ///
@@ -118,22 +147,32 @@ impl FigureWindow {
         project_root: &Path,
         path: &Path,
     ) -> std::result::Result<FigureWindow, EditorError> {
-        let inside = inside(project_root, path)
-            .ok_or_else(|| EditorError::file(path, "it is not in the project"))?;
-        let state = State::new(project_root.to_owned(), inside);
+        let watch = Watch::new(project_root, path)?;
+        FigureWindow::create(ui, &watch, None).map_err(EditorError::other)
+    }
+
+    /// Goes on showing the figure of `watch`.
+    pub(crate) fn create(
+        ui: &mut Ui<FigureMsg>,
+        watch: &Watch,
+        placement: Option<Placement>,
+    ) -> Result<FigureWindow> {
         let window = FigureWindow {
-            state: Rc::new(RefCell::new(state)),
+            state: Rc::clone(&watch.state),
             handles: Handles::default(),
             last: Instant::now(),
             has_key: false,
             listed: 0,
             dirty: Rc::default(),
+            placement,
         };
-        window.mount(ui, path).map_err(EditorError::other)
+        window.mount(ui, &watch.path)
     }
 
     fn mount(mut self, ui: &mut Ui<FigureMsg>, path: &Path) -> Result<FigureWindow> {
-        ui.root(build(&self.state, &self.handles))?;
+        let placement = self.placement.as_ref();
+        let corner = placement.map(|placement| move_button(placement.spot, FigureMsg::Move));
+        ui.root(build(&self.state, &self.handles, corner))?;
         ui.on_close(|| Some(FigureMsg::Close));
         ui.every(FRAME_MS, FigureMsg::Frame);
         ui.every(CHECK_MS, FigureMsg::Check);
@@ -142,6 +181,15 @@ impl FigureWindow {
         self.focus_canvas(ui);
         self.sync();
         Ok(self)
+    }
+
+    /// Gives the figure up to an editor in the other place, and closes.
+    fn move_away(&self, ui: &mut Ui<FigureMsg>) {
+        if let Some(placement) = &self.placement {
+            self.state.borrow_mut().pointer(Pointer::Cancel);
+            (placement.on_move)();
+            ui.close();
+        }
     }
 
     /// The movement that is shown and the number of its pose.
@@ -220,7 +268,10 @@ impl FigureWindow {
             FigureMsg::Show | FigureMsg::Key(Asked::Show) => state.show(),
             FigureMsg::Canvas(pointer) => return state.pointer(pointer),
             FigureMsg::Check => return state.check(),
-            FigureMsg::Key(Asked::Nothing) | FigureMsg::Frame | FigureMsg::Close => return false,
+            FigureMsg::Key(Asked::Nothing)
+            | FigureMsg::Frame
+            | FigureMsg::Move
+            | FigureMsg::Close => return false,
         }
         true
     }
@@ -315,6 +366,7 @@ impl App for FigureWindow {
     fn update(&mut self, msg: FigureMsg, ui: &mut Ui<FigureMsg>) {
         match msg {
             FigureMsg::Close => ui.close(),
+            FigureMsg::Move => self.move_away(ui),
             FigureMsg::Frame => {
                 // The widget had its key before time went by.
                 self.has_key = false;
@@ -347,12 +399,18 @@ impl Editor for FigureWindow {
         Rc::clone(&self.dirty)
     }
 
-    fn close_message() -> FigureMsg {
-        FigureMsg::Close
+    fn canvas(&self) -> Option<WidgetId> {
+        Some(self.handles.canvas.try_get()?.id())
     }
 
-    fn reload_message() -> Option<FigureMsg> {
-        Some(FigureMsg::Check)
+    fn messages(ask: Ask) -> Vec<FigureMsg> {
+        match ask {
+            Ask::Close => vec![FigureMsg::Close],
+            Ask::Reload => vec![FigureMsg::Check],
+            Ask::Do(EditorCommand::Move) => vec![FigureMsg::Move],
+            // Nothing is changed here.
+            Ask::Save | Ask::Settle | Ask::ShowLine(_) | Ask::Do(_) => Vec::new(),
+        }
     }
 }
 
@@ -369,22 +427,4 @@ fn inside(root: &Path, path: &Path) -> Option<String> {
 
 fn title(path: &Path) -> String {
     format!("{} - Figure", file_name(path))
-}
-
-/// Shows the figure at `path` of the project at `project_root` in a window of its own, and
-/// again whenever another program writes it.
-///
-/// # Errors
-///
-/// The file is not in the project, or there can be no window.
-pub fn open_figure<M: 'static>(
-    ui: &Ui<M>,
-    project_root: impl Into<PathBuf>,
-    path: impl Into<PathBuf>,
-) -> std::result::Result<EditorWindow, EditorError> {
-    let (root, path) = (project_root.into(), path.into());
-    let spec = PlatformSpec::new(title(&path)).size(Dip(SIZE.0), Dip(SIZE.1));
-    open_editor(ui, spec, path.clone(), move |child| {
-        FigureWindow::build(child, &root, &path)
-    })
 }

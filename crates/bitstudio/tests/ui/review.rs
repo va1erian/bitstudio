@@ -2,9 +2,9 @@
 //! broken settings and builds that finish late.
 
 use crate::common::{Driver, Fixture, drive, save};
-use bitstudio::assets::{AssetEditors, AssetFile};
+use bitstudio::assets::AssetEditors;
 use bitstudio::ui::{Cmd, Msg};
-use bitstudio_editors::{OnMove, Picture};
+use bitstudio_editors::{Asset, OnMove};
 use std::cell::Cell;
 use std::path::Path;
 use std::rc::Rc;
@@ -119,13 +119,11 @@ struct OneWindow {
 }
 
 impl AssetEditors for OneWindow {
-    fn show_picture(&mut self, _: &Ui<Msg>, _: &Picture, _: OnMove) -> Result<(), String> {
+    fn show(&mut self, _: &Ui<Msg>, _: &Asset, _: OnMove) -> Result<(), String> {
         Ok(())
     }
 
-    fn open_window(&mut self, _: &Ui<Msg>, _: AssetFile) -> Result<(), String> {
-        Ok(())
-    }
+    fn show_line(&self, _: &Path, _: usize) {}
 
     fn close_unsaved(&mut self) -> bool {
         self.dirty.get()
