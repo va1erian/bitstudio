@@ -11,6 +11,7 @@ button, the title shows a race by itself.
 | B, L or R with a direction, at speed | let the rear go, and slide for as long as it is held |
 | B alone | brake, then go back |
 | left, right, or the stick | steer |
+| C or Y | use the item: square or triangle on a PlayStation, Z or the yellow button up on a Nintendo 64 |
 | Start | start, or pause |
 
 At full speed a car does not get around the narrow bends by steering. Sideways it does: in a **slide** the nose turns further
@@ -19,6 +20,17 @@ the car turns ever tighter, until it spins and stands nearly still. A slide cost
 second the sparks at the rear wheels are yellow, and letting go gives a short **spurt**. After twice as long they are orange, for a long one. The gas pressed while the
 1 is shown, and not before, gives a spurt at the start. Beside the road everything is slow. Cones and watering cans fly
 when they are hit and take a little speed, and whoever is stuck is put back on the road after four seconds.
+
+The **parcels** across the road have items in them. One holds one at a time, and which it is depends on the place one is in:
+
+| | |
+|---|---|
+| tennis ball | rolls ahead along the road, and turns around the first car it comes to. A ball blinks below when one comes from behind |
+| puddle | is spilt behind the car, for whoever does not look |
+| spring | throws the car up, over puddles, balls and others |
+| key | winds the car up for eight seconds, in which a slide earns its spurt in half the time |
+
+No item makes a car faster by itself: a spurt has to be earned by a slide.
 
 This is a first piece of a larger game, one car to drive and one track. What it is meant to become, and what it
 costs the consoles, is in [design](design/README.md).

@@ -6,7 +6,7 @@
 let SIGHT: fix = 32.0;
 let SIGHT_ACROSS: fix = 26.0;
 // And these are how far one sees the flat pictures.
-let FARTHEST: fix = 90.0;
+let FARTHEST: fix = 72.0;
 let FARTHEST_ACROSS: fix = 44.0;
 let PLOTS_A_FRAME: u16 = 4;
 // Up to here a car has wheels that turn, and only so many of them, the player's first: one with such
@@ -14,3 +14,6 @@ let PLOTS_A_FRAME: u16 = 4;
 let CLOSE: fix = 9.0;
 let MOST_DETAILED: u8 = 2;
 let UNSEEN: fix = 90.0;
+// What the items add, which has to fit in with the rest.
+let PARCELS_SEEN: fix = 42.0;
+let KEY_SEEN: fix = 20.0;

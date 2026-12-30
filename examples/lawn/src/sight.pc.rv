@@ -9,3 +9,5 @@ let PLOTS_A_FRAME: u16 = PLOTS;
 let CLOSE: fix = 24.0;
 let MOST_DETAILED: u8 = 6;
 let UNSEEN: fix = 200.0;
+let PARCELS_SEEN: fix = 120.0;
+let KEY_SEEN: fix = 60.0;

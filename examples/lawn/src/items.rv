@@ -1,0 +1,167 @@
+// Items: who gets which, and what each one does. `parcels.rv` has what they are taken from,
+// `rolling.rv` the ball and `puddles.rv` the puddles. None of them makes a car faster by itself:
+// the key makes a slide pay twice, and one still has to slide.
+
+enum Item { Nothing, Ball, Puddle, Spring, Key }
+
+// In the order of `Item`, without Nothing.
+let ITEMS = texture("gfx/items.png", 32, 32);
+let KINDS: u8 = 4;
+let KEY = mesh("models/key.mesh");
+
+// What the first gets, the second and the third, the next two, and the last: one of eight each.
+// The first has nobody to throw at, and those behind catch up.
+let BY_PLACE: [Item; 32] = [
+    Item::Puddle, Item::Puddle, Item::Puddle, Item::Puddle, Item::Spring, Item::Spring, Item::Key, Item::Key,
+    Item::Puddle, Item::Puddle, Item::Spring, Item::Ball, Item::Ball, Item::Ball, Item::Key, Item::Key,
+    Item::Puddle, Item::Spring, Item::Ball, Item::Ball, Item::Ball, Item::Ball, Item::Key, Item::Key,
+    Item::Spring, Item::Ball, Item::Ball, Item::Ball, Item::Ball, Item::Key, Item::Key, Item::Key,
+];
+let ROWS: [u16; CARS] = [0, 8, 8, 16, 16, 24];
+
+let mut holds: [Item; CARS] = [Item::Nothing; CARS];
+// The frames until one sees what it is, and can use it.
+let mut opening: [u8; CARS] = [0; CARS];
+let OPENS: u8 = 45;
+// The frames that its clockwork still runs.
+let mut wound: [u16; CARS] = [0; CARS];
+let WOUND: u16 = 480;
+// The frames in which nothing more happens to a car that something has just happened to.
+let mut safe: [u8; CARS] = [0; CARS];
+let SAFE: u8 = 130;
+// How fast a spring throws a car up: three units high, and over whatever is on the road.
+let SPRINGS: fix = 0.27;
+
+// The player has pressed the button since the car was last steered.
+let mut wants_item: bool = false;
+// Whether the player has ever used one: until then the button is shown.
+let mut learned: bool = false;
+// How far everything that spins has come.
+let mut whirl: u16 = 0;
+
+fn reset_items() {
+    for i in 0..CARS {
+        holds[i] = Item::Nothing;
+        opening[i] = 0;
+        wound[i] = 0;
+        safe[i] = 0;
+    }
+    wants_item = false;
+    bring_parcels();
+    dry_up();
+    stop_balls();
+}
+
+// A frame of all that has to do with items.
+fn move_items() {
+    whirl += 420;
+    for i in 0..CARS {
+        if opening[i] > 0 { opening[i] -= 1; }
+        if wound[i] > 0 { wound[i] -= 1; }
+        if safe[i] > 0 { safe[i] -= 1; }
+    }
+    mind_parcels();
+    mind_puddles();
+    roll_balls();
+}
+
+fn get_item(i: u16) {
+    if holds[i] != Item::Nothing { return; }
+    holds[i] = BY_PLACE[ROWS[place_of(i)] + random(8)];
+    opening[i] = OPENS;
+}
+
+system press_item if mode == Mode::Race && !paused && (pad.pressed.c || pad.pressed.y) { wants_item = true; }
+
+fn mind_button() {
+    if wants_item && can_use(ADA) {
+        use_item(ADA);
+        learned = true;
+    }
+    wants_item = false;
+}
+
+fn can_use(i: u16) -> bool {
+    if opening[i] > 0 || spins[i] > 0 || aloft[i] { return false; }
+    match holds[i] {
+        Item::Nothing => false,
+        Item::Ball => has_free_ball(),
+        _ => true,
+    }
+}
+
+fn use_item(i: u16) {
+    match holds[i] {
+        Item::Nothing => {}
+        Item::Ball => throw_ball(i),
+        Item::Puddle => spill(i),
+        Item::Spring => {
+            aloft[i] = true;
+            rise[i] = SPRINGS;
+            squash(i, -0.09);
+            space.play(BOING, at[i], 40.0);
+        }
+        Item::Key => {
+            wound[i] = WOUND;
+            space.play(WINDS, at[i], 40.0);
+        }
+    }
+    holds[i] = Item::Nothing;
+}
+
+// A ball or a puddle turns a car around. Says whether it did.
+fn upset(i: u16) -> bool {
+    if safe[i] > 0 || spins[i] > 0 { return false; }
+    safe[i] = SAFE;
+    if i == ADA {
+        lose_drift();
+        eye.shake = 0.15;
+    }
+    spin_out(i, if random(2) == 0 { 1.0 } else { -1.0 });
+    true
+}
+
+// ---- What the others do with theirs ----
+
+// Whether somebody is at most so many stops before a car, or behind it if both are below 0.
+fn has_company(i: u16, from: i16, to: i16) -> bool {
+    for j in 0..CARS {
+        let before = passed[j] - passed[i];
+        if j != i && before >= from && before <= to { return true; }
+    }
+    false
+}
+
+// They look about four times a second, and do not always think of it.
+fn think_of_item(i: u16) {
+    if !can_use(i) { return; }
+    let uses = match holds[i] {
+        Item::Nothing => false,
+        Item::Ball => random(4) == 0 && has_company(i, 1, 14),
+        Item::Puddle => random(if has_company(i, -5, -1) { 4 } else { 60 }) == 0,
+        Item::Spring => is_chased(i, 14.0) || random(40) == 0,
+        Item::Key => true,
+    };
+    if uses { use_item(i); }
+}
+
+// ---- What one sees of it ----
+
+// The key at the rear of a car, as long as its clockwork runs.
+fn draw_key(i: u16, tint: color) {
+    if wound[i] > 0 {
+        space.draw(KEY, at[i] + vec(0.0, 0.85, REAR - 0.45).turned(heading(i)), heading(i), 0, whirl * 4, tint);
+    }
+}
+
+let SLOT_X: i16 = 144;
+
+fn draw_item() {
+    if holds[ADA] != Item::Nothing {
+        let shown = if opening[ADA] > 0 { opening[ADA] / 4 % KINDS } else { holds[ADA] as u8 - 1 };
+        screen.draw(ITEMS, shown, SLOT_X, 8, WHITE);
+        if !learned && opening[ADA] == 0 && screen.ticks & 32 == 0 { middle(44, ITEM_BUTTON); }
+    }
+    // A ball that comes from behind is not seen, and one can still get out of its way.
+    if is_chased(ADA, 34.0) && screen.ticks & 8 == 0 { screen.draw(ITEMS, 0, SLOT_X, 196, WHITE); }
+}

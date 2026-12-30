@@ -1,0 +1,154 @@
+// What the items do, and the parcels they come from.
+
+fn first_parcel() -> vec {
+    for (pos: Pos, Parcel) { return pos.at; }
+    vec(0.0, 0.0, 0.0)
+}
+
+fn give(i: u16, item: Item) {
+    holds[i] = item;
+    opening[i] = 0;
+}
+
+test "a parcel gives an item once, and is back after a while" {
+    go_to(0);
+    let place = first_parcel();
+    put_car(ADA, place, 0);
+    speed[ADA] = 0.1;
+    wait(1);
+    expect(holds[ADA] != Item::Nothing && opening[ADA] > 0);
+    // Not before one can see what it is.
+    press(c);
+    wait(2);
+    expect(holds[ADA] != Item::Nothing);
+    put_car(ADA, vec(STOP_X[0], 0.0, STOP_Z[0]), way_at(0));
+    let mut gone: u16 = 0;
+    for (parcel: Parcel) { if parcel.away > 0 { gone += 1; } }
+    expect(gone == 1);
+    wait(COMES_BACK + 2);
+    for (parcel: Parcel) { expect(parcel.away == 0); }
+}
+
+test "every parcel lies above the ground, on the road" {
+    begin();
+    let mut count: u16 = 0;
+    for (pos: Pos, Parcel) {
+        count += 1;
+        let high = pos.at.y - space.floor(pos.at);
+        expect(high > 0.7 && high < 1.5);
+        let mut nearest: fix = 100.0;
+        for stop in 0..STOPS { nearest = nearest.min((vec(pos.at.x, 0.0, pos.at.z) - spot_at(stop, 0.0)).length()); }
+        expect(nearest < 3.5);
+    }
+    expect(count == 12);
+}
+
+test "a ball rolls along the road and turns around the first car before it" {
+    go_to(85);
+    put_car(EMMA, spot_at(92, 2.0), way_at(92));
+    next_stop[EMMA] = 93;
+    give(ADA, Item::Ball);
+    press(c);
+    let mut frames: u16 = 0;
+    while spins[EMMA] == 0 {
+        wait(1);
+        frames += 1;
+        expect(frames < 120);
+    }
+    expect(holds[ADA] == Item::Nothing && ball_left[0] == 0 && spins[ADA] == 0);
+}
+
+test "a ball stays on the road for as long as it rolls" {
+    for n in 0..5 {
+        go_to(n as u16 * 29);
+        give(ADA, Item::Ball);
+        press(c);
+        wait(2);
+        expect(ball_left[0] > 0);
+        while ball_left[0] > 0 {
+            let near = spot_at(ball_stop[0], 0.0);
+            expect((vec(ball_at[0].x, 0.0, ball_at[0].z) - near).length() < 9.0);
+            expect(ball_at[0].y > -1.0 && ball_at[0].y < 9.0);
+            wait(1);
+        }
+    }
+}
+
+test "a puddle turns around whoever drives into it, once" {
+    go_to(88);
+    give(ADA, Item::Puddle);
+    press(c);
+    wait(2);
+    let mut wet: u16 = 0;
+    for (Puddle) { wet += 1; }
+    expect(wet == 1);
+    put_car(ADA, spot_at(85, 0.0), way_at(85));
+    next_stop[ADA] = 86;
+    speed[ADA] = FASTEST;
+    hold(a);
+    let mut frames: u16 = 0;
+    while spins[ADA] == 0 {
+        wait(1);
+        frames += 1;
+        expect(frames < 90);
+    }
+    release(a);
+    for (Puddle) { expect(false); }
+    wait(SPIN_FRAMES as u16 + 2);
+    // It points where it goes again, and is slow.
+    expect(spins[ADA] == 0 && nose[ADA].abs() < 1500.0 && speed[ADA] < 0.2);
+    expect(!upset(ADA));
+}
+
+test "there are never more than four puddles, and a new race has none" {
+    go_to(85);
+    for n in 0..7 {
+        put_car(ADA, spot_at(85 + n as u16 * 2, 0.0), way_at(85));
+        spill(ADA);
+        wait(1);
+    }
+    let mut wet: u16 = 0;
+    for (Puddle) { wet += 1; }
+    expect(wet == PUDDLES);
+    line_up();
+    for (Puddle) { expect(false); }
+}
+
+test "a spring throws the car over a puddle" {
+    go_to(88);
+    spill(ADA);
+    put_car(ADA, spot_at(86, 0.0), way_at(86));
+    speed[ADA] = FASTEST;
+    give(ADA, Item::Spring);
+    hold(a);
+    press(c);
+    let mut highest: fix = 0.0;
+    for n in 0..70 {
+        wait(1);
+        highest = highest.max(at[ADA].y);
+        expect(spins[ADA] == 0);
+    }
+    expect(!aloft[ADA] && highest > 2.0);
+}
+
+test "with the key a slide pays twice, and the key alone makes nobody faster" {
+    let mut plain: i32 = 0;
+    let mut paid: i32 = 0;
+    for n in 0..2 {
+        throw_car();
+        if n == 1 { wound[ADA] = WOUND; }
+        drift.pay = 0;
+        release(right);
+        wait(20);
+        if n == 0 { plain = drift.pay; } else { paid = drift.pay; }
+        release(a, b);
+        wait(1);
+    }
+    expect(plain > 0 && (paid - plain * 2).abs() < 200);
+    go_to(0);
+    give(ADA, Item::Key);
+    hold(a);
+    press(c);
+    wait(150);
+    expect(wound[ADA] > 0 && speed[ADA] <= FASTEST && spurt[ADA] == 0);
+}

@@ -60,7 +60,7 @@ fn played(files: &Unsaved, frames: u32, target: Target) -> (Vec<i32>, Vec<i32>) 
 }
 
 #[test]
-fn who_drifts_is_among_the_first_and_everybody_arrives() {
+fn who_drifts_keeps_up_and_everybody_arrives() {
     // The time of each car, once all have one, and then the place of the player.
     let probe = "let mut told: bool = false;
         system tell_times if mode == Mode::Results && arrived == CARS && !told {
@@ -70,7 +70,8 @@ fn who_drifts_is_among_the_first_and_everybody_arrives() {
         }";
     let (lines, _) = played(&driven(probe), 5300, Target::Pc3d);
     let (place, times) = lines.split_last().expect("they arrive");
-    assert!(*place <= 3, "{place} with {times:?}");
+    // Items bring luck into it, but whoever drives like this is not among the last.
+    assert!(*place <= 4, "{place} with {times:?}");
     assert_eq!(times.len(), 6);
     // Three laps take more than a minute, and nobody is far behind.
     assert!(
@@ -132,6 +133,12 @@ fn every_way_one_can_look_has_room_for_all_faces() {
                     let row = ahead(way) * (if i < 3 { 0.0 } else { -20.0 });
                     put_car(i, vec(STOP_X[stop], 0.0, STOP_Z[stop]) + aside + row, way);
                     next_stop[i] = after(stop, 1);
+                    wound[i] = WOUND;
+                }
+                // Also with all that items bring onto the road.
+                for n in 0..BALLS {
+                    ball_left[n] = ROLLS_FOR;
+                    ball_at[n] = at[n] + ahead(way) * 6.0 + vec(0.0, BALL_RADIUS, 0.0);
                 }
                 jump_camera();
             }

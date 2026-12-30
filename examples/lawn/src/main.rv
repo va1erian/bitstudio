@@ -114,6 +114,7 @@ fn take_step() {
         for i in 0..CARS { count_stop(i); }
         tilt_cars();
         move_loose();
+        move_items();
         if arrived < CARS { clock += 1; }
     }
     turn_eye();

@@ -62,6 +62,7 @@ fn draw_race() {
     screen.number(264, 16, lap_of(ADA) as i32, 1);
     screen.number(280, 16, LAPS as i32, 1);
     draw_time(232, 28, clock);
+    draw_item();
     draw_chart();
     draw_word();
     if hud.wrong > 60 && screen.ticks & 16 == 0 { screen.draw(WRONG, 0, 68, 90, WHITE); }

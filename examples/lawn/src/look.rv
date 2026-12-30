@@ -75,6 +75,7 @@ fn draw_car(i: u16, far: fix) {
     let yaw = heading(i);
     let pitch = (tilt[i] as i32) as u16;
     let roll = (lean[i] as i32) as u16;
+    if far < KEY_SEEN { draw_key(i, tint); }
     if far > CLOSE || detailed == MOST_DETAILED {
         space.draw(FAR_CARS[i], at[i], yaw, pitch, roll, tint);
         return;

@@ -1,0 +1,3 @@
+// What the button for items is called, which is `pad.c`.
+
+let ITEM_BUTTON: text = "PRESS C";

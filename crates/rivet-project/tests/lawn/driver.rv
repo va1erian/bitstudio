@@ -29,10 +29,14 @@ fn see_others() {
             dodges = if beside_road(ADA) + right > 0.0 { -2.8 } else { 2.8 };
         }
     }
+    let wet = puddle_before(ADA);
+    if wet != NO_PUDDLE { dodges = if wet > 0.0 { -2.8 } else { 2.8 }; }
 }
 
 fn move_hands() {
     see_others();
+    // As soon as there is something, without thinking.
+    wants_item = true;
     hand_gas = true;
     let far = turn_to(4);
     if drift.side != 0.0 {

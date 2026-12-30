@@ -60,7 +60,7 @@ test "in a slide the nose turns further than the car goes, and the wheel straigh
 test "with the wheel all the way in the car spins, and earns nothing" {
     throw_car();
     let mut frames: u16 = 0;
-    while drift.spins == 0 {
+    while spins[ADA] == 0 {
         wait(1);
         frames += 1;
         expect(frames < 90);
@@ -68,7 +68,7 @@ test "with the wheel all the way in the car spins, and earns nothing" {
     // There is time to catch it.
     expect(frames > 25);
     wait(SPIN_FRAMES as u16 + 2);
-    expect(drift.spins == 0 && drift.side == 0.0 && spurt[ADA] == 0);
+    expect(spins[ADA] == 0 && drift.side == 0.0 && spurt[ADA] == 0);
     expect(nose[ADA].abs() < 1500.0 && speed[ADA] < 0.2);
 }
 
@@ -80,7 +80,7 @@ test "the wheel against it catches the slide" {
     for n in 0..15 {
         wait(1);
         // Also with the button still held it does not begin one to the other side, or brake.
-        expect(drift.side != -1.0 && drift.spins == 0);
+        expect(drift.side != -1.0 && spins[ADA] == 0);
     }
     expect(drift.side == 0.0 && speed[ADA] > DRIFTS_FROM);
     // Only when it is pressed again. The pool is near by now.
