@@ -40,7 +40,7 @@ def _blades(model, name, colors, count, long, wide, seed, places=None, lean=0.9)
         model.add(solids.finish(mesh, look(f"{name}{i}", color, 0.9)))
 
 
-def _under(model, color, name="ground"):
+def under(model, color, name="ground"):
     model.box(look(name, color, 1.0, 0.7, 1.2, dark=0.6), (16, 16, 0.1), (0, 0, -0.06), bevel=0, only="fine")
 
 
@@ -49,7 +49,7 @@ GREENS = ((0.19, 0.42, 0.05), (0.25, 0.52, 0.06), (0.33, 0.62, 0.08), (0.44, 0.7
 
 def grass():
     model = Model(64, sheet=True)
-    _under(model, (0.05, 0.12, 0.02), "roots")
+    under(model, (0.05, 0.12, 0.02), "roots")
     _blades(model, "blade", GREENS, 5200, 0.55, 0.05, 1)
     model.lying(PIECE, PIECE)
     model.deep = 1.0
@@ -58,7 +58,7 @@ def grass():
 
 def soil():
     model = Model(64, sheet=True)
-    _under(model, (0.16, 0.085, 0.04), "earth")
+    under(model, (0.16, 0.085, 0.04), "earth")
     chance = random.Random(2)
     for i in range(520):
         shade = chance.uniform(0.55, 1.25)
@@ -73,7 +73,7 @@ def soil():
 
 def flags():
     model = Model(64, sheet=True)
-    _under(model, (0.20, 0.19, 0.15), "joints")
+    under(model, (0.20, 0.19, 0.15), "joints")
     chance = random.Random(3)
     plan = ((0, 0, 4, 4), (4, 0, 4, 2), (4, 2, 2, 2), (6, 2, 2, 4), (0, 4, 2, 4), (2, 4, 4, 2), (2, 6, 2, 2), (4, 6, 4, 2))
     for i, (x, y, wide, long) in enumerate(plan):
@@ -88,7 +88,7 @@ def flags():
 
 def gravel():
     model = Model(64, sheet=True)
-    _under(model, (0.28, 0.27, 0.25), "bed")
+    under(model, (0.28, 0.27, 0.25), "bed")
     chance = random.Random(4)
     for i in range(900):
         shade, size = chance.uniform(0.6, 1.2), chance.uniform(0.08, 0.2)
@@ -120,7 +120,7 @@ def _side(y, seed, wide=4.0):
     return wide + sum(chance.uniform(0.08, 0.24) * math.sin(math.tau * n * y / PIECE + chance.uniform(0, 6)) for n in (1, 2, 3, 5))
 
 
-def _strip(model, material, left, right, high=0.0):
+def strip(model, material, left, right, high=0.0):
     """A ribbon along the road between two edges, `left` and `right` of `y`."""
     mesh = bmesh.new()
     steps = [i / 8 - 6 for i in range(97)]
@@ -132,10 +132,10 @@ def _strip(model, material, left, right, high=0.0):
 def track():
     """Where so many have driven that no grass grows: 9 wide, with grass in from its sides."""
     model = Model(64, sheet=True, clear=True)
-    _strip(model, look("dust", (0.31, 0.18, 0.085), 1.0, 0.55, 1.0, (1, 4, 1), 0.72), lambda y: -_side(y, 1), lambda y: _side(y, 2))
+    strip(model, look("dust", (0.31, 0.18, 0.085), 1.0, 0.55, 1.0, (1, 4, 1), 0.72), lambda y: -_side(y, 1), lambda y: _side(y, 2))
     for x, seed in ((-2.0, 3), (1.5, 4)):
         rut = look("rut", (0.20, 0.11, 0.05), 1.0, 0.6, 2, (1, 5, 1), 0.7)
-        _strip(model, rut, lambda y: x - 0.7 + 0.6 * (_side(y, seed) - 4), lambda y: x + 0.7 + 0.6 * (_side(y, seed) - 4), 0.01)
+        strip(model, rut, lambda y: x - 0.7 + 0.6 * (_side(y, seed) - 4), lambda y: x + 0.7 + 0.6 * (_side(y, seed) - 4), 0.01)
     chance = random.Random(9)
     for i in range(130):
         size = chance.uniform(0.05, 0.13)

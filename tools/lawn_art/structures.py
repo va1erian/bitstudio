@@ -43,11 +43,11 @@ def wall(built, names, start, way, yaw, shade=1.0, wide=PIECE):
             built.add(name, (start[0] + way[0] * far, 0, start[1] + way[1] * far), yaw, shade)
 
 
-def start(models) -> Built:
-    """Two brooms, with a banner between them over the road, seen from both sides."""
+def start(models, pole: str = "broom") -> Built:
+    """Two brooms or other poles, with a banner between them over the road, seen from both sides."""
     built = Built("What hangs over the start line.", models)
-    built.add("broom", (-7.0, 0, 0))
-    built.add("broom", (7.0, 0, 0), 180)
+    built.add(pole, (-7.0, 0, 0))
+    built.add(pole, (7.0, 0, 0), 180)
     for yaw in (0, 180):
         built.add("banner", (0, 5.4, 0), yaw)
     return built
@@ -66,4 +66,18 @@ def mirrored(models, name: str) -> Built:
     built = Built(f"The {name} for the other way.", models)
     for face in models[name]["faces"]:
         built.face(name, [(-x, y, z) for x, y, z, _, _ in reversed(face)], [place[3:] for place in reversed(face)])
+    return built
+
+
+def trusses(models, area: tuple, high: float, step: float = 44.0) -> Built:
+    """Girders over a hall, from its south to its north, seen from both sides. Between them is glass."""
+    built = Built("What carries the roof of glass.", models)
+    x0, z0, x1, z1 = area
+    long = 2 * PIECE
+    for i in range(round((x1 - x0) / step)):
+        x = x0 + (i + 0.5) * step
+        for n in range(round((z1 - z0) / long + 0.01)):
+            for yaw in (90, -90):
+                built.add("girder", (x, high - 3, z0 + (n + 0.5) * long), yaw)
+    built.faces.clear()
     return built

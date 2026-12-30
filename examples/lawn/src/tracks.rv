@@ -4,15 +4,27 @@
 let GARDEN = level("levels/garden.level");
 let SKY_GARDEN = mesh("models/sky_garden.obj");
 let CHART_GARDEN = texture("gfx/chart_garden.png");
+let OFFICE = level("levels/office.level");
+let SKY_OFFICE = mesh("models/sky_office.obj");
+let CHART_OFFICE = texture("gfx/chart_office.png");
+let STREET = level("levels/street.level");
+let SKY_STREET = mesh("models/sky_street.obj");
+let CHART_STREET = texture("gfx/chart_street.png");
+let AIRPORT = level("levels/airport.level");
+let SKY_AIRPORT = mesh("models/sky_airport.obj");
+let CHART_AIRPORT = texture("gfx/chart_airport.png");
 
 // What a track needs is in memory only as long as it is driven.
 let GARDEN_STAGE = stage(GARDEN, SKY_GARDEN);
+let OFFICE_STAGE = stage(OFFICE, SKY_OFFICE);
+let STREET_STAGE = stage(STREET, SKY_STREET);
+let AIRPORT_STAGE = stage(AIRPORT, SKY_AIRPORT);
 
-let LEVELS: [level; TRACKS] = [GARDEN];
-let STAGES: [stage; TRACKS] = [GARDEN_STAGE];
-let SKIES: [mesh; TRACKS] = [SKY_GARDEN];
-let CHARTS: [texture; TRACKS] = [CHART_GARDEN];
-let TITLES: [text; TRACKS] = ["THE GARDEN"];
+let LEVELS: [level; TRACKS] = [GARDEN, OFFICE, STREET, AIRPORT];
+let STAGES: [stage; TRACKS] = [GARDEN_STAGE, OFFICE_STAGE, STREET_STAGE, AIRPORT_STAGE];
+let SKIES: [mesh; TRACKS] = [SKY_GARDEN, SKY_OFFICE, SKY_STREET, SKY_AIRPORT];
+let CHARTS: [texture; TRACKS] = [CHART_GARDEN, CHART_OFFICE, CHART_STREET, CHART_AIRPORT];
+let TITLES: [text; TRACKS] = ["THE GARDEN", "THE OFFICE", "THE STREET", "THE AIRPORT"];
 
 let mut track: u16 = 0;
 // The room that its level is open in.

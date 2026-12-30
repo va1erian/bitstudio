@@ -1,0 +1,55 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture pencils gfx/pencils.png
+texture cabinet gfx/cabinet.png
+texture cards_office gfx/cards_office.png
+point p0 7.9101562 0.05078125 6.5273438
+point p1 7.9101562 0.671875 6.5273438
+point p2 8.3085938 0.671875 7.0039062
+point p3 8.3085938 0.05078125 7.0039062
+point p4 3.53125 0.05078125 10.175781
+point p5 3.53125 0.671875 10.175781
+point p6 3.9257812 0.05078125 10.652344
+point p7 3.9257812 0.671875 10.652344
+point p8 4.3984375 0 -7.3007812
+point p9 4.3984375 7.1992188 -7.3007812
+point p10 4.3984375 7.1992188 -11.5
+point p11 4.3984375 0 -11.5
+point p12 7.6015625 0 -7.3007812
+point p13 7.6015625 7.1992188 -7.3007812
+point p14 7.6015625 0 -11.5
+point p15 7.6015625 7.1992188 -11.5
+point p16 7.8007812 0 -7.3007812
+point p17 7.8007812 7.1992188 -7.3007812
+point p18 7.8007812 7.1992188 -11.5
+point p19 7.8007812 0 -11.5
+point p20 11 0 -7.3007812
+point p21 11 7.1992188 -7.3007812
+point p22 11 0 -11.5
+point p23 11 7.1992188 -11.5
+point p24 -9.3945312 5.8789062 -8
+point p25 -6.6054688 5.8789062 -8
+point p26 -6.6054688 0 -8
+point p27 -9.3945312 0 -8
+point p28 -8 5.8789062 -6.671875
+point p29 -8 5.8789062 -9.328125
+point p30 -8 0 -9.328125
+point p31 -8 0 -6.671875
+face p0:73,9 p1:66,9 p2:66,16 p3:73,16 texture=pencils
+face p4:0,9 p5:0,16 p1:64,16 p0:64,9 texture=pencils
+face p6:82,9 p7:75,9 p5:75,16 p4:82,16 texture=pencils
+face p3:0,0 p2:0,7 p7:64,7 p6:64,0 texture=pencils
+face p7:64,7 p2:128,7 p1:128,0 p5:64,0 texture=pencils
+face p8:31,0 p9:0,0 p10:0,18 p11:31,18 texture=cabinet
+face p12:31,21 p13:0,21 p9:0,35 p8:31,35 texture=cabinet
+face p14:64,0 p15:33,0 p13:33,18 p12:64,18 texture=cabinet
+face p11:64,21 p10:33,21 p15:33,35 p14:64,35 texture=cabinet
+face p15:0,37 p10:0,51 p9:18,51 p13:18,37 texture=cabinet
+face p16:31,0 p17:0,0 p18:0,18 p19:31,18 texture=cabinet
+face p20:31,21 p21:0,21 p17:0,35 p16:31,35 texture=cabinet
+face p22:64,0 p23:33,0 p21:33,18 p20:64,18 texture=cabinet
+face p19:64,21 p18:33,21 p23:33,35 p22:64,35 texture=cabinet
+face p23:0,37 p18:0,51 p17:18,51 p21:18,37 texture=cabinet
+face p24:169,0 p25:188,0 p26:188,39 p27:169,39 texture=cards_office
+face p28:188,0 p29:206,0 p30:206,39 p31:188,39 texture=cards_office
+face p25:188,0 p24:169,0 p27:169,39 p26:188,39 texture=cards_office
+face p29:206,0 p28:188,0 p31:188,39 p30:206,39 texture=cards_office

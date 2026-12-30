@@ -1,0 +1,14 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture cards_office gfx/cards_office.png
+point p0 -9.3945312 5.8789062 2
+point p1 -6.6054688 5.8789062 2
+point p2 -6.6054688 0 2
+point p3 -9.3945312 0 2
+point p4 -8 5.8789062 3.328125
+point p5 -8 5.8789062 0.671875
+point p6 -8 0 0.671875
+point p7 -8 0 3.328125
+face p0:169,0 p1:188,0 p2:188,39 p3:169,39 texture=cards_office
+face p4:188,0 p5:206,0 p6:206,39 p7:188,39 texture=cards_office
+face p1:188,0 p0:169,0 p3:169,39 p2:188,39 texture=cards_office
+face p5:206,0 p4:188,0 p7:188,39 p6:206,39 texture=cards_office

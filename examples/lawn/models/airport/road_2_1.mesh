@@ -1,0 +1,51 @@
+# The road. Made by tools/lawn_art/make.py.
+texture blue_lines gfx/blue_lines.png
+point p0 22.4375 0 -27.09375
+point p1 18.808594 0 -27.226562
+point p2 18.152344 0 -18.253906
+point p3 22.503906 0 -18.09375
+point p4 15.152344 0 -27.628906
+point p5 13.875 0 -18.722656
+point p6 11.570312 0 -28.265625
+point p7 9.59375 0 -19.484375
+point p8 -23.1875 0 -1.5117188
+point p9 -18.820312 0 -1.3046875
+point p10 -18.664062 0 -10.300781
+point p11 -22.269531 0 -10.464844
+point p12 -14.648438 0 -1.3515625
+point p13 -14.847656 0 -10.347656
+point p14 -10.515625 0 -1.484375
+point p15 -10.996094 0 -10.472656
+point p16 -6.2421875 0 -1.8085938
+point p17 -7.3125 0 -10.742188
+point p18 -2.0742188 0 -2.4921875
+point p19 -3.6015625 0 -11.359375
+point p20 1.7460938 0 -3.1796875
+point p21 0.4375 0 -12.085938
+point p22 5.1796875 0 -3.5898438
+point p23 4.9375 0 -12.585938
+point p24 8.375 0 -3.3984375
+point p25 9.6953125 0 -12.300781
+point p26 11.574219 0 -2.6289062
+point p27 14.257812 0 -11.21875
+point p28 14.695312 0 -1.4140625
+point p29 18.574219 0 -9.5351562
+point p30 17.492188 0 0.17578125
+point p31 22.703125 0 -7.1640625
+point p32 19.71875 0 2.0898438
+point p33 26.484375 0 -3.8476562
+face p0:0,32 p1:0,0 p2:64,0 p3:64,32 texture=blue_lines
+face p1:0,64 p4:0,32 p5:64,32 p2:64,64 texture=blue_lines
+face p4:0,32 p6:0,0 p7:64,0 p5:64,32 texture=blue_lines
+face p8:0,64 p9:0,32 p10:64,32 p11:64,64 texture=blue_lines
+face p9:0,32 p12:0,0 p13:64,0 p10:64,32 texture=blue_lines
+face p12:0,64 p14:0,32 p15:64,32 p13:64,64 texture=blue_lines
+face p14:0,32 p16:0,0 p17:64,0 p15:64,32 texture=blue_lines
+face p16:0,64 p18:0,32 p19:64,32 p17:64,64 texture=blue_lines
+face p18:0,32 p20:0,0 p21:64,0 p19:64,32 texture=blue_lines
+face p20:0,64 p22:0,32 p23:64,32 p21:64,64 texture=blue_lines
+face p22:0,32 p24:0,0 p25:64,0 p23:64,32 texture=blue_lines
+face p24:0,64 p26:0,32 p27:64,32 p25:64,64 texture=blue_lines
+face p26:0,32 p28:0,0 p29:64,0 p27:64,32 texture=blue_lines
+face p28:0,64 p30:0,32 p31:64,32 p29:64,64 texture=blue_lines
+face p30:0,32 p32:0,0 p33:64,0 p31:64,32 texture=blue_lines

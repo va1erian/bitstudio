@@ -1,0 +1,87 @@
+# What hangs over the start line. Made by tools/lawn_art/make.py.
+texture ruler gfx/ruler.png
+texture banner gfx/banner.png
+point p0 -7.6992188 0.3984375 0.125
+point p1 -7.6992188 9.3984375 0.125
+point p2 -7.6992188 9.3984375 -0.125
+point p3 -7.6992188 0.3984375 -0.125
+point p4 -6.3007812 0.3984375 0.125
+point p5 -6.3007812 9.3984375 0.125
+point p6 -6.3007812 0.3984375 -0.125
+point p7 -6.3007812 9.3984375 -0.125
+point p8 -5.7890625 0.671875 0
+point p9 -6.0234375 -0.0703125 0.7109375
+point p10 -6.0234375 -0.0703125 -0.7109375
+point p11 -6.625 0.671875 -1.1484375
+point p12 -7.375 -0.0703125 -1.1484375
+point p13 -7.9765625 0.671875 -0.7109375
+point p14 -8.2109375 -0.0703125 0
+point p15 -7.9765625 0.671875 0.7109375
+point p16 -7.375 -0.0703125 1.1484375
+point p17 -6.625 0.671875 1.1484375
+point p18 -7 1.1328125 0
+point p19 7.6992188 0.3984375 -0.125
+point p20 7.6992188 9.3984375 -0.125
+point p21 7.6992188 9.3984375 0.125
+point p22 7.6992188 0.3984375 0.125
+point p23 6.3007812 0.3984375 -0.125
+point p24 6.3007812 9.3984375 -0.125
+point p25 6.3007812 0.3984375 0.125
+point p26 6.3007812 9.3984375 0.125
+point p27 5.7890625 0.671875 0
+point p28 6.0234375 -0.0703125 -0.7109375
+point p29 6.0234375 -0.0703125 0.7109375
+point p30 6.625 0.671875 1.1484375
+point p31 7.375 -0.0703125 1.1484375
+point p32 7.9765625 0.671875 0.7109375
+point p33 8.2109375 -0.0703125 0
+point p34 7.9765625 0.671875 -0.7109375
+point p35 7.375 -0.0703125 -1.1484375
+point p36 6.625 0.671875 -1.1484375
+point p37 7 1.1328125 0
+point p38 -7 8.3984375 0
+point p39 7 8.3984375 0
+point p40 7 5.3984375 0
+point p41 -7 5.3984375 0
+face p0:64,59 p1:0,59 p2:0,61 p3:64,61 texture=ruler
+face p4:64,18 p5:0,18 p1:0,28 p0:64,28 texture=ruler
+face p6:64,63 p7:0,63 p5:0,65 p4:64,65 texture=ruler
+face p3:64,30 p2:0,30 p7:0,40 p6:64,40 texture=ruler
+face p7:0,69 p2:10,69 p1:10,67 p5:0,67 texture=ruler
+face p8:10,42 p9:4,49 p10:16,49 texture=ruler
+face p11:56,48 p10:61,42 p12:51,42 texture=ruler
+face p13:39,49 p12:43,43 p14:33,42 texture=ruler
+face p15:27,49 p14:33,42 p16:23,43 texture=ruler
+face p17:5,57 p16:10,51 p9:0,51 texture=ruler
+face p11:20,43 p8:10,42 p10:16,49 texture=ruler
+face p13:46,48 p11:56,48 p12:51,42 texture=ruler
+face p15:27,49 p13:39,49 p14:33,42 texture=ruler
+face p17:5,57 p15:15,57 p16:10,51 texture=ruler
+face p8:10,42 p17:0,43 p9:4,49 texture=ruler
+face p18:8,7 p8:13,0 p11:3,0 texture=ruler
+face p18:8,7 p11:3,0 p13:0,10 texture=ruler
+face p18:8,7 p13:0,10 p15:8,16 texture=ruler
+face p18:8,7 p15:8,16 p17:16,10 texture=ruler
+face p18:8,7 p17:16,10 p8:13,0 texture=ruler
+face p19:64,59 p20:0,59 p21:0,61 p22:64,61 texture=ruler
+face p23:64,18 p24:0,18 p20:0,28 p19:64,28 texture=ruler
+face p25:64,63 p26:0,63 p24:0,65 p23:64,65 texture=ruler
+face p22:64,30 p21:0,30 p26:0,40 p25:64,40 texture=ruler
+face p26:0,69 p21:10,69 p20:10,67 p24:0,67 texture=ruler
+face p27:10,42 p28:4,49 p29:16,49 texture=ruler
+face p30:56,48 p29:61,42 p31:51,42 texture=ruler
+face p32:39,49 p31:43,43 p33:33,42 texture=ruler
+face p34:27,49 p33:33,42 p35:23,43 texture=ruler
+face p36:5,57 p35:10,51 p28:0,51 texture=ruler
+face p30:20,43 p27:10,42 p29:16,49 texture=ruler
+face p32:46,48 p30:56,48 p31:51,42 texture=ruler
+face p34:27,49 p32:39,49 p33:33,42 texture=ruler
+face p36:5,57 p34:15,57 p35:10,51 texture=ruler
+face p27:10,42 p36:0,43 p28:4,49 texture=ruler
+face p37:8,7 p27:13,0 p30:3,0 texture=ruler
+face p37:8,7 p30:3,0 p32:0,10 texture=ruler
+face p37:8,7 p32:0,10 p34:8,16 texture=ruler
+face p37:8,7 p34:8,16 p36:16,10 texture=ruler
+face p37:8,7 p36:16,10 p27:13,0 texture=ruler
+face p38:0,0 p39:128,0 p40:128,32 p41:0,32 texture=banner
+face p39:0,0 p38:128,0 p41:128,32 p40:0,32 texture=banner

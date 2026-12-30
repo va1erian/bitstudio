@@ -1,0 +1,48 @@
+# One of the models: cup. Made by tools/lawn_art/make.py.
+texture skin gfx/cup.png
+point p0 0.24609375 0 0.1953125
+point p1 0.34765625 1 0.27734375
+point p2 0 1 0.44140625
+point p3 0 0 0.31640625
+point p4 0.30859375 0 -0.0703125
+point p5 0.4296875 1 -0.09765625
+point p6 0.13671875 0 -0.28515625
+point p7 0.19140625 1 -0.3984375
+point p8 -0.13671875 0 -0.28515625
+point p9 -0.19140625 1 -0.3984375
+point p10 -0.30859375 0 -0.0703125
+point p11 -0.4296875 1 -0.09765625
+point p12 0.18359375 1.140625 -0.37890625
+point p13 -0.18359375 1.140625 -0.37890625
+point p14 -0.41015625 1.140625 -0.09375
+point p15 -0.24609375 0 0.1953125
+point p16 -0.34765625 1 0.27734375
+point p17 -0.328125 1.140625 0.26171875
+point p18 0 1.140625 0.421875
+point p19 0.36328125 1 0.2890625
+point p20 0.328125 1.140625 0.26171875
+point p21 0 1 0.46484375
+point p22 0.453125 1 -0.1015625
+point p23 0.41015625 1.140625 -0.09375
+point p24 0.19921875 1 -0.41796875
+point p25 -0.19921875 1 -0.41796875
+point p26 -0.453125 1 -0.1015625
+point p27 -0.36328125 1 0.2890625
+face p0:57,5 p1:38,7 p2:38,12 p3:56,9 texture=skin
+face p4:56,0 p5:38,0 p1:38,7 p0:57,5 texture=skin
+face p6:19,11 p7:0,12 p5:0,16 p4:18,14 texture=skin
+face p8:19,5 p9:0,4 p7:0,12 p6:19,11 texture=skin
+face p10:18,2 p11:0,0 p9:0,4 p8:19,5 texture=skin
+face p12:21,5 p13:22,12 p14:28,15 texture=skin
+face p15:19,25 p16:0,23 p11:0,31 p10:18,30 texture=skin
+face p3:18,22 p2:0,19 p16:0,23 p15:19,25 texture=skin
+face p14:28,15 p17:35,12 p18:36,5 texture=skin
+face p19:33,19 p20:33,22 p18:37,22 p21:37,19 texture=skin
+face p22:26,19 p23:26,22 p20:33,22 p19:33,19 texture=skin
+face p24:21,19 p12:22,22 p23:26,22 p22:26,19 texture=skin
+face p25:56,19 p13:56,22 p12:63,22 p24:63,19 texture=skin
+face p26:49,19 p14:49,22 p13:53,22 p25:54,19 texture=skin
+face p27:42,19 p17:42,22 p14:49,22 p26:49,19 texture=skin
+face p21:37,19 p18:38,22 p17:42,22 p27:42,19 texture=skin
+face p18:36,5 p20:32,0 p23:25,0 texture=skin
+face p23:25,0 p12:21,5 p14:28,15 p18:36,5 texture=skin

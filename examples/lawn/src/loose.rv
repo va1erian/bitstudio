@@ -1,8 +1,10 @@
-// What stands on the road and flies when it is hit: cones and watering cans. They lie
+// What stands on the road and flies when it is hit: cones, cans, cups and bags. They lie
 // where they fell until one comes by again, and a new race finds them where they were.
 
 let CONE = mesh("models/cone.mesh");
 let CAN = mesh("models/can.mesh");
+let CUP = mesh("models/cup.mesh");
+let BAG = mesh("models/bag.mesh");
 
 struct Loose {
     home: vec = vec(0.0, 0.0, 0.0),
@@ -16,6 +18,10 @@ struct Loose {
 @place(CONE) fn cone(at: vec) -> Entity { spawn(Pos { at: at }, Turn { }, Model { mesh: CONE }, Loose { home: at }) }
 
 @place(CAN) fn can(at: vec) -> Entity { spawn(Pos { at: at }, Turn { }, Model { mesh: CAN }, Loose { home: at }) }
+
+@place(CUP) fn cup(at: vec) -> Entity { spawn(Pos { at: at }, Turn { }, Model { mesh: CUP }, Loose { home: at }) }
+
+@place(BAG) fn bag(at: vec) -> Entity { spawn(Pos { at: at }, Turn { }, Model { mesh: BAG }, Loose { home: at }) }
 
 let TOUCHES: fix = 1.1;
 // How high the middle of one is that lies on its side.

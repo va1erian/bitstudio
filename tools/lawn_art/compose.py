@@ -40,7 +40,9 @@ class Composer:
 
     def __init__(self, renders: pathlib.Path, game: pathlib.Path):
         self.models, self.game = yard.Models(renders), game
-        self.built = {"start": structures.start(self.models), "sign_left": structures.mirrored(self.models, "sign"),
+        self.built = {"start": structures.start(self.models), "office_start": structures.start(self.models, "ruler"), "street_start": structures.start(self.models, "no_entry"),
+                      "airport_start": structures.start(self.models, "windsock"),
+                      **{f"{name}_left": structures.mirrored(self.models, name) for name in ("sign", "note")},
                       **{name: structures.crossed(self.models, name) for name in ("tuft", "daisies", "sunflower")}}
         self.light = functools.cache(lambda name: _light(game / f"gfx/{name}.png"))
 

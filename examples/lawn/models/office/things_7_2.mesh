@@ -1,0 +1,83 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture plant gfx/plant.png
+texture stapler gfx/stapler.png
+point p0 -7.2109375 0 6.4570312
+point p1 -6.9765625 1.8984375 6.5898438
+point p2 -8 1.8984375 7.1835938
+point p3 -8 0 6.9140625
+point p4 -7.2109375 0 5.5429688
+point p5 -6.9765625 1.8984375 5.4101562
+point p6 -8 0 5.0859375
+point p7 -8 1.8984375 4.8164062
+point p8 -8.7890625 0 5.5429688
+point p9 -9.0234375 1.8984375 5.4101562
+point p10 -8.7890625 0 6.4570312
+point p11 -9.0234375 1.8984375 6.5898438
+point p12 -8.4296875 2.8710938 4.671875
+point p13 -6.8710938 2.8710938 5.1796875
+point p14 -8 1.71875 6
+point p15 -6.8710938 2.8710938 6.8203125
+point p16 -9.3945312 2.8710938 6
+point p17 -8.4296875 2.8710938 7.328125
+point p18 -6.6054688 4.7304688 6
+point p19 -7.5703125 4.7304688 4.671875
+point p20 -9.1289062 4.7304688 5.1796875
+point p21 -9.1289062 4.7304688 6.8203125
+point p22 -7.5703125 4.7304688 7.328125
+point p23 -8 5.8789062 6
+point p24 -12.101562 0.00390625 -6.5585938
+point p25 -12.101562 0.25390625 -6.5585938
+point p26 -12.585938 0.25390625 -9.3164062
+point p27 -12.585938 0.00390625 -9.3164062
+point p28 -11.414062 0.00390625 -6.6835938
+point p29 -11.414062 0.25390625 -6.6835938
+point p30 -11.898438 0.00390625 -9.4414062
+point p31 -11.898438 0.25390625 -9.4414062
+point p32 -12.082031 0.29296875 -6.6757812
+point p33 -12.066406 0.73828125 -6.5976562
+point p34 -12.53125 1.2070312 -9.21875
+point p35 -12.542969 0.76171875 -9.2929688
+point p36 -11.46875 0.29296875 -6.78125
+point p37 -11.457031 0.73828125 -6.7070312
+point p38 -11.933594 0.76171875 -9.4023438
+point p39 -11.917969 1.2070312 -9.3242188
+face p0:12,51 p1:0,50 p2:0,58 p3:12,57 texture=plant
+face p4:58,39 p5:46,38 p1:46,48 p0:58,46 texture=plant
+face p6:27,51 p7:15,50 p5:15,58 p4:27,57 texture=plant
+face p8:12,28 p9:0,28 p7:1,36 p6:13,34 texture=plant
+face p5:52,0 p7:48,7 p9:52,13 texture=plant
+face p10:13,24 p11:1,23 p9:0,28 p8:12,28 texture=plant
+face p3:42,51 p2:30,50 p11:30,58 p10:42,57 texture=plant
+face p12:55,23 p13:52,32 p14:60,32 texture=plant
+face p15:28,34 p14:36,23 p13:22,23 texture=plant
+face p16:40,6 p12:36,15 p14:45,15 texture=plant
+face p17:13,38 p16:16,48 p14:21,38 texture=plant
+face p15:36,38 p17:39,47 p14:44,38 texture=plant
+face p18:15,34 p15:28,34 p13:22,23 texture=plant
+face p19:42,23 p13:52,32 p12:55,23 texture=plant
+face p20:27,6 p12:36,15 p16:40,6 texture=plant
+face p21:3,48 p16:16,48 p17:13,38 texture=plant
+face p22:26,47 p17:39,47 p15:36,38 texture=plant
+face p19:42,23 p18:39,32 p13:52,32 texture=plant
+face p20:27,6 p19:24,15 p12:36,15 texture=plant
+face p21:30,0 p20:27,6 p16:40,6 texture=plant
+face p22:0,38 p21:3,48 p17:13,38 texture=plant
+face p18:23,38 p22:26,47 p15:36,38 texture=plant
+face p23:11,9 p18:18,0 p19:4,0 texture=plant
+face p23:11,9 p19:4,0 p20:0,13 texture=plant
+face p23:11,9 p20:0,13 p21:11,21 texture=plant
+face p23:11,9 p21:11,21 p22:22,13 texture=plant
+face p23:11,9 p22:22,13 p18:18,0 texture=plant
+face p9:52,13 p11:59,13 p2:63,7 texture=plant
+face p5:52,0 p9:52,13 p2:63,7 p1:59,0 texture=plant
+face p24:28,5 p25:28,7 p26:56,7 p27:56,5 texture=stapler
+face p28:48,26 p29:48,28 p25:55,28 p24:55,26 texture=stapler
+face p30:18,26 p31:18,29 p29:46,29 p28:46,26 texture=stapler
+face p27:57,26 p26:57,28 p31:64,28 p30:64,26 texture=stapler
+face p31:0,0 p26:0,7 p25:28,7 p29:28,0 texture=stapler
+face p32:27,23 p33:27,19 p34:0,19 p35:0,23 texture=stapler
+face p36:0,26 p37:0,30 p33:6,30 p32:6,26 texture=stapler
+face p38:29,19 p39:29,24 p37:56,24 p36:56,19 texture=stapler
+face p35:9,26 p34:9,30 p39:15,30 p38:15,26 texture=stapler
+face p35:0,10 p38:0,16 p36:27,16 p32:27,10 texture=stapler
+face p39:29,10 p34:29,16 p33:56,16 p37:56,10 texture=stapler

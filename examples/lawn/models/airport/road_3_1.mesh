@@ -1,0 +1,37 @@
+# The road. Made by tools/lawn_art/make.py.
+texture blue_lines gfx/blue_lines.png
+texture chalk gfx/chalk.png
+point p0 -15.191406 0 -28.734375
+point p1 -18.546875 0 -27.839844
+point p2 -16.65625 0 -19.042969
+point p3 -12.300781 0 -20.210938
+point p4 -22.019531 0 -27.273438
+point p5 -21.0625 0 -18.324219
+point p6 -25.5625 0 -27.09375
+point p7 -25.496094 0 -18.09375
+point p8 -28.28125 0 2.0898438
+point p9 -26.671875 0 4.546875
+point p10 -18.71875 0 0.33203125
+point p11 -21.515625 0 -3.8476562
+point p12 -25.417969 0 7.6445312
+point p13 -16.941406 0 4.6171875
+point p14 -24.402344 0 10.957031
+point p15 -15.628906 0 8.9414062
+point p16 -23.882812 0 14.316406
+point p17 -14.921875 0 13.457031
+point p18 -23.746094 0 18.097656
+point p19 -14.757812 0 17.65625
+point p20 -23.460938 0 22.511719
+point p21 -14.554688 0 21.210938
+point p22 -22.257812 0 27.472656
+point p23 -13.953125 0 24.007812
+face p0:0,64 p1:0,32 p2:64,32 p3:64,64 texture=blue_lines
+face p1:0,32 p4:0,0 p5:64,0 p2:64,32 texture=blue_lines
+face p4:0,64 p6:0,32 p7:64,32 p5:64,64 texture=blue_lines
+face p8:0,64 p9:0,32 p10:64,32 p11:64,64 texture=blue_lines
+face p9:0,32 p12:0,0 p13:64,0 p10:64,32 texture=blue_lines
+face p12:0,64 p14:0,32 p15:64,32 p13:64,64 texture=blue_lines
+face p14:0,32 p16:0,0 p17:64,0 p15:64,32 texture=blue_lines
+face p16:0,64 p18:0,32 p19:64,32 p17:64,64 texture=blue_lines
+face p18:0,32 p20:0,0 p21:64,0 p19:64,32 texture=chalk
+face p20:0,64 p22:0,32 p23:64,32 p21:64,64 texture=chalk

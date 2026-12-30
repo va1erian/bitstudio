@@ -1,0 +1,65 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture house_bricks gfx/house_bricks.png
+texture cards_street gfx/cards_street.png
+point p0 -3.4257812 0 3.4179688
+point p1 -3.4257812 0.6015625 3.4179688
+point p2 -4.2070312 0.6015625 2.7929688
+point p3 -4.2070312 0 2.7929688
+point p4 0.32421875 0 -1.265625
+point p5 0.32421875 0.6015625 -1.265625
+point p6 -0.45703125 0 -1.890625
+point p7 -0.45703125 0.6015625 -1.890625
+point p8 -3.796875 0 9.4023438
+point p9 -3.796875 0.6015625 9.4023438
+point p10 -4.7773438 0.6015625 9.203125
+point p11 -4.7773438 0 9.203125
+point p12 -2.5976562 0 3.5234375
+point p13 -2.5976562 0.6015625 3.5234375
+point p14 -3.578125 0 3.3242188
+point p15 -3.578125 0.6015625 3.3242188
+point p16 -10.109375 3.8203125 -7.78125
+point p17 -5.421875 3.8203125 -11.53125
+point p18 -5.421875 0.00390625 -11.53125
+point p19 -10.109375 0.00390625 -7.78125
+point p20 -7.296875 3.8203125 -9.0703125
+point p21 -8.234375 3.8203125 -10.242188
+point p22 -8.234375 0.00390625 -10.242188
+point p23 -7.296875 0.00390625 -9.0703125
+point p24 7.9140625 5.15625 5.5976562
+point p25 8.0859375 5.15625 3.6054688
+point p26 8.0859375 0.05078125 3.6054688
+point p27 7.9140625 0.05078125 5.5976562
+point p28 8.9960938 5.15625 4.6875
+point p29 6.8476562 5.15625 4.5
+point p30 6.8476562 0.05078125 4.5
+point p31 8.9960938 0.05078125 4.6875
+point p32 1.0507812 3.5234375 8
+point p33 2.9492188 3.5234375 8
+point p34 2.9492188 0 8
+point p35 1.0507812 0 8
+point p36 2 3.5234375 8.84375
+point p37 2 3.5234375 7.2421875
+point p38 2 0 7.2421875
+point p39 2 0 8.84375
+face p0:75,24 p1:75,31 p2:87,31 p3:87,24 texture=house_bricks
+face p4:0,14 p5:0,21 p1:72,21 p0:72,14 texture=house_bricks
+face p6:90,24 p7:90,31 p5:102,31 p4:102,24 texture=house_bricks
+face p3:0,24 p2:0,31 p7:72,31 p6:72,24 texture=house_bricks
+face p7:0,12 p2:72,12 p1:72,0 p5:0,0 texture=house_bricks
+face p8:75,24 p9:75,31 p10:87,31 p11:87,24 texture=house_bricks
+face p12:0,14 p13:0,21 p9:72,21 p8:72,14 texture=house_bricks
+face p14:90,24 p15:90,31 p13:102,31 p12:102,24 texture=house_bricks
+face p11:0,24 p10:0,31 p15:72,31 p14:72,24 texture=house_bricks
+face p15:0,12 p10:72,12 p9:72,0 p13:0,0 texture=house_bricks
+face p16:215,132 p17:254,132 p18:254,157 p19:215,157 texture=cards_street
+face p20:0,168 p21:10,168 p22:10,193 p23:0,193 texture=cards_street
+face p17:254,132 p16:215,132 p19:215,157 p18:254,157 texture=cards_street
+face p21:10,168 p20:0,168 p23:0,193 p22:10,193 texture=cards_street
+face p24:76,132 p25:89,132 p26:89,166 p27:76,166 texture=cards_street
+face p28:89,132 p29:104,132 p30:104,166 p31:89,166 texture=cards_street
+face p25:89,132 p24:76,132 p27:76,166 p26:89,166 texture=cards_street
+face p29:104,132 p28:89,132 p31:89,166 p30:104,166 texture=cards_street
+face p32:10,168 p33:23,168 p34:23,191 p35:10,191 texture=cards_street
+face p36:23,168 p37:34,168 p38:34,191 p39:23,191 texture=cards_street
+face p33:23,168 p32:10,168 p35:10,191 p34:23,191 texture=cards_street
+face p37:34,168 p36:23,168 p39:23,191 p38:34,191 texture=cards_street

@@ -1,0 +1,40 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture pencils gfx/pencils.png
+texture cards_office gfx/cards_office.png
+point p0 -9.8007812 0.05078125 8.6640625
+point p1 -9.8007812 0.671875 8.6640625
+point p2 -9.3632812 0.671875 8.2265625
+point p3 -9.3632812 0.05078125 8.2265625
+point p4 -5.7539062 0.05078125 12.679688
+point p5 -5.7539062 0.671875 12.679688
+point p6 -5.3164062 0.05078125 12.242188
+point p7 -5.3164062 0.671875 12.242188
+point p8 7.5273438 0.94921875 8
+point p9 8.7539062 0.94921875 8
+point p10 8.7539062 0 8
+point p11 7.5273438 0 8
+point p12 8 0.94921875 8.484375
+point p13 8 0.94921875 7.5625
+point p14 8 0 7.5625
+point p15 8 0 8.484375
+point p16 3.0273438 0.6015625 -9.828125
+point p17 4.9726562 0.6015625 -10.171875
+point p18 4.9726562 0 -10.171875
+point p19 3.0273438 0 -9.828125
+point p20 4.171875 0.6015625 -9.0273438
+point p21 3.828125 0.6015625 -10.972656
+point p22 3.828125 0 -10.972656
+point p23 4.171875 0 -9.0273438
+face p0:73,9 p1:66,9 p2:66,16 p3:73,16 texture=pencils
+face p4:0,9 p5:0,16 p1:64,16 p0:64,9 texture=pencils
+face p6:82,9 p7:75,9 p5:75,16 p4:82,16 texture=pencils
+face p3:0,0 p2:0,7 p7:64,7 p6:64,0 texture=pencils
+face p7:64,7 p2:128,7 p1:128,0 p5:64,0 texture=pencils
+face p8:171,81 p9:179,81 p10:179,88 p11:171,88 texture=cards_office
+face p12:179,81 p13:185,81 p14:185,88 p15:179,88 texture=cards_office
+face p9:179,81 p8:171,81 p11:171,88 p10:179,88 texture=cards_office
+face p13:185,81 p12:179,81 p15:179,88 p14:185,88 texture=cards_office
+face p16:185,81 p17:198,81 p18:198,85 p19:185,85 texture=cards_office
+face p20:198,81 p21:211,81 p22:211,85 p23:198,85 texture=cards_office
+face p17:198,81 p16:185,81 p19:185,85 p18:198,85 texture=cards_office
+face p21:211,81 p20:198,81 p23:198,85 p22:211,85 texture=cards_office

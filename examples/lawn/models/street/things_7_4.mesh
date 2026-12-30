@@ -1,0 +1,7 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture leaves gfx/leaves.png
+point p0 -14.875 0.05078125 -3.8671875
+point p1 -8.5703125 0.05078125 -4.9804688
+point p2 -9.125 0.05078125 -8.1328125
+point p3 -15.429688 0.05078125 -7.0195312
+face p0:0,0 p1:64,0 p2:64,32 p3:0,32 texture=leaves

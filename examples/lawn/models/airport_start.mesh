@@ -1,0 +1,131 @@
+# What hangs over the start line. Made by tools/lawn_art/make.py.
+texture windsock gfx/windsock.png
+texture banner gfx/banner.png
+point p0 -6.765625 0 0.07421875
+point p1 -6.8085938 9.6015625 0.0625
+point p2 -7 9.6015625 0.19921875
+point p3 -7 0 0.24609375
+point p4 -6.8554688 0 -0.19921875
+point p5 -6.8828125 9.6015625 -0.16015625
+point p6 -7.1445312 0 -0.19921875
+point p7 -7.1171875 9.6015625 -0.16015625
+point p8 -7.234375 0 0.07421875
+point p9 -7.1914062 9.6015625 0.0625
+point p10 -7.3046875 10.136719 0.4296875
+point p11 -10.414062 9.2773438 0.1875
+point p12 -10.367188 8.953125 0.375
+point p13 -7.1992188 9.3984375 0.859375
+point p14 -7.3046875 10.136719 -0.4296875
+point p15 -10.414062 9.2773438 -0.1875
+point p16 -7.1992188 9.3984375 -0.859375
+point p17 -10.367188 8.953125 -0.375
+point p18 -7.0976562 8.6640625 -0.4296875
+point p19 -10.324219 8.6328125 -0.1875
+point p20 -10.324219 8.6328125 0.1875
+point p21 -7.0976562 8.6640625 0.4296875
+point p22 -6.0703125 0 0.5390625
+point p23 -6.2539062 0.80078125 0.4296875
+point p24 -7 0.80078125 0.859375
+point p25 -7 0 1.0742188
+point p26 -6.0703125 0 -0.5390625
+point p27 -6.2539062 0.80078125 -0.4296875
+point p28 -7 0 -1.0742188
+point p29 -7 0.80078125 -0.859375
+point p30 -7.9296875 0 -0.5390625
+point p31 -7.7460938 0.80078125 -0.4296875
+point p32 -7.9296875 0 0.5390625
+point p33 -7.7460938 0.80078125 0.4296875
+point p34 6.765625 0 -0.07421875
+point p35 6.8085938 9.6015625 -0.0625
+point p36 7 9.6015625 -0.19921875
+point p37 7 0 -0.24609375
+point p38 6.8554688 0 0.19921875
+point p39 6.8828125 9.6015625 0.16015625
+point p40 7.1445312 0 0.19921875
+point p41 7.1171875 9.6015625 0.16015625
+point p42 7.234375 0 -0.07421875
+point p43 7.1914062 9.6015625 -0.0625
+point p44 7.3046875 10.136719 -0.4296875
+point p45 10.414062 9.2773438 -0.1875
+point p46 10.367188 8.953125 -0.375
+point p47 7.1992188 9.3984375 -0.859375
+point p48 7.3046875 10.136719 0.4296875
+point p49 10.414062 9.2773438 0.1875
+point p50 7.1992188 9.3984375 0.859375
+point p51 10.367188 8.953125 0.375
+point p52 7.0976562 8.6640625 0.4296875
+point p53 10.324219 8.6328125 0.1875
+point p54 10.324219 8.6328125 -0.1875
+point p55 7.0976562 8.6640625 -0.4296875
+point p56 6.0703125 0 -0.5390625
+point p57 6.2539062 0.80078125 -0.4296875
+point p58 7 0.80078125 -0.859375
+point p59 7 0 -1.0742188
+point p60 6.0703125 0 0.5390625
+point p61 6.2539062 0.80078125 0.4296875
+point p62 7 0 1.0742188
+point p63 7 0.80078125 0.859375
+point p64 7.9296875 0 0.5390625
+point p65 7.7460938 0.80078125 0.4296875
+point p66 7.9296875 0 -0.5390625
+point p67 7.7460938 0.80078125 -0.4296875
+point p68 -7 8.3984375 0
+point p69 7 8.3984375 0
+point p70 7 5.3984375 0
+point p71 -7 5.3984375 0
+face p0:64,40 p1:1,40 p2:0,41 p3:63,42 texture=windsock
+face p4:63,44 p5:0,44 p1:0,46 p0:63,46 texture=windsock
+face p6:63,48 p7:0,48 p5:0,50 p4:63,50 texture=windsock
+face p8:63,52 p9:0,52 p7:0,54 p6:63,54 texture=windsock
+face p3:64,56 p2:0,56 p9:0,58 p8:63,58 texture=windsock
+face p1:17,32 p5:17,33 p7:18,34 p2:19,32 texture=windsock
+face p10:31,18 p11:52,16 p12:52,14 p13:31,12 texture=windsock
+face p14:0,30 p15:21,28 p11:21,26 p10:0,24 texture=windsock
+face p16:0,5 p17:21,5 p15:21,3 p14:0,0 texture=windsock
+face p18:0,10 p19:21,7 p17:21,5 p16:0,5 texture=windsock
+face p15:11,36 p17:14,36 p19:15,34 texture=windsock
+face p7:18,34 p9:20,33 p2:19,32 texture=windsock
+face p13:24,30 p12:45,28 p20:45,26 p21:24,24 texture=windsock
+face p21:53,10 p18:55,5 p16:53,0 texture=windsock
+face p22:24,2 p23:25,10 p24:30,8 p25:31,0 texture=windsock
+face p26:55,29 p27:54,24 p23:49,24 p22:48,29 texture=windsock
+face p28:21,12 p29:21,18 p27:27,18 p26:28,12 texture=windsock
+face p30:14,12 p31:15,18 p29:21,18 p28:21,12 texture=windsock
+face p32:7,37 p33:6,32 p31:1,32 p30:0,37 texture=windsock
+face p25:31,0 p24:30,8 p33:39,10 p32:41,2 texture=windsock
+face p19:15,34 p20:14,32 p12:11,32 texture=windsock
+face p15:11,36 p19:15,34 p12:11,32 p11:10,34 texture=windsock
+face p16:53,0 p14:47,0 p10:44,5 texture=windsock
+face p24:9,12 p23:3,12 p27:0,17 texture=windsock
+face p31:9,22 p33:11,17 p24:9,12 texture=windsock
+face p21:53,10 p16:53,0 p10:44,5 p13:47,10 texture=windsock
+face p27:0,17 p29:3,22 p31:9,22 p24:9,12 texture=windsock
+face p34:64,40 p35:1,40 p36:0,41 p37:63,42 texture=windsock
+face p38:63,44 p39:0,44 p35:0,46 p34:63,46 texture=windsock
+face p40:63,48 p41:0,48 p39:0,50 p38:63,50 texture=windsock
+face p42:63,52 p43:0,52 p41:0,54 p40:63,54 texture=windsock
+face p37:64,56 p36:0,56 p43:0,58 p42:63,58 texture=windsock
+face p35:17,32 p39:17,33 p41:18,34 p36:19,32 texture=windsock
+face p44:31,18 p45:52,16 p46:52,14 p47:31,12 texture=windsock
+face p48:0,30 p49:21,28 p45:21,26 p44:0,24 texture=windsock
+face p50:0,5 p51:21,5 p49:21,3 p48:0,0 texture=windsock
+face p52:0,10 p53:21,7 p51:21,5 p50:0,5 texture=windsock
+face p49:11,36 p51:14,36 p53:15,34 texture=windsock
+face p41:18,34 p43:20,33 p36:19,32 texture=windsock
+face p47:24,30 p46:45,28 p54:45,26 p55:24,24 texture=windsock
+face p55:53,10 p52:55,5 p50:53,0 texture=windsock
+face p56:24,2 p57:25,10 p58:30,8 p59:31,0 texture=windsock
+face p60:55,29 p61:54,24 p57:49,24 p56:48,29 texture=windsock
+face p62:21,12 p63:21,18 p61:27,18 p60:28,12 texture=windsock
+face p64:14,12 p65:15,18 p63:21,18 p62:21,12 texture=windsock
+face p66:7,37 p67:6,32 p65:1,32 p64:0,37 texture=windsock
+face p59:31,0 p58:30,8 p67:39,10 p66:41,2 texture=windsock
+face p53:15,34 p54:14,32 p46:11,32 texture=windsock
+face p49:11,36 p53:15,34 p46:11,32 p45:10,34 texture=windsock
+face p50:53,0 p48:47,0 p44:44,5 texture=windsock
+face p58:9,12 p57:3,12 p61:0,17 texture=windsock
+face p65:9,22 p67:11,17 p58:9,12 texture=windsock
+face p55:53,10 p50:53,0 p44:44,5 p47:47,10 texture=windsock
+face p61:0,17 p63:3,22 p65:9,22 p58:9,12 texture=windsock
+face p68:0,0 p69:128,0 p70:128,32 p71:0,32 texture=banner
+face p69:0,0 p68:128,0 p71:128,32 p70:0,32 texture=banner

@@ -1,0 +1,81 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture pencils gfx/pencils.png
+texture rack gfx/rack.png
+point p0 1.7578125 0.05078125 5.3476562
+point p1 1.7578125 0.671875 5.3476562
+point p2 2.375 0.671875 5.4101562
+point p3 2.375 0.05078125 5.4101562
+point p4 1.1875 0.05078125 11.019531
+point p5 1.1875 0.671875 11.019531
+point p6 1.8007812 0.05078125 11.082031
+point p7 1.8007812 0.671875 11.082031
+point p8 11 0 -4
+point p9 11 11 -4
+point p10 5 11 -4
+point p11 5 0 -4
+point p12 11 0 -8
+point p13 11 11 -8
+point p14 5 0 -8
+point p15 5 11 -8
+point p16 11 0 0.1015625
+point p17 11 11 0.1015625
+point p18 5 11 0.1015625
+point p19 5 0 0.1015625
+point p20 11 0 -3.8984375
+point p21 11 11 -3.8984375
+point p22 5 0 -3.8984375
+point p23 5 11 -3.8984375
+point p24 11 0 4.1992188
+point p25 11 11 4.1992188
+point p26 5 11 4.1992188
+point p27 5 0 4.1992188
+point p28 11 0 0.19921875
+point p29 11 11 0.19921875
+point p30 5 0 0.19921875
+point p31 5 11 0.19921875
+point p32 11 0 8.3007812
+point p33 11 11 8.3007812
+point p34 5 11 8.3007812
+point p35 5 0 8.3007812
+point p36 11 0 4.3007812
+point p37 11 11 4.3007812
+point p38 5 0 4.3007812
+point p39 5 11 4.3007812
+point p40 11 0 12.398438
+point p41 11 11 12.398438
+point p42 5 11 12.398438
+point p43 5 0 12.398438
+point p44 11 0 8.3984375
+point p45 11 11 8.3984375
+point p46 5 0 8.3984375
+point p47 5 11 8.3984375
+face p0:73,9 p1:66,9 p2:66,16 p3:73,16 texture=pencils
+face p4:0,9 p5:0,16 p1:64,16 p0:64,9 texture=pencils
+face p6:82,9 p7:75,9 p5:75,16 p4:82,16 texture=pencils
+face p3:0,0 p2:0,7 p7:64,7 p6:64,0 texture=pencils
+face p7:64,7 p2:128,7 p1:128,0 p5:64,0 texture=pencils
+face p8:31,0 p9:0,0 p10:0,17 p11:31,17 texture=rack
+face p12:31,38 p13:0,38 p9:0,49 p8:31,49 texture=rack
+face p14:31,19 p15:0,19 p13:0,36 p12:31,36 texture=rack
+face p11:31,52 p10:0,52 p15:0,63 p14:31,63 texture=rack
+face p15:34,52 p10:34,63 p9:51,63 p13:51,52 texture=rack
+face p16:31,0 p17:0,0 p18:0,17 p19:31,17 texture=rack
+face p20:31,38 p21:0,38 p17:0,49 p16:31,49 texture=rack
+face p22:31,19 p23:0,19 p21:0,36 p20:31,36 texture=rack
+face p19:31,52 p18:0,52 p23:0,63 p22:31,63 texture=rack
+face p23:34,52 p18:34,63 p17:51,63 p21:51,52 texture=rack
+face p24:31,0 p25:0,0 p26:0,17 p27:31,17 texture=rack
+face p28:31,38 p29:0,38 p25:0,49 p24:31,49 texture=rack
+face p30:31,19 p31:0,19 p29:0,36 p28:31,36 texture=rack
+face p27:31,52 p26:0,52 p31:0,63 p30:31,63 texture=rack
+face p31:34,52 p26:34,63 p25:51,63 p29:51,52 texture=rack
+face p32:31,0 p33:0,0 p34:0,17 p35:31,17 texture=rack
+face p36:31,38 p37:0,38 p33:0,49 p32:31,49 texture=rack
+face p38:31,19 p39:0,19 p37:0,36 p36:31,36 texture=rack
+face p35:31,52 p34:0,52 p39:0,63 p38:31,63 texture=rack
+face p39:34,52 p34:34,63 p33:51,63 p37:51,52 texture=rack
+face p40:31,0 p41:0,0 p42:0,17 p43:31,17 texture=rack
+face p44:31,38 p45:0,38 p41:0,49 p40:31,49 texture=rack
+face p46:31,19 p47:0,19 p45:0,36 p44:31,36 texture=rack
+face p43:31,52 p42:0,52 p47:0,63 p46:31,63 texture=rack
+face p47:34,52 p42:34,63 p41:51,63 p45:51,52 texture=rack

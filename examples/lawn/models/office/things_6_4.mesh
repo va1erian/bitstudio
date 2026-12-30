@@ -1,0 +1,157 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture pencils gfx/pencils.png
+texture cooler gfx/cooler.png
+texture round_table gfx/round_table.png
+texture mug gfx/mug.png
+point p0 -2.3242188 0.05078125 4.7304688
+point p1 -2.3242188 0.671875 4.7304688
+point p2 -2.8398438 0.671875 5.0742188
+point p3 -2.8398438 0.05078125 5.0742188
+point p4 -5.5 0.05078125 -0.00390625
+point p5 -5.5 0.671875 -0.00390625
+point p6 -6.015625 0.05078125 0.33984375
+point p7 -6.015625 0.671875 0.33984375
+point p8 1.1015625 0 -8.5
+point p9 1.1015625 5 -8.5
+point p10 1.1015625 5 -6.3007812
+point p11 1.1015625 0 -6.3007812
+point p12 -1.1015625 0 -8.5
+point p13 -1.1015625 5 -8.5
+point p14 -1.1015625 0 -6.3007812
+point p15 -1.1015625 5 -6.3007812
+point p16 -0.78125 5.1015625 -8.0234375
+point p17 -0.78125 7.5 -8.0234375
+point p18 0 7.5 -8.4023438
+point p19 0 5.1015625 -8.4023438
+point p20 -0.9765625 5.1015625 -7.1757812
+point p21 -0.9765625 7.5 -7.1757812
+point p22 -0.43359375 5.1015625 -6.5
+point p23 -0.43359375 7.5 -6.5
+point p24 0.43359375 5.1015625 -6.5
+point p25 0.43359375 7.5 -6.5
+point p26 0.9765625 5.1015625 -7.1757812
+point p27 0.9765625 7.5 -7.1757812
+point p28 0.78125 5.1015625 -8.0234375
+point p29 0.78125 7.5 -8.0234375
+point p30 12.207031 4 6.2070312
+point p31 12.207031 4.3007812 6.2070312
+point p32 10 4.3007812 7.1210938
+point p33 10 4 7.1210938
+point p34 13.121094 4 4
+point p35 13.121094 4.3007812 4
+point p36 12.207031 4 1.7929688
+point p37 12.207031 4.3007812 1.7929688
+point p38 10 4 0.87890625
+point p39 10 4.3007812 0.87890625
+point p40 7.7929688 4 1.7929688
+point p41 7.7929688 4.3007812 1.7929688
+point p42 6.8789062 4 4
+point p43 6.8789062 4.3007812 4
+point p44 7.7929688 4 6.2070312
+point p45 7.7929688 4.3007812 6.2070312
+point p46 10.316406 0 4.1015625
+point p47 10.316406 4 4.1015625
+point p48 10 4 4.3320312
+point p49 10 0 4.3320312
+point p50 10.195312 0 3.7304688
+point p51 10.195312 4 3.7304688
+point p52 9.8046875 0 3.7304688
+point p53 9.8046875 4 3.7304688
+point p54 9.6835938 0 4.1015625
+point p55 9.6835938 4 4.1015625
+point p56 11.394531 0 4.8046875
+point p57 11.117188 0.19921875 4.6445312
+point p58 10 0.19921875 5.2890625
+point p59 10 0 5.6132812
+point p60 11.394531 0 3.1953125
+point p61 11.117188 0.19921875 3.3554688
+point p62 10 0 2.3867188
+point p63 10 0.19921875 2.7109375
+point p64 8.6054688 0 3.1953125
+point p65 8.8828125 0.19921875 3.3554688
+point p66 8.6054688 0 4.8046875
+point p67 8.8828125 0.19921875 4.6445312
+point p68 4.3476562 0 8.2773438
+point p69 4.3789062 0.94921875 8.3007812
+point p70 4 0.94921875 8.484375
+point p71 4 0 8.4414062
+point p72 4.4296875 0 7.9023438
+point p73 4.4726562 0.94921875 7.890625
+point p74 4.1914062 0 7.6015625
+point p75 4.2109375 0.94921875 7.5625
+point p76 3.8085938 0 7.6015625
+point p77 3.7890625 0.94921875 7.5625
+point p78 3.5703125 0 7.9023438
+point p79 3.5273438 0.94921875 7.890625
+point p80 3.6523438 0 8.2773438
+point p81 3.6210938 0.94921875 8.3007812
+point p82 4.7539062 0.2265625 8.0703125
+point p83 4.7539062 0.7734375 8.0703125
+point p84 4.40625 0.7734375 8.0703125
+point p85 4.40625 0.2265625 8.0703125
+point p86 4.7539062 0.2265625 7.9296875
+point p87 4.7539062 0.7734375 7.9296875
+point p88 4.40625 0.2265625 7.9296875
+point p89 4.40625 0.7734375 7.9296875
+face p0:73,9 p1:66,9 p2:66,16 p3:73,16 texture=pencils
+face p4:0,9 p5:0,16 p1:64,16 p0:64,9 texture=pencils
+face p6:82,9 p7:75,9 p5:75,16 p4:82,16 texture=pencils
+face p3:0,0 p2:0,7 p7:64,7 p6:64,0 texture=pencils
+face p7:64,7 p2:128,7 p1:128,0 p5:64,0 texture=pencils
+face p8:31,0 p9:0,0 p10:0,14 p11:31,14 texture=cooler
+face p12:64,0 p13:33,0 p9:33,14 p8:64,14 texture=cooler
+face p14:31,16 p15:0,16 p13:0,30 p12:31,30 texture=cooler
+face p11:64,16 p10:33,16 p15:33,30 p14:64,30 texture=cooler
+face p15:0,32 p10:0,46 p9:14,46 p13:14,32 texture=cooler
+face p16:46,32 p17:31,32 p18:31,37 p19:46,37 texture=cooler
+face p20:63,36 p21:48,36 p17:48,41 p16:63,41 texture=cooler
+face p22:63,32 p23:48,32 p21:48,36 p20:63,36 texture=cooler
+face p24:32,48 p25:17,48 p23:17,53 p22:32,53 texture=cooler
+face p26:15,53 p27:0,53 p25:0,57 p24:15,57 texture=cooler
+face p28:15,48 p29:0,48 p27:0,53 p26:15,53 texture=cooler
+face p19:46,37 p18:31,37 p29:31,42 p28:46,42 texture=cooler
+face p18:22,32 p17:17,34 p21:16,40 texture=cooler
+face p29:27,34 p18:22,32 p25:25,44 p27:28,40 texture=cooler
+face p25:25,44 p18:22,32 p21:16,40 p23:19,44 texture=cooler
+face p30:37,47 p31:37,50 p32:52,50 p33:52,47 texture=round_table
+face p34:15,47 p35:15,50 p31:37,50 p30:37,47 texture=round_table
+face p36:0,47 p37:0,50 p35:15,50 p34:15,47 texture=round_table
+face p38:18,57 p39:18,59 p37:33,59 p36:33,57 texture=round_table
+face p40:0,57 p41:0,59 p39:18,59 p38:18,57 texture=round_table
+face p42:0,62 p43:0,64 p41:15,64 p40:15,62 texture=round_table
+face p44:19,52 p45:19,54 p43:35,54 p42:35,52 texture=round_table
+face p33:0,52 p32:0,54 p45:19,54 p44:19,52 texture=round_table
+face p35:26,37 p37:37,26 p39:37,11 texture=round_table
+face p46:54,41 p47:28,41 p48:28,43 p49:54,43 texture=round_table
+face p50:54,39 p51:28,39 p47:28,41 p46:54,41 texture=round_table
+face p52:62,57 p53:36,57 p51:36,59 p50:62,59 texture=round_table
+face p39:37,11 p41:26,0 p43:11,0 texture=round_table
+face p54:26,41 p55:0,41 p53:0,44 p52:26,44 texture=round_table
+face p49:26,39 p48:0,39 p55:0,41 p54:26,41 texture=round_table
+face p43:11,0 p45:0,11 p32:0,26 texture=round_table
+face p56:61,9 p57:59,9 p58:54,16 p59:56,18 texture=round_table
+face p60:56,0 p61:54,2 p57:59,9 p56:61,9 texture=round_table
+face p62:45,0 p63:46,2 p61:54,2 p60:56,0 texture=round_table
+face p64:40,9 p65:42,9 p63:46,2 p62:45,0 texture=round_table
+face p61:54,2 p63:46,2 p65:42,9 texture=round_table
+face p66:45,18 p67:46,16 p65:42,9 p64:40,9 texture=round_table
+face p59:56,18 p58:54,16 p67:46,16 p66:45,18 texture=round_table
+face p32:0,26 p31:11,37 p35:26,37 texture=round_table
+face p61:54,2 p65:42,9 p58:54,16 p57:59,9 texture=round_table
+face p65:42,9 p67:46,16 p58:54,16 texture=round_table
+face p32:0,26 p35:26,37 p39:37,11 p43:11,0 texture=round_table
+face p68:56,1 p69:39,0 p70:39,6 p71:56,6 texture=mug
+face p72:17,27 p73:0,27 p69:0,31 p68:17,31 texture=mug
+face p74:17,20 p75:0,19 p73:0,27 p72:17,27 texture=mug
+face p76:17,12 p77:0,12 p75:0,17 p74:17,16 texture=mug
+face p78:17,5 p79:0,5 p77:0,12 p76:17,12 texture=mug
+face p80:17,1 p81:0,0 p79:0,5 p78:17,5 texture=mug
+face p71:56,6 p70:39,6 p81:39,13 p80:56,13 texture=mug
+face p75:20,6 p77:22,13 p79:28,17 texture=mug
+face p79:28,17 p81:35,13 p70:37,6 texture=mug
+face p82:30,19 p83:20,19 p84:20,25 p85:30,25 texture=mug
+face p86:64,19 p87:54,19 p83:54,21 p82:64,21 texture=mug
+face p88:42,19 p89:32,19 p87:32,23 p86:42,23 texture=mug
+face p70:37,6 p69:32,0 p73:25,0 texture=mug
+face p87:45,22 p89:51,22 p84:51,19 p83:45,19 texture=mug
+face p73:25,0 p75:20,6 p79:28,17 p70:37,6 texture=mug

@@ -1,0 +1,39 @@
+# One of the models: arch. Made by tools/lawn_art/make.py.
+texture skin gfx/arch.png
+point p0 -7.1484375 0 1.5
+point p1 -7.1484375 9.3984375 1.5
+point p2 -7.1484375 9.3984375 -1.5
+point p3 -7.1484375 0 -1.5
+point p4 -6.0507812 0 1.5
+point p5 -6.0507812 9.3984375 1.5
+point p6 -6.0507812 0 -1.5
+point p7 -6.0507812 9.3984375 -1.5
+point p8 6.0507812 0 1.5
+point p9 6.0507812 9.3984375 1.5
+point p10 6.0507812 9.3984375 -1.5
+point p11 6.0507812 0 -1.5
+point p12 7.1484375 0 1.5
+point p13 7.1484375 9.3984375 1.5
+point p14 7.1484375 0 -1.5
+point p15 7.1484375 9.3984375 -1.5
+point p16 -7.1992188 9.1992188 1.5
+point p17 -7.1992188 11.199219 1.5
+point p18 -7.1992188 11.199219 -1.5
+point p19 -7.1992188 9.1992188 -1.5
+point p20 7.1992188 9.1992188 1.5
+point p21 7.1992188 11.199219 1.5
+point p22 7.1992188 9.1992188 -1.5
+point p23 7.1992188 11.199219 -1.5
+face p0:61,22 p1:0,22 p2:0,42 p3:61,42 texture=skin
+face p4:61,98 p5:0,98 p1:0,105 p0:61,105 texture=skin
+face p6:125,22 p7:64,22 p5:64,42 p4:125,42 texture=skin
+face p3:125,98 p2:64,98 p7:64,105 p6:125,105 texture=skin
+face p8:61,44 p9:0,44 p10:0,64 p11:61,64 texture=skin
+face p12:61,108 p13:0,108 p9:0,115 p8:61,115 texture=skin
+face p14:125,44 p15:64,44 p13:64,64 p12:125,64 texture=skin
+face p11:125,108 p10:64,108 p15:64,115 p14:125,115 texture=skin
+face p16:96,66 p17:96,79 p18:116,79 p19:116,66 texture=skin
+face p20:0,66 p21:0,79 p17:94,79 p16:94,66 texture=skin
+face p22:0,82 p23:0,95 p21:20,95 p20:20,82 texture=skin
+face p19:22,82 p18:22,95 p23:116,95 p22:116,82 texture=skin
+face p23:0,20 p18:94,20 p17:94,0 p21:0,0 texture=skin

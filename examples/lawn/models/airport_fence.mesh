@@ -1,0 +1,116 @@
+# The fence of the field. Made by tools/lawn_art/make.py.
+texture mesh_fence gfx/mesh_fence.png
+point p0 -88 8 71.601562
+point p1 -80 8 71.601562
+point p2 -80 0 71.601562
+point p3 -88 0 71.601562
+point p4 -72 8 71.601562
+point p5 -72 0 71.601562
+point p6 -64 8 71.601562
+point p7 -64 0 71.601562
+point p8 -56 8 71.601562
+point p9 -56 0 71.601562
+point p10 -48 8 71.601562
+point p11 -48 0 71.601562
+point p12 -40 8 71.601562
+point p13 -40 0 71.601562
+point p14 -32 8 71.601562
+point p15 -32 0 71.601562
+point p16 -24 8 71.601562
+point p17 -24 0 71.601562
+point p18 -16 8 71.601562
+point p19 -16 0 71.601562
+point p20 -8 8 71.601562
+point p21 -8 0 71.601562
+point p22 0 8 71.601562
+point p23 0 0 71.601562
+point p24 8 8 71.601562
+point p25 8 0 71.601562
+point p26 16 8 71.601562
+point p27 16 0 71.601562
+point p28 24 8 71.601562
+point p29 24 0 71.601562
+point p30 32 8 71.601562
+point p31 32 0 71.601562
+point p32 40 8 71.601562
+point p33 40 0 71.601562
+point p34 48 8 71.601562
+point p35 48 0 71.601562
+point p36 56 8 71.601562
+point p37 56 0 71.601562
+point p38 64 8 71.601562
+point p39 64 0 71.601562
+point p40 72 8 71.601562
+point p41 72 0 71.601562
+point p42 80 8 71.601562
+point p43 80 0 71.601562
+point p44 88 8 71.601562
+point p45 88 0 71.601562
+point p46 -87.601562 8 16
+point p47 -87.601562 8 24
+point p48 -87.601562 0 24
+point p49 -87.601562 0 16
+point p50 -87.601562 8 32
+point p51 -87.601562 0 32
+point p52 -87.601562 8 40
+point p53 -87.601562 0 40
+point p54 -87.601562 8 48
+point p55 -87.601562 0 48
+point p56 -87.601562 8 56
+point p57 -87.601562 0 56
+point p58 -87.601562 8 64
+point p59 -87.601562 0 64
+point p60 -87.601562 8 72
+point p61 -87.601562 0 72
+point p62 87.601562 8 24
+point p63 87.601562 8 16
+point p64 87.601562 0 16
+point p65 87.601562 0 24
+point p66 87.601562 8 32
+point p67 87.601562 0 32
+point p68 87.601562 8 40
+point p69 87.601562 0 40
+point p70 87.601562 8 48
+point p71 87.601562 0 48
+point p72 87.601562 8 56
+point p73 87.601562 0 56
+point p74 87.601562 8 64
+point p75 87.601562 0 64
+point p76 87.601562 8 72
+point p77 87.601562 0 72
+face p0:0,0 p1:64,0 p2:64,64 p3:0,64 texture=mesh_fence
+face p1:0,0 p4:64,0 p5:64,64 p2:0,64 texture=mesh_fence
+face p4:0,0 p6:64,0 p7:64,64 p5:0,64 texture=mesh_fence
+face p6:0,0 p8:64,0 p9:64,64 p7:0,64 texture=mesh_fence
+face p8:0,0 p10:64,0 p11:64,64 p9:0,64 texture=mesh_fence
+face p10:0,0 p12:64,0 p13:64,64 p11:0,64 texture=mesh_fence
+face p12:0,0 p14:64,0 p15:64,64 p13:0,64 texture=mesh_fence
+face p14:0,0 p16:64,0 p17:64,64 p15:0,64 texture=mesh_fence
+face p16:0,0 p18:64,0 p19:64,64 p17:0,64 texture=mesh_fence
+face p18:0,0 p20:64,0 p21:64,64 p19:0,64 texture=mesh_fence
+face p20:0,0 p22:64,0 p23:64,64 p21:0,64 texture=mesh_fence
+face p22:0,0 p24:64,0 p25:64,64 p23:0,64 texture=mesh_fence
+face p24:0,0 p26:64,0 p27:64,64 p25:0,64 texture=mesh_fence
+face p26:0,0 p28:64,0 p29:64,64 p27:0,64 texture=mesh_fence
+face p28:0,0 p30:64,0 p31:64,64 p29:0,64 texture=mesh_fence
+face p30:0,0 p32:64,0 p33:64,64 p31:0,64 texture=mesh_fence
+face p32:0,0 p34:64,0 p35:64,64 p33:0,64 texture=mesh_fence
+face p34:0,0 p36:64,0 p37:64,64 p35:0,64 texture=mesh_fence
+face p36:0,0 p38:64,0 p39:64,64 p37:0,64 texture=mesh_fence
+face p38:0,0 p40:64,0 p41:64,64 p39:0,64 texture=mesh_fence
+face p40:0,0 p42:64,0 p43:64,64 p41:0,64 texture=mesh_fence
+face p42:0,0 p44:64,0 p45:64,64 p43:0,64 texture=mesh_fence
+face p46:0,0 p47:64,0 p48:64,64 p49:0,64 #e0e0e0 texture=mesh_fence
+face p47:0,0 p50:64,0 p51:64,64 p48:0,64 #e0e0e0 texture=mesh_fence
+face p50:0,0 p52:64,0 p53:64,64 p51:0,64 #e0e0e0 texture=mesh_fence
+face p52:0,0 p54:64,0 p55:64,64 p53:0,64 #e0e0e0 texture=mesh_fence
+face p54:0,0 p56:64,0 p57:64,64 p55:0,64 #e0e0e0 texture=mesh_fence
+face p56:0,0 p58:64,0 p59:64,64 p57:0,64 #e0e0e0 texture=mesh_fence
+face p58:0,0 p60:64,0 p61:64,64 p59:0,64 #e0e0e0 texture=mesh_fence
+face p62:0,0 p63:64,0 p64:64,64 p65:0,64 #e0e0e0 texture=mesh_fence
+face p66:0,0 p62:64,0 p65:64,64 p67:0,64 #e0e0e0 texture=mesh_fence
+face p68:0,0 p66:64,0 p67:64,64 p69:0,64 #e0e0e0 texture=mesh_fence
+face p70:0,0 p68:64,0 p69:64,64 p71:0,64 #e0e0e0 texture=mesh_fence
+face p72:0,0 p70:64,0 p71:64,64 p73:0,64 #e0e0e0 texture=mesh_fence
+face p74:0,0 p72:64,0 p73:64,64 p75:0,64 #e0e0e0 texture=mesh_fence
+face p76:0,0 p74:64,0 p75:64,64 p77:0,64 #e0e0e0 texture=mesh_fence

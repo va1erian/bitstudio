@@ -1,0 +1,61 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture kerbstone gfx/kerbstone.png
+texture cards_street gfx/cards_street.png
+point p0 -3.5507812 0 4
+point p1 -3.5507812 0.5 4
+point p2 -4.4492188 0.5 4
+point p3 -4.4492188 0 4
+point p4 -3.5507812 0 -4
+point p5 -3.5507812 0.5 -4
+point p6 -4.4492188 0 -4
+point p7 -4.4492188 0.5 -4
+point p8 -3.5507812 0 12
+point p9 -3.5507812 0.5 12
+point p10 -4.4492188 0.5 12
+point p11 -4.4492188 0 12
+point p12 2.796875 13.199219 -4
+point p13 13.203125 13.199219 -4
+point p14 13.203125 0 -4
+point p15 2.796875 0 -4
+point p16 8 13.199219 1.203125
+point p17 8 13.199219 -9.203125
+point p18 8 0 -9.203125
+point p19 8 0 1.203125
+point p20 3.9140625 5.15625 -2.4023438
+point p21 4.0859375 5.15625 -4.3945312
+point p22 4.0859375 0.05078125 -4.3945312
+point p23 3.9140625 0.05078125 -2.4023438
+point p24 4.9960938 5.15625 -3.3125
+point p25 2.8476562 5.15625 -3.5
+point p26 2.8476562 0.05078125 -3.5
+point p27 4.9960938 0.05078125 -3.3125
+point p28 11.988281 5.15625 -5.796875
+point p29 11.8125 5.15625 -3.8046875
+point p30 11.8125 0.05078125 -3.8046875
+point p31 11.988281 0.05078125 -5.796875
+point p32 10.902344 5.15625 -4.8867188
+point p33 13.054688 5.15625 -4.6992188
+point p34 13.054688 0.05078125 -4.6992188
+point p35 10.902344 0.05078125 -4.8867188
+face p0:65,10 p1:65,14 p2:72,14 p3:72,10 texture=kerbstone
+face p4:65,0 p5:65,4 p1:128,4 p0:128,0 texture=kerbstone
+face p6:75,10 p7:75,14 p5:82,14 p4:82,10 texture=kerbstone
+face p3:0,10 p2:0,14 p7:63,14 p6:63,10 texture=kerbstone
+face p7:0,7 p2:63,7 p1:63,0 p5:0,0 texture=kerbstone
+face p8:65,10 p9:65,14 p10:72,14 p11:72,10 texture=kerbstone
+face p0:65,0 p1:65,4 p9:128,4 p8:128,0 texture=kerbstone
+face p3:75,10 p2:75,14 p1:82,14 p0:82,10 texture=kerbstone
+face p11:0,10 p10:0,14 p2:63,14 p3:63,10 texture=kerbstone
+face p2:0,7 p10:63,7 p9:63,0 p1:0,0 texture=kerbstone
+face p12:140,0 p13:184,0 p14:184,44 p15:140,44 texture=cards_street
+face p16:184,0 p17:228,0 p18:228,44 p19:184,44 texture=cards_street
+face p13:184,0 p12:140,0 p15:140,44 p14:184,44 texture=cards_street
+face p17:228,0 p16:184,0 p19:184,44 p18:228,44 texture=cards_street
+face p20:76,132 p21:89,132 p22:89,166 p23:76,166 texture=cards_street
+face p24:89,132 p25:104,132 p26:104,166 p27:89,166 texture=cards_street
+face p21:89,132 p20:76,132 p23:76,166 p22:89,166 texture=cards_street
+face p25:104,132 p24:89,132 p27:89,166 p26:104,166 texture=cards_street
+face p28:76,132 p29:89,132 p30:89,166 p31:76,166 texture=cards_street
+face p32:89,132 p33:104,132 p34:104,166 p35:89,166 texture=cards_street
+face p29:89,132 p28:76,132 p31:76,166 p30:89,166 texture=cards_street
+face p33:104,132 p32:89,132 p35:89,166 p34:104,166 texture=cards_street

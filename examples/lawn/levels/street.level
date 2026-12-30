@@ -1,0 +1,311 @@
+# The street, made by tools/lawn_art/make.py from tools/lawn_art/street.py.
+light 0.62 -0.72 0.36 #f4cfa0 #8088a8
+backdrop #a8b8c8
+near 60
+
+mesh ground_0_0 models/street/ground_0_0.mesh
+mesh ground_0_1 models/street/ground_0_1.mesh
+mesh ground_0_2 models/street/ground_0_2.mesh
+mesh ground_1_0 models/street/ground_1_0.mesh
+mesh ground_1_1 models/street/ground_1_1.mesh
+mesh ground_1_2 models/street/ground_1_2.mesh
+mesh ground_2_0 models/street/ground_2_0.mesh
+mesh ground_2_1 models/street/ground_2_1.mesh
+mesh ground_2_2 models/street/ground_2_2.mesh
+mesh ground_3_0 models/street/ground_3_0.mesh
+mesh ground_3_1 models/street/ground_3_1.mesh
+mesh ground_3_2 models/street/ground_3_2.mesh
+mesh road_0_0 models/street/road_0_0.mesh
+mesh road_0_1 models/street/road_0_1.mesh
+mesh road_0_2 models/street/road_0_2.mesh
+mesh road_1_0 models/street/road_1_0.mesh
+mesh road_1_1 models/street/road_1_1.mesh
+mesh road_1_2 models/street/road_1_2.mesh
+mesh road_2_0 models/street/road_2_0.mesh
+mesh road_2_1 models/street/road_2_1.mesh
+mesh road_2_2 models/street/road_2_2.mesh
+mesh road_3_0 models/street/road_3_0.mesh
+mesh road_3_1 models/street/road_3_1.mesh
+mesh shade_0_0 models/street/shade_0_0.mesh
+mesh shade_0_1 models/street/shade_0_1.mesh
+mesh shade_0_2 models/street/shade_0_2.mesh
+mesh shade_1_0 models/street/shade_1_0.mesh
+mesh shade_1_1 models/street/shade_1_1.mesh
+mesh shade_1_2 models/street/shade_1_2.mesh
+mesh shade_2_0 models/street/shade_2_0.mesh
+mesh shade_2_1 models/street/shade_2_1.mesh
+mesh shade_2_2 models/street/shade_2_2.mesh
+mesh shade_3_0 models/street/shade_3_0.mesh
+mesh shade_3_1 models/street/shade_3_1.mesh
+mesh shade_3_2 models/street/shade_3_2.mesh
+mesh things_0_0 models/street/things_0_0.mesh
+mesh things_0_1 models/street/things_0_1.mesh
+mesh things_0_2 models/street/things_0_2.mesh
+mesh things_0_3 models/street/things_0_3.mesh
+mesh things_0_4 models/street/things_0_4.mesh
+mesh things_0_5 models/street/things_0_5.mesh
+mesh things_1_0 models/street/things_1_0.mesh
+mesh things_1_1 models/street/things_1_1.mesh
+mesh things_1_2 models/street/things_1_2.mesh
+mesh things_1_3 models/street/things_1_3.mesh
+mesh things_1_4 models/street/things_1_4.mesh
+mesh things_1_5 models/street/things_1_5.mesh
+mesh things_2_0 models/street/things_2_0.mesh
+mesh things_2_1 models/street/things_2_1.mesh
+mesh things_2_2 models/street/things_2_2.mesh
+mesh things_2_3 models/street/things_2_3.mesh
+mesh things_2_4 models/street/things_2_4.mesh
+mesh things_2_5 models/street/things_2_5.mesh
+mesh things_3_0 models/street/things_3_0.mesh
+mesh things_3_1 models/street/things_3_1.mesh
+mesh things_3_2 models/street/things_3_2.mesh
+mesh things_3_3 models/street/things_3_3.mesh
+mesh things_3_4 models/street/things_3_4.mesh
+mesh things_3_5 models/street/things_3_5.mesh
+mesh things_4_0 models/street/things_4_0.mesh
+mesh things_4_2 models/street/things_4_2.mesh
+mesh things_4_3 models/street/things_4_3.mesh
+mesh things_4_4 models/street/things_4_4.mesh
+mesh things_4_5 models/street/things_4_5.mesh
+mesh things_5_0 models/street/things_5_0.mesh
+mesh things_5_1 models/street/things_5_1.mesh
+mesh things_5_2 models/street/things_5_2.mesh
+mesh things_5_3 models/street/things_5_3.mesh
+mesh things_5_4 models/street/things_5_4.mesh
+mesh things_5_5 models/street/things_5_5.mesh
+mesh things_6_0 models/street/things_6_0.mesh
+mesh things_6_1 models/street/things_6_1.mesh
+mesh things_6_2 models/street/things_6_2.mesh
+mesh things_6_3 models/street/things_6_3.mesh
+mesh things_6_4 models/street/things_6_4.mesh
+mesh things_6_5 models/street/things_6_5.mesh
+mesh things_7_2 models/street/things_7_2.mesh
+mesh things_7_3 models/street/things_7_3.mesh
+mesh things_7_4 models/street/things_7_4.mesh
+mesh things_7_5 models/street/things_7_5.mesh
+mesh cards_0_0 models/street/cards_0_0.mesh
+mesh cards_0_1 models/street/cards_0_1.mesh
+mesh cards_0_2 models/street/cards_0_2.mesh
+mesh cards_0_3 models/street/cards_0_3.mesh
+mesh cards_0_4 models/street/cards_0_4.mesh
+mesh cards_0_5 models/street/cards_0_5.mesh
+mesh cards_1_0 models/street/cards_1_0.mesh
+mesh cards_1_1 models/street/cards_1_1.mesh
+mesh cards_1_2 models/street/cards_1_2.mesh
+mesh cards_1_3 models/street/cards_1_3.mesh
+mesh cards_1_4 models/street/cards_1_4.mesh
+mesh cards_1_5 models/street/cards_1_5.mesh
+mesh cards_2_0 models/street/cards_2_0.mesh
+mesh cards_2_1 models/street/cards_2_1.mesh
+mesh cards_2_2 models/street/cards_2_2.mesh
+mesh cards_2_3 models/street/cards_2_3.mesh
+mesh cards_2_4 models/street/cards_2_4.mesh
+mesh cards_2_5 models/street/cards_2_5.mesh
+mesh cards_3_0 models/street/cards_3_0.mesh
+mesh cards_3_1 models/street/cards_3_1.mesh
+mesh cards_3_2 models/street/cards_3_2.mesh
+mesh cards_3_3 models/street/cards_3_3.mesh
+mesh cards_3_4 models/street/cards_3_4.mesh
+mesh cards_3_5 models/street/cards_3_5.mesh
+mesh cards_4_0 models/street/cards_4_0.mesh
+mesh cards_4_2 models/street/cards_4_2.mesh
+mesh cards_4_3 models/street/cards_4_3.mesh
+mesh cards_4_4 models/street/cards_4_4.mesh
+mesh cards_4_5 models/street/cards_4_5.mesh
+mesh cards_5_0 models/street/cards_5_0.mesh
+mesh cards_5_1 models/street/cards_5_1.mesh
+mesh cards_5_2 models/street/cards_5_2.mesh
+mesh cards_5_3 models/street/cards_5_3.mesh
+mesh cards_5_4 models/street/cards_5_4.mesh
+mesh cards_5_5 models/street/cards_5_5.mesh
+mesh cards_6_0 models/street/cards_6_0.mesh
+mesh cards_6_1 models/street/cards_6_1.mesh
+mesh cards_6_2 models/street/cards_6_2.mesh
+mesh cards_6_3 models/street/cards_6_3.mesh
+mesh cards_6_4 models/street/cards_6_4.mesh
+mesh cards_6_5 models/street/cards_6_5.mesh
+mesh cards_7_2 models/street/cards_7_2.mesh
+mesh cards_7_3 models/street/cards_7_3.mesh
+mesh cards_7_4 models/street/cards_7_4.mesh
+mesh cards_7_5 models/street/cards_7_5.mesh
+mesh solids_northeast models/street/solids_northeast.mesh
+mesh solids_northwest models/street/solids_northwest.mesh
+mesh solids_southeast models/street/solids_southeast.mesh
+mesh solids_southwest models/street/solids_southwest.mesh
+mesh street_walls models/street_walls.mesh
+mesh street_fences models/street_fences.mesh
+mesh ramp models/ramp.mesh
+mesh street_start models/street_start.mesh
+mesh van models/van.mesh
+
+put ground_0_0 -64 0 -48 behind=15
+put ground_0_1 -64 0 0 behind=15
+put ground_0_2 -64 0 48 behind=15
+put ground_1_0 -16 0 -48 behind=15
+put ground_1_1 -16 0 0 behind=15
+put ground_1_2 -16 0 48 behind=15
+put ground_2_0 32 0 -48 behind=15
+put ground_2_1 32 0 0 behind=15
+put ground_2_2 32 0 48 behind=15
+put ground_3_0 80 0 -48 behind=15
+put ground_3_1 80 0 0 behind=15
+put ground_3_2 80 0 48 behind=15
+put road_0_0 -64 0 -48 behind=7 ghost
+put road_0_1 -64 0 0 behind=7 ghost
+put road_0_2 -64 0 48 behind=7 ghost
+put road_1_0 -16 0 -48 behind=7 ghost
+put road_1_1 -16 0 0 behind=7 ghost
+put road_1_2 -16 0 48 behind=7 ghost
+put road_2_0 32 0 -48 behind=7 ghost
+put road_2_1 32 0 0 behind=7 ghost
+put road_2_2 32 0 48 behind=7 ghost
+put road_3_0 80 0 -48 behind=7 ghost
+put road_3_1 80 0 0 behind=7 ghost
+put shade_0_0 -64 0 -48 behind=4 ghost
+put shade_0_1 -64 0 0 behind=4 ghost
+put shade_0_2 -64 0 48 behind=4 ghost
+put shade_1_0 -16 0 -48 behind=4 ghost
+put shade_1_1 -16 0 0 behind=4 ghost
+put shade_1_2 -16 0 48 behind=4 ghost
+put shade_2_0 32 0 -48 behind=4 ghost
+put shade_2_1 32 0 0 behind=4 ghost
+put shade_2_2 32 0 48 behind=4 ghost
+put shade_3_0 80 0 -48 behind=4 ghost
+put shade_3_1 80 0 0 behind=4 ghost
+put shade_3_2 80 0 48 behind=4 ghost
+put things_0_0 -76 0 -60 ghost name=things_0_0
+put things_0_1 -76 0 -36 ghost name=things_0_1
+put things_0_2 -76 0 -12 ghost name=things_0_2
+put things_0_3 -76 0 12 ghost name=things_0_3
+put things_0_4 -76 0 36 ghost name=things_0_4
+put things_0_5 -76 0 60 ghost name=things_0_5
+put things_1_0 -52 0 -60 ghost name=things_1_0
+put things_1_1 -52 0 -36 ghost name=things_1_1
+put things_1_2 -52 0 -12 ghost name=things_1_2
+put things_1_3 -52 0 12 ghost name=things_1_3
+put things_1_4 -52 0 36 ghost name=things_1_4
+put things_1_5 -52 0 60 ghost name=things_1_5
+put things_2_0 -28 0 -60 ghost name=things_2_0
+put things_2_1 -28 0 -36 ghost name=things_2_1
+put things_2_2 -28 0 -12 ghost name=things_2_2
+put things_2_3 -28 0 12 ghost name=things_2_3
+put things_2_4 -28 0 36 ghost name=things_2_4
+put things_2_5 -28 0 60 ghost name=things_2_5
+put things_3_0 -4 0 -60 ghost name=things_3_0
+put things_3_1 -4 0 -36 ghost name=things_3_1
+put things_3_2 -4 0 -12 ghost name=things_3_2
+put things_3_3 -4 0 12 ghost name=things_3_3
+put things_3_4 -4 0 36 ghost name=things_3_4
+put things_3_5 -4 0 60 ghost name=things_3_5
+put things_4_0 20 0 -60 ghost name=things_4_0
+put things_4_2 20 0 -12 ghost name=things_4_2
+put things_4_3 20 0 12 ghost name=things_4_3
+put things_4_4 20 0 36 ghost name=things_4_4
+put things_4_5 20 0 60 ghost name=things_4_5
+put things_5_0 44 0 -60 ghost name=things_5_0
+put things_5_1 44 0 -36 ghost name=things_5_1
+put things_5_2 44 0 -12 ghost name=things_5_2
+put things_5_3 44 0 12 ghost name=things_5_3
+put things_5_4 44 0 36 ghost name=things_5_4
+put things_5_5 44 0 60 ghost name=things_5_5
+put things_6_0 68 0 -60 ghost name=things_6_0
+put things_6_1 68 0 -36 ghost name=things_6_1
+put things_6_2 68 0 -12 ghost name=things_6_2
+put things_6_3 68 0 12 ghost name=things_6_3
+put things_6_4 68 0 36 ghost name=things_6_4
+put things_6_5 68 0 60 ghost name=things_6_5
+put things_7_2 92 0 -12 ghost name=things_7_2
+put things_7_3 92 0 12 ghost name=things_7_3
+put things_7_4 92 0 36 ghost name=things_7_4
+put things_7_5 92 0 60 ghost name=things_7_5
+put cards_0_0 -76 0 -60 ghost name=cards_0_0
+put cards_0_1 -76 0 -36 ghost name=cards_0_1
+put cards_0_2 -76 0 -12 ghost name=cards_0_2
+put cards_0_3 -76 0 12 ghost name=cards_0_3
+put cards_0_4 -76 0 36 ghost name=cards_0_4
+put cards_0_5 -76 0 60 ghost name=cards_0_5
+put cards_1_0 -52 0 -60 ghost name=cards_1_0
+put cards_1_1 -52 0 -36 ghost name=cards_1_1
+put cards_1_2 -52 0 -12 ghost name=cards_1_2
+put cards_1_3 -52 0 12 ghost name=cards_1_3
+put cards_1_4 -52 0 36 ghost name=cards_1_4
+put cards_1_5 -52 0 60 ghost name=cards_1_5
+put cards_2_0 -28 0 -60 ghost name=cards_2_0
+put cards_2_1 -28 0 -36 ghost name=cards_2_1
+put cards_2_2 -28 0 -12 ghost name=cards_2_2
+put cards_2_3 -28 0 12 ghost name=cards_2_3
+put cards_2_4 -28 0 36 ghost name=cards_2_4
+put cards_2_5 -28 0 60 ghost name=cards_2_5
+put cards_3_0 -4 0 -60 ghost name=cards_3_0
+put cards_3_1 -4 0 -36 ghost name=cards_3_1
+put cards_3_2 -4 0 -12 ghost name=cards_3_2
+put cards_3_3 -4 0 12 ghost name=cards_3_3
+put cards_3_4 -4 0 36 ghost name=cards_3_4
+put cards_3_5 -4 0 60 ghost name=cards_3_5
+put cards_4_0 20 0 -60 ghost name=cards_4_0
+put cards_4_2 20 0 -12 ghost name=cards_4_2
+put cards_4_3 20 0 12 ghost name=cards_4_3
+put cards_4_4 20 0 36 ghost name=cards_4_4
+put cards_4_5 20 0 60 ghost name=cards_4_5
+put cards_5_0 44 0 -60 ghost name=cards_5_0
+put cards_5_1 44 0 -36 ghost name=cards_5_1
+put cards_5_2 44 0 -12 ghost name=cards_5_2
+put cards_5_3 44 0 12 ghost name=cards_5_3
+put cards_5_4 44 0 36 ghost name=cards_5_4
+put cards_5_5 44 0 60 ghost name=cards_5_5
+put cards_6_0 68 0 -60 ghost name=cards_6_0
+put cards_6_1 68 0 -36 ghost name=cards_6_1
+put cards_6_2 68 0 -12 ghost name=cards_6_2
+put cards_6_3 68 0 12 ghost name=cards_6_3
+put cards_6_4 68 0 36 ghost name=cards_6_4
+put cards_6_5 68 0 60 ghost name=cards_6_5
+put cards_7_2 92 0 -12 ghost name=cards_7_2
+put cards_7_3 92 0 12 ghost name=cards_7_3
+put cards_7_4 92 0 36 ghost name=cards_7_4
+put cards_7_5 92 0 60 ghost name=cards_7_5
+put solids_northeast 0 0 0 hidden
+put solids_northwest 0 0 0 hidden
+put solids_southeast 0 0 0 hidden
+put solids_southwest 0 0 0 hidden
+put street_walls 0 0 0 behind=2 ghost
+put street_fences 0 0 0 behind=2 ghost
+
+put van 18.00 0.00 -8.20 yaw=16384 ghost
+put street_start -44.00 0.00 -8.00 yaw=16268 ghost
+put ramp -14.64 0.00 -58.00 yaw=16376
+
+thing cone 37.21 0.00 -25.54
+thing cone 31.64 0.00 -26.91
+thing cone 25.50 0.00 -27.67
+thing cone 19.48 0.00 -27.67
+thing cone 13.07 0.00 -26.81
+thing cone 6.03 0.00 -25.96
+thing cone -1.09 0.00 -25.65
+thing cone -8.01 0.00 -25.62
+thing cone 41.09 0.00 -35.19
+thing cone 33.51 0.00 -37.14
+thing cone 26.18 0.00 -38.04
+thing cone 18.65 0.00 -38.03
+thing cone 11.61 0.00 -37.11
+thing cone 5.18 0.00 -36.32
+thing cone -1.27 0.00 -36.04
+thing cone -7.93 0.00 -36.02
+thing can -58.26 0.00 -61.61
+thing can -51.52 0.00 -62.84
+thing can -45.55 0.00 -63.14
+thing can -39.95 0.00 -63.30
+thing can -34.25 0.00 -63.43
+thing can -54.66 0.00 -51.64
+thing can -50.41 0.00 -52.31
+thing can -45.21 0.00 -52.54
+thing can -39.63 0.00 -52.70
+thing can -34.16 0.00 -52.84
+thing cone 68.17 0.00 -49.64
+thing cone 71.08 0.00 -47.10
+thing cone 72.67 0.00 -43.03
+thing cone 73.51 0.00 -37.43
+thing can 9.57 0.00 45.91
+thing can 8.25 0.00 40.97
+thing can 7.12 0.00 35.06
+thing can 3.63 0.00 28.31
+thing can -2.16 0.00 23.77

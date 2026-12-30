@@ -1,0 +1,74 @@
+# Shadows on a plot. Made by tools/lawn_art/make.py.
+point p0 -24 0 -21.769531
+point p1 -24 0 -16
+point p2 -16 0 -16
+point p3 -16 0 -22.011719
+point p4 -16 0 -13.414062
+point p5 -24 0 -13.171875
+point p6 -16 0 1.203125
+point p7 -24 0 1.3476562
+point p8 -24 0 2.3789062
+point p9 -16 0 2.5507812
+point p10 -17.171875 0 12.042969
+point p11 -17.425781 0 9.8007812
+point p12 -24 0 9.8007812
+point p13 -24 0 13.191406
+point p14 -16 0 13.324219
+point p15 -16 0 11.3125
+point p16 -8 0 -16
+point p17 -8 0 -22.257812
+point p18 -8 0 -13.65625
+point p19 -8 0 2.3007812
+point p20 -8 0 0.59765625
+point p21 -13.574219 0 9.8007812
+point p22 -8 0 13.460938
+point p23 -8 0 9.8007812
+point p24 0 0 -22.5
+point p25 0 0 -16
+point p26 0 0 -13.898438
+point p27 -0.2578125 0 0.01171875
+point p28 -0.1015625 0 10.898438
+point p29 -3.7304688 0 16
+point p30 -0.5234375 0 15.789062
+point p31 -6.6523438 0 13.484375
+point p32 -6.4257812 0 9.8007812
+point p33 0 0 10.898438
+point p34 0 0 14.808594
+point p35 2.1015625 0 10.898438
+point p36 15.039062 0 -23.761719
+point p37 15.097656 0 -16
+point p38 16 0 -16
+point p39 16 0 -24
+point p40 15.144531 0 -9.3632812
+point p41 16 0 -9.3671875
+point p42 12.789062 0 11.542969
+point p43 8.3867188 0 13.722656
+point p44 9.9492188 0 15.871094
+point p45 19.105469 0 -23.679688
+point p46 19.15625 0 -16
+point p47 24 0 -15.429688
+point p48 18.144531 0 -9.3867188
+face p0 p1 p2 p3 #1c2c50 mix=half
+face p4 p2 p1 p5 #1c2c50 mix=half
+face p6 p7 p8 p9 #1c2c50 mix=half
+face p10 p11 p12 #1c2c50 mix=half
+face p10 p13 p14 #1c2c50 mix=half
+face p14 p15 p10 #1c2c50 mix=half
+face p13 p10 p12 #1c2c50 mix=half
+face p3 p2 p16 p17 #1c2c50 mix=half
+face p18 p16 p2 p4 #1c2c50 mix=half
+face p6 p9 p19 p20 #1c2c50 mix=half
+face p21 p15 p14 #1c2c50 mix=half
+face p21 p22 p23 #1c2c50 mix=half
+face p22 p21 p14 #1c2c50 mix=half
+face p24 p17 p16 p25 #1c2c50 mix=half
+face p25 p16 p18 p26 #1c2c50 mix=half
+face p20 p19 p27 #1c2c50 mix=half
+face p28 p29 p30 #1c2c50 mix=half
+face p23 p22 p31 p32 #1c2c50 mix=half
+face p33 p34 p35 #1c2c50 mix=half
+face p36 p37 p38 p39 #1c2c50 mix=half
+face p40 p41 p38 p37 #1c2c50 mix=half
+face p42 p43 p44 #1c2c50 mix=half
+face p45 p39 p38 p46 #1c2c50 mix=half
+face p47 p38 p41 p48 #1c2c50 mix=half

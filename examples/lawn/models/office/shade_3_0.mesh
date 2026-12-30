@@ -1,0 +1,68 @@
+# Shadows on a plot. Made by tools/lawn_art/make.py.
+point p0 -24 0 -24
+point p1 -24 0 -16
+point p2 -16 0 -16
+point p3 -16 0 -24
+point p4 -18.898438 0 -15.4375
+point p5 -16 0 -10.78125
+point p6 -16 0 -14.101562
+point p7 -23.996094 0 -14.046875
+point p8 -16 0 4.1015625
+point p9 -20.222656 0 2.625
+point p10 -17.621094 0 7.375
+point p11 -21.789062 0 7.375
+point p12 -23.476562 0 5.3984375
+point p13 -24 0 8
+point p14 -18.738281 0 1.3398438
+point p15 -16 0 8
+point p16 -24 0 16
+point p17 -16 0 16
+point p18 -18.164062 0 17.359375
+point p19 -19.773438 0 20.835938
+point p20 -17.09375 0 19.367188
+point p21 -16 0 17.347656
+point p22 -21.941406 0 17.25
+point p23 -24 0 17.265625
+point p24 -8 0 -16
+point p25 -8 0 -24
+point p26 -8 0 -8
+point p27 -8 0 -10.40625
+point p28 -12.59375 0 7.53125
+point p29 -12.59375 0 8
+point p30 -12.59375 0 16
+point p31 -12.59375 0 17.328125
+point p32 0 0 -16
+point p33 0 0 -24
+point p34 8 0 -23.519531
+point p35 8 0 -16
+point p36 7.5898438 0 -15.371094
+point p37 0 0 -15.390625
+point p38 8 0 -8
+face p0 p1 p2 p3 #1c2c50 mix=half
+face p4 p5 p6 #1c2c50 mix=half
+face p4 p2 p1 #1c2c50 mix=half
+face p5 p4 p7 #1c2c50 mix=half
+face p7 p4 p1 #1c2c50 mix=half
+face p8 p9 p10 #1c2c50 mix=half
+face p11 p12 p13 #1c2c50 mix=half
+face p9 p8 p14 #1c2c50 mix=half
+face p15 p11 p13 #1c2c50 mix=half
+face p8 p10 p15 #1c2c50 mix=half
+face p11 p15 p10 #1c2c50 mix=half
+face p13 p16 p17 p15 #1c2c50 mix=half
+face p18 p19 p20 #1c2c50 mix=half
+face p18 p21 p17 #1c2c50 mix=half
+face p22 p16 p23 #1c2c50 mix=half
+face p19 p18 p22 #1c2c50 mix=half
+face p16 p22 p17 #1c2c50 mix=half
+face p22 p18 p17 #1c2c50 mix=half
+face p3 p2 p24 p25 #1c2c50 mix=half
+face p5 p26 p27 p6 #1c2c50 mix=half
+face p28 p8 p15 #1c2c50 mix=half
+face p29 p15 p17 p30 #1c2c50 mix=half
+face p31 p30 p17 p21 #1c2c50 mix=half
+face p25 p24 p32 p33 #1c2c50 mix=half
+face p34 p33 p32 p35 #1c2c50 mix=half
+face p36 p32 p37 #1c2c50 mix=half
+face p36 p38 p35 #1c2c50 mix=half
+face p32 p36 p35 #1c2c50 mix=half

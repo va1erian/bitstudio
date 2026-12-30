@@ -1,0 +1,62 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture cards_airport gfx/cards_airport.png
+point p0 10.699219 5.0117188 -1
+point p1 1.3007812 5.0117188 -1
+point p2 1.3007812 0 -1
+point p3 10.699219 0 -1
+point p4 6 5.0117188 -2.4804688
+point p5 6 5.0117188 0.19921875
+point p6 6 0 0.19921875
+point p7 6 0 -2.4804688
+point p8 1.3007812 5.0117188 -7
+point p9 10.699219 5.0117188 -7
+point p10 10.699219 0 -7
+point p11 1.3007812 0 -7
+point p12 6 5.0117188 -5.5195312
+point p13 6 5.0117188 -8.1992188
+point p14 6 0 -8.1992188
+point p15 6 0 -5.5195312
+point p16 -1.1757812 3.4492188 -8.9648438
+point p17 1.1757812 3.4492188 -13.035156
+point p18 1.1757812 0.1484375 -13.035156
+point p19 -1.1757812 0.1484375 -8.9648438
+point p20 0.734375 3.4492188 -10.574219
+point p21 -0.734375 3.4492188 -11.425781
+point p22 -0.734375 0.1484375 -11.425781
+point p23 0.734375 0.1484375 -10.574219
+point p24 -15 27.199219 9
+point p25 -9 27.199219 9
+point p26 -9 0 9
+point p27 -15 0 9
+point p28 -12 27.199219 9.6679688
+point p29 -12 27.199219 8.4609375
+point p30 -12 0 8.4609375
+point p31 -12 0 9.6679688
+point p32 -3.2539062 0.75 -3.5429688
+point p33 -0.74609375 0.75 -4.4570312
+point p34 -0.74609375 0 -4.4570312
+point p35 -3.2539062 0 -3.5429688
+point p36 -1.53125 0.75 -2.7148438
+point p37 -2.421875 0.75 -5.1601562
+point p38 -2.421875 0 -5.1601562
+point p39 -1.53125 0 -2.7148438
+face p0:33,132 p1:77,132 p2:77,165 p3:33,165 texture=cards_airport
+face p4:77,132 p5:95,132 p6:95,165 p7:77,165 texture=cards_airport
+face p1:77,132 p0:33,132 p3:33,165 p2:77,165 texture=cards_airport
+face p5:95,132 p4:77,132 p7:77,165 p6:95,165 texture=cards_airport
+face p8:33,132 p9:77,132 p10:77,165 p11:33,165 texture=cards_airport
+face p12:77,132 p13:95,132 p14:95,165 p15:77,165 texture=cards_airport
+face p9:77,132 p8:33,132 p11:33,165 p10:77,165 texture=cards_airport
+face p13:95,132 p12:77,132 p15:77,165 p14:95,165 texture=cards_airport
+face p16:0,167 p17:31,167 p18:31,189 p19:0,189 texture=cards_airport
+face p20:31,167 p21:43,167 p22:43,189 p23:31,189 texture=cards_airport
+face p17:31,167 p16:0,167 p19:0,189 p18:31,189 texture=cards_airport
+face p21:43,167 p20:31,167 p23:31,189 p22:43,189 texture=cards_airport
+face p24:15,44 p25:54,44 p26:54,88 p27:15,88 texture=cards_airport
+face p28:54,44 p29:62,44 p30:62,88 p31:54,88 texture=cards_airport
+face p25:54,44 p24:15,44 p27:15,88 p26:54,88 texture=cards_airport
+face p29:62,44 p28:54,44 p31:54,88 p30:62,88 texture=cards_airport
+face p32:228,167 p33:246,167 p34:246,172 p35:228,172 texture=cards_airport
+face p36:0,189 p37:17,189 p38:17,194 p39:0,194 texture=cards_airport
+face p33:246,167 p32:228,167 p35:228,172 p34:246,172 texture=cards_airport
+face p37:17,189 p36:0,189 p39:0,194 p38:17,194 texture=cards_airport

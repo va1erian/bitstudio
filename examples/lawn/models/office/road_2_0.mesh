@@ -1,0 +1,72 @@
+# The road. Made by tools/lawn_art/make.py.
+texture tape_lines gfx/tape_lines.png
+point p0 -24.023438 0 -5.5039062
+point p1 -20.007812 0 -5.5351562
+point p2 -20.09375 0 -14.535156
+point p3 -24.066406 0 -14.503906
+point p4 -16.007812 0 -5.5820312
+point p5 -16.105469 0 -14.582031
+point p6 -12.027344 0 -5.625
+point p7 -12.101562 0 -14.625
+point p8 -8.0664062 0 -5.6484375
+point p9 -8.078125 0 -14.648438
+point p10 -4.1210938 0 -5.6367188
+point p11 -4.03125 0 -14.636719
+point p12 -0.19921875 0 -5.5664062
+point p13 0.02734375 0 -14.566406
+point p14 3.7695312 0 -5.4375
+point p15 4.046875 0 -14.433594
+point p16 7.765625 0 -5.3242188
+point p17 8.03125 0 -14.320312
+point p18 11.707031 0 -5.1992188
+point p19 12.070312 0 -14.191406
+point p20 15.570312 0 -5.0078125
+point p21 16.1875 0 -13.988281
+point p22 19.308594 0 -4.6796875
+point p23 20.402344 0 -13.613281
+point p24 22.871094 0 -4.125
+point p25 24.730469 0 -12.933594
+point p26 12.375 0 21.316406
+point p27 9.1601562 0 19.03125
+point p28 3.7382812 0 26.21875
+point p29 7.03125 0 28.558594
+point p30 6.203125 0 16.667969
+point p31 0.45703125 0 23.59375
+point p32 3.09375 0 13.996094
+point p33 -2.484375 0 21.054688
+point p34 -0.86328125 0 11.1875
+point p35 -4.9921875 0 19.183594
+point p36 -6.1210938 0 9.4570312
+point p37 -7.2265625 0 18.386719
+point p38 -11.539062 0 9.8203125
+point p39 -9.7460938 0 18.640625
+point p40 -16.363281 0 11.433594
+point p41 -12.480469 0 19.554688
+point p42 -20.914062 0 14.417969
+point p43 -14.632812 0 20.863281
+point p44 -24.101562 0 19.105469
+point p45 -15.863281 0 22.726562
+point p46 -25.375 0 24.160156
+point p47 -16.460938 0 25.417969
+face p0:0,32 p1:0,0 p2:64,0 p3:64,32 texture=tape_lines
+face p1:0,64 p4:0,32 p5:64,32 p2:64,64 texture=tape_lines
+face p4:0,32 p6:0,0 p7:64,0 p5:64,32 texture=tape_lines
+face p6:0,64 p8:0,32 p9:64,32 p7:64,64 texture=tape_lines
+face p8:0,32 p10:0,0 p11:64,0 p9:64,32 texture=tape_lines
+face p10:0,64 p12:0,32 p13:64,32 p11:64,64 texture=tape_lines
+face p12:0,32 p14:0,0 p15:64,0 p13:64,32 texture=tape_lines
+face p14:0,64 p16:0,32 p17:64,32 p15:64,64 texture=tape_lines
+face p16:0,32 p18:0,0 p19:64,0 p17:64,32 texture=tape_lines
+face p18:0,64 p20:0,32 p21:64,32 p19:64,64 texture=tape_lines
+face p20:0,32 p22:0,0 p23:64,0 p21:64,32 texture=tape_lines
+face p22:0,64 p24:0,32 p25:64,32 p23:64,64 texture=tape_lines
+face p26:0,32 p27:0,0 p28:64,0 p29:64,32 texture=tape_lines
+face p27:0,64 p30:0,32 p31:64,32 p28:64,64 texture=tape_lines
+face p30:0,32 p32:0,0 p33:64,0 p31:64,32 texture=tape_lines
+face p32:0,64 p34:0,32 p35:64,32 p33:64,64 texture=tape_lines
+face p34:0,32 p36:0,0 p37:64,0 p35:64,32 texture=tape_lines
+face p36:0,64 p38:0,32 p39:64,32 p37:64,64 texture=tape_lines
+face p38:0,32 p40:0,0 p41:64,0 p39:64,32 texture=tape_lines
+face p40:0,64 p42:0,32 p43:64,32 p41:64,64 texture=tape_lines
+face p42:0,32 p44:0,0 p45:64,0 p43:64,32 texture=tape_lines
+face p44:0,64 p46:0,32 p47:64,32 p45:64,64 texture=tape_lines

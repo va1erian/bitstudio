@@ -1,0 +1,50 @@
+# Boards where the street is closed. Made by tools/lawn_art/make.py.
+texture hoarding gfx/hoarding.png
+point p0 8 6 71.601562
+point p1 16 6 71.601562
+point p2 16 0 71.601562
+point p3 8 0 71.601562
+point p4 24 6 71.601562
+point p5 24 0 71.601562
+point p6 32 6 71.601562
+point p7 32 0 71.601562
+point p8 40 6 71.601562
+point p9 40 0 71.601562
+point p10 -87.601562 6 -40
+point p11 -87.601562 6 -32
+point p12 -87.601562 0 -32
+point p13 -87.601562 0 -40
+point p14 -87.601562 6 -24
+point p15 -87.601562 0 -24
+point p16 -87.601562 6 -16
+point p17 -87.601562 0 -16
+point p18 -87.601562 6 -8
+point p19 -87.601562 0 -8
+point p20 -87.601562 6 0
+point p21 -87.601562 0 0
+point p22 87.601562 6 -32
+point p23 87.601562 6 -40
+point p24 87.601562 0 -40
+point p25 87.601562 0 -32
+point p26 87.601562 6 -24
+point p27 87.601562 0 -24
+point p28 87.601562 6 -16
+point p29 87.601562 0 -16
+point p30 87.601562 6 -8
+point p31 87.601562 0 -8
+point p32 87.601562 6 0
+point p33 87.601562 0 0
+face p0:0,0 p1:64,0 p2:64,48 p3:0,48 texture=hoarding
+face p1:0,0 p4:64,0 p5:64,48 p2:0,48 texture=hoarding
+face p4:0,0 p6:64,0 p7:64,48 p5:0,48 texture=hoarding
+face p6:0,0 p8:64,0 p9:64,48 p7:0,48 texture=hoarding
+face p10:0,0 p11:64,0 p12:64,48 p13:0,48 #e0e0e0 texture=hoarding
+face p11:0,0 p14:64,0 p15:64,48 p12:0,48 #e0e0e0 texture=hoarding
+face p14:0,0 p16:64,0 p17:64,48 p15:0,48 #e0e0e0 texture=hoarding
+face p16:0,0 p18:64,0 p19:64,48 p17:0,48 #e0e0e0 texture=hoarding
+face p18:0,0 p20:64,0 p21:64,48 p19:0,48 #e0e0e0 texture=hoarding
+face p22:0,0 p23:64,0 p24:64,48 p25:0,48 #e0e0e0 texture=hoarding
+face p26:0,0 p22:64,0 p25:64,48 p27:0,48 #e0e0e0 texture=hoarding
+face p28:0,0 p26:64,0 p27:64,48 p29:0,48 #e0e0e0 texture=hoarding
+face p30:0,0 p28:64,0 p29:64,48 p31:0,48 #e0e0e0 texture=hoarding
+face p32:0,0 p30:64,0 p31:64,48 p33:0,48 #e0e0e0 texture=hoarding

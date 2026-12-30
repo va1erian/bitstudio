@@ -1,0 +1,30 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture field_lamp gfx/field_lamp.png
+point p0 0.6328125 0 8.2070312
+point p1 0.31640625 26 8.1015625
+point p2 0 26 8.3320312
+point p3 0 0 8.6679688
+point p4 0.390625 0 7.4609375
+point p5 0.1953125 26 7.7304688
+point p6 -0.390625 0 7.4609375
+point p7 -0.1953125 26 7.7304688
+point p8 -0.6328125 0 8.2070312
+point p9 -0.31640625 26 8.1015625
+point p10 -3 24.800781 8.3984375
+point p11 -3 27.199219 8.3984375
+point p12 -3 27.199219 7.6015625
+point p13 -3 24.800781 7.6015625
+point p14 3 24.800781 8.3984375
+point p15 3 27.199219 8.3984375
+point p16 3 24.800781 7.6015625
+point p17 3 27.199219 7.6015625
+face p0:64,10 p1:0,10 p2:0,11 p3:64,12 texture=field_lamp
+face p4:64,14 p5:0,15 p1:0,16 p0:64,16 texture=field_lamp
+face p6:64,18 p7:0,18 p5:0,19 p4:64,20 texture=field_lamp
+face p8:64,22 p9:0,22 p7:0,23 p6:64,24 texture=field_lamp
+face p3:64,26 p2:0,26 p9:0,27 p8:64,28 texture=field_lamp
+face p10:23,30 p11:17,30 p12:17,32 p13:23,32 texture=field_lamp
+face p14:15,7 p15:15,0 p11:0,0 p10:0,7 texture=field_lamp
+face p16:31,30 p17:25,30 p15:25,32 p14:31,32 texture=field_lamp
+face p13:17,0 p12:17,6 p17:32,6 p16:32,0 texture=field_lamp
+face p17:0,32 p12:15,32 p11:15,30 p15:0,30 texture=field_lamp

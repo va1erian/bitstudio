@@ -1,0 +1,291 @@
+# The walls of the hall. Made by tools/lawn_art/make.py.
+texture air_glass gfx/air_glass.png
+texture air_wall gfx/air_wall.png
+texture air_shop gfx/air_shop.png
+texture air_gate gfx/air_gate.png
+point p0 -88 24 15.601562
+point p1 -80 24 15.601562
+point p2 -80 0 15.601562
+point p3 -88 0 15.601562
+point p4 -72 24 15.601562
+point p5 -72 0 15.601562
+point p6 -72 10 15.601562
+point p7 -64 24 15.601562
+point p8 -64 10 15.601562
+point p9 -56 24 15.601562
+point p10 -56 10 15.601562
+point p11 -48 24 15.601562
+point p12 -48 10 15.601562
+point p13 -40 24 15.601562
+point p14 -40 0 15.601562
+point p15 -48 0 15.601562
+point p16 -32 24 15.601562
+point p17 -32 0 15.601562
+point p18 -24 24 15.601562
+point p19 -24 0 15.601562
+point p20 -16 24 15.601562
+point p21 -16 0 15.601562
+point p22 -8 24 15.601562
+point p23 -8 0 15.601562
+point p24 0 24 15.601562
+point p25 0 0 15.601562
+point p26 8 24 15.601562
+point p27 8 0 15.601562
+point p28 16 24 15.601562
+point p29 16 0 15.601562
+point p30 24 24 15.601562
+point p31 24 0 15.601562
+point p32 32 24 15.601562
+point p33 32 0 15.601562
+point p34 40 24 15.601562
+point p35 40 0 15.601562
+point p36 48 24 15.601562
+point p37 48 0 15.601562
+point p38 48 10 15.601562
+point p39 56 24 15.601562
+point p40 56 10 15.601562
+point p41 64 24 15.601562
+point p42 64 10 15.601562
+point p43 72 24 15.601562
+point p44 72 10 15.601562
+point p45 80 24 15.601562
+point p46 80 0 15.601562
+point p47 72 0 15.601562
+point p48 88 24 15.601562
+point p49 88 0 15.601562
+point p50 -80 24 16.398438
+point p51 -88 24 16.398438
+point p52 -88 0 16.398438
+point p53 -80 0 16.398438
+point p54 -72 24 16.398438
+point p55 -72 0 16.398438
+point p56 -64 10 16.398438
+point p57 -64 24 16.398438
+point p58 -72 10 16.398438
+point p59 -56 10 16.398438
+point p60 -56 24 16.398438
+point p61 -48 10 16.398438
+point p62 -48 24 16.398438
+point p63 -40 24 16.398438
+point p64 -48 0 16.398438
+point p65 -40 0 16.398438
+point p66 -32 24 16.398438
+point p67 -32 0 16.398438
+point p68 -24 24 16.398438
+point p69 -24 0 16.398438
+point p70 -16 24 16.398438
+point p71 -16 0 16.398438
+point p72 -8 24 16.398438
+point p73 -8 0 16.398438
+point p74 0 24 16.398438
+point p75 0 0 16.398438
+point p76 8 24 16.398438
+point p77 8 0 16.398438
+point p78 16 24 16.398438
+point p79 16 0 16.398438
+point p80 24 24 16.398438
+point p81 24 0 16.398438
+point p82 32 24 16.398438
+point p83 32 0 16.398438
+point p84 40 24 16.398438
+point p85 40 0 16.398438
+point p86 48 24 16.398438
+point p87 48 0 16.398438
+point p88 56 10 16.398438
+point p89 56 24 16.398438
+point p90 48 10 16.398438
+point p91 64 10 16.398438
+point p92 64 24 16.398438
+point p93 72 10 16.398438
+point p94 72 24 16.398438
+point p95 80 24 16.398438
+point p96 72 0 16.398438
+point p97 80 0 16.398438
+point p98 88 24 16.398438
+point p99 88 0 16.398438
+point p100 -80 24 -71.601562
+point p101 -88 24 -71.601562
+point p102 -88 0 -71.601562
+point p103 -80 0 -71.601562
+point p104 -72 24 -71.601562
+point p105 -72 0 -71.601562
+point p106 -64 24 -71.601562
+point p107 -64 0 -71.601562
+point p108 -56 24 -71.601562
+point p109 -56 0 -71.601562
+point p110 -48 24 -71.601562
+point p111 -48 0 -71.601562
+point p112 -40 24 -71.601562
+point p113 -40 0 -71.601562
+point p114 -32 24 -71.601562
+point p115 -32 0 -71.601562
+point p116 -24 24 -71.601562
+point p117 -24 0 -71.601562
+point p118 -16 24 -71.601562
+point p119 -16 0 -71.601562
+point p120 -8 24 -71.601562
+point p121 -8 0 -71.601562
+point p122 0 24 -71.601562
+point p123 0 0 -71.601562
+point p124 8 24 -71.601562
+point p125 8 0 -71.601562
+point p126 16 24 -71.601562
+point p127 16 0 -71.601562
+point p128 24 24 -71.601562
+point p129 24 0 -71.601562
+point p130 32 24 -71.601562
+point p131 32 0 -71.601562
+point p132 40 24 -71.601562
+point p133 40 0 -71.601562
+point p134 48 24 -71.601562
+point p135 48 0 -71.601562
+point p136 56 24 -71.601562
+point p137 56 0 -71.601562
+point p138 64 24 -71.601562
+point p139 64 0 -71.601562
+point p140 72 24 -71.601562
+point p141 72 0 -71.601562
+point p142 80 24 -71.601562
+point p143 80 0 -71.601562
+point p144 88 24 -71.601562
+point p145 88 0 -71.601562
+point p146 -87.601562 24 -72
+point p147 -87.601562 24 -64
+point p148 -87.601562 0 -64
+point p149 -87.601562 0 -72
+point p150 -87.601562 24 -56
+point p151 -87.601562 0 -56
+point p152 -87.601562 24 -48
+point p153 -87.601562 0 -48
+point p154 -87.601562 24 -40
+point p155 -87.601562 0 -40
+point p156 -87.601562 24 -32
+point p157 -87.601562 0 -32
+point p158 -87.601562 24 -24
+point p159 -87.601562 0 -24
+point p160 -87.601562 24 -16
+point p161 -87.601562 0 -16
+point p162 -87.601562 24 -8
+point p163 -87.601562 0 -8
+point p164 -87.601562 24 0
+point p165 -87.601562 0 0
+point p166 -87.601562 24 8
+point p167 -87.601562 0 8
+point p168 -87.601562 24 16
+point p169 -87.601562 0 16
+point p170 87.601562 24 -64
+point p171 87.601562 24 -72
+point p172 87.601562 0 -72
+point p173 87.601562 0 -64
+point p174 87.601562 24 -56
+point p175 87.601562 0 -56
+point p176 87.601562 24 -48
+point p177 87.601562 0 -48
+point p178 87.601562 24 -40
+point p179 87.601562 0 -40
+point p180 87.601562 24 -32
+point p181 87.601562 0 -32
+point p182 87.601562 24 -24
+point p183 87.601562 0 -24
+point p184 87.601562 24 -16
+point p185 87.601562 0 -16
+point p186 87.601562 24 -8
+point p187 87.601562 0 -8
+point p188 87.601562 24 0
+point p189 87.601562 0 0
+point p190 87.601562 24 8
+point p191 87.601562 0 8
+point p192 87.601562 24 16
+point p193 87.601562 0 16
+face p0:0,0 p1:64,0 p2:64,192 p3:0,192 texture=air_glass
+face p1:0,0 p4:64,0 p5:64,192 p2:0,192 texture=air_glass
+face p6:0,112 p4:0,0 p7:64,0 p8:64,112 #e6e6e6 texture=air_glass
+face p8:0,112 p7:0,0 p9:64,0 p10:64,112 #e6e6e6 texture=air_glass
+face p10:0,112 p9:0,0 p11:64,0 p12:64,112 #e6e6e6 texture=air_glass
+face p11:0,0 p13:64,0 p14:64,192 p15:0,192 texture=air_glass
+face p13:0,0 p16:64,0 p17:64,192 p14:0,192 texture=air_glass
+face p16:0,0 p18:64,0 p19:64,192 p17:0,192 texture=air_glass
+face p18:0,0 p20:64,0 p21:64,192 p19:0,192 texture=air_glass
+face p20:0,0 p22:64,0 p23:64,192 p21:0,192 texture=air_glass
+face p22:0,0 p24:64,0 p25:64,192 p23:0,192 texture=air_glass
+face p24:0,0 p26:64,0 p27:64,192 p25:0,192 texture=air_glass
+face p26:0,0 p28:64,0 p29:64,192 p27:0,192 texture=air_glass
+face p28:0,0 p30:64,0 p31:64,192 p29:0,192 texture=air_glass
+face p30:0,0 p32:64,0 p33:64,192 p31:0,192 texture=air_glass
+face p32:0,0 p34:64,0 p35:64,192 p33:0,192 texture=air_glass
+face p34:0,0 p36:64,0 p37:64,192 p35:0,192 texture=air_glass
+face p38:0,112 p36:0,0 p39:64,0 p40:64,112 #e6e6e6 texture=air_glass
+face p40:0,112 p39:0,0 p41:64,0 p42:64,112 #e6e6e6 texture=air_glass
+face p42:0,112 p41:0,0 p43:64,0 p44:64,112 #e6e6e6 texture=air_glass
+face p43:0,0 p45:64,0 p46:64,192 p47:0,192 texture=air_glass
+face p45:0,0 p48:64,0 p49:64,192 p46:0,192 texture=air_glass
+face p50:0,0 p51:64,0 p52:64,192 p53:0,192 texture=air_glass
+face p54:0,0 p50:64,0 p53:64,192 p55:0,192 texture=air_glass
+face p56:0,112 p57:0,0 p54:64,0 p58:64,112 #e6e6e6 texture=air_glass
+face p59:0,112 p60:0,0 p57:64,0 p56:64,112 #e6e6e6 texture=air_glass
+face p61:0,112 p62:0,0 p60:64,0 p59:64,112 #e6e6e6 texture=air_glass
+face p63:0,0 p62:64,0 p64:64,192 p65:0,192 texture=air_glass
+face p66:0,0 p63:64,0 p65:64,192 p67:0,192 texture=air_glass
+face p68:0,0 p66:64,0 p67:64,192 p69:0,192 texture=air_glass
+face p70:0,0 p68:64,0 p69:64,192 p71:0,192 texture=air_glass
+face p72:0,0 p70:64,0 p71:64,192 p73:0,192 texture=air_glass
+face p74:0,0 p72:64,0 p73:64,192 p75:0,192 texture=air_glass
+face p76:0,0 p74:64,0 p75:64,192 p77:0,192 texture=air_glass
+face p78:0,0 p76:64,0 p77:64,192 p79:0,192 texture=air_glass
+face p80:0,0 p78:64,0 p79:64,192 p81:0,192 texture=air_glass
+face p82:0,0 p80:64,0 p81:64,192 p83:0,192 texture=air_glass
+face p84:0,0 p82:64,0 p83:64,192 p85:0,192 texture=air_glass
+face p86:0,0 p84:64,0 p85:64,192 p87:0,192 texture=air_glass
+face p88:0,112 p89:0,0 p86:64,0 p90:64,112 #e6e6e6 texture=air_glass
+face p91:0,112 p92:0,0 p89:64,0 p88:64,112 #e6e6e6 texture=air_glass
+face p93:0,112 p94:0,0 p92:64,0 p91:64,112 #e6e6e6 texture=air_glass
+face p95:0,0 p94:64,0 p96:64,192 p97:0,192 texture=air_glass
+face p98:0,0 p95:64,0 p97:64,192 p99:0,192 texture=air_glass
+face p5:0,192 p6:0,0 p58:6,0 p55:6,192 #bfbfbf texture=air_glass
+face p64:0,192 p61:0,0 p12:6,0 p15:6,192 #bfbfbf texture=air_glass
+face p37:0,192 p38:0,0 p90:6,0 p87:6,192 #bfbfbf texture=air_glass
+face p96:0,192 p93:0,0 p44:6,0 p47:6,192 #bfbfbf texture=air_glass
+face p100:0,0 p101:64,0 p102:64,192 p103:0,192 texture=air_wall
+face p104:0,0 p100:64,0 p103:64,192 p105:0,192 texture=air_wall
+face p106:0,0 p104:64,0 p105:64,192 p107:0,192 texture=air_wall
+face p108:0,0 p106:64,0 p107:64,192 p109:0,192 texture=air_wall
+face p110:0,0 p108:64,0 p109:64,192 p111:0,192 texture=air_wall
+face p112:0,0 p110:64,0 p111:64,192 p113:0,192 texture=air_wall
+face p114:0,0 p112:64,0 p113:64,192 p115:0,192 texture=air_wall
+face p116:0,0 p114:64,0 p115:64,192 p117:0,192 texture=air_wall
+face p118:0,0 p116:64,0 p117:64,192 p119:0,192 texture=air_wall
+face p120:0,0 p118:64,0 p119:64,192 p121:0,192 texture=air_wall
+face p122:0,0 p120:64,0 p121:64,192 p123:0,192 texture=air_wall
+face p124:0,0 p122:64,0 p123:64,192 p125:0,192 texture=air_wall
+face p126:0,0 p124:64,0 p125:64,192 p127:0,192 texture=air_wall
+face p128:0,0 p126:64,0 p127:64,192 p129:0,192 texture=air_wall
+face p130:0,0 p128:64,0 p129:64,192 p131:0,192 texture=air_wall
+face p132:0,0 p130:64,0 p131:64,192 p133:0,192 texture=air_wall
+face p134:0,0 p132:64,0 p133:64,192 p135:0,192 texture=air_wall
+face p136:0,0 p134:64,0 p135:64,192 p137:0,192 texture=air_wall
+face p138:0,0 p136:64,0 p137:64,192 p139:0,192 texture=air_wall
+face p140:0,0 p138:64,0 p139:64,192 p141:0,192 texture=air_wall
+face p142:0,0 p140:64,0 p141:64,192 p143:0,192 texture=air_wall
+face p144:0,0 p142:64,0 p143:64,192 p145:0,192 texture=air_wall
+face p146:0,0 p147:64,0 p148:64,192 p149:0,192 #e0e0e0 texture=air_shop
+face p147:0,0 p150:64,0 p151:64,192 p148:0,192 #e0e0e0 texture=air_shop
+face p150:0,0 p152:64,0 p153:64,192 p151:0,192 #e0e0e0 texture=air_wall
+face p152:0,0 p154:64,0 p155:64,192 p153:0,192 #e0e0e0 texture=air_shop
+face p154:0,0 p156:64,0 p157:64,192 p155:0,192 #e0e0e0 texture=air_shop
+face p156:0,0 p158:64,0 p159:64,192 p157:0,192 #e0e0e0 texture=air_wall
+face p158:0,0 p160:64,0 p161:64,192 p159:0,192 #e0e0e0 texture=air_shop
+face p160:0,0 p162:64,0 p163:64,192 p161:0,192 #e0e0e0 texture=air_shop
+face p162:0,0 p164:64,0 p165:64,192 p163:0,192 #e0e0e0 texture=air_wall
+face p164:0,0 p166:64,0 p167:64,192 p165:0,192 #e0e0e0 texture=air_shop
+face p166:0,0 p168:64,0 p169:64,192 p167:0,192 #e0e0e0 texture=air_shop
+face p170:0,0 p171:64,0 p172:64,192 p173:0,192 #e0e0e0 texture=air_wall
+face p174:0,0 p170:64,0 p173:64,192 p175:0,192 #e0e0e0 texture=air_gate
+face p176:0,0 p174:64,0 p175:64,192 p177:0,192 #e0e0e0 texture=air_wall
+face p178:0,0 p176:64,0 p177:64,192 p179:0,192 #e0e0e0 texture=air_gate
+face p180:0,0 p178:64,0 p179:64,192 p181:0,192 #e0e0e0 texture=air_wall
+face p182:0,0 p180:64,0 p181:64,192 p183:0,192 #e0e0e0 texture=air_gate
+face p184:0,0 p182:64,0 p183:64,192 p185:0,192 #e0e0e0 texture=air_wall
+face p186:0,0 p184:64,0 p185:64,192 p187:0,192 #e0e0e0 texture=air_gate
+face p188:0,0 p186:64,0 p187:64,192 p189:0,192 #e0e0e0 texture=air_wall
+face p190:0,0 p188:64,0 p189:64,192 p191:0,192 #e0e0e0 texture=air_gate
+face p192:0,0 p190:64,0 p191:64,192 p193:0,192 #e0e0e0 texture=air_wall

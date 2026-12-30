@@ -1,0 +1,183 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture lamp gfx/lamp.png
+texture pigeon gfx/pigeon.png
+point p0 2.3710938 0 -5.8789062
+point p1 2.234375 19 -5.9257812
+point p2 2 19 -5.7539062
+point p3 2 0 -5.609375
+point p4 2.2304688 0 -6.3164062
+point p5 2.1445312 19 -6.1992188
+point p6 1.7695312 0 -6.3164062
+point p7 1.8554688 19 -6.1992188
+point p8 1.6289062 0 -5.8789062
+point p9 1.765625 19 -5.9257812
+point p10 2 1.8007812 -5.515625
+point p11 2.4179688 1.8007812 -5.7578125
+point p12 2.4179688 1.8007812 -6.2421875
+point p13 2.6523438 0 -5.625
+point p14 2 0 -5.2460938
+point p15 2.6523438 0 -6.375
+point p16 2 0 -6.7539062
+point p17 2 1.8007812 -6.484375
+point p18 1.3476562 0 -6.375
+point p19 1.5820312 1.8007812 -6.2421875
+point p20 1.3476562 0 -5.625
+point p21 1.5820312 1.8007812 -5.7578125
+point p22 1.8242188 18.566406 -5.7304688
+point p23 1.8242188 18.914062 -5.6953125
+point p24 1.8242188 19.433594 -10.667969
+point p25 1.8242188 19.085938 -10.703125
+point p26 2.1757812 18.566406 -5.7304688
+point p27 2.1757812 18.914062 -5.6953125
+point p28 2.1757812 19.085938 -10.703125
+point p29 2.1757812 19.433594 -10.667969
+point p30 1.5 18.636719 -9.53125
+point p31 1.5 19.132812 -9.4804688
+point p32 1.5 19.363281 -11.667969
+point p33 1.5 18.867188 -11.71875
+point p34 2.5 18.636719 -9.53125
+point p35 2.5 19.132812 -9.4804688
+point p36 2.5 18.867188 -11.71875
+point p37 2.5 19.363281 -11.667969
+point p38 -4.1015625 0.5625 -4.6367188
+point p39 -3.7304688 0.5625 -4.3945312
+point p40 -4 0.3359375 -4
+point p41 -3.7304688 0.5625 -3.6054688
+point p42 -4.3359375 0.5625 -4
+point p43 -4.1015625 0.5625 -3.3632812
+point p44 -3.6640625 0.9375 -4
+point p45 -4.2695312 0.9375 -4.3945312
+point p46 -4.1679688 0.703125 -4.5507812
+point p47 -4.2695312 0.9375 -3.6054688
+point p48 -3.8945312 0.93359375 -3.3671875
+point p49 -3.8984375 0.9375 -4.6367188
+point p50 -3.8515625 0.8203125 -4.5742188
+point p51 -4.0585938 1.0234375 -3.6875
+point p52 -3.9453125 1.0429688 -3.6601562
+point p53 -4 1.1640625 -4
+point p54 -4.0351562 0.68359375 -4.6367188
+point p55 -3.8828125 0.703125 -4.5429688
+point p56 -3.8007812 0.703125 -4.5429688
+point p57 -3.8007812 0.8203125 -4.5703125
+point p58 -4.0195312 0.84375 -3.4101562
+point p59 -4.1992188 0.578125 -5.1328125
+point p60 -3.8007812 0.578125 -5.1328125
+point p61 -3.8632812 0.9921875 -3.6171875
+point p62 -3.84375 0.97265625 -3.6054688
+point p63 -4.0664062 0.8203125 -4.5703125
+point p64 -3.96875 0.8046875 -4.6367188
+point p65 -3.8710938 0.9375 -3.4296875
+point p66 -3.8359375 0.984375 -3.3476562
+point p67 -3.796875 1.3164062 -3.4804688
+point p68 -4.203125 0.984375 -3.4804688
+point p69 -4.0625 0.984375 -3.2695312
+point p70 -4.1640625 1.3164062 -3.3476562
+point p71 -3.9375 1.3164062 -3.2695312
+point p72 -3.9375 1.3164062 -3.6914062
+point p73 -4.1640625 1.3164062 -3.609375
+point p74 -4 1.5234375 -3.4804688
+point p75 -4.1992188 0.8203125 -4.5703125
+point p76 -4.1054688 0.8828125 -3.4804688
+point p77 -3.8007812 0.6953125 -5.15625
+point p78 -4.1328125 0.9375 -3.515625
+point p79 -4.1132812 0.984375 -3.6171875
+point p80 -4.1992188 0.6953125 -5.15625
+point p81 -4.1992188 0.703125 -4.5429688
+face p0:64,16 p1:0,16 p2:0,17 p3:64,18 texture=lamp
+face p4:64,20 p5:0,20 p1:0,21 p0:64,21 texture=lamp
+face p6:64,7 p7:0,8 p5:0,8 p4:64,8 texture=lamp
+face p8:64,6 p9:0,7 p7:0,8 p6:64,7 texture=lamp
+face p3:64,24 p2:0,24 p9:0,25 p8:64,26 texture=lamp
+face p10:52,12 p11:51,11 p12:50,11 texture=lamp
+face p13:37,11 p11:31,11 p10:31,13 p14:37,14 texture=lamp
+face p15:26,1 p12:20,2 p11:20,3 p13:26,4 texture=lamp
+face p16:26,0 p17:20,1 p12:20,2 p15:26,1 texture=lamp
+face p18:46,11 p19:40,11 p17:40,13 p16:46,14 texture=lamp
+face p20:35,3 p21:29,2 p19:29,3 p18:35,4 texture=lamp
+face p14:35,0 p10:29,1 p21:29,2 p20:35,3 texture=lamp
+face p22:17,13 p23:17,11 p24:0,11 p25:0,13 texture=lamp
+face p26:62,28 p27:60,28 p23:60,29 p22:61,29 texture=lamp
+face p28:0,28 p29:0,29 p27:17,29 p26:17,28 texture=lamp
+face p25:1,32 p24:0,32 p29:0,33 p28:1,33 texture=lamp
+face p2:6,33 p1:5,32 p5:4,32 texture=lamp
+face p29:19,28 p24:19,29 p23:36,29 p27:36,28 texture=lamp
+face p30:28,14 p31:27,11 p32:20,11 p33:21,14 texture=lamp
+face p34:52,30 p35:51,28 p31:48,28 p30:48,30 texture=lamp
+face p36:38,28 p37:38,30 p35:45,30 p34:45,28 texture=lamp
+face p33:57,30 p32:57,28 p37:54,28 p36:54,30 texture=lamp
+face p33:0,0 p36:0,3 p34:7,3 p30:7,0 texture=lamp
+face p37:10,0 p32:10,3 p31:17,3 p35:17,0 texture=lamp
+face p19:50,14 p21:51,14 p10:52,12 texture=lamp
+face p9:5,33 p2:6,33 p5:4,32 p7:4,33 texture=lamp
+face p12:50,11 p17:49,12 p19:50,14 p10:52,12 texture=lamp
+face p38:42,6 p39:38,0 p40:33,4 texture=pigeon
+face p39:38,0 p41:27,0 p40:33,4 texture=pigeon
+face p38:42,6 p40:33,4 p42:32,9 texture=pigeon
+face p42:32,9 p40:33,4 p43:23,6 texture=pigeon
+face p40:33,4 p41:27,0 p43:23,6 texture=pigeon
+face p41:9,12 p39:20,7 p44:12,4 texture=pigeon
+face p45:15,14 p46:12,18 p42:21,19 texture=pigeon
+face p46:12,18 p38:11,20 p42:21,19 texture=pigeon
+face p42:21,19 p43:30,20 p47:26,14 texture=pigeon
+face p43:39,19 p41:40,14 p48:35,14 texture=pigeon
+face p49:20,0 p44:12,4 p50:20,2 texture=pigeon
+face p51:46,3 p52:46,5 p53:50,4 texture=pigeon
+face p46:6,23 p54:4,24 p38:6,25 texture=pigeon
+face p42:21,19 p47:26,14 p45:15,14 texture=pigeon
+face p55:32,31 p56:32,30 p57:30,30 p50:30,31 texture=pigeon
+face p43:39,19 p48:35,14 p58:35,16 texture=pigeon
+face p44:51,9 p49:60,6 p53:50,4 texture=pigeon
+face p49:60,6 p45:57,0 p53:50,4 texture=pigeon
+face p53:50,4 p45:57,0 p47:45,0 texture=pigeon
+face p56:43,14 p54:44,17 p59:52,20 p60:52,14 texture=pigeon
+face p44:51,9 p61:45,6 p62:45,6 texture=pigeon
+face p63:13,26 p49:9,25 p64:11,27 texture=pigeon
+face p48:4,8 p41:9,12 p65:5,8 texture=pigeon
+face p66:3,8 p62:7,6 p67:3,3 texture=pigeon
+face p68:7,17 p69:7,14 p70:2,16 texture=pigeon
+face p69:27,27 p66:27,23 p71:22,23 texture=pigeon
+face p72:54,23 p67:53,26 p61:58,26 texture=pigeon
+face p68:7,17 p70:2,16 p73:3,20 texture=pigeon
+face p69:27,27 p71:22,23 p70:21,27 texture=pigeon
+face p71:0,4 p66:3,8 p67:3,3 texture=pigeon
+face p74:31,24 p67:30,27 p72:34,27 texture=pigeon
+face p72:34,27 p73:35,23 p74:31,24 texture=pigeon
+face p73:3,20 p70:2,16 p74:0,20 texture=pigeon
+face p70:21,27 p71:22,23 p74:18,23 texture=pigeon
+face p71:0,4 p67:3,3 p74:1,0 texture=pigeon
+face p63:13,26 p45:15,23 p49:9,25 texture=pigeon
+face p46:36,30 p63:34,32 p75:36,32 texture=pigeon
+face p58:48,25 p69:47,23 p68:46,27 p76:47,26 texture=pigeon
+face p50:9,27 p64:11,27 p49:9,25 texture=pigeon
+face p57:0,30 p56:0,32 p60:9,32 p77:9,30 texture=pigeon
+face p44:12,4 p39:20,7 p50:20,2 texture=pigeon
+face p76:9,16 p68:7,17 p78:8,17 texture=pigeon
+face p43:39,19 p58:35,16 p76:34,17 texture=pigeon
+face p55:2,25 p50:0,23 p39:0,28 texture=pigeon
+face p67:38,30 p62:43,30 p61:43,30 texture=pigeon
+face p63:13,26 p46:15,27 p45:15,23 texture=pigeon
+face p44:51,9 p53:50,4 p52:46,5 p61:45,6 texture=pigeon
+face p43:39,19 p76:34,17 p78:33,17 p47:32,19 texture=pigeon
+face p41:9,12 p44:12,4 p65:5,8 texture=pigeon
+face p51:8,20 p79:8,19 p68:7,17 p73:3,20 texture=pigeon
+face p62:7,6 p65:5,8 p44:12,4 texture=pigeon
+face p66:51,23 p48:50,24 p65:50,24 texture=pigeon
+face p65:5,8 p62:7,6 p66:3,8 texture=pigeon
+face p54:44,17 p46:43,19 p59:52,20 texture=pigeon
+face p47:45,0 p78:44,2 p79:45,2 texture=pigeon
+face p77:22,30 p60:22,32 p59:28,32 p80:28,30 texture=pigeon
+face p69:47,23 p58:48,25 p48:50,24 texture=pigeon
+face p53:50,4 p47:45,0 p79:45,2 p51:46,3 texture=pigeon
+face p52:43,25 p72:39,26 p61:44,26 texture=pigeon
+face p64:55,17 p50:54,19 p57:54,20 texture=pigeon
+face p52:43,25 p51:42,23 p72:39,26 texture=pigeon
+face p54:4,24 p55:2,25 p39:0,28 p38:6,25 texture=pigeon
+face p73:38,23 p72:39,26 p51:42,23 texture=pigeon
+face p75:54,14 p64:55,17 p77:63,20 p80:63,14 texture=pigeon
+face p64:55,17 p57:54,20 p77:63,20 texture=pigeon
+face p46:36,30 p75:36,32 p81:36,30 texture=pigeon
+face p80:20,32 p59:20,30 p81:11,30 p75:11,32 texture=pigeon
+face p75:54,14 p63:54,16 p64:55,17 texture=pigeon
+face p46:43,19 p81:43,20 p59:52,20 texture=pigeon
+face p68:7,17 p79:8,19 p78:8,17 texture=pigeon
+face p66:51,23 p69:47,23 p48:50,24 texture=pigeon

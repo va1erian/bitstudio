@@ -1,0 +1,26 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture cards_street gfx/cards_street.png
+point p0 4.2929688 5.453125 -6.859375
+point p1 11.707031 5.453125 -11.140625
+point p2 11.707031 0 -11.140625
+point p3 4.2929688 0 -6.859375
+point p4 9.1953125 5.453125 -6.9296875
+point p5 6.8046875 5.453125 -11.070312
+point p6 6.8046875 0 -11.070312
+point p7 9.1953125 0 -6.9296875
+point p8 11.273438 2.6484375 -1.8515625
+point p9 10.90625 2.6484375 -5.03125
+point p10 10.90625 0 -5.03125
+point p11 11.273438 0 -1.8515625
+point p12 11.246094 2.6484375 -3.4570312
+point p13 11.03125 2.6484375 -3.4335938
+point p14 11.03125 0 -3.4335938
+point p15 11.246094 0 -3.4570312
+face p0:0,132 p1:44,132 p2:44,168 p3:0,168 texture=cards_street
+face p4:44,132 p5:76,132 p6:76,168 p7:44,168 texture=cards_street
+face p1:44,132 p0:0,132 p3:0,168 p2:44,168 texture=cards_street
+face p5:76,132 p4:44,132 p7:44,168 p6:76,168 texture=cards_street
+face p8:133,168 p9:154,168 p10:154,186 p11:133,186 texture=cards_street
+face p12:154,168 p13:157,168 p14:157,186 p15:154,186 texture=cards_street
+face p9:154,168 p8:133,168 p11:133,186 p10:154,186 texture=cards_street
+face p13:157,168 p12:154,168 p15:154,186 p14:157,186 texture=cards_street

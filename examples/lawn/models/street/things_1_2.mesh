@@ -1,0 +1,176 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture board gfx/board.png
+texture manhole gfx/manhole.png
+point p0 3 0.55078125 -4.390625
+point p1 3 1.4492188 -4.390625
+point p2 3 1.4492188 -4.609375
+point p3 3 0.55078125 -4.609375
+point p4 9 0.55078125 -4.390625
+point p5 9 1.4492188 -4.390625
+point p6 9 0.55078125 -4.609375
+point p7 9 1.4492188 -4.609375
+point p8 3 1.9492188 -4.390625
+point p9 3 2.8515625 -4.390625
+point p10 3 2.8515625 -4.609375
+point p11 3 1.9492188 -4.609375
+point p12 9 1.9492188 -4.390625
+point p13 9 2.8515625 -4.390625
+point p14 9 1.9492188 -4.609375
+point p15 9 2.8515625 -4.609375
+point p16 3.4492188 0.00390625 -3.75
+point p17 3.4492188 0.25390625 -3.75
+point p18 3.4492188 0.25390625 -5.25
+point p19 3.4492188 0.00390625 -5.25
+point p20 3.75 0.00390625 -3.75
+point p21 3.75 0.25390625 -3.75
+point p22 3.75 0.00390625 -5.25
+point p23 3.75 0.25390625 -5.25
+point p24 8.25 0.00390625 -3.75
+point p25 8.25 0.25390625 -3.75
+point p26 8.25 0.25390625 -5.25
+point p27 8.25 0.00390625 -5.25
+point p28 8.5507812 0.00390625 -3.75
+point p29 8.5507812 0.25390625 -3.75
+point p30 8.5507812 0.00390625 -5.25
+point p31 8.5507812 0.25390625 -5.25
+point p32 8.2695312 3.0664062 -4.8554688
+point p33 8.7382812 3.0664062 -4.71875
+point p34 8.3984375 2.78125 -4.5
+point p35 8.7382812 3.0664062 -4.28125
+point p36 7.9804688 3.0664062 -4.5
+point p37 8.2695312 3.0664062 -4.1445312
+point p38 8.8203125 3.53125 -4.5
+point p39 8.53125 3.53125 -4.8554688
+point p40 8.0625 3.53125 -4.71875
+point p41 8.0625 3.53125 -4.28125
+point p42 8.53125 3.53125 -4.1445312
+point p43 8.3984375 3.8203125 -4.5
+point p44 3 0.55078125 -10.890625
+point p45 3 1.4492188 -10.890625
+point p46 3 1.4492188 -11.109375
+point p47 3 0.55078125 -11.109375
+point p48 9 0.55078125 -10.890625
+point p49 9 1.4492188 -10.890625
+point p50 9 0.55078125 -11.109375
+point p51 9 1.4492188 -11.109375
+point p52 3 1.9492188 -10.890625
+point p53 3 2.8515625 -10.890625
+point p54 3 2.8515625 -11.109375
+point p55 3 1.9492188 -11.109375
+point p56 9 1.9492188 -10.890625
+point p57 9 2.8515625 -10.890625
+point p58 9 1.9492188 -11.109375
+point p59 9 2.8515625 -11.109375
+point p60 3.4492188 0.00390625 -10.25
+point p61 3.4492188 0.25390625 -10.25
+point p62 3.4492188 0.25390625 -11.75
+point p63 3.4492188 0.00390625 -11.75
+point p64 3.75 0.00390625 -10.25
+point p65 3.75 0.25390625 -10.25
+point p66 3.75 0.00390625 -11.75
+point p67 3.75 0.25390625 -11.75
+point p68 8.25 0.00390625 -10.25
+point p69 8.25 0.25390625 -10.25
+point p70 8.25 0.25390625 -11.75
+point p71 8.25 0.00390625 -11.75
+point p72 8.5507812 0.00390625 -10.25
+point p73 8.5507812 0.25390625 -10.25
+point p74 8.5507812 0.00390625 -11.75
+point p75 8.5507812 0.25390625 -11.75
+point p76 8.2695312 3.0664062 -11.355469
+point p77 8.7382812 3.0664062 -11.21875
+point p78 8.3984375 2.78125 -11
+point p79 8.7382812 3.0664062 -10.78125
+point p80 7.9804688 3.0664062 -11
+point p81 8.2695312 3.0664062 -10.644531
+point p82 8.8203125 3.53125 -11
+point p83 8.53125 3.53125 -11.355469
+point p84 8.0625 3.53125 -11.21875
+point p85 8.0625 3.53125 -10.78125
+point p86 8.53125 3.53125 -10.644531
+point p87 8.3984375 3.8203125 -11
+point p88 -8.5 0.0390625 -5.5
+point p89 -3.5 0.0390625 -5.5
+point p90 -3.5 0.0390625 -10.5
+point p91 -8.5 0.0390625 -10.5
+face p0:128,8 p1:121,8 p2:121,10 p3:128,10 texture=board
+face p4:0,13 p5:0,21 p1:52,21 p0:52,13 texture=board
+face p6:95,33 p7:87,33 p5:87,36 p4:95,36 texture=board
+face p3:0,0 p2:0,10 p7:69,10 p6:69,0 texture=board
+face p7:69,10 p2:121,10 p1:121,8 p5:69,8 texture=board
+face p8:84,33 p9:77,33 p10:77,36 p11:84,36 texture=board
+face p12:55,13 p13:55,21 p9:107,21 p8:107,13 texture=board
+face p14:105,33 p15:97,33 p13:97,36 p12:105,36 texture=board
+face p11:0,23 p10:0,31 p15:52,31 p14:52,23 texture=board
+face p15:25,36 p10:77,36 p9:77,33 p13:25,33 texture=board
+face p16:109,23 p17:109,24 p18:122,24 p19:122,23 texture=board
+face p20:107,33 p21:107,35 p17:110,35 p16:110,33 texture=board
+face p22:0,39 p23:0,40 p21:13,40 p20:13,39 texture=board
+face p19:112,33 p18:112,35 p23:115,35 p22:115,33 texture=board
+face p23:122,26 p18:122,24 p17:109,24 p21:109,26 texture=board
+face p24:0,33 p25:0,34 p26:13,34 p27:13,33 texture=board
+face p28:117,33 p29:117,35 p25:120,35 p24:120,33 texture=board
+face p30:16,39 p31:16,40 p29:29,40 p28:29,39 texture=board
+face p27:122,33 p26:122,35 p31:125,35 p30:125,33 texture=board
+face p31:13,36 p26:13,34 p25:0,34 p29:0,36 texture=board
+face p32:86,23 p33:82,23 p34:85,27 texture=board
+face p35:79,27 p34:85,27 p33:82,23 texture=board
+face p36:57,27 p32:60,30 p34:63,27 texture=board
+face p37:60,23 p36:57,27 p34:63,27 texture=board
+face p35:64,23 p37:60,23 p34:63,27 texture=board
+face p38:77,23 p35:79,27 p33:82,23 texture=board
+face p39:104,27 p33:106,23 p32:102,23 texture=board
+face p40:100,27 p32:102,23 p36:99,23 texture=board
+face p41:55,23 p36:57,27 p37:60,23 texture=board
+face p42:18,33 p37:20,37 p35:22,33 texture=board
+face p39:104,27 p38:106,27 p33:106,23 texture=board
+face p40:100,27 p39:104,27 p32:102,23 texture=board
+face p41:94,23 p40:92,27 p36:97,27 texture=board
+face p42:18,33 p41:16,37 p37:20,37 texture=board
+face p38:72,26 p42:70,30 p35:75,30 texture=board
+face p43:67,26 p38:72,26 p39:70,23 texture=board
+face p43:89,23 p39:88,27 p40:92,27 texture=board
+face p43:89,23 p40:92,27 p41:94,23 texture=board
+face p43:67,26 p41:66,30 p42:70,30 texture=board
+face p43:67,26 p42:70,30 p38:72,26 texture=board
+face p44:128,8 p45:121,8 p46:121,10 p47:128,10 texture=board
+face p48:0,13 p49:0,21 p45:52,21 p44:52,13 texture=board
+face p50:95,33 p51:87,33 p49:87,36 p48:95,36 texture=board
+face p47:0,0 p46:0,10 p51:69,10 p50:69,0 texture=board
+face p51:69,10 p46:121,10 p45:121,8 p49:69,8 texture=board
+face p52:84,33 p53:77,33 p54:77,36 p55:84,36 texture=board
+face p56:55,13 p57:55,21 p53:107,21 p52:107,13 texture=board
+face p58:105,33 p59:97,33 p57:97,36 p56:105,36 texture=board
+face p55:0,23 p54:0,31 p59:52,31 p58:52,23 texture=board
+face p59:25,36 p54:77,36 p53:77,33 p57:25,33 texture=board
+face p60:109,23 p61:109,24 p62:122,24 p63:122,23 texture=board
+face p64:107,33 p65:107,35 p61:110,35 p60:110,33 texture=board
+face p66:0,39 p67:0,40 p65:13,40 p64:13,39 texture=board
+face p63:112,33 p62:112,35 p67:115,35 p66:115,33 texture=board
+face p67:122,26 p62:122,24 p61:109,24 p65:109,26 texture=board
+face p68:0,33 p69:0,34 p70:13,34 p71:13,33 texture=board
+face p72:117,33 p73:117,35 p69:120,35 p68:120,33 texture=board
+face p74:16,39 p75:16,40 p73:29,40 p72:29,39 texture=board
+face p71:122,33 p70:122,35 p75:125,35 p74:125,33 texture=board
+face p75:13,36 p70:13,34 p69:0,34 p73:0,36 texture=board
+face p76:86,23 p77:82,23 p78:85,27 texture=board
+face p79:79,27 p78:85,27 p77:82,23 texture=board
+face p80:57,27 p76:60,30 p78:63,27 texture=board
+face p81:60,23 p80:57,27 p78:63,27 texture=board
+face p79:64,23 p81:60,23 p78:63,27 texture=board
+face p82:77,23 p79:79,27 p77:82,23 texture=board
+face p83:104,27 p77:106,23 p76:102,23 texture=board
+face p84:100,27 p76:102,23 p80:99,23 texture=board
+face p85:55,23 p80:57,27 p81:60,23 texture=board
+face p86:18,33 p81:20,37 p79:22,33 texture=board
+face p83:104,27 p82:106,27 p77:106,23 texture=board
+face p84:100,27 p83:104,27 p76:102,23 texture=board
+face p85:94,23 p84:92,27 p80:97,27 texture=board
+face p86:18,33 p85:16,37 p81:20,37 texture=board
+face p82:72,26 p86:70,30 p79:75,30 texture=board
+face p87:67,26 p82:72,26 p83:70,23 texture=board
+face p87:89,23 p83:88,27 p84:92,27 texture=board
+face p87:89,23 p84:92,27 p85:94,23 texture=board
+face p87:67,26 p85:66,30 p86:70,30 texture=board
+face p87:67,26 p86:70,30 p82:72,26 texture=board
+face p88:0,0 p89:32,0 p90:32,32 p91:0,32 texture=manhole

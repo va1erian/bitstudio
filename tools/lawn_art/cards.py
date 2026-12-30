@@ -13,8 +13,8 @@ from plan import turned
 WEEDS = {"tuft", "daisies"}
 # How large a unit is on them, which is what 40 units of distance leave of it, and the longest side of one.
 SCALE, LONGEST = 6.5, 44
-# How much finer they are drawn before they are reduced, and the picture that holds all.
-FINER, ATLAS = 4, (256, 128)
+# How much finer they are drawn before they are reduced.
+FINER = 4
 COLORS = 31
 
 
@@ -63,18 +63,18 @@ class Cards:
 
     def _packed(self, views) -> Image.Image:
         """All of them in one picture, in rows from the tallest on."""
-        whole = np.zeros((ATLAS[1] * FINER, ATLAS[0] * FINER, 4))
+        whole = np.zeros((self.place.atlas[1] * FINER, self.place.atlas[0] * FINER, 4))
         x = y = row = 0
         for key, (canvas, box, (wide, tall)) in sorted(views.items(), key=lambda view: (-view[1][2][1], view[0])):
-            if x + wide > ATLAS[0]:
+            if x + wide > self.place.atlas[0]:
                 x, y, row = 0, y + row, 0
             row = max(row, tall)
-            if y + tall > ATLAS[1]:
+            if y + tall > self.place.atlas[1]:
                 raise SystemExit("the flat pictures do not fit")
             whole[y * FINER:(y + tall) * FINER, x * FINER:(x + wide) * FINER] = canvas
             self.spots[key] = (x, y, wide, tall, box)
             x += wide
-        return reduce.reduced(whole, ATLAS, colors=COLORS)
+        return reduce.reduced(whole, self.place.atlas, colors=COLORS)
 
     def faces(self, name: str):
         """The faces of a thing that is far away."""

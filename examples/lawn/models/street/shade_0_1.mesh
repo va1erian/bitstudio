@@ -1,0 +1,64 @@
+# Shadows on a plot. Made by tools/lawn_art/make.py.
+point p0 -23.601562 0 -16
+point p1 -18.433594 0 -16
+point p2 -18.433594 0 -24
+point p3 -23.601562 0 -24
+point p4 -23.601562 0 -8
+point p5 -18.433594 0 -8
+point p6 -23.601562 0 -0.0078125
+point p7 -18.433594 0 0
+point p8 -18.433594 0 3
+point p9 -23.589844 0 0
+point p10 -3.1757812 0 20.089844
+point p11 -1.7890625 0 24
+point p12 0 0 24
+point p13 0 0 21.152344
+point p14 5.125 0 22.863281
+point p15 5.1015625 0 24
+point p16 16 0 -21.972656
+point p17 16 0 -24
+point p18 10.179688 0 -24
+point p19 12.550781 0 11.261719
+point p20 14.039062 0 16
+point p21 16 0 16
+point p22 16 0 8.0429688
+point p23 13.523438 0 10.398438
+point p24 8 0 8
+point p25 8 0 9.7148438
+point p26 24 0 -21.386719
+point p27 24 0 -24
+point p28 16 0 -17.203125
+point p29 16 0 -16
+point p30 24 0 -16
+point p31 24 0 -16.570312
+point p32 24 0 -12.339844
+point p33 24 0 -13.597656
+point p34 21.621094 0 -14.832031
+point p35 24 0 -14.78125
+point p36 23.59375 0 11.046875
+point p37 24 0 16
+point p38 22.214844 0 20.859375
+point p39 24 0 19.011719
+point p40 16 0 18.398438
+face p0 p1 p2 p3 #1c2c50 mix=half
+face p4 p5 p1 p0 #1c2c50 mix=half
+face p6 p7 p5 p4 #1c2c50 mix=half
+face p8 p7 p9 #1c2c50 mix=half
+face p10 p11 p12 p13 #1c2c50 mix=half
+face p14 p13 p12 p15 #1c2c50 mix=half
+face p16 p17 p18 #1c2c50 mix=half
+face p19 p20 p21 #1c2c50 mix=half
+face p21 p22 p23 #1c2c50 mix=half
+face p19 p24 p25 #1c2c50 mix=half
+face p19 p21 p23 #1c2c50 mix=half
+face p24 p19 p23 #1c2c50 mix=half
+face p16 p26 p27 p17 #1c2c50 mix=half
+face p28 p29 p30 p31 #1c2c50 mix=half
+face p32 p33 p34 #1c2c50 mix=half
+face p34 p35 p30 #1c2c50 mix=half
+face p29 p32 p34 #1c2c50 mix=half
+face p34 p30 p29 #1c2c50 mix=half
+face p36 p22 p21 p37 #1c2c50 mix=half
+face p38 p39 p37 #1c2c50 mix=half
+face p37 p21 p40 #1c2c50 mix=half
+face p40 p38 p37 #1c2c50 mix=half

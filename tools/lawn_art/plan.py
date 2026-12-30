@@ -79,6 +79,8 @@ class Place:
     flora: frozenset = frozenset()
     # What has flat pictures for far away, with the sides that it is seen from: see `cards.py`.
     sides: dict = {}
+    # How large the picture is that holds all of those.
+    atlas = (256, 128)
     # Areas that the sun does not get to, as they have a shade of their own.
     roofs: tuple = ()
     # Areas that nobody gets into.

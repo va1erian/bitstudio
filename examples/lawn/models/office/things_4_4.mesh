@@ -1,0 +1,165 @@
+# What stands on a plot. Made by tools/lawn_art/make.py.
+texture plant gfx/plant.png
+texture copier gfx/copier.png
+texture basket gfx/basket.png
+texture chair gfx/chair.png
+texture papers gfx/papers.png
+point p0 0.7890625 0 0.45703125
+point p1 1.0234375 1.8984375 0.58984375
+point p2 0 1.8984375 1.1835938
+point p3 0 0 0.9140625
+point p4 0.7890625 0 -0.45703125
+point p5 1.0234375 1.8984375 -0.58984375
+point p6 0 0 -0.9140625
+point p7 0 1.8984375 -1.1835938
+point p8 -0.7890625 0 -0.45703125
+point p9 -1.0234375 1.8984375 -0.58984375
+point p10 -0.7890625 0 0.45703125
+point p11 -1.0234375 1.8984375 0.58984375
+point p12 -0.4296875 2.8710938 -1.328125
+point p13 1.1289062 2.8710938 -0.8203125
+point p14 0 1.71875 0
+point p15 1.1289062 2.8710938 0.8203125
+point p16 -1.3945312 2.8710938 0
+point p17 -0.4296875 2.8710938 1.328125
+point p18 1.3945312 4.7304688 0
+point p19 0.4296875 4.7304688 -1.328125
+point p20 -1.1289062 4.7304688 -0.8203125
+point p21 -1.1289062 4.7304688 0.8203125
+point p22 0.4296875 4.7304688 1.328125
+point p23 0 5.8789062 0
+point p24 11 0 -10.898438
+point p25 11 4.6015625 -10.898438
+point p26 11 4.6015625 -5.8984375
+point p27 11 0 -5.8984375
+point p28 5 0 -10.898438
+point p29 5 4.6015625 -10.898438
+point p30 5 0 -5.8984375
+point p31 5 4.6015625 -5.8984375
+point p32 11 4.5507812 -10.898438
+point p33 11 5.4492188 -10.898438
+point p34 11 5.4492188 -5.8984375
+point p35 11 4.5507812 -5.8984375
+point p36 5 4.5507812 -10.898438
+point p37 5 5.4492188 -10.898438
+point p38 5 4.5507812 -5.8984375
+point p39 5 5.4492188 -5.8984375
+point p40 0.55859375 0 -11.675781
+point p41 0.7265625 1.5 -11.582031
+point p42 0 1.5 -11.160156
+point p43 0 0 -11.355469
+point p44 0.55859375 0 -12.324219
+point p45 0.7265625 1.5 -12.417969
+point p46 0 0 -12.644531
+point p47 0 1.5 -12.839844
+point p48 -0.55859375 0 -12.324219
+point p49 -0.7265625 1.5 -12.417969
+point p50 -0.55859375 0 -11.675781
+point p51 -0.7265625 1.5 -11.582031
+point p52 -5.3359375 0 3.6171875
+point p53 -6.6679688 0.6015625 3.5234375
+point p54 -6.9179688 0.6015625 3.8242188
+point p55 -6.5976562 0 5.1171875
+point p56 -6.375 0 1.953125
+point p57 -6.875 0.6015625 3.1914062
+point p58 -8.2773438 0 2.4296875
+point p59 -7.2539062 0.6015625 3.2851562
+point p60 -8.4140625 0 4.3828125
+point p61 -7.28125 0.6015625 3.6757812
+point p62 -6.7929688 0.5 3.4492188
+point p63 -6.7929688 2.5 3.4492188
+point p64 -6.9492188 2.5 3.7070312
+point p65 -6.9492188 0.5 3.7070312
+point p66 -7.0507812 0.5 3.2929688
+point p67 -7.0507812 2.5 3.2929688
+point p68 -7.2070312 0.5 3.5507812
+point p69 -7.2070312 2.5 3.5507812
+point p70 -7.921875 2.4765625 4.9648438
+point p71 -7.921875 2.9257812 4.9648438
+point p72 -8.5039062 2.9257812 2.6367188
+point p73 -8.5039062 2.4765625 2.6367188
+point p74 -5.4960938 2.4765625 4.3632812
+point p75 -5.4960938 2.9257812 4.3632812
+point p76 -6.078125 2.4765625 2.0351562
+point p77 -6.078125 2.9257812 2.0351562
+point p78 -8.2851562 3.2265625 2.890625
+point p79 -8.3476562 5.6132812 2.6484375
+point p80 -8.4296875 5.5742188 2.3125
+point p81 -8.3710938 3.1875 2.5546875
+point p82 -6.1523438 3.2265625 2.359375
+point p83 -6.2109375 5.6132812 2.1171875
+point p84 -6.234375 3.1875 2.0234375
+point p85 -6.296875 5.5742188 1.7773438
+point p86 7.390625 0.05859375 3.375
+point p87 11.066406 0.05859375 6.4609375
+point p88 12.609375 0.05859375 4.625
+point p89 8.9335938 0.05859375 1.5390625
+face p0:12,51 p1:0,50 p2:0,58 p3:12,57 texture=plant
+face p4:58,39 p5:46,38 p1:46,48 p0:58,46 texture=plant
+face p6:27,51 p7:15,50 p5:15,58 p4:27,57 texture=plant
+face p8:12,28 p9:0,28 p7:1,36 p6:13,34 texture=plant
+face p5:52,0 p7:48,7 p9:52,13 texture=plant
+face p10:13,24 p11:1,23 p9:0,28 p8:12,28 texture=plant
+face p3:42,51 p2:30,50 p11:30,58 p10:42,57 texture=plant
+face p12:55,23 p13:52,32 p14:60,32 texture=plant
+face p15:28,34 p14:36,23 p13:22,23 texture=plant
+face p16:40,6 p12:36,15 p14:45,15 texture=plant
+face p17:13,38 p16:16,48 p14:21,38 texture=plant
+face p15:36,38 p17:39,47 p14:44,38 texture=plant
+face p18:15,34 p15:28,34 p13:22,23 texture=plant
+face p19:42,23 p13:52,32 p12:55,23 texture=plant
+face p20:27,6 p12:36,15 p16:40,6 texture=plant
+face p21:3,48 p16:16,48 p17:13,38 texture=plant
+face p22:26,47 p17:39,47 p15:36,38 texture=plant
+face p19:42,23 p18:39,32 p13:52,32 texture=plant
+face p20:27,6 p19:24,15 p12:36,15 texture=plant
+face p21:30,0 p20:27,6 p16:40,6 texture=plant
+face p22:0,38 p21:3,48 p17:13,38 texture=plant
+face p18:23,38 p22:26,47 p15:36,38 texture=plant
+face p23:11,9 p18:18,0 p19:4,0 texture=plant
+face p23:11,9 p19:4,0 p20:0,13 texture=plant
+face p23:11,9 p20:0,13 p21:11,21 texture=plant
+face p23:11,9 p21:11,21 p22:22,13 texture=plant
+face p23:11,9 p22:22,13 p18:18,0 texture=plant
+face p9:52,13 p11:59,13 p2:63,7 texture=plant
+face p5:52,0 p9:52,13 p2:63,7 p1:59,0 texture=plant
+face p24:24,21 p25:24,38 p26:42,38 p27:42,21 texture=copier
+face p28:24,0 p29:24,17 p25:46,17 p24:46,0 texture=copier
+face p30:45,21 p31:45,38 p29:63,38 p28:63,21 texture=copier
+face p27:0,21 p26:0,38 p31:22,38 p30:22,21 texture=copier
+face p32:0,46 p33:0,49 p34:18,49 p35:18,46 texture=copier
+face p36:0,40 p37:0,43 p33:22,43 p32:22,40 texture=copier
+face p38:21,46 p39:21,49 p37:39,49 p36:39,46 texture=copier
+face p35:24,40 p34:24,43 p39:46,43 p38:46,40 texture=copier
+face p39:0,18 p34:22,18 p33:22,0 p37:0,0 texture=copier
+face p40:32,1 p41:18,0 p42:18,8 p43:32,7 texture=basket
+face p44:48,1 p45:34,0 p41:34,8 p40:48,7 texture=basket
+face p46:64,1 p47:50,0 p45:50,8 p44:64,7 texture=basket
+face p48:14,17 p49:0,16 p47:0,24 p46:14,23 texture=basket
+face p45:12,0 p47:4,0 p49:0,7 texture=basket
+face p50:30,17 p51:16,16 p49:16,24 p48:30,23 texture=basket
+face p43:46,17 p42:32,16 p51:32,24 p50:46,23 texture=basket
+face p49:0,7 p51:4,13 p42:12,13 texture=basket
+face p45:12,0 p49:0,7 p42:12,13 p41:16,7 texture=basket
+face p52:12,23 p53:12,13 p54:9,11 p55:0,14 texture=chair
+face p56:24,14 p57:14,11 p53:12,13 p52:12,23 texture=chair
+face p58:19,0 p59:13,8 p57:14,11 p56:24,14 texture=chair
+face p60:5,0 p61:10,8 p59:13,8 p58:19,0 texture=chair
+face p55:0,14 p54:9,11 p61:10,8 p60:5,0 texture=chair
+face p62:57,46 p63:42,46 p64:42,47 p65:57,47 texture=chair
+face p66:57,44 p67:42,44 p63:42,46 p62:57,46 texture=chair
+face p68:15,52 p69:0,52 p67:0,53 p66:15,53 texture=chair
+face p65:15,50 p64:0,50 p69:0,52 p68:15,52 texture=chair
+face p61:10,8 p54:9,11 p57:14,11 p59:13,8 texture=chair
+face p70:42,25 p71:42,28 p72:60,28 p73:60,25 texture=chair
+face p74:45,15 p75:45,18 p71:64,18 p70:64,15 texture=chair
+face p76:0,44 p77:0,47 p75:18,47 p74:18,44 texture=chair
+face p73:21,44 p72:21,47 p77:40,47 p76:40,44 texture=chair
+face p77:45,0 p72:26,0 p71:26,18 p75:45,18 texture=chair
+face p78:36,50 p79:18,50 p80:18,53 p81:36,53 texture=chair
+face p82:18,25 p83:0,25 p79:0,42 p78:18,42 texture=chair
+face p84:57,50 p85:39,50 p83:39,53 p82:57,53 texture=chair
+face p81:39,25 p80:21,25 p85:21,42 p84:39,42 texture=chair
+face p54:9,11 p53:12,13 p57:14,11 texture=chair
+face p85:17,56 p80:0,56 p79:0,59 p83:17,59 texture=chair
+face p86:0,0 p87:64,0 p88:64,32 p89:0,32 texture=papers
