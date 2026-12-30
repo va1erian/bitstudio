@@ -23,7 +23,7 @@ let WAITS: fix = 0.92;
 // Frank wakes up in the last lap.
 let WAKES: fix = 0.045;
 // What the key does for them, as they earn no spurts.
-let WOUND_UP: fix = 0.06;
+let WOUND_UP: fix = 0.04;
 
 fn reset_rivals() {
     for i in 0..CARS {
@@ -36,6 +36,7 @@ fn reset_rivals() {
 fn drive_rival(i: u16) {
     if busy[i] > 0 { busy[i] -= 1; } else { aside[i] = aside[i] * 0.95; }
     if (screen.ticks + i * 3) & 15 == 0 { look_out(i); think_of_item(i); }
+    mind_chase(i);
     if spins[i] > 0 {
         spin_around(i);
     } else if !aloft[i] {
@@ -78,7 +79,7 @@ fn look_out(i: u16) {
     // They do not see every puddle.
     let wet = puddle_before(i);
     if wet != NO_PUDDLE && random(3) != 0 {
-        aside[i] = if wet > 0.0 { -2.4 } else { 2.4 };
+        aside[i] = if beside_road(i) + wet > 0.0 { -2.4 } else { 2.4 };
         busy[i] = 30;
         return;
     }

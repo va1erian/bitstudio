@@ -11,6 +11,7 @@ let BALL_HITS: fix = 1.7;
 // How far to the side it goes in a frame to get at somebody, and from how far away.
 let LEANS: fix = 0.028;
 let SEES: fix = 22.0;
+let STOPS_AHEAD: u16 = 10;
 
 let mut ball_at: [vec; BALLS] = [vec(0.0, 0.0, 0.0); BALLS];
 let mut ball_rise: [fix; BALLS] = [0.0; BALLS];
@@ -27,25 +28,23 @@ fn stop_balls() {
     for n in 0..BALLS { ball_left[n] = 0; }
 }
 
-fn has_free_ball() -> bool {
-    for n in 0..BALLS { if ball_left[n] == 0 { return true; } }
-    false
+// The one that is not there, or else the one that has rolled longest: a throw always works.
+fn free_ball() -> u16 {
+    let mut found: u16 = 0;
+    for n in 1..BALLS { if ball_left[n] < ball_left[found] { found = n; } }
+    found
 }
 
 fn throw_ball(i: u16) {
-    for n in 0..BALLS {
-        if ball_left[n] == 0 {
-            ball_left[n] = ROLLS_FOR;
-            ball_by[n] = i;
-            ball_way[n] = ahead(course[i]);
-            ball_at[n] = at[i] + ball_way[n] * 1.6 + vec(0.0, BALL_RADIUS, 0.0);
-            ball_rise[n] = 0.0;
-            ball_stop[n] = next_stop[i];
-            ball_aside[n] = beside_road(i).clamp(-3.6, 3.6);
-            space.play(THROWN, at[i], 40.0);
-            return;
-        }
-    }
+    let n = free_ball();
+    ball_left[n] = ROLLS_FOR;
+    ball_by[n] = i;
+    ball_way[n] = ahead(course[i]);
+    ball_at[n] = at[i] + ball_way[n] * 1.6 + vec(0.0, BALL_RADIUS, 0.0);
+    ball_rise[n] = 0.0;
+    ball_stop[n] = next_stop[i];
+    ball_aside[n] = beside_road(i).clamp(-3.6, 3.6);
+    space.play(THROWN, at[i], 40.0);
 }
 
 fn roll_balls() {
@@ -85,7 +84,8 @@ fn hit_by_ball(n: u16) {
     for i in 0..CARS {
         let off = at[i] - ball_at[n];
         if i != ball_by[n] && off.x.abs() < SEES && off.z.abs() < SEES {
-            if off.x.abs() < BALL_HITS && off.z.abs() < BALL_HITS && off.y.abs() < 1.6 {
+            // Over it are wheels that are higher than its top.
+            if off.x.abs() < BALL_HITS && off.z.abs() < BALL_HITS && off.y < BALL_RADIUS && off.y > -2.4 {
                 // It bursts also on a car that has just been hit.
                 upset(i);
                 ball_left[n] = 0;
@@ -94,7 +94,7 @@ fn hit_by_ball(n: u16) {
                 return;
             }
             let before = off.dot(ball_way[n]);
-            if before > 0.0 && before < nearest {
+            if before > 0.0 && before < nearest && comes_to(n, i) {
                 nearest = before;
                 goal = beside_road(i).clamp(-3.6, 3.6);
             }
@@ -108,9 +108,17 @@ fn is_chased(i: u16, far: fix) -> bool {
     for n in 0..BALLS {
         if ball_left[n] > 0 && ball_by[n] != i {
             let off = at[i] - ball_at[n];
-            if off.x.abs() < far && off.z.abs() < far && off.dot(ball_way[n]) > 0.0 { return true; }
+            if off.x.abs() < far && off.z.abs() < far && off.length() < far && off.dot(ball_way[n]) > 0.0 && comes_to(n, i) {
+                return true;
+            }
         }
     }
+    false
+}
+
+// Whether a car is on the piece of road that a ball comes to next. Another one may be as near.
+fn comes_to(n: u16, i: u16) -> bool {
+    for more in 0..STOPS_AHEAD { if after(ball_stop[n], more) == next_stop[i] { return true; } }
     false
 }
 

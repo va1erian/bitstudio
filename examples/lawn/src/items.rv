@@ -83,11 +83,7 @@ fn mind_button() {
 
 fn can_use(i: u16) -> bool {
     if opening[i] > 0 || spins[i] > 0 || aloft[i] { return false; }
-    match holds[i] {
-        Item::Nothing => false,
-        Item::Ball => has_free_ball(),
-        _ => true,
-    }
+    holds[i] != Item::Nothing
 }
 
 fn use_item(i: u16) {
@@ -132,14 +128,27 @@ fn has_company(i: u16, from: i16, to: i16) -> bool {
     false
 }
 
+// Whether the road goes straight on for as long as a jump: in the air nobody steers.
+fn may_jump(i: u16) -> bool {
+    let stop = next_stop[i];
+    ((way_at(after(stop, 5)) - way_at(stop)) as i16 as i32).abs() < 2500 && nose[i].abs() < 2500.0
+}
+
+// A ball needs some frames until it is below who jumps, and is asked for in each frame.
+let JUMPS_AT: fix = 5.0;
+
+fn mind_chase(i: u16) {
+    if holds[i] == Item::Spring && is_chased(i, JUMPS_AT) && can_use(i) && may_jump(i) { use_item(i); }
+}
+
 // They look about four times a second, and do not always think of it.
 fn think_of_item(i: u16) {
     if !can_use(i) { return; }
     let uses = match holds[i] {
         Item::Nothing => false,
-        Item::Ball => random(4) == 0 && has_company(i, 1, 14),
+        Item::Ball => random(if has_company(i, 1, 14) { 4 } else { 60 }) == 0,
         Item::Puddle => random(if has_company(i, -5, -1) { 4 } else { 60 }) == 0,
-        Item::Spring => is_chased(i, 14.0) || random(40) == 0,
+        Item::Spring => random(40) == 0 && may_jump(i),
         Item::Key => true,
     };
     if uses { use_item(i); }

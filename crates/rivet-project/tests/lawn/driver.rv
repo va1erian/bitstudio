@@ -30,7 +30,7 @@ fn see_others() {
         }
     }
     let wet = puddle_before(ADA);
-    if wet != NO_PUDDLE { dodges = if wet > 0.0 { -2.8 } else { 2.8 }; }
+    if wet != NO_PUDDLE { dodges = if beside_road(ADA) + wet > 0.0 { -2.8 } else { 2.8 }; }
 }
 
 fn move_hands() {

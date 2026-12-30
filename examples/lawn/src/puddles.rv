@@ -26,10 +26,16 @@ fn spill(i: u16) {
         for (e: Entity, puddle: Puddle) { if puddle.left == least { e.despawn(); } }
     }
     let yaw = heading(i);
-    let place = at[i] - ahead(yaw) * 3.0 + vec(0.0, 1.0, 0.0);
-    let ground = space.floor(place);
+    let mut place = at[i] - ahead(yaw) * 3.0 + vec(0.0, 1.0, 0.0);
+    let mut ground = space.floor(place);
+    if (ground - at[i].y).abs() > 2.0 {
+        // Behind it is the house or the fence. So it is below the car, which has time to get out.
+        place = at[i];
+        ground = at[i].y;
+        safe[i] = safe[i].max(SAFE);
+    }
     // The road goes up and down, and the water lies along it.
-    let before = space.floor(place + ahead(yaw) * 1.5);
+    let before = space.floor(place + ahead(yaw) * 1.5 + vec(0.0, 0.5, 0.0));
     let steep = ((before - ground) * -6900.0).clamp(-5000.0, 5000.0);
     spawn(
         Pos { at: vec(place.x, ground + 0.06, place.z) },

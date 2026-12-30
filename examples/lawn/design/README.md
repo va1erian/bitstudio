@@ -22,12 +22,13 @@ Everything under [What comes next](#what-comes-next) is a proposal.
 - **Parcels** lie in four rows of three. In a track they are things of the level, `thing parcel x y z`, which `placing.py` lines up like the cones. One
   that was taken is back after 80 frames, so that whoever comes a few lengths later finds one too.
 - **Nothing gives a spurt for free**, as the first player found those of the first drift too easy to get. The key makes a slide earn twice as much, and
-  who does not slide has nothing of it. The rivals earn no spurts, and drive 6% faster with it.
+  who does not slide has nothing of it. The rivals earn no spurts, and drive 4% faster with it.
 - **Items close a race up**: the first gets puddles, and those behind balls (`BY_PLACE` in `items.rv`).
 - **Who was hit has two seconds of peace.** Turning around takes half a second and most of the speed.
 - **One can do something about each**: a ball leans only a little towards a car, and is announced. A spring jumps over it, and over puddles. The rivals see two of three puddles.
-- *Measured* in eight races with a scripted driver, who uses each item at once: about 30 items are used in a race, each car is hit two or three times, and the driver comes in from 1st to 4th.
-- **They cost little.** In the first 25 seconds of a race the systems run 1,074 times on a PlayStation, where it was 1,101 times without items, and a Nintendo 64 is as fast as before.
+- *Measured* in eight races with a scripted driver, who uses each item at once: about 25 items are used in a race, each car is hit two or three times, and the driver comes in
+  anywhere from 2nd to 6th, with all six cars within six to eight seconds. Without items the same driver is among the first three.
+- **They cost little.** In the first 25 seconds of a race the systems run 1,022 times on a PlayStation, where it was 1,101 times without items, and a Nintendo 64 is as fast as before.
   To have room for all faces, a console shows the flat pictures of what is far away up to 72 units, and no longer 90.
 
 ## The garden

@@ -152,3 +152,98 @@ test "with the key a slide pays twice, and the key alone makes nobody faster" {
     wait(150);
     expect(wound[ADA] > 0 && speed[ADA] <= FASTEST && spurt[ADA] == 0);
 }
+
+// Emma's ball, so far behind the player on a straight, and the player with a spring at full speed.
+fn chase(far: fix) {
+    go_to(92);
+    speed[ADA] = FASTEST;
+    ball_left[0] = ROLLS_FOR;
+    ball_by[0] = EMMA;
+    ball_stop[0] = 91;
+    ball_aside[0] = 0.0;
+    ball_way[0] = ahead(way_at(90));
+    ball_at[0] = at[ADA] - ball_way[0] * far + vec(0.0, BALL_RADIUS, 0.0);
+}
+
+test "a spring in time throws the car over a ball, and one too early does not" {
+    for n in 0..3 {
+        chase(if n == 2 { 13.0 } else { 4.0 + n as fix });
+        give(ADA, Item::Spring);
+        hold(a);
+        press(c);
+        wait(70);
+        expect((safe[ADA] > 0) == (n == 2));
+        release(a);
+        wait(1);
+    }
+}
+
+test "a rival jumps over a ball that comes from behind" {
+    chase(9.0);
+    mode = Mode::Title;
+    give(ADA, Item::Spring);
+    let mut frames: u16 = 0;
+    while holds[ADA] == Item::Spring {
+        wait(1);
+        frames += 1;
+        expect(frames < 120);
+    }
+    wait(60);
+    expect(safe[ADA] == 0);
+}
+
+test "nobody is warned of a ball on another piece of the road" {
+    chase(16.0);
+    expect(is_chased(ADA, 34.0));
+    ball_stop[0] = 60;
+    expect(!is_chased(ADA, 34.0));
+}
+
+test "a rival jumps only where the road goes straight on" {
+    go_to(90);
+    expect(may_jump(ADA));
+    go_to(104);
+    expect(!may_jump(ADA));
+}
+
+test "with a wall behind the car the puddle is where the car is" {
+    go_to(0);
+    // Its rear to the wall of the house at the terrace.
+    put_car(ADA, vec(-30.0, 0.0, 8.0), 32768);
+    let ground = at[ADA].y;
+    let wall = space.floor(at[ADA] + vec(0.0, 1.0, 3.0));
+    expect(wall < ground - 2.0);
+    spill(ADA);
+    for (pos: Pos, Puddle) { expect((pos.at.y - ground).abs() < 0.2); }
+    wait(10);
+    expect(spins[ADA] == 0);
+}
+
+test "a third ball takes the place of the oldest one" {
+    go_to(0);
+    // Each alone on its piece of the road.
+    put_car(EMMA, spot_at(40, 0.0), way_at(40));
+    next_stop[EMMA] = 41;
+    put_car(FRANK, spot_at(88, 0.0), way_at(88));
+    next_stop[FRANK] = 89;
+    throw_ball(EMMA);
+    wait(3);
+    throw_ball(FRANK);
+    wait(3);
+    give(ADA, Item::Ball);
+    press(c);
+    wait(2);
+    expect(holds[ADA] == Item::Nothing && ball_by[0] == ADA && ball_by[1] == FRANK);
+}
+
+test "a rival gets out of the way of a puddle to where the road is" {
+    go_to(90);
+    mode = Mode::Title;
+    put_car(ADA, spot_at(90, -2.6), way_at(90));
+    spawn(Pos { at: spot_at(92, -2.4) }, Turn { }, Model { mesh: PUDDLE, behind: 2.0 }, Puddle { left: DRIES });
+    // They do not see every one.
+    while busy[ADA] == 0 {
+        look_out(ADA);
+    }
+    expect(aside[ADA] > 0.0);
+}
