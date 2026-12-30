@@ -17,7 +17,7 @@ SITE = ROOT / "target/site"
 RIVET = ROOT / "target/release" / ("rivet.exe" if sys.platform == "win32" else "rivet")
 
 # What is copied, and as what: servers take `.md` for a text.
-KINDS = {".html": ".html", ".md": ".bin", ".sfc": ".sfc"}
+KINDS = {".html": ".html", ".md": ".bin", ".sfc": ".sfc", ".z64": ".z64"}
 
 # Each example by its folder, with the name of its files, the frame that shows
 # it best, and the frames in which player one presses Start to get there.
@@ -27,6 +27,7 @@ DEMOS = {
     "chess": ("chess-3d", 100, ()),
     "copper": ("copper-coast", 560, ()),
     "rally": ("clay-rally", 100, ()),
+    "lawn": ("lawn-rally", 100, ()),
     "tether": ("tether", 200, (60, 120)),
     "hard_landing": ("hard-landing", 300, ()),
     "shapes": ("sphere-world", 100, ()),
@@ -43,6 +44,10 @@ def demo(name: str, game: str, frame: int, starts: tuple[int, ...]) -> None:
     for file in project.glob(f"build/*/{game}.*"):
         if file.suffix in KINDS:
             shutil.copy(file, SITE / (game + KINDS[file.suffix]))
+    if (project / "build/ps1").is_dir():
+        # A disc is two files that need each other, and Windows takes a PlayStation's
+        # `.exe` for a program of its own.
+        shutil.make_archive(str(SITE / f"{game}-ps1"), "zip", project / "build/ps1")
     keys = SITE.parent / f"{name}.keys"
     lines = [f"{at} 1 start\n{at + 3} 1 none\n" for at in starts]
     keys.write_text("".join(lines), "utf-8")
