@@ -88,7 +88,7 @@ fn call_out(call: Call) {
 }
 
 // All words at once would take longer than a frame, and the cart would stumble.
-system write_shout if ride.on {
+system write_shout if rolls() {
     let words = CALLS[shouted.call];
     for i in 0..if ride.laid { 1 } else { 2 } {
         if shouted.letters >= words.len() { return; }
@@ -103,7 +103,7 @@ fn tell_ore() { tally(LEFT + 28, SHOUT_Y + 1, ride.ore as i32, 3); }
 
 // ---- What it does ----
 
-system meet_perils if ride.on {
+system meet_perils if rolls() {
     let left = ride.x as i16 - SEAT;
     things.look(left, 0);
     let at = ride.x as i16;

@@ -1,0 +1,62 @@
+// START pauses a game: also in the middle of a thought, which it does not end.
+
+fn begin_game(who: Players) {
+    players = who;
+    run(game);
+    while mode != Mode::Choose && mode != Mode::Think { wait(1); }
+    wait(4);
+}
+
+test "a pause does not end a thought or take of its time" {
+    level = 3;
+    begin_game(Players::Black);
+    press(start);
+    wait(5);
+    let left = time_left;
+    let moves = turns;
+    expect(asked && left > 2000);
+    wait(300);
+    expect(time_left == left && turns == moves);
+    press(start);
+    wait(10);
+    expect(!asked && mode == Mode::Think);
+    expect(time_left < left && time_left > left - 30);
+    press(start);
+    wait(5);
+    press(a);
+    while script.running && mode != Mode::Title { wait(1); }
+    expect(leaves && turns == moves);
+}
+
+test "whoever chooses a move goes on where they were" {
+    begin_game(Players::White);
+    press(a);
+    wait(2);
+    expect(picked == 0x14);
+    press(start);
+    wait(5);
+    press(up);
+    wait(5);
+    expect(cursor == 0x14);
+    press(b);
+    wait(5);
+    expect(!asked && picked == 0x14 && !leaves);
+    press(up);
+    wait(5);
+    expect(cursor == 0x24);
+}
+
+test "whoever leaves is not asked again while the thought ends" {
+    level = 3;
+    players = Players::Black;
+    run(game);
+    while mode != Mode::Think { wait(1); }
+    // Its first ply, which is always looked at to the end.
+    asked = true;
+    while time_left == 0 { wait(1); }
+    wait(3);
+    press(a);
+    asked = true;
+    wait(120);
+    expect(leaves && mode == Mode::Title);
+}

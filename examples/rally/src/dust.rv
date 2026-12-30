@@ -45,7 +45,7 @@ fn raise_dust(e: Entity, car: u16) {
     puff_y[i] = place_y[car] - (south(heading) * 4 >> 5);
 }
 
-system drift_away if mode == Mode::Race {
+system drift_away if is_seen() {
     // As in `show_cars`.
     let half = WORLD_SIDE / 2;
     let west = view.x - half;
@@ -58,6 +58,6 @@ system drift_away if mode == Mode::Race {
             let y = (puff_y[i] - north & WORLD_SIDE - 1) + (MIDDLE_Y - PUFF_Y - half);
             screen.draw(DUST, LOOK[age as u16], x, y, 0);
         }
-        puff_age[i] = age + 1;
+        if mode == Mode::Race { puff_age[i] = age + 1; }
     }
 }

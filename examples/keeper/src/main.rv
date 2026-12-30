@@ -1,6 +1,7 @@
 // The keeper goes around the garden in the evening and lights its lamps.
 //
 // The pad walks, as the camera sees it. A holds the lantern up; at a lamp, that lights it.
+// Start pauses.
 // Each lamp that burns brings another instrument into the song, and still burns when the
 // game is started again.
 
@@ -25,6 +26,7 @@ struct Lamp { lit: bool }
 
 let mut hero: Entity = none;
 let mut left: i32 = 0;
+let mut paused: bool = false;
 // For how long the screen still says that the game could not be saved.
 let mut unsaved: u8 = 0;
 
@@ -51,7 +53,13 @@ on start {
     play_music(EVENING);
 }
 
-system walk {
+system pause if pad.pressed.start {
+    paused = !paused;
+    hero[Figure].still = paused;
+    set_music_volume(if paused { 5 } else { 15 });
+}
+
+system walk if !paused {
     for (pos: mut Pos, turn: mut Turn, figure: mut Figure, own: mut Keeper) {
         if figure.plays != movement("raise") {
             let way = pad.stick;
@@ -71,7 +79,7 @@ system walk {
     }
 }
 
-system steps {
+system steps if !paused {
     for (figure: Figure, own: Keeper) {
         if figure.plays == movement("walk") && (figure.tick == FOOT || figure.tick == OTHER) { play(STEP); }
     }
@@ -82,7 +90,7 @@ fn stepped(feet: vec, way: vec) -> vec {
     vec(knees.x, space.floor(knees), knees.z)
 }
 
-system reach {
+system reach if !paused {
     if !space.over(hero) { return; }
     hero[Figure].plays = movement("stand");
     for (e: Entity, pos: Pos, lamp: Lamp) {
@@ -119,7 +127,7 @@ fn recall() {
     }
 }
 
-system crackle if screen.ticks % 45 == 0 {
+system crackle if !paused && screen.ticks % 45 == 0 {
     for (pos: Pos, lamp: Lamp) {
         if lamp.lit { space.play(CRACKLE, pos.at, EARSHOT); }
     }
@@ -146,5 +154,6 @@ system words {
         unsaved -= 1;
         screen.text(8, 224, "NOT SAVED: IS THERE A MEMORY CARD?");
     }
+    if paused { screen.text(136, 64, "PAUSED"); }
     if left == 0 { screen.text(88, 48, "GOOD NIGHT, GARDEN"); }
 }

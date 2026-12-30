@@ -29,11 +29,25 @@ music TITLE_SONG {
     speed: 8,
     track {
         instrument: guitar, volume: 12,
-        notes: "G4 . B4 D5 . B4 G4 . | C5 . E5 G5 . E5 C5 . | G4 . B4 D5 . B4 G4 . | D5 . C5 A4 . F#4 D4 .",
+        notes: "G4 . B4 D5 . B4 G4 . | C5 . E5 G5 . E5 C5 . | G4 . B4 D5 . B4 G4 . | D5 . C5 A4 . F#4 D4 . |
+            B4 - D5 G5 - D5 B4 - | E5 - G5 E5 - C5 G4 - | D5 - B4 G4 - B4 D5 - | A4 - C5 D5 - F#5 A5 - |
+            E5 - B4 G4 - B4 E5 - | E5 - C5 G4 - C5 E5 - | D5 - B4 G4 - B4 D5 - | F#5 - D5 A4 - D5 F#5 - |
+            G5 - E5 B4 - E5 G5 - | G5 - E5 C5 - E5 G5 - | A5 - E5 C5 - A4 C5 - | D5 - C5 A4 - F#4 D4 - |
+            G4 . B4 D5 . B4 G4 . | C5 . E5 G5 . E5 C5 . | G4 . B4 D5 . B4 G4 . | D5 . C5 A4 . F#4 D4 . |
+            G5 - D5 B4 - D5 G5 - | G5 - E5 C5 - E5 G5 - | B5 - G5 D5 - G5 B5 - | A5 - F#5 D5 - C5 A4 - |
+            G4 - B4 E5 - - - . | G4 - C5 E5 - - - . | B4 - D5 G5 - - - . | A4 - D5 F#5 - - - . | E5 . E5 G5 - E5 B4 - |
+            E5 . E5 G5 - E5 C5 - | C5 . C5 E5 - C5 A4 - | D5 . A4 F#4 - A4 D5 - | G4 . B4 D5 . B4 G4 . |
+            C5 . E5 G5 . E5 C5 . | G4 . B4 D5 . B4 G4 . | D5 . C5 A4 . F#4 D4 . | B4 - D5 G5 - D5 B4 - |
+            E5 - G5 E5 - C5 G4 - | D5 - B4 G4 - B4 D5 - | A4 - C5 D5 - F#5 A5 - | E5 - B4 G4 - B4 E5 - |
+            E5 - C5 G4 - C5 E5 - | D5 - B4 G4 - B4 D5 - | F#5 - D5 A4 - D5 F#5 - | G5 - E5 B4 - E5 G5 - |
+            G5 - E5 C5 - E5 G5 - | A5 - E5 C5 - A4 C5 - | D5 - C5 A4 - F#4 D4 -",
     }
     track {
         instrument: bass, volume: 13,
-        notes: "G2 . . D3 G2 . D3 . | C3 . . G2 C3 . G2 . | G2 . . D3 G2 . D3 . | D3 . . A2 D3 . F#2 .",
+        notes: "G2 . . D3 G2 . D3 . | C3 . . G2 C3 . G2 . | G2 . . D3 G2 . D3 . | D3 . . A2 D3 . F#2 . |
+            G2 . . D3 G2 . D3 . | C3 . . G2 C3 . G2 . | G2 . . D3 G2 . D3 . | D3 . . A2 D3 . A2 . | E2 . . B2 E2 . B2 . |
+            C3 . . G2 C3 . G2 . | G2 . . D3 G2 . D3 . | D3 . . A2 D3 . A2 . | E2 . . B2 E2 . B2 . | C3 . . G2 C3 . G2 . |
+            A2 . . E2 A2 . E2 . | D3 . . A2 D3 . A2 .",
     }
     track { volume: 13, notes: "kick . hat . snare . hat hat" }
 }
@@ -43,12 +57,27 @@ music RACE_SONG {
     track {
         instrument: OVERDRIVE, volume: 9,
         notes: "E5 . E5 G5 . E5 D5 . | B4 . D5 E5 - - . . | E5 . E5 G5 . A5 G5 . | E5 . D5 B4 - - . .
-            C5 . C5 E5 . G5 E5 . | D5 . D5 F#5 . A5 F#5 . | E5 . G5 B5 . A5 G5 . | F#5 . D5 E5 - - . .",
+            C5 . C5 E5 . G5 E5 . | D5 . D5 F#5 . A5 F#5 . | E5 . G5 B5 . A5 G5 . | F#5 . D5 E5 - - . . |
+            C5 - E5 - G5 - - - | F#5 - D5 - A4 - - - | B4 - E5 - G5 - F#5 - | E5 - - - - - . . | E5 - G5 - C6 - - - |
+            A5 - F#5 - D5 - - - | D#5 - F#5 - B5 - - - | A5 - F#5 - D#5 - . . | B5 . B5 A5 - G5 E5 - |
+            E5 - D5 - G5 - . . | B5 . B5 A5 - G5 A5 - | B5 - D6 - B5 - . . | G5 - E5 C5 - E5 G5 - |
+            A5 - F#5 D5 - F#5 A5 - | G5 F#5 E5 - B4 - E5 - | D#5 - F#5 E5 - - . . | G5 - - - - - E5 - |
+            F#5 - - - - - D5 - | G5 - F#5 - E5 - B4 - | G4 - B4 - E5 - - - | G5 - - - - - A5 - | A5 - - - F#5 - - - |
+            B5 - A5 - F#5 - D#5 - | B4 - - - D#5 - . . | E5 - B4 E5 - F#5 G5 - | G5 - E5 D5 - B4 D5 - |
+            E5 - B4 E5 - G5 A5 - | B5 - A5 G5 - D5 . . | C5 . C5 C5 E5 - G5 - | D5 . D5 D5 F#5 - A5 - |
+            B5 - - - G5 - E5 - | F#5 - D#5 - E5 - . . | C5 - E5 - G5 - - - | F#5 - D5 - A4 - - - | B4 - E5 - G5 - F#5 - |
+            E5 - - - - - . . | E5 - G5 - C6 - - - | A5 - F#5 - D5 - - - | D#5 - F#5 - B5 - - - | A5 - F#5 - D#5 - . . |
+            B5 . B5 A5 - G5 E5 - | E5 - D5 - G5 - . . | B5 . B5 A5 - G5 A5 - | B5 - D6 - B5 - . . |
+            G5 - E5 C5 - E5 G5 - | A5 - F#5 D5 - F#5 A5 - | G5 F#5 E5 - B4 - E5 - | D#5 - F#5 E5 - - . . |
+            G5 - - - - - E5 - | F#5 - - - - - D5 - | G5 - F#5 - E5 - B4 - | G4 - B4 - E5 - - - | G5 - - - - - A5 - |
+            A5 - - - F#5 - - - | B5 - A5 - F#5 - D#5 - | B4 - - - D#5 - . .",
     }
     track {
         instrument: bass, volume: 13,
         notes: "E2 . E3 E2 . E2 E3 . | E2 . E3 E2 . E2 D3 . | E2 . E3 E2 . E2 E3 . | G2 . G3 G2 . A2 B2 .
-            C3 . C3 C2 . C3 G2 . | D3 . D3 D2 . D3 A2 . | E2 . E3 E2 . E2 E3 . | B2 . B2 E2 . E3 D3 .",
+            C3 . C3 C2 . C3 G2 . | D3 . D3 D2 . D3 A2 . | E2 . E3 E2 . E2 E3 . | B2 . B2 E2 . E3 D3 . |
+            C2 . C3 C2 . C2 C3 . | D2 . D3 D2 . D2 D3 . | E2 . E3 E2 . E2 E3 . | E2 . E3 E2 . E2 E3 . |
+            C2 . C3 C2 . C2 C3 . | D2 . D3 D2 . D2 D3 . | B2 . B3 B2 . B2 B3 . | B2 . B3 B2 . B2 B3 .",
     }
     track { volume: 13, notes: "kick . hat hat snare . hat kick kick . hat . snare . hat hat" }
 }
@@ -59,12 +88,26 @@ music QUARRY_SONG {
     track {
         instrument: OVERDRIVE, volume: 9,
         notes: "E4 . E4 F4 . G#4 F4 . | E4 - . . B4 . A4 G#4 | A4 . A4 B4 . C5 B4 . | G#4 - - . F4 . E4 .
-            A4 . A4 C5 . E5 D5 . | C5 . B4 A4 - - . . | F4 . G#4 A4 . B4 C5 . | B4 . G#4 E4 - - . .",
+            A4 . A4 C5 . E5 D5 . | C5 . B4 A4 - - . . | F4 . G#4 A4 . B4 C5 . | B4 . G#4 E4 - - . . |
+            C5 - A4 - E5 - - - | C5 - A4 - F4 - - - | G#4 - B4 - E5 - F5 - | E5 - - - - - . . | D5 - F5 - A5 - - - |
+            E5 - C5 - A4 - - - | A4 - C5 - F5 - A5 - | G#5 - - - E5 - . . | E5 . E5 F5 - E5 D5 - | B4 - G#4 - E4 - . . |
+            F5 . F5 A5 - F5 C5 - | E5 - D5 B4 - - . . | A5 - E5 C5 - E5 A5 - | E5 - G5 C5 - - . . |
+            A5 - F5 C5 - A4 C5 - | B4 - D5 E5 - - . . | A4 - - - C5 - B4 - | A4 - - - C5 - F4 - | E4 - G#4 - B4 - G#4 - |
+            E4 - - - - - . . | F5 - - - D5 - E5 - | C5 - - - A4 - B4 - | F4 - A4 - C5 - F5 - | E5 - B4 - G#4 - . . |
+            E4 F4 G#4 - B4 - G#4 - | G#4 - E4 - - - . . | A4 B4 C5 - F5 - C5 - | B4 - G#4 - - - . . |
+            C5 D5 E5 - A5 - E5 - | E5 - C5 - - - . . | C5 - A4 - F4 - A4 - | G#4 - B4 - E5 - . . | C5 - A4 - E5 - - - |
+            C5 - A4 - F4 - - - | G#4 - B4 - E5 - F5 - | E5 - - - - - . . | D5 - F5 - A5 - - - | E5 - C5 - A4 - - - |
+            A4 - C5 - F5 - A5 - | G#5 - - - E5 - . . | E5 . E5 F5 - E5 D5 - | B4 - G#4 - E4 - . . |
+            F5 . F5 A5 - F5 C5 - | E5 - D5 B4 - - . . | A5 - E5 C5 - E5 A5 - | E5 - G5 C5 - - . . |
+            A5 - F5 C5 - A4 C5 - | B4 - D5 E5 - - . . | A4 - - - C5 - B4 - | A4 - - - C5 - F4 - | E4 - G#4 - B4 - G#4 - |
+            E4 - - - - - . . | F5 - - - D5 - E5 - | C5 - - - A4 - B4 - | F4 - A4 - C5 - F5 - | E5 - B4 - G#4 - . .",
     }
     track {
         instrument: bass, volume: 13,
         notes: "E2 . E2 E3 . E2 F2 . | E2 . E2 E3 . E2 G#2 . | F2 . F2 F3 . F2 C3 . | E2 . E2 E3 . F2 G#2 .
-            A2 . A2 A3 . A2 E2 . | A2 . A2 A3 . G2 E2 . | F2 . F2 F3 . F2 C3 . | E2 . E2 G#2 . B2 D3 .",
+            A2 . A2 A3 . A2 E2 . | A2 . A2 A3 . G2 E2 . | F2 . F2 F3 . F2 C3 . | E2 . E2 G#2 . B2 D3 . |
+            A2 . A2 A3 . A2 E2 . | F2 . F2 F3 . F2 C3 . | E2 . E2 E3 . E2 B2 . | E2 . E2 E3 . E2 B2 . |
+            D2 . D2 D3 . D2 A2 . | A2 . A2 A3 . A2 E2 . | F2 . F2 F3 . F2 C3 . | E2 . E2 E3 . E2 B2 .",
     }
     track { volume: 13, notes: "kick . hat kick snare . hat . kick . hat hat snare . kick snare" }
 }

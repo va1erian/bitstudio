@@ -11,19 +11,37 @@
 //    64-103  clouds in front of the sun, which stands still
 //   104-143  far hills, then near ones
 //   144-223  the sea
+//
+// A goes to the next effect, B shows all of them, and Start pauses.
 
 enum Show { All, Gradient, Bars, Bands, Waves }
 
 let mut show: Show = Show::All;
+let mut paused: bool = false;
+
+// Frames that were not spent in a pause: what moves goes by them.
+let mut time: u16 = 0;
+let mut last_ticks: u16 = 0;
 
 on start {
     make_coast();
     play_music(TIDE);
 }
 
-system choose {
+system pass_time {
+    if !paused { time += screen.ticks - last_ticks; }
+    last_ticks = screen.ticks;
+}
+
+system pause if pad.pressed.start {
+    paused = !paused;
+    set_music_volume(if paused { 5 } else { 15 });
+    show_words();
+}
+
+system choose if !paused {
     if pad.pressed.a { choose_show(next(show)); }
-    if pad.pressed.start { choose_show(Show::All); }
+    if pad.pressed.b { choose_show(Show::All); }
 }
 
 fn choose_show(what: Show) {

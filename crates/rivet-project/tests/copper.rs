@@ -108,11 +108,36 @@ fn each_effect_is_shown_alone() {
             assert_eq!(moving(machine, HILLS), hills, "{name} on {title}: hills");
         }
         assert!(moving(machine, SEA), "waves on {title}");
-        step(machine, 1, &[Button::Start]);
+        step(machine, 1, &[Button::B]);
         step(machine, 4, &[]);
         assert!(
             moving(machine, BARS) && moving(machine, HILLS),
             "all on {title}"
+        );
+    }
+}
+
+#[test]
+fn a_pause_holds_everything_until_start() {
+    for target in Target::FLAT {
+        let mut machine = copper(target);
+        let machine = machine.as_mut();
+        step(machine, STARTING, &[]);
+        let title = target.title();
+        step(machine, 1, &[Button::Start]);
+        step(machine, 4, &[]);
+        // The next hour would have come, and the light of another one.
+        let before = machine.picture()[BARS.start * machine.size().0 as usize * 4..].to_vec();
+        step(machine, 200, &[]);
+        step(machine, 1, &[Button::A]);
+        step(machine, 4, &[]);
+        let after = &machine.picture()[BARS.start * machine.size().0 as usize * 4..];
+        assert!(before == after, "it stands still on {title}");
+        step(machine, 1, &[Button::Start]);
+        step(machine, 4, &[]);
+        assert!(
+            moving(machine, BARS) && moving(machine, SEA),
+            "it goes on on {title}"
         );
     }
 }

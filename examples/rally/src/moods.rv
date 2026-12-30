@@ -52,10 +52,10 @@ fn remember(victim: u16, other: u16) {
     }
 }
 
-system show_moods if mode == Mode::Race {
+system show_moods if is_seen() {
     for i in 0..2 {
         if mood_left[i] > 0 {
-            mood_left[i] -= 1;
+            if mode == Mode::Race { mood_left[i] -= 1; }
             let car = feeling[i];
             let look = mood[i] + (frames >> 3 & 1) as u8;
             screen.draw(MOODS, look, on_screen_x(car) - 8, on_screen_y(car) - 30, 0);

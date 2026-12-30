@@ -107,7 +107,7 @@ fn line_up() {
 // give always the same cars their turn.
 let mut frames: u16 = 0;
 
-system count_frames { frames += 1; }
+system count_frames if mode != Mode::Rest { frames += 1; }
 
 system steer if mode == Mode::Race {
     let playing = player.drives && !finished(0);
@@ -261,8 +261,8 @@ system show_cars if mode != Mode::Pause {
             // It is drawn before or behind others by where its shadow is.
             depth.feet = STANDS_Y + height;
         } else {
-            // Whoever cannot be hit blinks.
-            pos.y = if state[i] == State::Safe && frames & 2 == 0 { GONE_Y } else { y as fix };
+            // Whoever cannot be hit blinks, but is there in a pause.
+            pos.y = if state[i] == State::Safe && frames & 2 == 0 && mode != Mode::Rest { GONE_Y } else { y as fix };
             depth.feet = STANDS_Y;
         }
     }

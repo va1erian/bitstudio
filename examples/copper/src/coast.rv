@@ -24,6 +24,7 @@ let WORDS: [text; 5] = [
     "   BANDS: A SCROLL FOR A LINE   ",
     "  WAVES: A SCROLL FROM A SINE   ",
 ];
+let PAUSED: text = "    PAUSED ... START GOES ON    ";
 
 // Pictures made since the count began, and when that was.
 let mut pictures: i32 = 0;
@@ -40,7 +41,8 @@ fn make_coast() {
 }
 
 fn show_words() {
-    front.text((COLUMNS - WORDS[0].len()) / 2, 26, WORDS[show as u16]);
+    let words = if paused { PAUSED } else { WORDS[show as u16] };
+    front.text((COLUMNS - PAUSED.len()) / 2, 26, words);
 }
 
 // What stands above the hills at this hour.
@@ -55,7 +57,7 @@ fn show_light(hour: u16) {
 }
 
 system sail {
-    let t = screen.ticks;
+    let t = time;
     let x = (t / 4 % (screen.width as u16 + 64)) as i16 - 32;
     screen.draw(BOAT, 0, x, 156 + (sin((t * 2) as u8) * 3.0) as i16, 0);
 }

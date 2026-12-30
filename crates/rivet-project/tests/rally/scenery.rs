@@ -61,13 +61,8 @@ fn scenery_is_there_in_time(name: &str, lead: &str) {
         ("lying.rv", "lie_there"),
         ("codriver.rv", "read_out"),
     ] {
-        let system = format!("system {name} if mode == Mode::Race");
-        replace(
-            &copy,
-            file,
-            &system,
-            &format!("system {name} if false && mode == Mode::Race"),
-        );
+        let system = format!("system {name} if ");
+        replace(&copy, file, &system, &format!("system {name} if false && "));
     }
     replace(&copy, "lying.rv", "lies[i] = true;", "");
     replace(&copy, "cars.rv", "    follow();", "    lead();");

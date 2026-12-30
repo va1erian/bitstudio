@@ -111,3 +111,31 @@ fn the_round_is_heard() {
         );
     }
 }
+
+/// In a pause nobody walks, although the pad says so, and no step is heard again and again.
+#[test]
+fn start_stops_the_round() {
+    let probe =
+        "system probe { log((hero[Pos].at.x * 100.0) as i32); log(hero[Figure].tick as i32); }";
+    let script =
+        "60 1 left\n120 1 left+start\n122 1 left\n220 1 left+start\n222 1 left\n280 1 none";
+    let script = Script::parse(script).expect("a script");
+    for target in Target::SPACE {
+        let mut machine = keeper(probe, target);
+        let mut seen: Vec<Vec<String>> = Vec::new();
+        for frame in 0..280 {
+            machine.step(script.pads(frame)).expect("it runs");
+            // A PlayStation draws every other frame.
+            let lines = machine.take_log();
+            seen.push(if lines.is_empty() {
+                seen.last().cloned().unwrap_or_default()
+            } else {
+                lines
+            });
+        }
+        let paused = &seen[130];
+        assert!(seen[130..215].iter().all(|now| now == paused), "{target:?}");
+        assert_ne!(&seen[110], paused, "{target:?}");
+        assert_ne!(&seen[270], paused, "{target:?}");
+    }
+}

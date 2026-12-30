@@ -12,7 +12,9 @@ enum Shape { Cube, Sphere, Torus, Octahedron, Rings, Lattice, Hourglass }
 let HALF: u16 = 32;
 
 let mut shape: Shape = Shape::Cube;
-// Frames of the display since the last picture: 1 as long as all is in time.
+let mut paused: bool = false;
+// Frames of the display since the last picture: 1 as long as all is in time, and none
+// in a pause.
 let mut step: u16 = 1;
 let mut last_ticks: u16 = 0;
 // Frames of the music, which goes on by 4 at most after a late picture. In all
@@ -29,7 +31,8 @@ on start {
 }
 
 system clock {
-    step = (screen.ticks - last_ticks).clamp(1, 8);
+    if pad.pressed.start { stop_or_go_on(); }
+    step = if paused { 0 } else { (screen.ticks - last_ticks).clamp(1, 8) };
     beat += (screen.ticks - last_ticks).min(4);
     last_ticks = screen.ticks;
     if left > step {
@@ -40,7 +43,13 @@ system clock {
         aimed = 0;
         named = 0;
     }
-    if pad.pressed.a || pad.pressed.start { left = 1; }
+    if pad.pressed.a && !paused { left = 1; }
+}
+
+fn stop_or_go_on() {
+    paused = !paused;
+    set_music_volume(if paused { 5 } else { 15 });
+    show_pause();
 }
 
 fn next(now: Shape) -> Shape {
