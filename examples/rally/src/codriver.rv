@@ -13,7 +13,7 @@ let HALF_CIRCLE: u8 = 1;
 
 let SIGN_Y: i16 = 8;
 
-system read_out if mode == Mode::Race && !finished(0) {
+system read_out if is_seen() && !finished(0) {
     let said = SIGNS[player.stop];
     if said == 0 { return; }
     let sign = (said & 7) - 1;

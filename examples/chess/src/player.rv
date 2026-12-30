@@ -23,12 +23,13 @@ fn choose_move() {
     show_square();
     loop {
         wait(1);
-        if pad.pressed.start {
-            leaves = wants_to_leave();
+        if asked {
+            leaves = !rest();
             if leaves {
                 picked = NOWHERE;
                 return;
             }
+            show_buttons();
             show_square();
         }
         if !steering() { move_cursor(); }

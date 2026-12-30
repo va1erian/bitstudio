@@ -1,0 +1,41 @@
+// Start holds what goes on by itself at sea, until it is pressed again.
+
+fn rings() { ring_him_in(); }
+fn holds() { hold_the_rudder(); }
+
+test "Start holds the boat between the rocks" {
+    strong_party();
+    run(rings);
+    while view != View::Strait { wait(1); }
+    wait(60);
+    hold(left);
+    wait(3);
+    release(left);
+    press(start);
+    wait(1);
+    let x = strait.x;
+    let y = strait.y;
+    let swing = strait.swing;
+    let light = strait.light;
+    wait(200);
+    expect(strait.x == x && strait.y == y && strait.swing == swing && strait.light == light);
+    press(start);
+    wait(20);
+    expect(strait.x < x && strait.swing < swing);
+}
+
+test "Start holds the rudder" {
+    strong_party();
+    run(holds);
+    while !helm.on { wait(1); }
+    wait(20);
+    press(start);
+    wait(1);
+    let way = helm.way;
+    let lamp = helm.lamp;
+    wait(200);
+    expect(helm.way == way && helm.lamp == lamp);
+    press(start);
+    wait(20);
+    expect(helm.way > way && helm.lamp != lamp);
+}

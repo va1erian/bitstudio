@@ -1,7 +1,7 @@
 // The song of Brightholm.
 
 // A clockwork waltz in A: a flute over a harp that never stops, as somebody has paid for it.
-// In the last part the sun goes away and the harp counts, before the tune comes back up.
+// Then the sun goes away and the harp counts, before the tune comes back up.
 music BRIGHT_SONG {
     speed: 6,
     track {
@@ -21,7 +21,10 @@ music BRIGHT_SONG {
             A4 - - - - - C#5 - B4 - A4 - | F#4 - - - - - - - A4 - - - |
             B4 - - - - - D5 - C#5 - B4 - | G#4 - - - - - - - . . . . |
             A4 - - - C#5 - F#5 - E5 - C#5 - | D5 - - - F5 - - - A5 - - - |
-            E5 - - - - - - - C#5 - - - | B4 - - - D5 - - - G#4 - - -",
+            E5 - - - - - - - C#5 - - - | B4 - - - D5 - - - G#4 - - - |
+            E5 - - - A5 - - - C#6 - - - | A5 - - - F#5 - - - C#5 - - - | D5 - - - F#5 - - - A5 - - - |
+            G#5 - - - - - E5 - - - - - | C#5 - - - E5 - - - A5 - - - | G#5 - - - E5 - - - C#5 - - - |
+            F#5 - E5 - D5 - - - F#5 - - - | E5 - - - D5 - - - B4 - - -",
     }
     track {
         instrument: harp, volume: 8,
@@ -40,7 +43,11 @@ music BRIGHT_SONG {
             F#3 - . A3 - . C#4 - . A3 - . | D3 - . F#3 - . A3 - . F#3 - . |
             F#3 - . B3 - . D4 - . B3 - . | F3 - . G#3 - . C#4 - . G#3 - . |
             F#3 A3 C#4 F#4 C#4 A3 C#4 F#4 C#4 A3 C#4 A3 | D3 F3 A3 D4 A3 F3 A3 D4 A3 F3 A3 F3 |
-            A3 C#4 E4 A4 E4 C#4 E4 A4 E4 C#4 E4 C#4 | G#3 B3 D4 G#4 D4 B3 D4 G#4 D4 B3 D4 B3",
+            A3 C#4 E4 A4 E4 C#4 E4 A4 E4 C#4 E4 C#4 | G#3 B3 D4 G#4 D4 B3 D4 G#4 D4 B3 D4 B3 |
+            A3 C#4 E4 A4 E4 C#4 E4 A4 E4 C#4 E4 C#4 | F#3 A3 C#4 F#4 C#4 A3 C#4 F#4 C#4 A3 C#4 A3 |
+            D3 F#3 A3 D4 A3 F#3 A3 D4 A3 F#3 A3 F#3 | E3 G#3 B3 E4 B3 G#3 B3 E4 B3 G#3 B3 G#3 |
+            A3 C#4 E4 A4 E4 C#4 E4 A4 E4 C#4 E4 C#4 | C#4 E4 G#4 C#5 G#4 E4 G#4 C#5 G#4 E4 G#4 E4 |
+            D3 F#3 A3 D4 A3 F#3 A3 D4 A3 F#3 A3 F#3 | E3 G#3 B3 E4 B3 G#3 B3 E4 B3 G#3 B3 G#3",
     }
     track {
         instrument: bass, volume: 12,
@@ -59,7 +66,10 @@ music BRIGHT_SONG {
             F#2 - - - . . C#3 - - - . . | D2 - - - . . A2 - - - . . |
             B2 - - - . . F#3 - - - . . | C#2 - - - . . G#2 - - - . . |
             F#2 - - - . . C#3 - - - . . | D2 - - - . . A2 - - - . . |
-            A2 - - - . . E3 - - - . . | E2 - - - . . B2 - - - . .",
+            A2 - - - . . E3 - - - . . | E2 - - - . . B2 - - - . . |
+            A2 - - - . . E3 - - - . . | F#2 - - - . . C#3 - - - . . | D2 - - - . . A2 - - - . . |
+            E2 - - - . . B2 - - - . . | A2 - - - . . E3 - - - . . | C#3 - - - . . G#3 - - - . . |
+            D2 - - - . . A2 - - - . . | E2 - - - . . B2 - - - . .",
     }
     track {
         volume: 6,

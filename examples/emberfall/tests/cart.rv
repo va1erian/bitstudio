@@ -104,3 +104,21 @@ test "Marn steers without a mistake" {
         expect(has_arrived);
     }
 }
+
+test "Start holds the cart where it is until it is pressed again" {
+    take_seats(0);
+    while !ride.on { wait(1); }
+    wait(60);
+    press(start);
+    wait(1);
+    let at = ride.x;
+    let said = shouted.letters;
+    // Buttons mean nothing meanwhile.
+    press(a);
+    wait(300);
+    expect(ride.x == at && ride.lift == 0.0 && shouted.letters == said);
+    press(start);
+    wait(5);
+    expect(ride.x > at && ride.lift == 0.0);
+    while !is_over { wait(1); }
+}

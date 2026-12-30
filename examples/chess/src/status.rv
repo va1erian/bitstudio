@@ -33,13 +33,17 @@ fn show_status() {
     }
     clear_line(TOP_LINE + 2);
     if in_check() { centred(TOP_LINE + 2, "CHECK!"); }
-    centred(BOTTOM + 2, if is_human() { "A:MOVE  B:BACK  C+PAD:LOOK" } else { "C+PAD:LOOK  START:LEAVE" });
+    show_buttons();
+}
+
+fn show_buttons() {
+    centred(BOTTOM + 2, if is_human() { "A:MOVE  B:BACK  C+PAD:LOOK" } else { "C+PAD:LOOK  START:PAUSE" });
 }
 
 fn show_thinking() {
     centred(BOTTOM, "I AM THINKING...");
     // Against a player the camera has to wait, see may_steer.
-    if players != Players::Nobody { centred(BOTTOM + 2, "START:LEAVE"); }
+    if players != Players::Nobody { centred(BOTTOM + 2, "START:PAUSE"); }
 }
 
 fn show_square() {
@@ -56,7 +60,11 @@ fn ask_kind() -> u8 {
     loop {
         front.text(LEFT + 11, BOTTOM, KIND_NAMES[kind]);
         wait(1);
-        if confirmed() { return kind; }
+        if confirmed() {
+            // Nothing went on here for which one would need a pause.
+            asked = false;
+            return kind;
+        }
         if pad.pressed.left || pad2.pressed.left {
             kind = if kind == KNIGHT { QUEEN } else { kind - 1 };
             play(TICK);
@@ -69,16 +77,21 @@ fn ask_kind() -> u8 {
     QUEEN
 }
 
-fn wants_to_leave() -> bool {
-    centred(BOTTOM, "LEAVE THIS GAME?");
+// A pause, until somebody goes on or leaves. Gives whether the game goes on. Whoever calls
+// it writes the two lines again.
+fn rest() -> bool {
+    set_music_volume(5);
+    centred(BOTTOM, "PAUSED. LEAVE THIS GAME?");
     centred(BOTTOM + 2, "A:YES   B:NO");
     wait(1);
-    while !confirmed() && !cancelled() { wait(1); }
-    let yes = pad.pressed.a || pad2.pressed.a;
-    show_status();
+    while !confirmed() && !cancelled() && !pad.pressed.start { wait(1); }
+    let goes_on = !confirmed();
+    set_music_volume(15);
     clear_line(BOTTOM);
+    // The button that ended it means nothing else.
     wait(1);
-    yes
+    asked = false;
+    goes_on
 }
 
 fn show_end(end: Outcome) {

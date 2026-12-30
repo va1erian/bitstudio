@@ -1,6 +1,7 @@
 // Clay Rally: a race through a countryside made of 3D models, rendered beforehand.
 //
 // main.rv      the title, a race and its results, one after the other
+// rest.rv      a pause
 // places.rv    the tracks
 // world.rv     the world on the playfields, drawn at the edges as the camera moves
 // camera.rv    where one looks
@@ -49,8 +50,9 @@ let HIGH: i16 = 28;
 // Frames that the title waits before it shows a race without a player.
 let PATIENCE: u16 = 600;
 
-// Grid: the cars wait for the start. Race: they drive.
-enum Mode { Pause, Grid, Race }
+// Pause: there is no race. Grid: the cars wait for the start. Race: they drive. Rest: they
+// stand still until the player goes on.
+enum Mode { Pause, Grid, Race, Rest }
 
 let mut mode: Mode = Mode::Pause;
 
@@ -151,9 +153,9 @@ fn race() {
     }
 }
 
-// A player leaves a race with Start, and a demonstration ends with any button.
+// A player leaves a race from a pause, and a demonstration ends with any button.
 fn given_up() -> bool {
-    if player.drives { pad.pressed.start } else { any_pressed() }
+    if player.drives { pad.pressed.start && !rest() } else { any_pressed() }
 }
 
 fn any_pressed() -> bool {

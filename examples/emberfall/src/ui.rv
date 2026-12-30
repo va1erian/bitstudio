@@ -336,6 +336,16 @@ fn lights_on() {
     screen.fade(full_light() as u8);
 }
 
+// Start where the player has to be quick: all waits in half the light until Start again.
+// Elsewhere the menu does for a pause, or nothing goes on without the player.
+fn rest_until_start(light: i16) {
+    screen.fade((light / 2) as u8);
+    wait(1);
+    while !pad.pressed.start { wait(1); }
+    screen.fade(light as u8);
+    wait(1);
+}
+
 fn fade_in() {
     dark = false;
     for i in 0..8 {

@@ -3,7 +3,7 @@
 // Two yellow ones, two orange ones, and two white lines.
 let SPARKS = image("gfx/sparks.png", 8, 8);
 
-system show_sparks if mode == Mode::Race {
+system show_sparks if is_seen() {
     // Which pair: they flicker.
     let flicker = (frames >> 1 & 1) as u8;
     if player.drives && air[0] == 0 { spark_player(flicker); }

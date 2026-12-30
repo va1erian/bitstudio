@@ -74,10 +74,10 @@ fn land(e: Entity, car: u16) {
     }
 }
 
-system fly if mode == Mode::Race {
+system fly if is_seen() {
     for i in 0..CARS {
         if air[i] > 0 {
-            air[i] -= 1;
+            if mode == Mode::Race { air[i] -= 1; }
             screen.draw(SHADOW, 0, on_screen_x(i) - 6, on_screen_y(i) - 3, 0);
         }
     }

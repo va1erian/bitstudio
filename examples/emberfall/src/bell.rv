@@ -68,6 +68,7 @@ fn ring_him_in() -> i16 {
     strait.light = STROKE;
     wait(50);
     while strait.y < MOUTH {
+        if pad.pressed.start { rest_until_start(SHOWN_LIGHT[strait.light - GLOOM] as i16); }
         listen();
         float();
         dim();

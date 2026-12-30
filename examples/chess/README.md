@@ -9,10 +9,10 @@ Chess on a board that turns in space, against the computer or a friend.
 | B | put the piece back |
 | C + left, right | turn the board |
 | C + up, down | look at it from higher up or further down |
-| Start | leave the game |
+| Start | pause, and leave the game from there |
 
 The camera stays where it is while the computer thinks about its answer. In a game
-that you only watch, it can always move.
+that you only watch, it can always move. A pause while it thinks does not cut its time short.
 
 In the title, up and down choose a line, and left and right change it: who plays
 which side, and the level. With two players, either pad moves, and the board turns to

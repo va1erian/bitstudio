@@ -37,6 +37,7 @@ fn until(frame: u16) {
 // Leaves a race that somebody drives.
 fn leave_race() {
     press(start);
+    press(c);
     while script.running { wait(1); }
 }
 

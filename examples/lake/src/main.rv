@@ -2,7 +2,8 @@
 // has for one.
 //
 // A small book: a cover, and three pictures that a script goes through. On the cover, A
-// opens it, and in the book A turns the page at once.
+// opens it, and in the book A turns the page at once and Start
+// holds the hour.
 
 let DAWN = picture("gfx/dawn.png");
 let NOON = picture("gfx/noon.png");
@@ -56,8 +57,17 @@ fn stay() {
     while left > 0 && !pad.pressed.a {
         wait(1);
         left -= 1;
+        if pad.pressed.start { hold_the_hour(); }
     }
     go();
+}
+
+// It is dusky until Start is pressed again.
+fn hold_the_hour() {
+    screen.fade(8);
+    wait(1);
+    while !pad.pressed.start { wait(1); }
+    screen.fade(15);
 }
 
 fn come() {
