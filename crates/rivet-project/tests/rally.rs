@@ -7,6 +7,8 @@ mod laps;
 mod lying;
 #[path = "rally/people.rs"]
 mod people;
+#[path = "rally/rest.rs"]
+mod rest;
 #[path = "rally/scenery.rs"]
 mod scenery;
 #[path = "rally/slides.rs"]

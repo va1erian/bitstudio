@@ -52,7 +52,7 @@ let mut time_left: u16 = 0;
 
 fn breathe() {
     wait(1);
-    if asked {
+    if asked && !leaves {
         rest_in_thought();
         if leaves { time_left = 0; }
         // The pause is not a part of the time to think.

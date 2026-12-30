@@ -11,7 +11,7 @@ The red car is yours. If nobody presses a button, the title shows a race by itse
 | A alone | brake, then go back |
 | C | use the item |
 | left, right | steer; in the air, spin; on the title, choose the track |
-| Start | start, or pause the race; C leaves it from there |
+| Start | start, or pause the race; C, or Y on a Super Nintendo, leaves it from there |
 
 At full speed the car does not get around a corner by steering. A drift does. The tail breaks out and the car slides on for
 a moment before it follows its nose, so begin it early, and steer against it if the tail comes too far around. A drift through

@@ -13,7 +13,8 @@ fn rest() -> bool {
     mode = Mode::Rest;
     set_music_volume(5);
     write_in_the_middle(PAUSED_ROW, "PAUSED");
-    write_in_the_middle(LEAVE_ROW, "C: LEAVE");
+    // The pad of a Super Nintendo has no C: Y is in its place there.
+    write_in_the_middle(LEAVE_ROW, if target.snes { "Y: LEAVE" } else { "C: LEAVE" });
     wait(1);
     while !pad.pressed.start && !pad.pressed.c { wait(1); }
     let goes_on = pad.pressed.start;

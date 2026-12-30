@@ -45,3 +45,18 @@ test "whoever chooses a move goes on where they were" {
     wait(5);
     expect(cursor == 0x24);
 }
+
+test "whoever leaves is not asked again while the thought ends" {
+    level = 3;
+    players = Players::Black;
+    run(game);
+    while mode != Mode::Think { wait(1); }
+    // Its first ply, which is always looked at to the end.
+    asked = true;
+    while time_left == 0 { wait(1); }
+    wait(3);
+    press(a);
+    asked = true;
+    wait(120);
+    expect(leaves && mode == Mode::Title);
+}
