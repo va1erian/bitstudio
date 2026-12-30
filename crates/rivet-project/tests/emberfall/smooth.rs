@@ -1,14 +1,15 @@
 //! Walking keeps up with the screen: the consoles count the frames that come late.
 
 use rivet_machine::{Button, Machine, Pad};
-use rivet_project::{Target, Unsaved};
+use rivet_project::{Game, Target, Unsaved};
+use std::thread;
 
 /// Ten cells of 16 pixels at 2 pixels in a frame.
 const STEPS: u32 = 80;
 
 /// Straight free ways, long enough for the camera to move all the time: the area, what
 /// is set before, the cell to start at, and the way out and back.
-const WAYS: [(&str, &str, i16, i16, [Button; 2]); 14] = [
+const WAYS: [(&str, &str, i16, i16, [Button; 2]); 15] = [
     ("Village", "", 21, 17, [Button::Down, Button::Up]),
     (
         "Village",
@@ -23,6 +24,14 @@ const WAYS: [(&str, &str, i16, i16, [Button; 2]); 14] = [
         "set(Flag::TrustWon); set(Flag::FlameBack);",
         20,
         17,
+        [Button::Up, Button::Down],
+    ),
+    // The other city with a fire in its bowl.
+    (
+        "Hearthrow",
+        "set(Flag::HearthSeen); set(Flag::VailComes);",
+        23,
+        33,
         [Button::Up, Button::Down],
     ),
     ("Castle", "", 14, 9, [Button::Down, Button::Up]),
@@ -77,9 +86,16 @@ const WAYS: [(&str, &str, i16, i16, [Button; 2]); 14] = [
     ("Tower", LIT, 6, 78, [Button::Up, Button::Down]),
 ];
 
+/// How many frames later than the first time the party sets off. That decides where the
+/// villagers are, and which frames of the console the work of a step falls into: a way that is
+/// smooth from one of them alone was only lucky. Both odd and even ones, as feet and what comes
+/// near take turns.
+const LATER: [u32; 4] = [0, 1, 12, 23];
+
 const LIT: &str = "set(Flag::TowerSeen); glow = 5; set(Flag::MirrorLit);";
 
-fn party_at(target: Target, area: &str, before: &str, x: i16, y: i16) -> Box<dyn Machine> {
+/// The game that begins with a party in a cell of an area.
+fn party_in(target: Target, area: &str, before: &str, x: i16, y: i16) -> Game {
     let opening = format!(
         "fn opening() {{
             party.size = 3;
@@ -100,8 +116,13 @@ fn party_at(target: Target, area: &str, before: &str, x: i16, y: i16) -> Box<dyn
         ("src/main.rv".to_owned(), main.into_bytes()),
         ("src/walk.rv".to_owned(), quiet.into_bytes()),
     ]);
-    let mut machine = super::built(target, unsaved);
-    for _ in 0..240 {
+    super::built_game(target, &unsaved)
+}
+
+/// The game when the party is there and has waited for so many frames more.
+fn waited(game: &Game, later: u32) -> Box<dyn Machine> {
+    let mut machine = game.machine().expect("it loads");
+    for _ in 0..240 + later {
         machine.step([Pad(0); 2]).expect("it runs");
     }
     machine
@@ -131,16 +152,28 @@ fn frames_to_walk(machine: &mut dyn Machine, way: Button) -> u32 {
     frames
 }
 
-/// At most `most` frames may pass for each way of `STEPS`.
-fn walks_in(target: Target, most: u32) {
+/// At most `most` frames may pass for each way of `STEPS`, whenever the party sets off.
+fn walks_in(target: Target, most: u32, starts: &[u32]) {
     let mut slow = Vec::new();
     for (area, before, x, y, ways) in WAYS {
-        let mut machine = party_at(target, area, before, x, y);
-        for way in ways {
-            let frames = frames_to_walk(machine.as_mut(), way);
-            println!("{area} {before} {way:?}: {frames}");
-            if frames > most {
-                slow.push(format!("{area} {before} {way:?}: {frames}"));
+        let game = party_in(target, area, before, x, y);
+        let game = &game;
+        let walked = move |later| {
+            let mut machine = waited(game, later);
+            ways.map(|way| frames_to_walk(machine.as_mut(), way))
+        };
+        let all: Vec<[u32; 2]> = thread::scope(|scope| {
+            let start = |&later| scope.spawn(move || walked(later));
+            let walks: Vec<_> = starts.iter().map(start).collect();
+            let ends = walks.into_iter().map(|walk| walk.join().expect("a walk"));
+            ends.collect()
+        });
+        for (&later, frames) in starts.iter().zip(all) {
+            for (way, frames) in ways.into_iter().zip(frames) {
+                println!("{area} {before} {way:?}, {later} later: {frames}");
+                if frames > most {
+                    slow.push(format!("{area} {before} {way:?}, {later} later: {frames}"));
+                }
             }
         }
     }
@@ -150,15 +183,15 @@ fn walks_in(target: Target, most: u32) {
 /// The PC is never late, so this is a test of the ways.
 #[test]
 fn the_ways_are_free() {
-    walks_in(Target::Pc, STEPS);
+    walks_in(Target::Pc, STEPS, &[0]);
 }
 
 #[test]
 fn walking_is_not_late_on_the_mega_drive() {
-    walks_in(Target::MegaDrive, STEPS + 1);
+    walks_in(Target::MegaDrive, STEPS + 1, &LATER);
 }
 
 #[test]
 fn walking_is_not_late_on_the_super_nintendo() {
-    walks_in(Target::Snes, STEPS + 1);
+    walks_in(Target::Snes, STEPS + 1, &LATER);
 }

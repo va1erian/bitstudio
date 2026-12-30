@@ -38,7 +38,6 @@ fn draw_strip(cells: i16) {
         draw_cells(x, y, w, h);
     } else {
         draw_as_mapped(x, y, w, h);
-        if burning { draw_bowl(x, y, w, h); }
     }
     // What the ushers see is marked over that.
     if here == Area::Saloon && is_sneaking() { mark_strip(x, y, strip.across, count); }
@@ -74,11 +73,15 @@ fn draw_as_mapped(x: i16, y: i16, w: i16, h: i16) {
 
 fn draw_mapped_tops(x: i16, y: i16, w: i16, h: i16) {
     front.part_over(x, y, w, h, map_here, sheet_here().from(TOPS[here]));
+    if burning { draw_bowl(x, y, w, h); }
 }
 
-// The rows with the bowl of a brazier, whose fire is in front of it.
+// What of the bowl of a brazier is in that part: its fire is in front of it. Only its own cells,
+// and as the map has them: a whole row of `draw_cell` takes a Super Nintendo a fifth of a frame.
 fn draw_bowl(x: i16, y: i16, w: i16, h: i16) {
-    for row in y..y + h {
-        if row >> 1 == bowl_row() { draw_cells(x, row, w, 1); }
-    }
+    let left = x.max(bowl_left());
+    let top = y.max(bowl_top());
+    let wide = (x + w).min(bowl_left() + BOWL_WIDE) - left;
+    let high = (y + h).min(bowl_top() + BOWL_HIGH) - top;
+    if wide > 0 && high > 0 { front.part(left, top, wide, high, map_here, sheet_here().from(TOPS[here])); }
 }

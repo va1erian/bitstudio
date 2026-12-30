@@ -28,20 +28,21 @@ fn light_brazier(x: i16, y: i16) -> Entity {
 
 let mut flame: Entity = none;
 
-// The rows of 16 pixels that the fires of the two bowls burn in, here and in Hearthrow, and
-// their first tiles.
-let BOWL_ROW: i16 = 12;
+// The first tiles of the two bowls that a fire burns in, here and in Hearthrow, and how many
+// tiles each of them has.
 let BOWL_LEFT: i16 = 41;
-let NORTH_BOWL_ROW: i16 = 23;
+let BOWL_TOP: i16 = 24;
 let NORTH_BOWL_LEFT: i16 = 39;
+let NORTH_BOWL_TOP: i16 = 46;
+let BOWL_WIDE: i16 = 6;
+let BOWL_HIGH: i16 = 2;
 
-fn bowl_row() -> i16 { if here == Area::Hearthrow { NORTH_BOWL_ROW } else { BOWL_ROW } }
+fn bowl_left() -> i16 { if here == Area::Hearthrow { NORTH_BOWL_LEFT } else { BOWL_LEFT } }
+
+fn bowl_top() -> i16 { if here == Area::Hearthrow { NORTH_BOWL_TOP } else { BOWL_TOP } }
 
 // Whether a tile of the city is of the bowl of its brazier.
-fn in_bowl(x: i16, y: i16) -> bool {
-    let left = if here == Area::Hearthrow { NORTH_BOWL_LEFT } else { BOWL_LEFT };
-    y >> 1 == bowl_row() && x >= left && x <= left + 5
-}
+fn in_bowl(x: i16, y: i16) -> bool { covers(bowl_left(), bowl_top(), BOWL_WIDE, BOWL_HIGH, x, y) }
 
 system flicker if here == Area::Village && view == View::Explore && is(Flag::FlameBack) {
     if flame.has(At) { flame[Sprite].frame = ((screen.ticks >> 3) % 3) as u8; }

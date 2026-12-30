@@ -92,3 +92,54 @@ fn a_closed_menu_gives_the_tops_back() {
         assert!(machine.picture() == before, "{}", target.title());
     }
 }
+
+/// The pictures of the time in which the fires of both bowls have shown all that they do.
+fn fires(machine: &mut dyn Machine) -> Vec<Vec<u8>> {
+    let mut pictures = Vec::new();
+    for _ in 0..48 {
+        run(machine, None, 1);
+        pictures.push(machine.picture().to_vec());
+    }
+    pictures
+}
+
+/// Until a walk of the script below has begun and is over, but not yet the wait behind it.
+fn there_and_back(machine: &mut dyn Machine, at_first: &[Vec<u8>]) {
+    let left = (0..400).any(|_| {
+        run(machine, None, 1);
+        !at_first.iter().any(|picture| picture == machine.picture())
+    });
+    assert!(left, "nobody went away");
+    run(machine, None, 320);
+}
+
+/// What comes into sight on the way is drawn in parts, and there a bowl is a case of its own.
+#[test]
+fn a_burning_bowl_looks_the_same_to_whoever_comes_back() {
+    let village = "set(Flag::FlameBack); enter_area(Area::Village, 21, 17, Dir::Down);
+        things.clear(); light_brazier(336, 208);";
+    let hearthrow = "set(Flag::HearthSeen); set(Flag::VailComes);
+        enter_area(Area::Hearthrow, 21, 26, Dir::Down); things.clear();";
+    for (city, enter) in [("Emberfall", village), ("Hearthrow", hearthrow)] {
+        // Nobody else is there, and nobody is seen.
+        let opening = format!(
+            "{enter} for (e: Entity, Person) {{ e.remove(Sprite); }}
+            lights_on(); wait(250);
+            walk(leader, Dir::Down, 16); walk(leader, Dir::Up, 16); wait(400);
+            walk(leader, Dir::Left, 16); walk(leader, Dir::Right, 16); wait(400);
+            walk(leader, Dir::Right, 16); walk(leader, Dir::Left, 16); wait(30000);"
+        );
+        for target in MACHINES {
+            let mut machine = opens_with(target, &opening, "");
+            run(machine.as_mut(), None, STARTING);
+            let at_first = fires(machine.as_mut());
+            for way in ["below", "the left", "the right"] {
+                there_and_back(machine.as_mut(), &at_first);
+                let same = fires(machine.as_mut())
+                    .iter()
+                    .all(|picture| at_first.contains(picture));
+                assert!(same, "{}: {city}, from {way}", target.title());
+            }
+        }
+    }
+}
