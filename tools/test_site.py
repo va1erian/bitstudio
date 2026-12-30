@@ -11,6 +11,8 @@ import sys
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 import build_site
 from playwright.sync_api import Browser, CDPSession, Page, sync_playwright
@@ -137,6 +139,13 @@ def keeps_sound(page: Page) -> None:
         # The queue settles where the bent speed makes up for the drift: 40%
         # off its 2400 here, less what was played since the last block.
         check(700 < waiting < 3500, f"{waiting / 48:.0f} ms of sound wait after a stall")
+
+
+def leads_somewhere(page: Page) -> None:
+    links = page.eval_on_selector_all("[href], [src]", "all => all.map((one) => one.href || one.src)")
+    files = {link.split("?")[0] for link in links if link.startswith("file:")}
+    lost = [file for file in files if not pathlib.Path(url2pathname(urlsplit(file).path)).exists()]
+    check(bool(files) and not lost, f"all links of the first page lead somewhere {lost or ''}")
 
 
 def plays(page: Page) -> None:
@@ -301,6 +310,8 @@ def main() -> int:
         for test in (keeps_time, keeps_sound):
             with opened(browser) as page:
                 test(page)
+        with opened(browser, (SITE / "index.html").as_uri()) as page:
+            leads_somewhere(page)
         for name in ("brick-storm", "emberfall", "copper-coast",
                      "clay-rally", "lawn-rally", "tether", "hard-landing", "sphere-world"):
             with opened(browser, (SITE / f"{name}.html").as_uri()) as page:
