@@ -131,6 +131,7 @@ fn hold_the_rudder() {
     open_helm(-60 * 4);
     helm.pull = 2;
     while helm.way < HELM_WAY {
+        if pad.pressed.start { rest_until_start(full_light()); }
         if screen.ticks & 63 == 0 { helm.pull = 1 + random(4) as i16; }
         helm.lamp -= helm.pull;
         if pad.right { helm.lamp += 6; }
@@ -152,6 +153,7 @@ let NORTH_WAY: i16 = 300;
 fn let_her_steer() {
     open_helm(70 * 4);
     while helm.way < NORTH_WAY {
+        if pad.pressed.start { rest_until_start(full_light()); }
         if pad.right || pad.left { helm.lamp = (helm.lamp + if pad.right { 5 } else { -5 }).clamp(-HELM_WIDE, HELM_WIDE); }
         else if helm.lamp > 0 { helm.lamp -= 2; }
         else if helm.lamp < 0 { helm.lamp += 2; }

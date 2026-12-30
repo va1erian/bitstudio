@@ -3,12 +3,61 @@
 // Each lamp that burns brings in a layer.
 music EVENING {
     speed: 10,
-    track { instrument: strings, volume: 11, notes: "D3 - - - - - - - | A#2 - - - - - - - | F3 - - - - - - - | C3 - - - - - - -" }
-    track { instrument: strings, volume: 10, notes: "A3 - - - - - - - | F3 - - - - - - - | A3 - - - - - - - | G3 - - - - - - -" }
-    track { layer: 1, instrument: harp, volume: 12, notes: "D4 F4 A4 D5 A4 F4 D4 . | A#3 D4 F4 A#4 F4 D4 A#3 . | F4 A4 C5 F5 C5 A4 F4 . | C4 E4 G4 C5 G4 E4 C4 ." }
-    track { layer: 2, instrument: flute, volume: 12, vibrato: 3, notes: "A5 - - . G5 - F5 - | D5 - - - - - . . | C5 - - . D5 - F5 - | G5 - - E5 - - . ." }
-    track { layer: 3, instrument: bass, volume: 13, notes: "D2 - - D2 - - A2 - | A#1 - - A#1 - - F2 - | F2 - - F2 - - C2 - | C2 - - C2 - - E2 -" }
-    track { layer: 3, instrument: bell, volume: 9, notes: ". . . . . . A5 - | . . . . . . . . | . . . . . . F5 - | . . . . G5 - - -" }
+    track { instrument: strings, volume: 11, notes: "D3 - - - - - - - | A#2 - - - - - - - | F3 - - - - - - - | C3 - - - - - - - |
+            D3 - - - - - - - | A#2 - - - - - - - | F3 - - - - - - - | C3 - - - - - - - | G3 - - - - - - - |
+            D3 - - - - - - - | A#2 - - - - - - - | F3 - - - - - - - | G3 - - - - - - - | D3 - - - - - - - |
+            A2 - - - - - - - | A2 - - - - - - - | D3 - - - - - - - | A#2 - - - - - - - | F3 - - - - - - - |
+            C3 - - - - - - - | D3 - - - - - - - | A#2 - - - - - - - | F3 - - - - - - - | C3 - - - - - - - |
+            F3 - - - - - - - | C3 - - - - - - - | D3 - - - - - - - | A#2 - - - - - - - | F3 - - - - - - - |
+            C3 - - - - - - - | G3 - - - - - - - | A2 - - - - - - - | D3 - - - - - - - | A#2 - - - - - - - |
+            F3 - - - - - - - | C3 - - - - - - - | D3 - - - - - - - | A#2 - - - - - - - | F3 - - - - - - - |
+            C3 - - - - - - -" }
+    track { instrument: strings, volume: 10, notes: "A3 - - - - - - - | F3 - - - - - - - | A3 - - - - - - - | G3 - - - - - - - |
+            A3 - - - - - - - | A#3 - - - - - - - | A3 - - - - - - - | G3 - - - - - - - | A#3 - - - - - - - |
+            A3 - - - - - - - | A#3 - - - - - - - | A3 - - - - - - - | A#3 - - - - - - - | A3 - - - - - - - |
+            A3 - - - - - - - | A3 - - - - - - - | A3 - - - - - - - | F3 - - - - - - - | A3 - - - - - - - |
+            G3 - - - - - - - | A3 - - - - - - - | A#3 - - - - - - - | A3 - - - - - - - | G3 - - - - - - - |
+            A3 - - - - - - - | G3 - - - - - - - | A3 - - - - - - - | A#3 - - - - - - - | A3 - - - - - - - |
+            G3 - - - - - - - | A#3 - - - - - - - | A3 - - - - - - - | A3 - - - - - - - | F3 - - - - - - - |
+            A3 - - - - - - - | G3 - - - - - - - | A3 - - - - - - - | A#3 - - - - - - - | A3 - - - - - - - |
+            G3 - - - - - - -" }
+    track { layer: 1, instrument: harp, volume: 12, notes: "D4 F4 A4 D5 A4 F4 D4 . | A#3 D4 F4 A#4 F4 D4 A#3 . | F4 A4 C5 F5 C5 A4 F4 . | C4 E4 G4 C5 G4 E4 C4 . |
+            D4 F4 A4 D5 A4 F4 D4 . | A#3 D4 F4 A#4 F4 D4 A#3 . | F4 A4 C5 F5 C5 A4 F4 . | C4 E4 G4 C5 G4 E4 C4 . |
+            G4 A#4 D5 G5 D5 A#4 G4 . | D4 F4 A4 D5 A4 F4 D4 . | A#3 D4 F4 A#4 F4 D4 A#3 . | F4 A4 C5 F5 C5 A4 F4 . |
+            G4 A#4 D5 G5 D5 A#4 G4 . | D4 F4 A4 D5 A4 F4 D4 . | A3 C#4 E4 A4 E4 C#4 A3 . | A3 C#4 E4 A4 E4 C#4 A3 . |
+            D4 F4 A4 D5 A4 F4 D4 . | A#3 D4 F4 A#4 F4 D4 A#3 . | F4 A4 C5 F5 C5 A4 F4 . | C4 E4 G4 C5 G4 E4 C4 . |
+            D4 F4 A4 D5 A4 F4 D4 . | A#3 D4 F4 A#4 F4 D4 A#3 . | F4 A4 C5 F5 C5 A4 F4 . | C4 E4 G4 C5 G4 E4 C4 . |
+            F4 A4 C5 F5 C5 A4 F4 . | C4 E4 G4 C5 G4 E4 C4 . | D4 F4 A4 D5 A4 F4 D4 . | A#3 D4 F4 A#4 F4 D4 A#3 . |
+            F4 A4 C5 F5 C5 A4 F4 . | C4 E4 G4 C5 G4 E4 C4 . | G4 A#4 D5 G5 D5 A#4 G4 . | A3 C#4 E4 A4 E4 C#4 A3 . |
+            D4 F4 A4 D5 A4 F4 D4 . | A#3 D4 F4 A#4 F4 D4 A#3 . | F4 A4 C5 F5 C5 A4 F4 . | C4 E4 G4 C5 G4 E4 C4 . |
+            D4 F4 A4 D5 A4 F4 D4 . | A#3 D4 F4 A#4 F4 D4 A#3 . | F4 A4 C5 F5 C5 A4 F4 . | C4 E4 G4 C5 G4 E4 C4 ." }
+    track { layer: 2, instrument: flute, volume: 12, vibrato: 3, notes: "A5 - - . G5 - F5 - | D5 - - - - - . . | C5 - - . D5 - F5 - | G5 - - E5 - - . . |
+            F5 - - E5 D5 - - - | D5 - C5 - A#4 - - - | A4 - C5 - F5 - - - | E5 - - D5 C5 - - . | A#5 - - A5 G5 - - - |
+            A5 - - - F5 - D5 - | D5 - F5 - A#5 - - - | A5 - - - - - . . | G5 - - A5 A#5 - - - | A5 - F5 - D5 - - - |
+            C#5 - E5 - A5 - - - | A5 - E5 - C#5 - . . | A5 - - . G5 - F5 - | D5 - - - - - . . | C5 - - . D5 - F5 - |
+            G5 - - E5 - - . . | F5 - - E5 D5 - - - | D5 - C5 - A#4 - - - | A4 - C5 - F5 - - - | E5 - - D5 C5 - - . |
+            C5 - - - F5 - - - | E5 - - - G5 - - - | F5 - E5 - D5 - - - | D5 - F5 - A#4 - - - | A5 - - - F5 - C5 - |
+            G5 - - - E5 - C5 - | A#4 - D5 - G5 - - - | E5 - D5 - C#5 - . . | A5 - - . G5 - F5 - | D5 - - - - - . . |
+            C5 - - . D5 - F5 - | G5 - - E5 - - . . | A5 - - - D5 - F5 - | F5 - D5 - A#4 - - - | C5 - F5 - A5 - - - |
+            G5 - E5 - C5 - . ." }
+    track { layer: 3, instrument: bass, volume: 13, notes: "D2 - - D2 - - A2 - | A#1 - - A#1 - - F2 - | F2 - - F2 - - C2 - | C2 - - C2 - - E2 - |
+            D2 - - D2 - - A2 - | A#1 - - A#1 - - F2 - | F2 - - F2 - - C2 - | C2 - - C2 - - G2 - | G2 - - G2 - - D2 - |
+            D2 - - D2 - - A2 - | A#1 - - A#1 - - F2 - | F2 - - F2 - - C2 - | G2 - - G2 - - D2 - | D2 - - D2 - - A2 - |
+            A1 - - A1 - - E2 - | A1 - - A1 - - E2 - | D2 - - D2 - - A2 - | A#1 - - A#1 - - F2 - | F2 - - F2 - - C2 - |
+            C2 - - C2 - - E2 - | D2 - - D2 - - A2 - | A#1 - - A#1 - - F2 - | F2 - - F2 - - C2 - | C2 - - C2 - - G2 - |
+            F2 - - F2 - - C2 - | C2 - - C2 - - G2 - | D2 - - D2 - - A2 - | A#1 - - A#1 - - F2 - | F2 - - F2 - - C2 - |
+            C2 - - C2 - - G2 - | G2 - - G2 - - D2 - | A1 - - A1 - - E2 - | D2 - - D2 - - A2 - | A#1 - - A#1 - - F2 - |
+            F2 - - F2 - - C2 - | C2 - - C2 - - E2 - | D2 - - D2 - - A2 - | A#1 - - A#1 - - F2 - | F2 - - F2 - - C2 - |
+            C2 - - C2 - - G2 -" }
+    track { layer: 3, instrument: bell, volume: 9, notes: ". . . . . . A5 - | . . . . . . . . | . . . . . . F5 - | . . . . G5 - - - |
+            . . . . . . A5 - | . . . . . . . . | . . . . . . C6 - | . . . . . . . . | . . . . . . A#5 - |
+            . . . . . . . . | . . . . . . A#5 - | . . . . . . . . | . . . . . . A#5 - | . . . . . . . . |
+            . . . . . . C#6 - | . . . . . . . . | . . . . . . A5 - | . . . . . . . . | . . . . . . F5 - |
+            . . . . G5 - - - | . . . . . . A5 - | . . . . . . . . | . . . . . . C6 - | . . . . . . . . |
+            . . . . . . C6 - | . . . . . . . . | . . . . . . A5 - | . . . . . . . . | . . . . . . C6 - |
+            . . . . . . . . | . . . . . . A#5 - | . . . . . . . . | . . . . . . A5 - | . . . . . . . . |
+            . . . . . . F5 - | . . . . G5 - - - | . . . . . . A5 - | . . . . . . . . | . . . . . . C6 - |
+            . . . . . . . ." }
 }
 
 // Grass underfoot, a hand at the lantern, a wick that catches, and a flame.

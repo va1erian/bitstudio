@@ -1,0 +1,37 @@
+// A pause: everything stands still where it is, and can still be seen.
+
+// The rows of the world with the words, from the first one that is drawn on. They are below
+// the signs of `hud.rv` and above the player's car, and tops there are over sprites.
+let PAUSED_ROW: i16 = FLAT + 1;
+let LEAVE_ROW: i16 = FLAT + 3;
+
+// A race goes on, or rests: what is drawn in each frame is there.
+fn is_seen() -> bool { mode == Mode::Race || mode == Mode::Rest }
+
+// Until Start is pressed again, or C, which leaves the race. Gives whether it goes on.
+fn rest() -> bool {
+    mode = Mode::Rest;
+    set_music_volume(5);
+    write_in_the_middle(PAUSED_ROW, "PAUSED");
+    write_in_the_middle(LEAVE_ROW, "C: LEAVE");
+    wait(1);
+    while !pad.pressed.start && !pad.pressed.c { wait(1); }
+    let goes_on = pad.pressed.start;
+    set_music_volume(15);
+    if goes_on {
+        uncover(PAUSED_ROW);
+        uncover(LEAVE_ROW);
+        mode = Mode::Race;
+    }
+    goes_on
+}
+
+fn write_in_the_middle(row: i16, words: text) {
+    front.text((view.x >> 3) - words.len() / 2, drawn.row + row, words);
+}
+
+// Draws what stands there in the world again.
+fn uncover(row: i16) {
+    draw_across(drawn.row + row, 0, DRAWN_WIDE, Part::HighTops);
+    lie_on_row(drawn.row + row);
+}

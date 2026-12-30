@@ -33,3 +33,24 @@ test "nobody walks through walls or crates" {
     // One got as far as the walls.
     expect(farthest >= 10.0);
 }
+
+test "nothing moves in a pause" {
+    begin();
+    wait(30);
+    hold(up);
+    wait(5);
+    press(start);
+    wait(1);
+    let at = camera.at;
+    let far = sight;
+    let mut near: fix = 0.0;
+    for (pos: Pos, Wisp) { near += pos.at.x + pos.at.z; }
+    wait(120);
+    let mut now: fix = 0.0;
+    for (pos: Pos, Wisp) { now += pos.at.x + pos.at.z; }
+    expect(camera.at == at && sight == far && now == near);
+    press(start);
+    wait(30);
+    expect(camera.at != at && sight < far);
+    release(up);
+}

@@ -1,0 +1,49 @@
+// A pause of a race: nothing moves in it, and afterwards nothing is left of it.
+
+let mut before: [tile; 40] = [blank; 40];
+let mut was_x: [i16; 6] = [0; 6];
+let mut was_y: [i16; 6] = [0; 6];
+
+fn tile_under_words(i: i16) -> tile {
+    front.get((view.x >> 3) - 5 + i % 10, drawn.row + PAUSED_ROW - 1 + i / 10)
+}
+
+test "a race stands still in a pause and goes on" {
+    begin_race(0, true);
+    hold(b);
+    until(400);
+    for i in 0..40 { before[i as u16] = tile_under_words(i); }
+    press(start);
+    expect(mode == Mode::Rest);
+    expect(before[13] != tile_under_words(13));
+    for i in 0..CARS { was_x[i] = place_x[i]; was_y[i] = place_y[i]; }
+    let tenths = clock.tenths;
+    let was = frames;
+    wait(90);
+    for i in 0..CARS { expect(place_x[i] == was_x[i] && place_y[i] == was_y[i]); }
+    expect(clock.tenths == tenths && frames == was);
+    release(b);
+    pad_goes_on();
+    expect(frames == was);
+    for i in 0..40 { expect(before[i as u16] == tile_under_words(i)); }
+    wait(30);
+    expect(place_x[0] != was_x[0] || place_y[0] != was_y[0]);
+    leave_race();
+}
+
+fn pad_goes_on() {
+    hold(start);
+    while mode == Mode::Rest { wait(1); }
+    release(start);
+}
+
+test "C leaves a race from a pause only" {
+    begin_race(0, true);
+    press(c);
+    wait(5);
+    expect(script.running && mode == Mode::Race);
+    press(start);
+    press(c);
+    wait(2);
+    expect(!script.running);
+}

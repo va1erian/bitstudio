@@ -13,7 +13,7 @@ let NAMES: [text; 7] = [
     "CUBE      ", "SPHERE    ", "TORUS     ", "OCTAHEDRON", "RINGS     ", "LATTICE   ", "HOURGLASS ",
 ];
 
-let WORDS: text = "SPHERE WORLD ... 64 BALLS, EACH A SPRITE OF THE RIGHT SIZE, SORTED BY DEPTH ... ONE PROGRAM FOR THE MEGA DRIVE, THE SUPER NINTENDO, THE PC AND THE BROWSER, WRITTEN IN RIVET ... PRESS A FOR THE NEXT SHAPE ...          ";
+let WORDS: text = "SPHERE WORLD ... 64 BALLS, EACH A SPRITE OF THE RIGHT SIZE, SORTED BY DEPTH ... ONE PROGRAM FOR THE MEGA DRIVE, THE SUPER NINTENDO, THE PC AND THE BROWSER, WRITTEN IN RIVET ... PRESS A FOR THE NEXT SHAPE, START FOR A PAUSE ...          ";
 let WORDS_ROW: i16 = 25;
 
 // Pictures made since the count began, and when that was.
@@ -35,6 +35,11 @@ fn make_sky() {
     }
     back.text(1, 1, "SPHERE WORLD");
     back.text(screen.width / 8 - 7, 1, "FPS");
+}
+
+// Below the solids, and where no star is.
+fn show_pause() {
+    back.text(screen.width / 16 - 3, 23, if paused { "PAUSED" } else { "      " });
 }
 
 // How much of the name is written: a letter in each frame but those in which

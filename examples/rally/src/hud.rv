@@ -25,7 +25,7 @@ system show_hud if mode != Mode::Pause {
         screen.draw(PLACES, hud.count - 1, MIDDLE_X - 8, 56, 0);
     } else if hud.go > 0 {
         screen.draw(GO, 0, MIDDLE_X - 16, 56, 0);
-        hud.go -= 1;
+        if mode == Mode::Race { hud.go -= 1; }
     }
     if finished(0) {
         if screen.ticks & 16 == 0 { show_place(MIDDLE_X - 8, 10); }

@@ -52,6 +52,12 @@ let mut time_left: u16 = 0;
 
 fn breathe() {
     wait(1);
+    if asked {
+        rest_in_thought();
+        if leaves { time_left = 0; }
+        // The pause is not a part of the time to think.
+        last_seen = screen.ticks;
+    }
     let passed = screen.ticks - last_seen;
     last_seen = screen.ticks;
     if passed > FRAMES {

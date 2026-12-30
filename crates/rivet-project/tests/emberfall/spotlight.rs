@@ -249,8 +249,8 @@ fn tour(target: Target) {
     let mut machine = opens_with(target, &format!("{opening} wait(30000);"), PLACES);
     for (number, place) in EVERYWHERE.iter().enumerate() {
         if number == 0 {
-            // Nothing waits for a button yet.
-            for _ in 0..150 {
+            // Nothing waits for a button yet. A Super Nintendo gets its sounds first.
+            for _ in 0..180 {
                 machine.step([Pad(0); 2]).expect("it runs");
             }
         }

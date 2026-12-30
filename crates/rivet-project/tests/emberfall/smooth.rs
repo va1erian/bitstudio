@@ -101,7 +101,16 @@ fn party_at(target: Target, area: &str, before: &str, x: i16, y: i16) -> Box<dyn
         ("src/walk.rv".to_owned(), quiet.into_bytes()),
     ]);
     let mut machine = super::built(target, unsaved);
-    for _ in 0..240 {
+    // How long a console loads hangs on the length of the songs, and what chance does to the
+    // villagers on when the party sets off. So that is counted from the first picture on.
+    while machine
+        .picture()
+        .chunks(4)
+        .all(|pixel| pixel[..3] == [0; 3])
+    {
+        machine.step([Pad(0); 2]).expect("it runs");
+    }
+    for _ in 0..93 {
         machine.step([Pad(0); 2]).expect("it runs");
     }
     machine

@@ -1,7 +1,7 @@
 // The mine cart: a ride of three parts through the mine of Oster, seen from the side.
 //
-// A jumps, B ducks, up and down choose the rails at the next fork. The maps `cart1` to `cart3`
-// have the rails in blocks of 64 pixels, and as things all that lies on them and what Red
+// A jumps, B ducks, up and down choose the rails at the next fork, and Start pauses. The maps
+// `cart1` to `cart3` have the rails in blocks of 64 pixels, and as things all that lies on them and what Red
 // Marn shouts about it. Whoever leaves the rails begins the same part again at once.
 
 let SHAFT = tiles("gfx/shaft.png");
@@ -45,6 +45,8 @@ struct Ride {
     on: bool,
     // It stands still, and somebody talks.
     waits: bool,
+    // The player has paused it.
+    rests: bool,
     x: fix, speed: fix,
     lift: fix, rise: fix,
     upper: bool,
@@ -109,7 +111,14 @@ fn ride_part(part: i16) -> bool {
     begin_part(part);
     ride.on = true;
     lights_on();
-    while !ride.crashed && !ride.done { wait(1); }
+    while !ride.crashed && !ride.done {
+        if pad.pressed.start {
+            ride.rests = true;
+            rest_until_start(full_light());
+            ride.rests = false;
+        }
+        wait(1);
+    }
     if ride.done { return true; }
     crash();
     false
@@ -165,7 +174,9 @@ fn crash() {
 
 // ---- What happens in a frame ----
 
-system roll if ride.on {
+fn rolls() -> bool { ride.on && !ride.rests }
+
+system roll if rolls() {
     steer_cart();
     ride.x += ride.speed;
     let at = ride.x as i16;

@@ -56,6 +56,7 @@ fn game() {
     turn = turn_goal + 64;
     remember();
     mode = Mode::Move;
+    asked = false;
     play_music(PARLOUR);
     mark_squares(NOWHERE);
     show_status();
@@ -94,22 +95,24 @@ fn compute_move() {
     think(DEPTHS[level], TIMES[level]);
     // An answer at once would be missed.
     while screen.ticks - from < 40 { wait(1); }
+    if asked && !leaves { rest_in_thought(); }
     clear_line(BOTTOM);
-    if interrupted {
-        leaves = wants_to_leave();
-        // START may have been pressed in there too.
-        interrupted = false;
-    }
 }
 
-// START ends the thinking with the best move so far, and then asks.
-let mut interrupted: bool = false;
+// START asks for a pause, which comes as soon as the game looks: a piece on its way
+// arrives before.
+let mut asked: bool = false;
 
-system interrupt if mode == Mode::Think {
-    if pad.pressed.start {
-        interrupted = true;
-        time_left = time_left.min(1);
-    }
+system hear_start if mode == Mode::Choose || mode == Mode::Think || mode == Mode::Move {
+    if pad.pressed.start { asked = true; }
+}
+
+// `board` is not the one that is shown while the computer thinks, so only the words that do
+// not hang on it are written again.
+fn rest_in_thought() {
+    leaves = !rest();
+    show_thinking();
+    if players == Players::Nobody { show_buttons(); }
 }
 
 // Moves the chosen piece on the screen and then on the board.

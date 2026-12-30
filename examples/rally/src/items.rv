@@ -94,7 +94,7 @@ fn use_item(e: Entity, car: u16) {
 }
 
 // Top right, below the time.
-system show_item if mode == Mode::Race && player.drives && !finished(0) && holds[0] != Item::Nothing {
+system show_item if is_seen() && player.drives && !finished(0) && holds[0] != Item::Nothing {
     let icon = if opening[0] > 0 { (frames >> 2) as u8 % 6 } else { holds[0] as u8 - 1 };
     screen.draw(ICONS, icon, RIGHT - 16, 32, 0);
     if !item_hand.learned && opening[0] == 0 && frames & 16 == 0 {

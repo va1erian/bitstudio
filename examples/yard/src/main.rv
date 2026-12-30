@@ -2,6 +2,7 @@
 // a wisp that finds you takes some of your light away.
 //
 // Up and down walk, left and right turn. With B held they step to the side.
+// Start pauses.
 
 let YARD = level("levels/yard.level");
 let GEM = mesh("models/gem.obj");
@@ -23,6 +24,7 @@ struct Gem { high: fix, phase: u16 }
 struct Wisp { pace: fix, phase: u8 }
 
 let mut part: Part = Part::Title;
+let mut paused: bool = false;
 let mut feet: vec = vec(0.0, 0.0, 0.0);
 let mut sight: fix = 15.0;
 let mut left: i32 = 0;
@@ -73,7 +75,10 @@ fn far_away() -> vec {
     at
 }
 
-system play {
+// Before `play`, where the same button begins an evening.
+system pause if part == Part::Playing && pad.pressed.start { paused = !paused; }
+
+system play if !paused {
     if part != Part::Playing {
         camera.yaw += 40;
         if pad.pressed.a || pad.pressed.start { begin(); }
@@ -110,7 +115,7 @@ fn walk(way: vec) {
     feet = vec(knees.x, (feet.y - 0.12).max(space.floor(knees)), knees.z);
 }
 
-system gems {
+system gems if !paused {
     for (e: Entity, pos: mut Pos, turn: mut Turn, gem: mut Gem) {
         turn.yaw += 500;
         gem.phase += 700;
@@ -119,7 +124,7 @@ system gems {
     }
 }
 
-system wisps {
+system wisps if !paused {
     for (e: Entity, pos: mut Pos, board: mut Board, wisp: mut Wisp) {
         wisp.phase += 1;
         board.frame = wisp.phase >> 3;
@@ -150,7 +155,7 @@ on stung(wisp) {
     sight -= 4.0;
 }
 
-system dusk {
+system dusk if !paused {
     if part == Part::Playing {
         sight -= 0.006;
         if sight < TOO_NEAR { part = Part::Lost; }
@@ -163,6 +168,7 @@ system words {
     if part == Part::Playing {
         screen.text(8, 8, "GEMS");
         screen.number(48, 8, left, 1);
+        if paused { screen.text(136, 60, "PAUSED"); }
         return;
     }
     let mut line = "THE YARD AT DUSK";

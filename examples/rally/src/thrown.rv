@@ -66,6 +66,9 @@ system roll_ball if mode == Mode::Race && ball.left > 0 {
         }
         i += 2;
     }
+}
+
+system show_ball if is_seen() && ball.left > 0 {
     let x = between(view.x, ball.x) + MIDDLE_X;
     let y = between(view.y, ball.y) + MIDDLE_Y;
     screen.draw(BALL, (frames >> 2) as u8 & 3, x - 7, y - 11, 0);
@@ -81,7 +84,7 @@ fn warn(behind: i16, x: i16, y: i16, what: Item) {
     let behind = if behind < 0 { behind + lap } else if behind >= lap { behind - lap } else { behind };
     if behind > WARNS { return; }
     screen.draw(ICONS, what as u8 - 1, (x - 8).clamp(8, screen.width - 24), (y - 8).clamp(8, screen.height - 24), 0);
-    if frames & 15 == 4 { make_noise(RUMBLE, RANK_REWARD); }
+    if mode == Mode::Race && frames & 15 == 4 { make_noise(RUMBLE, RANK_REWARD); }
 }
 // About a second and a half of the ball.
 let WARNS: i16 = 22;
@@ -96,7 +99,7 @@ fn warn_of_roller(i: u16) {
 }
 
 // The sign of a Roller, and what a Glaze looks like.
-system show_states if mode == Mode::Race {
+system show_states if is_seen() {
     for i in 0..CARS {
         match state[i] {
             State::Rolling => { if i > 0 { warn_of_roller(i); } }

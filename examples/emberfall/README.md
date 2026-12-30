@@ -26,7 +26,7 @@ rivet build examples/emberfall                # the ROMs, for an emulator or a c
 | directions | directions | arrows | walk |
 | A | B | Z | talk, look, choose; hurries messages while held |
 | B | A | X | back; hurries messages while held |
-| Start, C | Start, Y, X | Enter, C | the menu |
+| Start, C | Start, Y, X | Enter, C | the menu; in the mine cart and at sea, Start pauses |
 | C in a fight | Y, X | C | chooses like A, but stokes the order with an ember, or borrows one |
 
 - Each stat is the sum of three dice. MIGHT hits harder, AGILITY acts earlier,

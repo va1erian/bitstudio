@@ -19,7 +19,7 @@ than people do, and knows nothing of rivals, items and jumps.
 | **A with a direction, at speed** | **drift**, for as long as A is held | new |
 | A alone | brake, then go back | B today |
 | C | use the item | new |
-| Start | pause | today it leaves the race at once |
+| Start | pause | C leaves the race from there |
 
 The thumb rests on B and rolls to A for a drift or to C for an item, and never has to reach across a button. A Super Nintendo
 has more of them, so there the item is on a shoulder as well.
