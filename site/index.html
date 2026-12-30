@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Games made with BitStudio</title>
-<meta name="description" content="Games written in Rivet, for the Mega Drive, the Super Nintendo, the PC and this page.">
+<meta name="description" content="Games written in Rivet, for the Mega Drive, the Super Nintendo, the PlayStation, the Nintendo 64, the PC and this page.">
 <style>
 :root { color-scheme: dark; --ink: #e6e8ef; --dim: #9aa1b3; --line: #2b2f3a; --on: #ffb347; }
 * { box-sizing: border-box; }
@@ -15,7 +15,7 @@ h1 { margin: 0 0 .5rem; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15
 a { color: var(--on); }
 .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.5rem; }
 article { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #10131b; }
-article img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+article img { display: block; width: 100%; height: auto; aspect-ratio: 320 / 224; object-fit: cover; image-rendering: pixelated; }
 article div { display: flex; flex-direction: column; flex: 1; padding: 1rem 1.25rem 1.25rem; }
 h2 { margin: 0 0 .25rem; font-size: 1.3rem; }
 article p { margin: 0 0 1rem; color: var(--dim); }
@@ -35,7 +35,8 @@ footer { margin-top: 2.5rem; color: var(--dim); font-size: .9rem; }
 <h1>Games made with BitStudio</h1>
 <p class="lead">Each is written once, in a small language called
 <a href="https://github.com/va1erian/bitstudio/blob/main/docs/language.md">Rivet</a>, and runs
-on a Mega Drive, a Super Nintendo, a PC and in this browser. Change them, or make your own,
+on a Mega Drive, a Super Nintendo, a PC and in this browser. Lawn Rally runs on a
+PlayStation and a Nintendo 64 instead of the first two. Change them, or make your own,
 in <a href="studio/">BitStudio</a>: it runs in this browser too.</p>
 <p class="studio"><a class="play" href="studio/">Open BitStudio</a></p>
 <div class="games">
@@ -87,6 +88,16 @@ in <a href="studio/">BitStudio</a>: it runs in this browser too.</p>
       <a class="play" href="clay-rally.html">Play Clay Rally</a>
       <p class="more">For an emulator: <a href="clay-rally.bin">Mega Drive</a>, <a href="clay-rally.sfc">Super Nintendo</a>.
       <a href="studio/?open=rally">Open it in BitStudio</a></p>
+    </div>
+  </article>
+  <article>
+    <a href="lawn-rally.html"><img src="lawn-rally.png" width="320" height="240" alt="The title screen of Lawn Rally"></a>
+    <div>
+      <h2>Lawn Rally</h2>
+      <p>The toy cars of Clay Rally in 3D: three laps around a house and through a barn. A drives, B with a direction slides, Start begins the race.</p>
+      <a class="play" href="lawn-rally.html">Play Lawn Rally</a>
+      <p class="more">For an emulator: <a href="lawn-rally.psexe">PlayStation</a>, <a href="lawn-rally.z64">Nintendo 64</a>.
+      <a href="studio/?open=lawn">Open it in BitStudio</a></p>
     </div>
   </article>
   <article>
