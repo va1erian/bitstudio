@@ -26,10 +26,13 @@ fn spill(i: u16) {
         for (e: Entity, puddle: Puddle) { if puddle.left == least { e.despawn(); } }
     }
     let yaw = heading(i);
-    let mut place = at[i] - ahead(yaw) * 3.0 + vec(0.0, 1.0, 0.0);
+    let back = ahead(yaw) * -3.0;
+    let from = at[i] + vec(0.0, KNEE, 0.0);
+    let is_free = (space.slide(from, back, 0.7, 0.5) - from - back).length() < 0.5;
+    let mut place = at[i] + back + vec(0.0, 1.0, 0.0);
     let mut ground = space.floor(place);
-    if (ground - at[i].y).abs() > 2.0 {
-        // Behind it is the house or the fence. So it is below the car, which has time to get out.
+    if !is_free || (ground - at[i].y).abs() > 2.0 {
+        // Behind it is a wall. So it is below the car, which has time to get out.
         place = at[i];
         ground = at[i].y;
         safe[i] = safe[i].max(SAFE);

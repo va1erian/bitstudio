@@ -235,6 +235,19 @@ test "a cone that is hit against the house or over the fence stays in the garden
     }
 }
 
+test "a cup that is hit against a wall between two rooms stays in its room" {
+    go_to_track(1, 0);
+    let one = cup(vec(10.0, 0.2, 35.0));
+    one[Loose].flies = true;
+    one[Loose].way = vec(0.0, 0.25, -0.5);
+    let mut frames: u16 = 0;
+    while one[Loose].flies {
+        wait(1);
+        frames += 1;
+        expect(frames < 300 && one[Pos].at.z > 32.0);
+    }
+}
+
 test "a spurt ends, also after the finish" {
     go_to(0);
     give_spurt(ADA, WHOLE_SPURT);

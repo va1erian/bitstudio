@@ -26,6 +26,8 @@ struct Loose {
 let TOUCHES: fix = 1.1;
 // How high the middle of one is that lies on its side.
 let LYING: fix = 0.2;
+// How far they keep from walls.
+let SMALL: fix = 0.4;
 // Below that there is no ground.
 let NOWHERE: fix = -100.0;
 
@@ -43,7 +45,13 @@ fn move_loose() {
     for (pos: mut Pos, turn: mut Turn, thing: mut Loose) {
         if thing.flies {
             let before = pos.at;
-            pos.at += thing.way;
+            let flat = vec(thing.way.x, 0.0, thing.way.z);
+            pos.at = space.slide(before, flat, SMALL, 0.4);
+            if (pos.at - before - flat).length() > 0.02 {
+                // A wall inside, with ground on both sides.
+                thing.way = vec(thing.way.x * -0.4, thing.way.y, thing.way.z * -0.4);
+            }
+            pos.at.y += thing.way.y;
             thing.way.y -= GRAVITY;
             turn.pitch += thing.spin;
             turn.yaw += thing.spin >> 1;

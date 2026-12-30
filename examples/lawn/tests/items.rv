@@ -221,6 +221,13 @@ test "with a wall behind the car the puddle is where the car is" {
     expect(spins[ADA] == 0);
 }
 
+test "with a wall between two rooms behind the car the puddle is where the car is" {
+    go_to_track(1, 0);
+    put_car(ADA, vec(10.0, 0.0, 33.5), 0);
+    spill(ADA);
+    for (pos: Pos, Puddle) { expect(pos.at.z > 33.0); }
+}
+
 test "a third ball takes the place of the oldest one" {
     go_to(0);
     // Each alone on its piece of the road.
