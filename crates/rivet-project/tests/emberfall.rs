@@ -108,10 +108,15 @@ fn game(target: Target, main: String) -> Box<dyn Machine> {
 
 /// The game with some files other than those on disk.
 fn built(target: Target, unsaved: Unsaved) -> Box<dyn Machine> {
-    let project = Project::open(ROOT).expect("a manifest");
-    let program = project.check(target, &unsaved).expect("it compiles");
-    let game = Game::build(&program).expect("it builds");
+    let game = built_game(target, &unsaved);
     game.machine().expect("it loads")
+}
+
+/// The same before it is in a machine, for tests that begin it more than once.
+fn built_game(target: Target, unsaved: &Unsaved) -> Game {
+    let project = Project::open(ROOT).expect("a manifest");
+    let program = project.check(target, unsaved).expect("it compiles");
+    Game::build(&program).expect("it builds")
 }
 
 /// The game with a strong party of two, another opening and more declarations.
