@@ -10,6 +10,7 @@ use rivet_syntax::ast::{Expr, ExprKind, Field, Name, Saved, Variable};
 use crate::context::{
     Checked, ComponentInfo, Context, FieldInfo, MAX_CONSTANT_CHAIN, Reported, Symbol,
 };
+use crate::limits::numbers;
 use crate::parts::Parts;
 use crate::tables::Size;
 use crate::types::{NO_ENTITY, Type};
@@ -150,17 +151,20 @@ pub fn values<'a>(
 
 /// Declares `let mut name = value;`.
 pub fn variable<'a>(cx: &mut Context<'a>, variable: &'a Variable) {
-    let before = cx.stored();
-    let symbol = match structs_of(cx, variable) {
-        Ok(Some((strct, len, init))) => Ok(instance(cx, &variable.name.text, strct, len, init)),
-        Ok(None) => cx.initial(variable).map(|(ty, len, init)| {
-            let global = cx.add_globals(&variable.name.text, ty, len, init);
-            Symbol::Global(ty, global, len)
-        }),
-        Err(reported) => Err(reported),
-    };
-    cx.counted(before, variable.name.span);
-    cx.declare(&variable.name, symbol.unwrap_or(Symbol::Unknown));
+    let symbol = global(cx, variable).unwrap_or(Symbol::Unknown);
+    cx.declare(&variable.name, symbol);
+}
+
+fn global<'a>(cx: &mut Context<'a>, variable: &'a Variable) -> Checked<Symbol> {
+    let name = &variable.name;
+    if let Some((strct, len, init)) = structs_of(cx, variable)? {
+        cx.room_for(cx.numbers_in(strct), name.span)?;
+        return Ok(instance(cx, &name.text, strct, len, init));
+    }
+    let (ty, len, init) = cx.initial(variable)?;
+    cx.room_for(numbers(ty), name.span)?;
+    let global = cx.add_globals(&name.text, ty, len, init);
+    Ok(Symbol::Global(ty, global, len))
 }
 
 /// The struct that a variable is or has an array of, the length of that and what it begins
@@ -231,7 +235,7 @@ pub fn constant<'a>(cx: &mut Context<'a>, variable: &'a Variable) -> Checked<Opt
         return cx.error_help(variable.name.span, message, help);
     };
     let mut fields = Vec::new();
-    let before = cx.stored();
+    cx.room_for(cx.numbers_in(strct), variable.name.span)?;
     for (index, data) in init.into_iter().enumerate() {
         let field = &cx.structs[strct].fields[index];
         let ty = field.ty;
@@ -242,7 +246,6 @@ pub fn constant<'a>(cx: &mut Context<'a>, variable: &'a Variable) -> Checked<Opt
         }
         fields.push(tables);
     }
-    cx.counted(before, variable.name.span);
     cx.struct_tables.push(StructTable { strct, len, fields });
     Ok(Some(Symbol::StructTable(cx.struct_tables.len() - 1)))
 }

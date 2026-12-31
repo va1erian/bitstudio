@@ -352,9 +352,12 @@ impl<'a> Lowerer<'_, 'a> {
         places.collect()
     }
 
+    /// Saves an index that more than one read or write needs.
     fn with_simple_index(&mut self, whole: Whole) -> Whole {
+        // A `vec` alone is three numbers.
+        let is_single = self.cx.numbers_in(whole.strct) <= 1;
         match whole.index().cloned() {
-            Some(index) if whole.slots.len() > 1 && !is_simple(&index) => {
+            Some(index) if !is_single && !is_simple(&index) => {
                 let index = self.save(Value::new(Type::U16, index)).one();
                 whole.at(&index)
             }
@@ -368,7 +371,7 @@ impl<'a> Lowerer<'_, 'a> {
         }
     }
 
-    /// Only what has as many locals as fields can be copied.
+    /// Only what has as many locals as fields can be copied, if there is room for them.
     fn can_be_copied(&mut self, strct: usize, span: Span) -> Checked<()> {
         if self.cx.has_array(strct) {
             let message = format!(
@@ -377,7 +380,7 @@ impl<'a> Lowerer<'_, 'a> {
             );
             return self.cx.error(span, message);
         }
-        Ok(())
+        self.room_for_locals(self.cx.numbers_in(strct), span)
     }
 
     /// `to = value;` where `to`, written at `span`, is a struct.

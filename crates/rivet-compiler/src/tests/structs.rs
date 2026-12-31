@@ -358,3 +358,64 @@ fn a_component_without_a_mark_of_change_stays() {
         system s { }";
     assert_eq!(super::run(&compiled(source), 1, &[]).logs, [4]);
 }
+
+/// The last of them have numbers that would be those of others, and nothing reads there.
+#[test]
+fn what_is_beyond_the_limits_is_not_read() {
+    let too_many = "variables, the fields of structs included";
+    let fields: String = (0..256).map(|n| format!("f{n}: i16, ")).collect();
+    let program = format!("a program has at most 32768 {too_many}");
+    for (mutable, value) in [("", "S {}; 10"), ("mut ", "S {}; 10")] {
+        let all: String = (0..270)
+            .map(|n| format!("let {mutable}T{n}: [S; 10] = [{value}];\n"))
+            .collect();
+        let reads: String = (0..270)
+            .map(|n| format!("log(T{n}[9].f255 as i32); "))
+            .collect();
+        let source = format!("struct S {{ {fields} }} {all} on start {{ {reads} }}");
+        assert_eq!(messages(&source), [program.as_str()]);
+    }
+    let all: String = (0..66000)
+        .map(|n| format!("let T{n}: [u8; 1] = [0];\n"))
+        .collect();
+    let source = format!("{all} on start {{ log(T65999[0] as i32); }}");
+    assert_eq!(messages(&source), [program]);
+    let copies = "let b = all[0]; ".repeat(300);
+    let source = format!(
+        "struct S {{ {fields} }} let mut all: [S; 1] = [S {{}}];
+        on start {{ {copies} let c = all[0]; log(c.f0 as i32); }}"
+    );
+    let function = format!("a function has at most 65535 {too_many}");
+    assert_eq!(messages(&source), [function.as_str()]);
+    let lets = "let b: u8 = all;\n".repeat(66000);
+    let source = format!("let mut all: u8 = 1; on start {{ {lets} log(b as i32); }}");
+    assert_eq!(messages(&source), [function.as_str()]);
+    let sources = [crate::Source {
+        name: "main.rv".into(),
+        text: source,
+    }];
+    let options = super::options(Target::Pc);
+    let found = crate::compile_debug(&sources, &super::Project, &options);
+    assert_eq!(found.expect_err("there are too many")[0].message, function);
+}
+
+/// A constant is evaluated when something needs it, which may be before the structs are known.
+#[test]
+fn a_constant_finds_the_fields_of_structs() {
+    let unknown = "this must be known when the program is compiled";
+    for (value, at) in [
+        ("{ let p = P {}; let q = T[0].x; p.x }", "{ let p"),
+        ("{ let p = P { x: 1 }; p.x }", "{ let p"),
+        ("{ let p: P = T[0]; p.x }", "{ let p"),
+    ] {
+        let source = format!(
+            "struct A {{ a: [u8; N] }} struct P {{ x: u16 = 3 }}
+            let T: [P; 1] = [P {{}}]; let N: u16 = {value};"
+        );
+        one(&source, at, unknown);
+    }
+    let source = "struct A { a: [u8; N] } struct P { x: u16 = 3 }
+        let T: [P; 1] = [P {}]; let N: u16 = { let p = P {}; T[0].x };
+        let mut a = A {};";
+    assert_eq!(logs(source, "log(a.a.len());"), [3]);
+}

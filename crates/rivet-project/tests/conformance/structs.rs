@@ -73,3 +73,26 @@ fn places_in_structs_are_the_same_in_space() {
         }";
     super::space::as_interpreted(source, 3);
 }
+
+/// Writing a `vec` changes what the index is made of, also where it is all that a struct has.
+#[test]
+fn an_index_from_what_is_written_stays() {
+    let source = "
+        struct P { at: vec }
+        struct Q { p: P }
+        let mut ps: [P; 3] = [P {}; 3];
+        let mut qs: [Q; 3] = [Q {}; 3];
+        fn show(v: vec) { log((v.x * 100.0 + v.y * 10.0 + v.z) as i32); }
+        on start {
+            ps[ps[0].at.x as u16] = P { at: vec(2.0, 5.0, 6.0) };
+            qs[qs[0].p.at.x as u16] = Q { p: P { at: vec(1.0, 7.0, 8.0) } };
+            qs[qs[0].p.at.x as u16 - 1].p = P { at: vec(2.0, 3.0, 4.0) };
+            for i in 0..3 { show(ps[i].at); show(qs[i].p.at); }
+        }";
+    let wanted = [256, 234, 0, 0, 0, 0];
+    assert_eq!(
+        super::space::interpreted(source, rivet_project::Target::Pc3d, 3),
+        wanted
+    );
+    super::space::as_interpreted(source, 3);
+}

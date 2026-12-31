@@ -11,9 +11,11 @@ use crate::tables::{Size, gathered};
 const MAX_NUMBERS: usize = 1 << 16;
 
 impl<'a> Context<'a> {
-    /// The struct called `name` where a value of one is written.
+    /// The struct called `name` where a value of one is written, for which its fields have to
+    /// be known. A constant can have one, and may be evaluated before all structs are.
     pub fn struct_called(&mut self, name: &Name) -> Checked<usize> {
         if let Some(Symbol::Struct(id)) = self.symbol(&name.text) {
+            self.resolve_struct(id, name.span)?;
             return Ok(id);
         }
         let message = format!("there is no struct `{}`", name.text);
@@ -44,7 +46,6 @@ impl<'a> Context<'a> {
         };
         let found = self.struct_called(&init.name)?;
         self.same_struct(found, strct, value)?;
-        self.resolve_struct(strct, init.name.span)?;
         let _ = self.check_given(strct, &init.fields);
         let mut all = self.defaults(strct);
         for (name, value) in &init.fields {

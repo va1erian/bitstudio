@@ -10,6 +10,7 @@ use rivet_syntax::{Diagnostic, FileLine, Span};
 use crate::figures::Names;
 use crate::instruments::Instruments;
 use crate::interface::Interfaces;
+use crate::limits::numbers;
 use crate::listing::Literal;
 use crate::nearest::{Guesses, Wanted};
 use crate::parts::Parts;
@@ -188,6 +189,8 @@ pub struct Context<'a> {
     /// The globals that are structs or arrays of them.
     pub instances: Vec<Instance>,
     pub struct_tables: Vec<StructTable>,
+    /// Whether there were too many variables, which was reported.
+    pub is_full: bool,
     pub components: Vec<ComponentInfo<'a>>,
     pub events: Vec<EventInfo>,
     pub functions: Vec<FunctionInfo>,
@@ -417,6 +420,7 @@ impl<'a> Context<'a> {
         let Some(len) = len else {
             return Ok(Symbol::Value(ty, data.map(|data| data[0])));
         };
+        self.room_for(numbers(ty), variable.name.span)?;
         let named = Parts::named(ty, &variable.name.text).zip(data);
         let ids = named.map(|(name, data)| self.table(name, ty.mir(), data));
         for id in ids {

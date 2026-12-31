@@ -50,7 +50,7 @@ impl Hal for Recorder {
 }
 
 /// What a program logs in the interpreter.
-fn interpreted(source: &str, target: Target, frames: u32) -> Vec<i32> {
+pub(super) fn interpreted(source: &str, target: Target, frames: u32) -> Vec<i32> {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data");
     let mut project = Project::open(root).expect("a manifest");
     project.manifest = Manifest::parse(MANIFEST_3D).expect("a manifest");
