@@ -35,13 +35,12 @@ fn within(index: &Expr, len: usize) -> bool {
     fold::constant(index).is_none_or(|at| usize::try_from(at).is_ok_and(|at| at < len))
 }
 
-/// Moves values into the next statement, as long as the expressions there have
-/// at most `most` nodes.
-pub fn values(func: &mut Func, arrays: Arrays, most: usize) {
+/// Moves values into the next statement, as long as the expressions there stay small.
+pub fn values(func: &mut Func, arrays: Arrays) {
     let mut reads = vec![0; func.locals.len()];
     count(&mut func.body, &mut reads);
     settle(&mut func.body, &reads, &|stmt, id, value| {
-        take(stmt, id, value, arrays, most)
+        take(stmt, id, value, arrays)
     });
 }
 
@@ -102,7 +101,7 @@ fn settle(
     }
 }
 
-fn take(stmt: &mut Stmt, id: LocalId, value: &Expr, arrays: Arrays, most: usize) -> bool {
+fn take(stmt: &mut Stmt, id: LocalId, value: &Expr, arrays: Arrays) -> bool {
     // A loop computes its condition again and again.
     if matches!(stmt, Stmt::Loop { .. }) {
         return false;
@@ -125,7 +124,7 @@ fn take(stmt: &mut Stmt, id: LocalId, value: &Expr, arrays: Arrays, most: usize)
     });
     // The first expression is the index, where there is an array.
     let inside = at > 0 || array.is_none_or(|array| arrays.has(array, &new));
-    let fits = inside && arrays.hold(&new) && fold::nodes(&new) <= most;
+    let fits = inside && arrays.hold(&new) && fold::fits(&new);
     if fits {
         *place = new;
     }

@@ -367,3 +367,27 @@ fn a_constant_far_outside_of_an_array_can_be_built() {
         common::game(&source, &files, target);
     }
 }
+
+/// Two expressions that fit on their own may be too deep for a console as one.
+#[test]
+fn deep_values_for_deep_functions_can_be_built() {
+    let nested = |levels: usize, step: &str, inner: &str| {
+        (0..levels).fold(inner.to_owned(), |inner, _| step.replace('@', &inner))
+    };
+    for step in [
+        "(k + w[(@) as u16 & 7])",
+        "(k << (@) as u16 % 7)",
+        "(k + (k < @) as i32)",
+    ] {
+        let source = format!(
+            "let mut w: [i32; 8] = [1, 2, 3, 4, 5, 6, 7, 8]; let mut k: i32 = 3; let mut r: i32 = 0;
+            fn deep(x: i32) -> i32 {{ {} }}
+            on start {{ r = deep({}); log(r); }}",
+            nested(5, step, "x"),
+            nested(12, step, "r")
+        );
+        for target in Target::FLAT {
+            common::game(&source, &Unsaved::new(), target);
+        }
+    }
+}

@@ -55,6 +55,30 @@ fn an_argument_is_never_computed_twice() {
     assert!(functions.iter().any(|f| f == "twice"));
 }
 
+/// The names of the functions that a program for a Super Nintendo has.
+fn left(source: &str) -> Vec<String> {
+    let funcs = on(Target::Snes, source).funcs;
+    funcs.into_iter().map(|f| f.name).collect()
+}
+
+#[test]
+fn what_is_called_often_is_copied_only_if_it_is_small() {
+    let program = |times: usize| {
+        format!(
+            "let T: [u8; 4] = [1, 2, 3, 4]; let mut sum: i32 = 0;
+            fn light(a: i16) -> i16 {{ a + 1 }}
+            fn heavy(a: i32) -> i32 {{ (a >> 3) * (sum + 5) / (sum * sum + 9) }}
+            fn mark(x: i16, y: i16) {{ front.put(x * 3 + 7 & 31, y * 5 + 9 & 15, (T[sum as u16 & 3]) as tile); }}
+            on start {{ {} }}",
+            "sum += heavy(sum) + light(3) as i32; mark(sum as i16, 2);".repeat(times)
+        )
+    };
+    let names = ["light", "heavy", "mark"];
+    let has = |left: &[String]| names.map(|name| left.iter().any(|f| f == name));
+    assert_eq!(has(&left(&program(3))), [false, false, false]);
+    assert_eq!(has(&left(&program(90))), [false, true, true]);
+}
+
 #[test]
 fn a_value_is_computed_before_what_changes_it() {
     let (logs, _) = alike(

@@ -9,9 +9,12 @@ use rivet_mir::{Expr, Func, HalOp, LocalId, Program, Stmt};
 use crate::fold;
 use crate::forward::{self, Arrays};
 
-/// Nodes of the largest expression that takes the place of a call. What is
-/// larger costs more room than the call costs time.
-const MAX_NODES: usize = 40;
+/// The weight ([`fold::weight`]) of a function that takes no more room than a call of it.
+const LIGHT: usize = 8;
+
+/// The weight of all copies of a function that is heavier. With more calls than
+/// that, the room is worth more than the time.
+const MOST_COPIED: usize = 600;
 
 /// What a function comes down to, with its parameters as locals.
 enum Core {
@@ -40,14 +43,19 @@ pub fn values(program: &mut Program) {
         tables: &program.tables,
     };
     loop {
-        let found: Vec<_> = program.funcs.iter().map(core).collect();
+        let mut calls = vec![0; program.funcs.len()];
+        for func in &program.funcs {
+            count_calls(&func.body, &mut calls);
+        }
+        let cores = program.funcs.iter().zip(&calls);
+        let found: Vec<_> = cores.map(|(func, &calls)| core(func, calls)).collect();
         let mut again = false;
         for func in &mut program.funcs {
             // A function may be an expression now that it calls nothing.
             if replace(&mut func.body, &found, arrays) {
                 again = true;
             }
-            forward::values(func, arrays, MAX_NODES);
+            forward::values(func, arrays);
         }
         if !again {
             return;
@@ -55,8 +63,30 @@ pub fn values(program: &mut Program) {
     }
 }
 
-fn core(func: &Func) -> Option<Core> {
-    value(func).or_else(|| operation(func))
+/// What the `calls` calls of a function are replaced by, if that has the room.
+fn core(func: &Func, calls: usize) -> Option<Core> {
+    let core = value(func).or_else(|| operation(func))?;
+    let weight = match &core {
+        Core::Operation(_, args) => args.iter().map(fold::weight).sum(),
+        Core::Value(value, _) => fold::weight(value),
+    };
+    (weight <= LIGHT || weight * calls <= MOST_COPIED).then_some(core)
+}
+
+fn count_calls(body: &[Stmt], calls: &mut [usize]) {
+    for stmt in body {
+        match stmt {
+            Stmt::Call(_, id, _) => calls[id.index()] += 1,
+            Stmt::If(_, a, b)
+            | Stmt::Loop {
+                body: a, step: b, ..
+            } => {
+                count_calls(a, calls);
+                count_calls(b, calls);
+            }
+            _ => {}
+        }
+    }
 }
 
 /// The statements of a function without the lines they are in.
@@ -86,7 +116,7 @@ fn value(func: &Func) -> Option<Core> {
     };
     let mut uses = vec![0; func.locals.len()];
     fold::count_reads(value, &mut uses);
-    (fold::nodes(value) <= MAX_NODES).then(|| Core::Value(value.clone(), uses))
+    Some(Core::Value(value.clone(), uses))
 }
 
 /// Whether there was a call to replace.
@@ -120,16 +150,18 @@ fn replace(body: &mut [Stmt], found: &[Option<Core>], arrays: Arrays) -> bool {
 fn in_place(core: &Core, to: Option<LocalId>, args: &[Expr], arrays: Arrays) -> Option<Stmt> {
     match (core, to) {
         (Core::Operation(op, own), None) => {
-            let own: Vec<_> = own.iter().map(|arg| substitute(arg, args)).collect();
-            let inside = own.iter().all(|arg| arrays.hold(arg));
-            inside.then_some(Stmt::Hal(None, *op, own))
+            let new: Vec<_> = own.iter().map(|arg| substitute(arg, args)).collect();
+            // A parameter alone, or converted, gets hardly larger than what is given for it.
+            let fits = |(own, new)| fold::nodes(own) <= 2 || fold::fits(new);
+            let fits = own.iter().zip(&new).all(fits);
+            (fits && new.iter().all(|arg| arrays.hold(arg))).then_some(Stmt::Hal(None, *op, new))
         }
         (Core::Value(value, uses), Some(to)) => {
             // What is computed would be computed again for each use.
             let ready = |arg: &Expr| matches!(arg, Expr::Const(..) | Expr::Local(_));
             let cheap = args.iter().zip(uses).all(|(a, &n)| n <= 1 || ready(a));
             let value = cheap.then(|| substitute(value, args))?;
-            arrays.hold(&value).then_some(Stmt::SetLocal(to, value))
+            (fold::fits(&value) && arrays.hold(&value)).then_some(Stmt::SetLocal(to, value))
         }
         _ => None,
     }
