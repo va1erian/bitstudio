@@ -1,6 +1,6 @@
 //! Builds MIR expressions, computing what is already known.
 
-use rivet_mir::{BinOp, CmpOp, Expr, LogicOp, Target, Ty, UnOp, interp};
+use rivet_mir::{BinOp, CmpOp, Expr, LocalId, LogicOp, Target, Ty, UnOp, interp};
 
 use crate::types::ONE;
 
@@ -148,10 +148,86 @@ pub fn any(expr: &Expr, test: &mut impl FnMut(&Expr) -> bool) -> bool {
         }
 }
 
+/// Nodes and levels of the largest expression that is put together from several.
+const MOST_NODES: usize = 40;
+const MOST_LEVELS: usize = 8;
+
+/// Whether an expression put together from several is small enough for a backend,
+/// which has only so much room for what it has to keep while it computes the rest.
+pub fn fits(expr: &Expr) -> bool {
+    nodes(expr) <= MOST_NODES && levels(expr) <= MOST_LEVELS
+}
+
+/// The number of nodes of `expr`.
+pub fn nodes(expr: &Expr) -> usize {
+    let mut nodes = 0;
+    any(expr, &mut |_| {
+        nodes += 1;
+        false
+    });
+    nodes
+}
+
+/// How many operands may wait for others at a time: what has a single one keeps nothing.
+fn levels(expr: &Expr) -> usize {
+    match expr {
+        Expr::Const(..) | Expr::Local(_) | Expr::Global(_) => 0,
+        Expr::Elem(_, a) | Expr::Table(_, a) | Expr::Unary(_, a) | Expr::Cast(_, a) => levels(a),
+        Expr::Binary(_, _, a, b) | Expr::Compare(_, _, a, b) | Expr::Logic(_, a, b) => {
+            1 + levels(a).max(levels(b))
+        }
+    }
+}
+
+/// About how much code `expr` takes, where a simple node is 1. What has 32 bits
+/// takes many instructions on a machine of 16.
+pub fn weight(expr: &Expr) -> usize {
+    let mut weight = 0;
+    any(expr, &mut |e| {
+        weight += match e {
+            Expr::Binary(_, Ty::I32, ..) => 4,
+            _ => 1,
+        };
+        false
+    });
+    weight
+}
+
+/// Adds how often `expr` reads each local.
+pub fn count_reads(expr: &Expr, reads: &mut [usize]) {
+    any(expr, &mut |e| {
+        if let Expr::Local(id) = e {
+            reads[id.index()] += 1;
+        }
+        false
+    });
+}
+
+/// `expr` with `value` of each local in its place, and what is known then computed.
+pub fn with_locals(expr: &Expr, value: &impl Fn(LocalId) -> Expr) -> Expr {
+    let again = |a: &Expr| with_locals(a, value);
+    match expr {
+        Expr::Local(id) => value(*id),
+        Expr::Const(..) | Expr::Global(_) => expr.clone(),
+        Expr::Elem(id, a) => Expr::Elem(*id, Box::new(again(a))),
+        Expr::Table(id, a) => Expr::Table(*id, Box::new(again(a))),
+        Expr::Unary(op, a) => match again(a) {
+            Expr::Const(value, ty) => unary(*op, ty, Expr::Const(value, ty)),
+            a => Expr::Unary(*op, Box::new(a)),
+        },
+        Expr::Cast(to, a) => match again(a) {
+            Expr::Const(value, from) => cast(from, *to, Expr::Const(value, from)),
+            a => Expr::Cast(*to, Box::new(a)),
+        },
+        Expr::Binary(op, ty, a, b) => binary(*op, *ty, again(a), again(b)),
+        Expr::Compare(op, ty, a, b) => compare(*op, *ty, again(a), again(b)),
+        Expr::Logic(op, a, b) => logic(*op, again(a), again(b)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rivet_mir::LocalId;
 
     /// Every shortcut must agree with the operation it replaces.
     #[test]

@@ -6,6 +6,7 @@ mod debug;
 mod declarations;
 mod errors;
 mod figures;
+mod inline;
 mod instruments;
 mod lacks;
 mod lamps;

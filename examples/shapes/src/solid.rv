@@ -55,11 +55,7 @@ fn set_turned(s: u16, axis: u16, a: i16, b: i16, c: i16) {
 
 // On a circle around the y axis.
 fn set_round(s: u16, turn: u8, radius: i16, height: i16) {
-    set_seed(s, along(turn, radius), height, along(64 - turn, radius));
-}
-
-fn along(angle: u8, radius: i16) -> i16 {
-    (cos(angle) * (radius as fix) + 0.5) as i16
+    set_seed(s, cos_times(turn, radius), height, sin_times(turn, radius));
 }
 
 fn make_seed(s: u16) {
@@ -121,10 +117,10 @@ fn make_rings(s: u16) {
     if s < 6 {
         let turn = THREE[s % 3];
         let radius = if s < 3 { 80 } else { 62 };
-        set_turned(s, s / 3, along(turn, radius), along(64 - turn, radius), 5);
+        set_turned(s, s / 3, cos_times(turn, radius), sin_times(turn, radius), 5);
     } else {
         let turn = TWO[s - 6];
-        set_turned(s, 2, along(turn, 42), along(64 - turn, 42), 5);
+        set_turned(s, 2, cos_times(turn, 42), sin_times(turn, 42), 5);
     }
 }
 

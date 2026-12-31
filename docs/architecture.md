@@ -58,6 +58,10 @@ an IDE around them.
   prelude function that is just one hardware operation costs no call. The one
   exception is the sequencer on the Super Nintendo: its sound processor has one of
   its own, and a test compares them.
+- **A short function costs a console nothing.** The compiler puts a function that is a single
+  expression, of the prelude or of a game, in place of its calls (`inline.rs`), and a value that only
+  the next statement reads into that statement (`forward.rs`). It does neither for a PC, which reports
+  mistakes with their lines, nor for a debugger, which stops in every function.
 - **Data that an editor draws is not code.** `sound`, `music` and `instrument`
   declarations are a small language of their own, in `.snd` files, with a parser
   of their own (`rivet_syntax::parse_sounds`). The name of a source says which
@@ -376,6 +380,8 @@ time on entry 0 of the palette, or the x of `Scroll`, no longer shows. `Fade`
 applies. A program uses lines exactly when it has this operation and `Assets::lines` is not empty, and
 others pay for none of this in ROM, RAM or time. The pool begins with 224 zeros:
 raised by a number they fill lines with it, which the consoles do faster.
+The prelude (`raster.rv`) keeps the bars and bands of the frame before and writes a channel only
+when they, the gradient or the scroll have changed.
 
 - **Super Nintendo:** HDMA channels 1 to 4, and 5 for the letters' layer, send the values from bank `$7F`, two
   tables for each kind, of which one is shown. Channel 0 stays with the uploads,

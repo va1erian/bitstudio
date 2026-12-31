@@ -69,13 +69,13 @@ fn move_sight() {
         // The name stands in the middle.
         Sight::Title => {
             near = SPARE / 2;
-            behind = SPARE / 2 + (sin((screen.ticks >> 2) as u8) * 8.0) as i16;
+            behind = SPARE / 2 + sin_times((screen.ticks >> 2) as u8, 8);
         }
         // It is carried by the air. Its sky is just as wide as the screen, as that of the cabin is.
         Sight::Drop => {
             behind = SPARE / 2;
             near = SPARE / 2 + 24 - gone;
-            up = (sin(screen.ticks as u8) * 3.0) as i16;
+            up = sin_times(screen.ticks as u8, 3);
         }
         Sight::Cabin => {
             behind = SPARE / 2;

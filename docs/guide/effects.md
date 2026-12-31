@@ -13,7 +13,7 @@ let GLOW: gradient = gradient(0, color(60, 0, 0), 8, color(255, 200, 90), 15, co
 on start { screen.gradient(DUSK, 0); }
 
 system bar {
-    screen.bar(GLOW, 60 + (sin(screen.ticks as u8) * 20.0) as i16);
+    screen.bar(GLOW, 60 + sin_times(screen.ticks as u8, 20));
 }
 ```
 

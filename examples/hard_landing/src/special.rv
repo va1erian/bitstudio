@@ -93,7 +93,7 @@ fn spread(e: Entity) {
         burn_bullets(x, y, reach);
         // A golden angle further each time, so that the fire is all around.
         let angle = time * 49;
-        blast(x + (cos(angle) * (reach - 12) as fix) as i16, y + (sin(angle) * (reach - 12) as fix) as i16, 0);
+        blast(x + cos_times(angle, reach - 12), y + sin_times(angle, reach - 12), 0);
     } else {
         burn_foes(x, y, reach);
     }

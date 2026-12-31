@@ -272,6 +272,9 @@ Printed by `cycles_of_lines` in `rivet-m68k/tests/bench.rs` and `costs_of_lines`
 
 What differs from the plan above:
 
+- Bars and bands still last one frame for a program, but the lines are written only when one of
+  them has changed. On the title of Tether that took 37% off the program's time on a Super
+  Nintendo and 28% on a Mega Drive (measured without `EndFrame`).
 - The zeros at the start of the pool are part of the contract of `Lines`, so that
   the consoles can fill faster than they copy.
 - One colour for the whole screen still takes two interrupts, at lines 0 and 1.

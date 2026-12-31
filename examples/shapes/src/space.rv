@@ -82,7 +82,7 @@ let SIZE: [u8; 45] = [
 
 fn make_sines() {
     for a in 0..320 {
-        sines[a] = (sin(a as u8) * 127.0) as i16;
+        sines[a] = sin_times(a as u8, 127);
     }
 }
 

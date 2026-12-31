@@ -141,7 +141,11 @@ pub fn lower(
             ..graphics.assets
         },
     };
-    inline::forwarders(&mut program);
+    inline::operations(&mut program);
+    // A PC has the time for a call, and says which line a mistake is in.
+    if table.is_none() && options.target.is_console() {
+        inline::values(&mut program);
+    }
     let numbers = prune::unused(&mut program, &roots);
     if let Some(tests) = tests {
         *tests = testing::assemble(&cx, trees, sources, &lines, &roots, &numbers);

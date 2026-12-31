@@ -607,7 +607,7 @@ let RIPPLE: wave = wave(3, 32);
 
 system coast {
     screen.gradient(DUSK, 0);
-    screen.bar(COPPER, 40 + (sin(screen.ticks as u8) * 20.0) as i16);
+    screen.bar(COPPER, 40 + sin_times(screen.ticks as u8, 20));
     back.scroll_lines(0, 48, (screen.ticks / 4) as i16);    // far clouds
     back.wave(150, 74, RIPPLE, screen.ticks);               // water
 }
@@ -641,7 +641,9 @@ of a frame, and a Mega Drive 0.16% for each change of colour. That console has o
 8 steps of each of red, green and blue, so a sky shows stripes, some 10 to 30. When
 bars move, or the gradient does, the colours are made again: at least another 6% on
 a Super Nintendo and 12% on a Mega Drive. A wave over the whole screen is about 9%
-and 4%. A period that is a power of two is faster.
+and 4%. A period that is a power of two is faster. Bars, bands and waves that are as in the
+frame before are not made again and cost next to nothing, so a wave that need not move at
+every frame can take its `phase` from `screen.ticks / 2`.
 
 On a **Mega Drive**, nothing may take long just before a change of colour, or the
 first pixels of that line keep the old one. In a program with gradients or waves,
@@ -1804,7 +1806,9 @@ frames as it takes. Numbers beside each other give series that have nothing in c
 is fine. There is one series at a time, so what is made from a number is made before anything else asks.
 
 `sin(angle)` and `cos(angle)` take a `u8` angle
-(256 is a full turn) and give a `fix`; `log(value)` prints to BitStudio's console
+(256 is a full turn) and give a `fix`. `sin_times(angle, size)` and `cos_times(angle, size)` give `size` times as
+much as an `i16`, to the nearest whole number: `40 + sin_times(screen.ticks as u8, 3)` sways by 3 pixels each way. They are
+much faster on the consoles than a product with a `fix`. `log(value)` prints to BitStudio's console
 on PC and does nothing on the consoles.
 
 ## Tests

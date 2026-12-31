@@ -184,7 +184,7 @@ fn gather_spark(i: i16) {
     let x = foe_middle_x(i) - 8;
     let y = foe_middle_y(i) - 8;
     let angle = random(256) as u8;
-    fly(SPARK, x + (cos(angle) * 44.0) as i16, y + (sin(angle) * 44.0) as i16, x, y);
+    fly(SPARK, x + cos_times(angle, 44), y + sin_times(angle, 44), x, y);
 }
 
 // ---- Every frame ----

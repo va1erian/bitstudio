@@ -14,6 +14,9 @@ struct Screen<'p> {
     pool: &'p [u16],
     lines: [Option<[u16; LINES]>; 3],
     frames: Vec<[Option<[u16; LINES]>; 3]>,
+    /// Which channels are written since the last frame, and in each frame.
+    writing: [bool; 3],
+    written: Vec<[bool; 3]>,
     wanted: usize,
 }
 
@@ -22,10 +25,12 @@ impl Hal for Screen<'_> {
         match op {
             HalOp::EndFrame => {
                 self.frames.push(self.lines);
+                self.written.push(std::mem::take(&mut self.writing));
                 return (self.frames.len() < self.wanted).then_some(1);
             }
             HalOp::Lines => {
                 let [channel, y, count, from] = [0, 1, 2, 3].map(|i| args[i] as usize);
+                self.writing[channel] = true;
                 let lines = self.lines[channel].get_or_insert([0; LINES]);
                 let values = &self.pool[from..from + count];
                 for (line, value) in lines[y..y + count].iter_mut().zip(values) {
@@ -39,15 +44,21 @@ impl Hal for Screen<'_> {
 }
 
 fn frames(program: &Program, wanted: usize) -> Vec<[Option<[u16; LINES]>; 3]> {
+    screen(program, wanted).frames
+}
+
+fn screen(program: &Program, wanted: usize) -> Screen<'_> {
     let screen = Screen {
         pool: &program.assets.lines,
         lines: [None; 3],
         frames: Vec::new(),
+        writing: [false; 3],
+        written: Vec::new(),
         wanted,
     };
     let mut interp = Interp::new(program, screen);
     interp.call(program.entry, &[]);
-    interp.hal.frames
+    interp.hal
 }
 
 /// The backdrop's lines after `on start { body }`.
@@ -137,6 +148,74 @@ fn the_earlier_band_covers_the_later_in_any_order() {
             "{bands:?}: {lines:?}"
         );
     }
+}
+
+#[test]
+fn lines_are_written_only_when_they_change() {
+    // The x of the playfield in each frame, its bands as above, and whether they are new.
+    type Frame<'a> = (u16, &'a [(usize, usize, u16)], bool);
+    let two: &[_] = &[(10, 20, 7), (40, 5, 8)];
+    let series: [Frame; 14] = [
+        (5, two, true),
+        (5, two, false),
+        (5, &[(10, 20, 7), (40, 5, 9)], true),
+        (5, &[(10, 21, 7), (40, 5, 9)], true),
+        (5, &[(11, 21, 7), (40, 5, 9)], true),
+        (5, &[(11, 21, 7)], true),
+        (5, &[(11, 21, 7)], false),
+        (5, &[(11, 21, 7), (40, 5, 9)], true),
+        (6, &[(11, 21, 7), (40, 5, 9)], true),
+        (6, &[], true),
+        (6, &[], false),
+        (7, &[], true),
+        (7, &[(11, 21, 7), (40, 5, 9)], true),
+        (7, &[(40, 5, 9), (11, 21, 7)], true),
+    ];
+    // The first frame is over before any system runs.
+    let numbered = || series.iter().enumerate().map(|(i, frame)| (i + 1, frame));
+    let steps = numbered().map(|(at, (x, bands, _))| {
+        let bands = bands.iter();
+        let calls = bands.map(|(y, h, x)| format!("back.scroll_lines({y}, {h}, {x});"));
+        let calls: String = calls.collect();
+        format!("if screen.ticks == {at} {{ back.scroll({x}, 0); {calls} }}")
+    });
+    let source = format!("system show {{ {} }}", steps.collect::<String>());
+    let program = compiled(&source);
+    let shown = screen(&program, series.len() + 1);
+    for (at, (x, bands, new)) in numbered() {
+        let want: [u16; LINES] = std::array::from_fn(|line| {
+            let band = bands.iter().find(|(y, h, _)| (*y..y + h).contains(&line));
+            band.map_or(*x, |(_, _, x)| *x)
+        });
+        assert_eq!(shown.frames[at][1], Some(want), "frame {at}");
+        assert_eq!(shown.written[at], [false, *new, false], "frame {at}");
+    }
+}
+
+#[test]
+fn bars_and_waves_that_stay_are_written_once() {
+    // A wave, a bar and the sky, each new in a frame of its own.
+    let source = format!(
+        "{BLACK_TO_RED} let W: wave = wave(4, 8);
+        system show {{
+            let t = screen.ticks;
+            screen.gradient(G, if t < 6 {{ 0 }} else {{ 3 }});
+            if t != 4 {{ screen.bar(G, if t < 2 {{ 90 }} else {{ 91 }}); }}
+            front.wave(0, 50, W, if t < 3 {{ 8 }} else {{ 9 }});
+        }}"
+    );
+    let program = compiled(&source);
+    let shown = screen(&program, 8);
+    let written = |channel: usize| -> Vec<usize> {
+        let frames = shown.written.iter().enumerate();
+        frames
+            .filter(|(_, w)| w[channel])
+            .map(|(at, _)| at)
+            .collect()
+    };
+    assert_eq!((written(0), written(2)), (vec![1, 2, 4, 5, 6], vec![1, 3]));
+    let red = |frame: usize| shown.frames[frame][0].expect("colours")[91..93].to_vec();
+    assert_eq!([red(1), red(3), red(4)], [[0, 0], [0, 0], [31, 31]]);
 }
 
 #[test]

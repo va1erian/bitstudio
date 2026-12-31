@@ -140,7 +140,7 @@ on start {
 
 // The first row of the ground in a column of the world.
 fn ground(x: i16) -> i16 {
-    22 + (sin((x * 9) as u8) * 3.0) as i16
+    22 + sin_times((x * 9) as u8, 3)
 }
 
 fn draw_column(x: i16) {

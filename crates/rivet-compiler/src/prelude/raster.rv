@@ -7,7 +7,8 @@
 
 // For the backdrop, the playfield behind and the one in front: whether lines
 // have their own values, which they then keep for ever, and whether those are
-// out of date.
+// out of date. Writing them is slow, so bars and bands that are as in the frame
+// before leave them alone.
 let mut __lined: [bool; 3] = [false; 3];
 let mut __stale: [bool; 3] = [false; 3];
 
@@ -17,14 +18,16 @@ let mut __sky: u16 = 0;
 let mut __sky_from: i16 = 0;
 let mut __sky_color: u16 = 0;
 
-// The bars of this frame.
+// The bars of this frame, and how many are shown.
 let mut __bars: u16 = 0;
+let mut __bars_shown: u16 = 0;
 let mut __bar_look: [u16; 8] = [0; 8];
 let mut __bar_y: [i16; 8] = [0; 8];
 
 // The bands of this frame, 8 places for each playfield: lines of the screen, the
 // first of the lines to copy, and the x of those that are not waves.
 let mut __bands: [u16; 2] = [0; 2];
+let mut __bands_shown: [u16; 2] = [0; 2];
 let mut __band_top: [u16; 16] = [0; 16];
 let mut __band_lines: [u16; 16] = [0; 16];
 let mut __band_from: [u16; 16] = [0; 16];
@@ -61,8 +64,11 @@ fn __line_scroll(layer: u8, x: i16) {
 // `screen.bar`: a short gradient over the backdrop, for this frame. One frame has up to 8.
 fn __bar(look: gradient, y: i16) {
     if __bars < 8 && look as u16 != 0 {
-        __bar_look[__bars] = look as u16;
-        __bar_y[__bars] = y;
+        if __bar_look[__bars] != look as u16 || __bar_y[__bars] != y {
+            __stale[0] = true;
+            __bar_look[__bars] = look as u16;
+            __bar_y[__bars] = y;
+        }
         __bars += 1;
     }
 }
@@ -93,27 +99,36 @@ fn __band(layer: u8, y: i16, h: i16, from: u16, x: i16) {
     let bottom = (y.min(224) + h.clamp(0, 32000)).min(224);
     if top >= bottom || __bands[layer] == 8 { return; }
     let at = layer as u16 * 8 + __bands[layer];
+    __bands[layer] += 1;
+    let lines = (bottom - top) as u16;
+    if __band_x[at] == x && __band_from[at] == from && __band_top[at] == top as u16 && __band_lines[at] == lines {
+        return;
+    }
+    __stale[layer + 1] = true;
     __band_top[at] = top as u16;
-    __band_lines[at] = (bottom - top) as u16;
+    __band_lines[at] = lines;
     __band_from[at] = from;
     __band_x[at] = x;
-    __bands[layer] += 1;
 }
 
 fn __show_colors() {
+    let bars = __bars;
+    __bars = 0;
+    if bars == __bars_shown && !__stale[0] { return; }
+    __bars_shown = bars;
     __lined[0] = true;
-    // Without bars, the next frame is the same again.
-    __stale[0] = __bars != 0;
+    __stale[0] = false;
     if __sky == 0 {
         hal::lines(0 as u8, 0 as u16, 224 as u16, 0 as u16, __sky_color as i16);
     } else {
         __show_gradient();
     }
     // The earlier covers the later.
-    while __bars != 0 {
-        __bars -= 1;
-        let look = __bar_look[__bars];
-        let y = __bar_y[__bars];
+    let mut at = bars;
+    while at != 0 {
+        at -= 1;
+        let look = __bar_look[at];
+        let y = __bar_y[at];
         let top = y.max(0);
         let bottom = (y + __RASTERS[look + 1] as i16).min(224);
         if y < 224 && top < bottom {
@@ -137,17 +152,18 @@ fn __show_gradient() {
 
 fn __show_bands() {
     for layer in 0..2 as u8 {
-        if __bands[layer] != 0 || __stale[layer + 1] { __show_playfield(layer); }
+        if __bands[layer] != __bands_shown[layer] || __stale[layer + 1] { __show_playfield(layer); }
+        __bands[layer] = 0;
     }
 }
 
 fn __show_playfield(layer: u8) {
     let channel = layer + 1;
     __lined[channel] = true;
-    __stale[channel] = __bands[layer] != 0;
+    __stale[channel] = false;
+    __bands_shown[layer] = __bands[layer];
     let first = layer as u16 * 8;
     let end = first + __bands[layer];
-    __bands[layer] = 0;
     // Most bands come from top to bottom. Then only what is between them has the playfield's own
     // x; else all lines have it first, and the earlier band covers the later.
     let mut free: u16 = 0;

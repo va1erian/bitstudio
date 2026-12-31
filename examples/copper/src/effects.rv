@@ -54,7 +54,7 @@ system turn_day {
 system swing_bars if shows(Show::Bars) {
     let turn = (time * 2) as u8;
     for i in 0..3 {
-        screen.bar(BARS[i], 28 + (sin(turn - i as u8 * 28) * 16.0) as i16);
+        screen.bar(BARS[i], 28 + sin_times(turn - i as u8 * 28, 16));
     }
 }
 

@@ -338,3 +338,56 @@ fn scripts_wait_on_every_machine() {
         on start { spawn(Talk { what: hello }); }";
     same_everywhere(source, 150, |_| Pad(0));
 }
+
+#[test]
+fn sines_and_short_functions_are_the_same() {
+    same_everywhere(&programs::sines_and_short_functions(SHOW), 120, |_| Pad(0));
+}
+
+/// A PC stops at such an index and a console goes on, but it has to be built: the number
+/// comes out of a variable or a function, where the compiler looks for no mistake.
+#[test]
+fn a_constant_far_outside_of_an_array_can_be_built() {
+    let declared = "let T: [u8; 3] = [1, 2, 3]; let mut words: [i16; 3] = [1, 2, 3];
+        let mut longs: [i32; 3] = [1, 2, 3]; let mut sum: i32 = 0;
+        fn part(i: u16) -> u8 { T[i] } fn word(i: u16) -> i16 { words[i] }
+        fn long(i: u16) -> i32 { longs[i] } fn far() -> u16 { 65535 }";
+    let uses = "sum += part(65535) as i32 + word(65535) as i32 + long(65535) + long(9);
+        words[far()] = 3; longs[far()] = 3; let i: u16 = 65535; words[i] = words[i] + 1;";
+    let source = format!("{declared} on start {{ if sum == 1 {{ {uses} }} log(sum); }}");
+    let mut files = Unsaved::new();
+    for target in Target::FLAT {
+        common::game(&source, &files, target);
+    }
+    files.insert(
+        "rivet.toml".into(),
+        "title = \"Test\"\nkind = \"3d\"\n".into(),
+    );
+    for target in Target::SPACE {
+        common::game(&source, &files, target);
+    }
+}
+
+/// Two expressions that fit on their own may be too deep for a console as one.
+#[test]
+fn deep_values_for_deep_functions_can_be_built() {
+    let nested = |levels: usize, step: &str, inner: &str| {
+        (0..levels).fold(inner.to_owned(), |inner, _| step.replace('@', &inner))
+    };
+    for step in [
+        "(k + w[(@) as u16 & 7])",
+        "(k << (@) as u16 % 7)",
+        "(k + (k < @) as i32)",
+    ] {
+        let source = format!(
+            "let mut w: [i32; 8] = [1, 2, 3, 4, 5, 6, 7, 8]; let mut k: i32 = 3; let mut r: i32 = 0;
+            fn deep(x: i32) -> i32 {{ {} }}
+            on start {{ r = deep({}); log(r); }}",
+            nested(5, step, "x"),
+            nested(12, step, "r")
+        );
+        for target in Target::FLAT {
+            common::game(&source, &Unsaved::new(), target);
+        }
+    }
+}

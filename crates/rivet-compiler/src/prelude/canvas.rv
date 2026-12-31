@@ -127,10 +127,10 @@ let mut __seen_z: i16 = 0;
 // `canvas.camera`: looks at the middle of space from a distance. `turn` is how far around
 // the camera is and `tilt` how far above, in 256ths of a full turn.
 fn __canvas_camera(turn: u8, tilt: u8, distance: fix) {
-    __turn_sin = (sin(turn) * 256.0) as i16;
-    __turn_cos = (cos(turn) * 256.0) as i16;
-    __tilt_sin = (sin(tilt) * 256.0) as i16;
-    __tilt_cos = (cos(tilt) * 256.0) as i16;
+    __turn_sin = sin_times(turn, 256);
+    __turn_cos = cos_times(turn, 256);
+    __tilt_sin = sin_times(tilt, 256);
+    __tilt_cos = cos_times(tilt, 256);
     __distance = (distance * 256.0) as i16;
 }
 

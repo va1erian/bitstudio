@@ -199,6 +199,14 @@ fn pictures_can_be_packed() {
     check(HERO, &files(4, "pack_pictures = true"), &Target::FLAT);
 }
 
+/// Lines that are not written again have to be there after a picture.
+#[test]
+fn lines_with_a_scroll_of_their_own_come_back() {
+    let game = "let HERO = image(\"hero.png\", 16, 16);
+        system hills { back.scroll_lines(40, 60, 9); back.scroll_lines(100, 90, 18); }";
+    check(game, &files(2, ""), &Target::FLAT);
+}
+
 /// Six tiles with 15 colours each, of which every machine shows the same parts as bright.
 fn many_colors() -> Vec<u8> {
     let pixels = (0..48 * 8).flat_map(|i| {

@@ -1,5 +1,5 @@
 fn __frame() {
-    if __COLORS && (__bars != 0 || __stale[0]) { __show_colors(); }
+    if __COLORS { __show_colors(); }
     if __BANDS { __show_bands(); }
     if __SPOTLIGHT { __show_spotlight(); }
     let passed = hal::end_frame();

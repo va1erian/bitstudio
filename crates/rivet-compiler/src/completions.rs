@@ -288,6 +288,8 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "seeded_random", "(n: u16) -> u16"),
     word("", "sin", "(angle: u8) -> fix"),
     word("", "cos", "(angle: u8) -> fix"),
+    word("", "sin_times", "(angle: u8, size: i16) -> i16"),
+    word("", "cos_times", "(angle: u8, size: i16) -> i16"),
     flat("", "touching", "(a: Entity, b: Entity) -> bool"),
     word("", "run", "(script)"),
     word("", "wait", "(frames: u16), not in a system"),
