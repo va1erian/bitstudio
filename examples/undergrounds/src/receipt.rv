@@ -14,7 +14,8 @@ let THINGS: [text; ITEMS] = [
 fn receipt() {
     picture_of(DESK_LEFT, DESK_RIGHT);
     if game.ticks == 1 { settle_accounts(); }
-    paper(24, 16, 184, 208, PAPER);
+    // Wide enough for the stamp to have a place of its own.
+    paper(24, 16, 240, 208, PAPER);
     ink(36, 24, "RECEIPT", INK);
     let from = ink(100, 24, "No. ", OLD_INK);
     ink_number(from, 24, mission.number, OLD_INK);
@@ -29,8 +30,8 @@ fn receipt() {
         if game.ticks == (n + 3) * PRINTS { play(PRINTS_LINE); }
     }
     if printed > LINES {
-        ink_lines(36, 172, 130, remark(), RED_INK);
-        if tally.done { screen.draw(STAMP, 0, 148, 160, color(255, 255, 255)); }
+        ink_lines(36, 172, 164, remark(), RED_INK);
+        if tally.done { screen.draw(STAMP, 0, 204, 156, color(255, 255, 255)); }
     }
     if game.ticks == (LINES + 1) * PRINTS { play(STAMPS); }
     if unsaved { outlined(8, 226, "Not saved: is there a memory card?", WHITE); }

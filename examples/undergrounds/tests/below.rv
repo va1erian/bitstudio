@@ -111,6 +111,17 @@ test "one wakes at a given lamp, once" {
     expect(tally.coins == 4);
 }
 
+test "whoever wakes does not burn any more" {
+    arena(Plan::Hearth);
+    stand_at_lamp(0);
+    give_here();
+    hero[Body].life = 3;
+    hero[Body].burns = 180;
+    wait(300);
+    expect(tally.woken == 1);
+    expect(hero[Body].life == HEALTH / 2);
+}
+
 test "a Warden comes, takes one away, and leaves the clock where it was" {
     arena(Plan::Hearth);
     turned = true;

@@ -199,6 +199,8 @@ fn grow(who: Entity, off: vec) {
     if count_foes() >= MOST_SLIMES { return; }
     let half = put_slime(who[Pos].at + off.turned(16384) * 1.5, NO_MARK, 2);
     if half == none { return; }
+    // While it gets up, the blow that has made it cannot hit it too.
+    begin(half, Act::Rise);
     half[Body].push = off.turned(12000) * 0.8;
     who[Slime].large = 2;
     who[Body].life = SLIME_LIFE * 2;

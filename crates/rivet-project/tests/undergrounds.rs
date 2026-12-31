@@ -45,6 +45,11 @@ system probe {
         furnish_room(Plan.at(shown as i16, Plan::Up));
     }
     if rounds == 1 { since = screen.ticks; }
+    // The map lies over the room, and both have to fit.
+    if rounds >= 10 && rounds < 30 {
+        for n in 0..ROOMS { known[n] = roles[n] != Role::Nothing; }
+        draw_map();
+    }
     if rounds == 61 { log((screen.ticks - since) as i32); pass(probe_side()); }
     if rounds == 62 { since = screen.ticks; }
     if rounds == 87 { log((screen.ticks - since) as i32); }

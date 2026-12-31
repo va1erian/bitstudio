@@ -233,3 +233,42 @@ test "who only strikes meets a guard" {
     release(a);
     expect(stopped);
 }
+
+test "a fire ends, and does not light itself again" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    foe[Body].burns = 40;
+    let other = dummy(12.0);
+    wait(90);
+    expect(foe[Body].burns == 0);
+    expect(foe[Body].life >= BANDIT_LIFE - 6);
+    // Two who stand close cannot keep each other burning either.
+    foe[Body].burns = 40;
+    for n in 0..120 { wait(1); other[Pos].at = foe[Pos].at + vec(2.7, 0.0, 0.0); }
+    expect(foe[Body].burns == 0 && other[Body].burns == 0);
+}
+
+test "whoever burns out in somebody's arms is not there for ever" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    hero[Body].life = 2;
+    hero[Body].burns = 30;
+    begin(foe, Act::Keep);
+    begin(hero, Act::Held);
+    foe[Body].holds = hero;
+    hero[Body].held_by = foe;
+    wait(32);
+    let_go(foe);
+    wait(200);
+    expect(game.mode == Mode::Receipt);
+}
+
+test "both halves of a slime are of one size" {
+    arena(Plan::Hearth);
+    let slime = put_slime(hero[Pos].at + vec(0.0, 0.0, 4.0), NO_MARK, 3);
+    slime[Slime].waits = 1000;
+    press(a);
+    wait(20);
+    expect(count_foes() == 2);
+    for (half: Slime) { expect(half.large == 2); }
+}

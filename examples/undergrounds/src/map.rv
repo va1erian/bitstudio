@@ -1,6 +1,11 @@
 // The map: a drawing on paper of what one has seen. After the Turn it is out of date, and says so with fainter ink.
 
 let MARKS = texture("gfx/marks.png", 8, 8);
+// A room, the line around it, and doors: open and shut ones to a side, then those to the north and south. One picture
+// each, as a PlayStation has to draw the room behind the map as well.
+let ROOM_ON_MAP = texture("gfx/map_room.png");
+let EDGE_ON_MAP = texture("gfx/map_edge.png");
+let DOORS_ON_MAP = texture("gfx/map_doors.png", 8, 8);
 let PAPER: color = color(236, 218, 176);
 let INK: color = color(62, 40, 34);
 let OLD_INK: color = color(178, 156, 126);
@@ -44,10 +49,8 @@ fn draw_map_room(cell: u16) {
     let x = map_x(cell);
     let y = map_y(cell);
     let own = cell == here.cell;
-    paper(x, y, ROOM_WIDE, ROOM_TALL, if own { color(206, 170, 112) } else if turned { color(222, 202, 160) } else { color(214, 190, 142) });
-    let tint = if turned { OLD_INK } else { INK };
-    for n in 0..ROOM_WIDE / 2 { screen.draw(DOT, 0, x + n * 2, y, tint); screen.draw(DOT, 0, x + n * 2, y + ROOM_TALL - 2, tint); }
-    for n in 0..ROOM_TALL / 2 { screen.draw(DOT, 0, x, y + n * 2, tint); screen.draw(DOT, 0, x + ROOM_WIDE - 2, y + n * 2, tint); }
+    screen.draw(ROOM_ON_MAP, 0, x, y, if own { color(206, 170, 112) } else if turned { color(222, 202, 160) } else { color(214, 190, 142) });
+    screen.draw(EDGE_ON_MAP, 0, x, y, if turned { OLD_INK } else { INK });
     for side in 0..SIDES { draw_map_door(room, side, x + ROOM_WIDE / 2, y + ROOM_TALL / 2); }
     let sign: u16 = match roles[room] { Role::Up => 0, Role::Down => 1, _ => 99 };
     if sign < 2 { screen.draw(MARKS, sign as u8, x + 5, y + 8, INK); }
@@ -56,22 +59,17 @@ fn draw_map_room(cell: u16) {
     if own { screen.draw(MARKS, 5, x + 16, y + 8, RED_INK); }
 }
 
-// A way is a gap with a line through it, a door that is shut a cross line.
+// A way is two lines between two rooms, a door that is shut a line across.
 fn draw_map_door(room: u16, side: u16, x: i16, y: i16) {
     let door = door_of(room, side);
     if door == Door::Wall { return; }
-    let along = side & 1 == 1;
-    let sign: i16 = if side == 0 || side == 3 { -1 } else { 1 };
-    let far = if along { ROOM_WIDE / 2 } else { ROOM_TALL / 2 };
-    let tint = if door == Door::Open { INK } else { RED_INK };
-    for n in 0..4 {
-        let off = (far + n * 2) * sign;
-        if door == Door::Open {
-            if along { screen.draw(DOT, 0, x + off, y - 2, tint); screen.draw(DOT, 0, x + off, y + 2, tint); }
-            else { screen.draw(DOT, 0, x - 2, y + off, tint); screen.draw(DOT, 0, x + 2, y + off, tint); }
-        } else {
-            let edge = (far + 2) * sign;
-            if along { screen.draw(DOT, 0, x + edge, y - 4 + n * 2, tint); } else { screen.draw(DOT, 0, x - 4 + n * 2, y + edge, tint); }
-        }
+    let open = door == Door::Open;
+    let tint = if open { INK } else { RED_INK };
+    if side & 1 == 1 {
+        let left = if side == 1 { x + ROOM_WIDE / 2 } else { x - ROOM_WIDE / 2 - 8 };
+        screen.draw(DOORS_ON_MAP, if open { 0 } else { 1 }, left, y - 4, tint);
+    } else {
+        let top = if side == 2 { y + ROOM_TALL / 2 } else { y - ROOM_TALL / 2 - 8 };
+        screen.draw(DOORS_ON_MAP, if open { 2 } else { 3 }, x - 4, top, tint);
     }
 }

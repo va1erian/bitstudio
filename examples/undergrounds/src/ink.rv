@@ -73,7 +73,6 @@ let SHEET = texture("gfx/sheet.png", 32, 32);
 let DARKER = texture("gfx/sheet.png", 32, 32, half);
 let SMALL = texture("gfx/small.png", 8, 8);
 let PIP = texture("gfx/pip.png", 4, 5);
-let DOT = texture("gfx/dot.png", 2, 2);
 
 // A piece of paper, in squares of 32 and 8, so both sides are multiples of 8.
 fn paper(x: i16, y: i16, across: i16, down: i16, tint: color) {

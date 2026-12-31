@@ -127,10 +127,12 @@ fn burn_on(who: Entity) {
     who[Body].burns -= 1;
     if who[Body].burns % 8 != 0 { return; }
     who[Body].life -= 1;
-    for (pos: Pos, body: mut Body) {
-        if body.foe && body.burns == 0 && flat(pos.at - who[Pos].at).length() < 3.6 { body.burns = 100; }
+    // What catches fire burns for less long than what has lit it, or two of them would burn for ever.
+    let left = who[Body].burns - 8;
+    if left <= 0 { return; }
+    for (other: Entity, pos: Pos, body: mut Body) {
+        if other != who && body.foe && body.burns == 0 && flat(pos.at - who[Pos].at).length() < 3.6 { body.burns = left; }
     }
-    if who[Body].life <= 0 && on_feet(who[Body].act) && who[Body].act != Act::Down { hurt(who, 0, Act::Hurt); }
 }
 
 // A foe that has had enough.

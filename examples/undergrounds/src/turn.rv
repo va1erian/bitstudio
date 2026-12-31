@@ -115,6 +115,7 @@ fn wake_or_lose() {
     tally.woken += 1;
     arrive_at_lamp(lamp);
     hero[Body].life = HEALTH / 2;
+    hero[Body].burns = 0;
     flames = 0;
     begin(hero, Act::Down);
     if turned { send_warden(end[here.floor] as u16, WARDEN_FAR); }

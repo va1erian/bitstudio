@@ -93,6 +93,9 @@ fn on_feet(act: Act) -> bool {
     match act { Act::Held | Act::Fly | Act::Fall => false, _ => true }
 }
 
+// Whether somebody without any life left goes down now. The others are on the ground or on their way there.
+fn can_sink(act: Act) -> bool { on_feet(act) && act != Act::Down && act != Act::Sit }
+
 fn move_bodies() {
     for (who: Entity, Body) {
         let act = who[Body].act;
@@ -103,6 +106,8 @@ fn move_bodies() {
         if who[Body].act == Act::Keep { keep_hold(who); }
         if who[Body].act == Act::Fall { who[Pos].at.y -= 0.25; }
         if who[Body].burns > 0 { burn_on(who); }
+        // A fire may take the last of somebody's life, also while they are held, and be out when they are let go.
+        if who[Body].life <= 0 && can_sink(who[Body].act) { hurt(who, 0, Act::Hurt); }
         if LASTS[who[Body].act] > 0 && who[Body].t >= LASTS[who[Body].act] + who[Body].late { finish(who); }
     }
     for (who: Entity, turn: mut Turn, figure: mut Figure, body: mut Body) {

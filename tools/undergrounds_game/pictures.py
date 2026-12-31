@@ -214,7 +214,7 @@ def signs() -> None:
         draw.polygon([(x + 4, 4), (x + 5, 7), (x + 4, 9), (x + 3, 7)], inner)
     save(sheet, "wick")
     # Squares of paper and pieces of bars, to be tinted.
-    for name, size in (("sheet", (32, 32)), ("small", (8, 8)), ("pip", (4, 5)), ("dot", (2, 2))):
+    for name, size in (("sheet", (32, 32)), ("small", (8, 8)), ("pip", (4, 5)), ("map_room", (40, 24))):
         save(Image.new("RGB", size, (255, 255, 255)), name)
     marks = ("...##...|..####..|.######.|########|...##...|...##...|...##...|...##...",  # the stair up
              "...##...|...##...|...##...|...##...|########|.######.|..####..|...##...",  # the stair down
@@ -230,6 +230,15 @@ def signs() -> None:
                 if dot == "#":
                     sheet.putpixel((i * 8 + x, y), (255, 255, 255, 255))
     save(sheet, "marks")
+    edge = Image.new("RGBA", (40, 24), NONE)
+    ImageDraw.Draw(edge).rectangle((0, 0, 39, 23), None, (255, 255, 255), 2)
+    save(edge, "map_edge")
+    doors = Image.new("RGBA", (8 * 4, 8), NONE)
+    draw = ImageDraw.Draw(doors)
+    # Open and shut, to a side and then up or down.
+    for box in ((0, 1, 7, 2), (0, 5, 7, 6), (11, 0, 12, 7), (17, 0, 18, 7), (21, 0, 22, 7), (24, 3, 31, 4)):
+        draw.rectangle(box, (255, 255, 255))
+    save(doors, "map_doors")
     stamp = Image.new("RGBA", (52, 52), NONE)
     draw = ImageDraw.Draw(stamp)
     draw.ellipse((0, 0, 51, 51), (166, 34, 30))
