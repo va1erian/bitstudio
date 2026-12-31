@@ -1,0 +1,213 @@
+// Bandits, who read the mercenary as the mercenary reads them, and slimes.
+
+let BANDIT = figure("models/bandit.figure");
+let SLIME = figure("models/slime.figure");
+
+struct Bandit { waits: i16, mark: u8, guards: bool }
+struct Slime { waits: i16, mark: u8, large: u8 }
+
+let BANDIT_LIFE: i16 = 24;
+let SLIME_LIFE: i16 = 8;
+let BANDIT_WALK: fix = 0.15;
+// How near a bandit comes before it does anything, and how far one stays away whose turn it is not.
+let NEAR: fix = 5.2;
+let ASIDE: fix = 11.0;
+let MOST_SLIMES: u16 = 4;
+let SLIME_HURTS: i16 = 5;
+
+// In how many directions somebody looks around.
+let EIGHTHS: u16 = 8;
+// Who may attack. The others wait, so that one can see who it is.
+let mut turn_of: Entity = none;
+// How much the mercenary has struck lately.
+let mut struck_lately: i16 = 0;
+
+fn put_bandit(at: vec, mark: u8, guards: bool) {
+    spawn(Pos { at: at }, Turn { yaw: 32768 }, Figure { figure: BANDIT, plays: movement("stand") }, Native { room: here.room },
+        Body { life: BANDIT_LIFE, foe: true, face: 32768 }, Bandit { waits: 50 + random(40) as i16, mark: mark, guards: guards });
+}
+
+fn put_slime(at: vec, mark: u8, large: u8) -> Entity {
+    spawn(Pos { at: at }, Turn { yaw: 32768 }, Figure { figure: SLIME, plays: movement("stand") }, Native { room: here.room },
+        Body { life: SLIME_LIFE * large as i16, foe: true, face: 32768, size: size_of(large) },
+        Slime { waits: 40 + random(50) as i16, mark: mark, large: large })
+}
+
+fn size_of(large: u8) -> fix { 0.44 + large as fix * 0.28 }
+
+fn count_foes() -> u16 {
+    let mut n: u16 = 0;
+    for (body: Body) { if body.foe && body.life > 0 { n += 1; } }
+    n
+}
+
+fn guide_foes() {
+    if struck_lately > 0 && screen.ticks % 20 == 0 { struck_lately -= 1; }
+    let act = hero[Body].act;
+    if is_striking(act) && hero[Body].t == 1 { struck_lately = (struck_lately + 2).min(8); }
+    if turn_of == none || !turn_of.alive() || !is_awake(turn_of) { turn_of = nearest_foe(100.0); }
+    for (who: Entity, body: Body, Bandit) {
+        if body.burns > 0 && is_free(body.act) { run_about(who); } else { guide_bandit(who); }
+    }
+    for (who: Entity, Slime) { guide_slime(who); }
+}
+
+fn is_awake(who: Entity) -> bool { who[Body].life > 0 && on_feet(who[Body].act) }
+
+fn to_hero(who: Entity) -> vec { flat(hero[Pos].at - who[Pos].at) }
+
+// ---- Bandits ----
+
+fn guide_bandit(who: Entity) {
+    let act = who[Body].act;
+    who[Bandit].waits -= 1;
+    if act == Act::Keep {
+        // Throws towards a hole, if there is one near.
+        if who[Body].t > 34 { who[Body].face = way_to_throw(who); begin(who, Act::Throw); }
+        return;
+    }
+    if act == Act::Guard {
+        who[Body].face = to_hero(who).yaw();
+        if who[Bandit].waits <= 0 && !who[Bandit].guards { begin(who, Act::Stand); who[Bandit].waits = 12; }
+        return;
+    }
+    if act == Act::Strike && who[Body].t < -8 { who[Body].face = to_hero(who).yaw(); }
+    if !is_free(act) { return; }
+    let off = to_hero(who);
+    who[Body].face = off.yaw();
+    let far = off.length();
+    if who[Bandit].guards && far < 16.0 { begin(who, Act::Guard); return; }
+    let own = turn_of == who;
+    let keeps = if own { NEAR } else { ASIDE };
+    if far > keeps + 0.6 {
+        approach(who, off.normal(), BANDIT_WALK);
+    } else if far < keeps - 2.0 && !own {
+        approach(who, -off.normal(), BANDIT_WALK);
+    } else {
+        begin(who, Act::Stand);
+    }
+    if own && far < NEAR + 1.0 && who[Bandit].waits <= 0 { choose(who); }
+}
+
+// What beats what the mercenary does most.
+fn choose(who: Entity) {
+    who[Bandit].waits = 70 + random(50) as i16;
+    let act = hero[Body].act;
+    if act == Act::Guard {
+        announce(who, Act::Grab);
+    } else if struck_lately > 3 {
+        begin(who, Act::Guard);
+        who[Bandit].waits = 60;
+    } else if random(3) == 0 {
+        announce(who, Act::Grab);
+    } else {
+        announce(who, if random(3) == 0 { Act::Push } else { Act::Strike });
+    }
+}
+
+fn way_to_throw(who: Entity) -> u16 {
+    for n in 0..EIGHTHS {
+        let face = who[Body].face + n * 8192;
+        if is_pit(who[Pos].at + vec(0.0, 0.0, 9.0).turned(face)) { return face; }
+    }
+    who[Body].face
+}
+
+// A step on the floor, and never into a hole. If there is one in the way, along it.
+fn approach(who: Entity, ahead: vec, speed: fix) -> bool {
+    let at = who[Pos].at;
+    for n in 0..5 {
+        let turned_by: u16 = match n { 0 => 0, 1 => 8192, 2 => 57344, 3 => 16384, _ => 49152 };
+        let side = ahead.turned(turned_by);
+        if is_safe(at + side * 2.6) {
+            begin(who, Act::Walk);
+            who[Pos].at = stepped_inside(at, side * speed);
+            return true;
+        }
+    }
+    begin(who, Act::Stand);
+    false
+}
+
+// Whoever burns runs from wall to wall.
+fn run_about(who: Entity) {
+    let ahead = forward(who);
+    let from = who[Pos].at;
+    if screen.ticks % 40 == 0 { who[Body].face += 12000 + random(20000); }
+    if !approach(who, ahead, RUN) || (who[Pos].at - from).length() < 0.1 { who[Body].face += 20000; }
+}
+
+// ---- Slimes ----
+
+// A slime hops, and shows it before: it makes itself flat.
+fn guide_slime(who: Entity) {
+    who[Slime].waits -= 1;
+    let act = who[Body].act;
+    if !is_free(act) { return; }
+    let off = to_hero(who);
+    let waits = who[Slime].waits;
+    if waits > 0 {
+        if waits < TELLS { who[Body].squashed = 3; } else { who[Body].face = off.yaw(); }
+        if act == Act::Walk { begin(who, Act::Stand); }
+        return;
+    }
+    // In the air: 18 rounds of a hop.
+    if waits == 0 {
+        begin(who, Act::Walk);
+        who[Figure].plays = movement("hop");
+        space.play(HOPS, heard(who[Pos].at), EARSHOT);
+    }
+    let ahead = forward(who);
+    if is_safe(who[Pos].at + ahead * 2.0) { who[Pos].at = stepped_inside(who[Pos].at, ahead * 0.32); }
+    if off.length() < 2.6 + who[Body].size { bump(who, off); }
+    if waits <= -18 { rest(who); }
+}
+
+fn rest(who: Entity) {
+    begin(who, Act::Stand);
+    who[Slime].waits = 60 + random(60) as i16;
+}
+
+fn bump(who: Entity, off: vec) {
+    rest(who);
+    if is_out_of_reach(hero) { return; }
+    let away = off.normal();
+    if hero[Body].act == Act::Guard && faces(hero, who) {
+        who[Body].push = -away * 1.0;
+        who[Slime].waits = 110;
+        hero[Body].twice = true;
+        hit_with(STOPPED, who);
+        return;
+    }
+    hurt(hero, SLIME_HURTS + who[Slime].large as i16, Act::Hurt);
+    hero[Body].push = away * 0.7;
+    who[Body].push = -away * 0.4;
+    hit_with(SPLAT, hero);
+}
+
+// Blows only make it larger, and the largest ones become two.
+fn grow(who: Entity, off: vec) {
+    who[Body].push = off * 0.6;
+    rest(who);
+    let large = who[Slime].large;
+    if large < 3 {
+        who[Slime].large = large + 1;
+        who[Body].life += SLIME_LIFE;
+        who[Body].size = size_of(large + 1);
+        return;
+    }
+    if count_foes() >= MOST_SLIMES { return; }
+    let half = put_slime(who[Pos].at + off.turned(16384) * 1.5, NO_MARK, 2);
+    if half == none { return; }
+    half[Body].push = off.turned(12000) * 0.8;
+    who[Slime].large = 2;
+    who[Body].life = SLIME_LIFE * 2;
+    who[Body].size = size_of(2);
+    who[Body].push = off.turned(53536) * 0.8;
+}
+
+// It is not there again when one comes back.
+fn leave_mark(who: Entity) {
+    if who.has(Bandit) { use_mark(who[Bandit].mark); }
+    if who.has(Slime) { use_mark(who[Slime].mark); }
+}

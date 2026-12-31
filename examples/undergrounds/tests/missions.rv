@@ -1,0 +1,107 @@
+// Missions from many numbers in a row: whatever comes out of the generator can be played.
+
+// How many rooms can be reached from one, by the ways in `maze`.
+fn count_reached(from: u16) -> u16 {
+    let mut empty: u16 = 0;
+    while depth_of(empty) { empty += 1; }
+    search(from, empty);
+    let mut n: u16 = 0;
+    for cell in 0..CELLS { if came[cell] != NO_ROOM { n += 1; } }
+    n
+}
+
+fn depth_of(cell: u16) -> bool { roles[looked_floor * CELLS + cell] != Role::Nothing }
+let mut looked_floor: u16 = 0;
+
+fn check_floor(floor: u16) {
+    looked_floor = floor;
+    let first = floor * CELLS;
+    let start = entry[floor] as u16;
+    let last = end[floor] as u16;
+    let key = key_at[floor] as u16;
+    // The key can be had without the lock and without a shutter, and then the end.
+    for cell in 0..CELLS { maze[cell] = before[first + cell] & !locked[first + cell]; }
+    expect(search(start, key));
+    expect(!search(start, last));
+    for cell in 0..CELLS { maze[cell] = before[first + cell]; }
+    expect(search(key, last));
+    expect(count_reached(start) == 8);
+    // After the Turn there is a way out, and no room is cut off.
+    for cell in 0..CELLS { maze[cell] = after[first + cell]; }
+    expect(count_reached(start) == 8);
+    expect(search(last, start));
+    expect(trail_len >= 3 && trail_len <= 7);
+    let mut hearths: u16 = 0;
+    for cell in 0..CELLS {
+        let room = first + cell;
+        if roles[room] == Role::Hearth { hearths += 1; }
+        // Each way has two ends that say the same.
+        for side in 0..SIDES {
+            let other = beside(cell, side);
+            let here_set = (before[room] | after[room] | bolted[room] | barred[room]) & bit(side) != 0;
+            if other == NOWHERE { expect(!here_set); } else {
+                let there = first + other;
+                expect((before[room] & bit(side) != 0) == (before[there] & bit(opposite(side)) != 0));
+                expect((after[room] & bit(side) != 0) == (after[there] & bit(opposite(side)) != 0));
+                expect((locked[room] & bit(side) != 0) == (locked[there] & bit(opposite(side)) != 0));
+                expect((bolted[room] & bit(side) != 0) == (barred[there] & bit(opposite(side)) != 0));
+            }
+        }
+    }
+    expect(hearths == 1);
+    expect(roles[first + start] == Role::Up);
+    expect(roles[first + key] == Role::Riddle);
+}
+
+fn check_mission(number: i32) {
+    make_mission(number);
+    check_floor(0);
+    check_floor(1);
+    expect(entry[1] == end[0]);
+    expect(roles[end[0] as u16] == Role::Down);
+    expect(roles[CELLS + end[1] as u16] == Role::Job);
+    expect(!monotonous());
+    let mut stores: u16 = 0;
+    let mut fights: u16 = 0;
+    for room in 0..ROOMS {
+        if roles[room] == Role::Store { stores += 1; }
+        if roles[room] == Role::Fight { fights += 1; }
+    }
+    expect(stores == 1);
+    expect(fights == 4);
+}
+
+test "a thousand missions can all be played" {
+    for number in 1..=1000 {
+        check_mission(number as i32);
+        wait(1);
+    }
+}
+
+test "missions of large numbers as well" {
+    for number in 0..200 {
+        check_mission(MOST_NUMBER - number as i32);
+        wait(1);
+    }
+}
+
+test "the same number is the same mission" {
+    make_mission(4711);
+    let ends = end[1];
+    let mut sum: i32 = 0;
+    for room in 0..ROOMS { sum = sum * 31 + plans[room] as i32 * 16 + after[room] as i32; }
+    make_mission(12);
+    make_mission(4711);
+    let mut again_sum: i32 = 0;
+    for room in 0..ROOMS { again_sum = again_sum * 31 + plans[room] as i32 * 16 + after[room] as i32; }
+    expect(sum == again_sum);
+    expect(ends == end[1]);
+}
+
+// Somebody stands beside a hole in the first room, and the second one is for a rest.
+test "the first contract begins with its lesson" {
+    check_mission(FIRST_CONTRACT);
+    expect(plans[inward[1] as u16] == Plan::FightPit);
+    expect(roles[inward[2] as u16] == Role::Hearth);
+    expect(plans[key_at[0] as u16] == Plan::RiddleWeights);
+}

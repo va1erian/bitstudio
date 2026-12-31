@@ -1,0 +1,56 @@
+point p0 0.375 4.2 0.65
+point p1 0.375 3.6 0.65
+point p2 0.75 3.6 0
+point p3 0.75 4.2 0
+point p4 0.375 3.6 -0.65
+point p5 0.375 4.2 -0.65
+point p6 -0.375 3.6 -0.65
+point p7 -0.375 4.2 -0.65
+point p8 -0.75 3.6 0
+point p9 -0.75 4.2 0
+point p10 -0.375 3.6 0.65
+point p11 -0.375 4.2 0.65
+point p12 0.25 3.5 0.433
+point p13 0.5 3.5 0
+point p14 0.25 3.5 -0.433
+point p15 -0.25 3.5 -0.433
+point p16 -0.5 3.5 0
+point p17 -0.25 3.5 0.433
+point p18 0.25 0 0.433
+point p19 0.5 0 0
+point p20 0.25 0 -0.433
+point p21 -0.25 0 -0.433
+point p22 -0.5 0 0
+point p23 -0.25 0 0.433
+point p24 0 4.2 0
+point p25 0 0 0
+face p0:#6b6b85 p1:#6b6b85 p2:#6b6b85 p3:#6b6b85
+face p3:#6b6b85 p2:#6b6b85 p4:#6b6b85 p5:#6b6b85
+face p5:#6b6b85 p4:#6b6b85 p6:#6b6b85 p7:#6b6b85
+face p7:#6b6b85 p6:#6b6b85 p8:#6b6b85 p9:#6b6b85
+face p9:#6b6b85 p8:#6b6b85 p10:#6b6b85 p11:#6b6b85
+face p11:#6b6b85 p10:#6b6b85 p1:#6b6b85 p0:#6b6b85
+face p1:#6b6b85 p12:#6b6b85 p13:#6b6b85 p2:#6b6b85
+face p2:#6b6b85 p13:#6b6b85 p14:#6b6b85 p4:#6b6b85
+face p4:#6b6b85 p14:#6b6b85 p15:#6b6b85 p6:#6b6b85
+face p6:#6b6b85 p15:#6b6b85 p16:#6b6b85 p8:#6b6b85
+face p8:#6b6b85 p16:#6b6b85 p17:#6b6b85 p10:#6b6b85
+face p10:#6b6b85 p17:#6b6b85 p12:#6b6b85 p1:#6b6b85
+face p12:#6b6b85 p18:#4b4b5d p19:#4b4b5d p13:#6b6b85
+face p13:#6b6b85 p19:#4b4b5d p20:#4b4b5d p14:#6b6b85
+face p14:#6b6b85 p20:#4b4b5d p21:#4b4b5d p15:#6b6b85
+face p15:#6b6b85 p21:#4b4b5d p22:#4b4b5d p16:#6b6b85
+face p16:#6b6b85 p22:#4b4b5d p23:#4b4b5d p17:#6b6b85
+face p17:#6b6b85 p23:#4b4b5d p18:#4b4b5d p12:#6b6b85
+face p24:#6b6b85 p0:#6b6b85 p3:#6b6b85
+face p24:#6b6b85 p3:#6b6b85 p5:#6b6b85
+face p24:#6b6b85 p5:#6b6b85 p7:#6b6b85
+face p24:#6b6b85 p7:#6b6b85 p9:#6b6b85
+face p24:#6b6b85 p9:#6b6b85 p11:#6b6b85
+face p24:#6b6b85 p11:#6b6b85 p0:#6b6b85
+face p25:#4b4b5d p19:#4b4b5d p18:#4b4b5d
+face p25:#4b4b5d p20:#4b4b5d p19:#4b4b5d
+face p25:#4b4b5d p21:#4b4b5d p20:#4b4b5d
+face p25:#4b4b5d p22:#4b4b5d p21:#4b4b5d
+face p25:#4b4b5d p23:#4b4b5d p22:#4b4b5d
+face p25:#4b4b5d p18:#4b4b5d p23:#4b4b5d

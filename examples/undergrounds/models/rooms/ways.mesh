@@ -1,0 +1,33 @@
+texture cellar_floor gfx/cellar_floor.png
+point p0 -4 0 26
+point p1 0 0 26
+point p2 0 0 22
+point p3 -4 0 22
+point p4 4 0 26
+point p5 4 0 22
+point p6 -4 0 -22
+point p7 0 0 -22
+point p8 0 0 -26
+point p9 -4 0 -26
+point p10 4 0 -22
+point p11 4 0 -26
+point p12 -34 0 0
+point p13 -30 0 0
+point p14 -30 0 -4
+point p15 -34 0 -4
+point p16 -34 0 4
+point p17 -30 0 4
+point p18 30 0 0
+point p19 34 0 0
+point p20 34 0 -4
+point p21 30 0 -4
+point p22 30 0 4
+point p23 34 0 4
+face p0:24,27:#808080 p1:47,27:#808080 p2:47,35:#808080 p3:24,35:#808080 texture=cellar_floor
+face p1:0,27:#808080 p4:23,27:#808080 p5:23,35:#808080 p2:0,35:#808080 texture=cellar_floor
+face p6:24,27:#808080 p7:47,27:#808080 p8:47,35:#808080 p9:24,35:#808080 texture=cellar_floor
+face p7:0,27:#808080 p10:23,27:#808080 p11:23,35:#808080 p8:0,35:#808080 texture=cellar_floor
+face p12:36,0:#808080 p13:47,0:#808080 p14:47,17:#808080 p15:36,17:#808080 texture=cellar_floor
+face p16:36,18:#808080 p17:47,18:#808080 p13:47,35:#808080 p12:36,35:#808080 texture=cellar_floor
+face p18:36,0:#808080 p19:47,0:#808080 p20:47,17:#808080 p21:36,17:#808080 texture=cellar_floor
+face p22:36,18:#808080 p23:47,18:#808080 p19:47,35:#808080 p18:36,35:#808080 texture=cellar_floor

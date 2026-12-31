@@ -1,0 +1,56 @@
+point p0 0.067 0 0.117
+point p1 0.256 -0.243 0.444
+point p2 0.513 -0.243 0
+point p3 0.135 0 0
+point p4 0.256 -0.243 -0.444
+point p5 0.067 0 -0.117
+point p6 -0.256 -0.243 -0.444
+point p7 -0.067 0 -0.117
+point p8 -0.513 -0.243 0
+point p9 -0.135 0 0
+point p10 -0.257 -0.243 0.444
+point p11 -0.068 0 0.117
+point p12 0.256 -1.188 0.444
+point p13 0.513 -1.188 0
+point p14 0.256 -1.188 -0.444
+point p15 -0.256 -1.188 -0.444
+point p16 -0.513 -1.188 0
+point p17 -0.257 -1.188 0.444
+point p18 0.202 -1.458 0.351
+point p19 0.405 -1.458 0
+point p20 0.202 -1.458 -0.351
+point p21 -0.202 -1.458 -0.351
+point p22 -0.405 -1.458 0
+point p23 -0.203 -1.458 0.351
+point p24 0 0 0
+point p25 0 -1.458 0
+face p0:#6b6b85 p1:#6b6b85 p2:#6b6b85 p3:#6b6b85
+face p3:#6b6b85 p2:#6b6b85 p4:#6b6b85 p5:#6b6b85
+face p5:#6b6b85 p4:#6b6b85 p6:#6b6b85 p7:#6b6b85
+face p7:#6b6b85 p6:#6b6b85 p8:#6b6b85 p9:#6b6b85
+face p9:#6b6b85 p8:#6b6b85 p10:#6b6b85 p11:#6b6b85
+face p11:#6b6b85 p10:#6b6b85 p1:#6b6b85 p0:#6b6b85
+face p1:#ffeb9e p12:#ffeb9e p13:#ffeb9e p2:#ffeb9e
+face p2:#ffeb9e p13:#ffeb9e p14:#ffeb9e p4:#ffeb9e
+face p4:#ffeb9e p14:#ffeb9e p15:#ffeb9e p6:#ffeb9e
+face p6:#ffeb9e p15:#ffeb9e p16:#ffeb9e p8:#ffeb9e
+face p8:#ffeb9e p16:#ffeb9e p17:#ffeb9e p10:#ffeb9e
+face p10:#ffeb9e p17:#ffeb9e p12:#ffeb9e p1:#ffeb9e
+face p12:#6b6b85 p18:#4b4b5d p19:#4b4b5d p13:#6b6b85
+face p13:#6b6b85 p19:#4b4b5d p20:#4b4b5d p14:#6b6b85
+face p14:#6b6b85 p20:#4b4b5d p21:#4b4b5d p15:#6b6b85
+face p15:#6b6b85 p21:#4b4b5d p22:#4b4b5d p16:#6b6b85
+face p16:#6b6b85 p22:#4b4b5d p23:#4b4b5d p17:#6b6b85
+face p17:#6b6b85 p23:#4b4b5d p18:#4b4b5d p12:#6b6b85
+face p24:#6b6b85 p0:#6b6b85 p3:#6b6b85
+face p24:#6b6b85 p3:#6b6b85 p5:#6b6b85
+face p24:#6b6b85 p5:#6b6b85 p7:#6b6b85
+face p24:#6b6b85 p7:#6b6b85 p9:#6b6b85
+face p24:#6b6b85 p9:#6b6b85 p11:#6b6b85
+face p24:#6b6b85 p11:#6b6b85 p0:#6b6b85
+face p25:#4b4b5d p19:#4b4b5d p18:#4b4b5d
+face p25:#4b4b5d p20:#4b4b5d p19:#4b4b5d
+face p25:#4b4b5d p21:#4b4b5d p20:#4b4b5d
+face p25:#4b4b5d p22:#4b4b5d p21:#4b4b5d
+face p25:#4b4b5d p23:#4b4b5d p22:#4b4b5d
+face p25:#4b4b5d p18:#4b4b5d p23:#4b4b5d

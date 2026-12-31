@@ -1,0 +1,153 @@
+// A Warden: a stove on legs that closes doors. It cannot be hurt, only heard, and it keeps away from where it is warm.
+
+let WARDEN = figure("models/warden.figure");
+
+struct Warden {
+    // Whether it walks on this floor, where it is, and how long until it is in the next room.
+    on: bool,
+    cell: u16,
+    ticks: i16,
+    // It, when it is in the room, and whether it goes away.
+    who: Entity,
+    leaves: bool,
+    // The side by which it comes or came.
+    side: u16,
+    // How long it has been walking, for its steps.
+    walked: u16,
+    told: bool,
+}
+let mut warden = Warden {};
+
+// How long it takes for a room, and to begin with.
+let WARDEN_ROOM: i16 = 420;
+let WARDEN_FAR: i16 = 720;
+let WARDEN_WALK: fix = 0.13;
+let WARDEN_ARMS: fix = 4.6;
+
+fn send_warden(cell: u16, ticks: i16) {
+    warden.on = true;
+    warden.cell = cell;
+    warden.ticks = ticks;
+    warden.leaves = false;
+    if warden.who != none && warden.who.alive() { warden.who.despawn(); }
+    warden.who = none;
+}
+
+// Whoever runs is heard.
+fn warden_hears(running: bool) {
+    if warden.who != none {
+        // It was in the room that was left behind, and has to turn around first.
+        warden.who = none;
+        warden.leaves = false;
+        warden.ticks = WARDEN_ROOM / 2;
+    } else if running {
+        warden.ticks = (warden.ticks - 50).max(30);
+    }
+}
+
+fn walk_warden() {
+    if !warden.on { return; }
+    warden.walked += 1;
+    if warden.who != none { walk_in_room(); return; }
+    if warden.walked % 24 == 0 { hear_steps(); }
+    warden.ticks -= 1;
+    if warden.ticks > 0 { return; }
+    let next = next_room();
+    if next != here.cell {
+        warden.cell = next;
+        warden.ticks = WARDEN_ROOM;
+    } else if is_kept(here.room) {
+        // It waits outside.
+        warden.ticks = 60;
+    } else {
+        come_in();
+    }
+}
+
+// The room after the one it is in, on the shortest way to the mercenary.
+fn next_room() -> u16 {
+    for cell in 0..CELLS { maze[cell] = after[here.floor * CELLS + cell]; }
+    if warden.cell == here.cell || !search(warden.cell, here.cell) { return here.cell; }
+    trail[1] as u16
+}
+
+// From how far away, and from which side: that is all one knows of it.
+fn hear_steps() {
+    if warden.cell == here.cell { return; }
+    next_room();
+    let rooms = trail_len - 1;
+    if rooms > 2 { return; }
+    let side = side_to(here.cell, trail[trail_len - 2] as u16);
+    let far = if rooms == 1 { 42.0 } else { 62.0 };
+    space.play(IRON_STEP, heard(looked_at + way_of(side) * far), EARSHOT);
+}
+
+fn come_in() {
+    let from = if warden.cell == here.cell { place_of(if here.plan == Plan::Down { FROM_BELOW - 51 } else { FROM_ABOVE }) } else {
+        warden.side = side_to(here.cell, warden.cell);
+        before_door(warden.side)
+    };
+    warden.cell = here.cell;
+    warden.leaves = false;
+    warden.who = spawn(Pos { at: from }, Turn { }, Figure { figure: WARDEN, plays: movement("walk") }, Native { room: here.room });
+    if warden.who == none { warden.ticks = 60; return; }
+    space.play(DOOR_GROANS, heard(from), EARSHOT);
+    if !warden.told { warden.told = true; say("A stove, on legs. It does not look for a fight. It looks for whoever left the door open."); }
+}
+
+// It walks through walls and over holes, as it has built them.
+fn walk_in_room() {
+    let who = warden.who;
+    if is_kept(here.room) { warden.leaves = true; }
+    let goes_to = if warden.leaves { before_door(warden.side) } else { hero[Pos].at };
+    let off = flat(goes_to - who[Pos].at);
+    if off.length() > 0.3 { who[Turn].yaw = off.yaw(); }
+    who[Pos].at += off.normal() * WARDEN_WALK;
+    if warden.walked % 24 == 0 {
+        space.play(IRON_STEP, heard(who[Pos].at), EARSHOT);
+        if off.length() < 16.0 { shake(3); }
+    }
+    if warden.leaves {
+        if off.length() < 1.0 { send_warden(beside_of_warden(), WARDEN_ROOM); }
+        return;
+    }
+    if off.length() < WARDEN_ARMS && !is_out_of_reach(hero) {
+        let_go(hero);
+        begin_scene(taken_away);
+    }
+}
+
+// Back to the room that it came from, if it came by a door.
+fn beside_of_warden() -> u16 {
+    let next = beside(here.cell, warden.side);
+    if next == NOWHERE || after[here.room] & bit(warden.side) == 0 { end[here.floor] as u16 } else { next }
+}
+
+// By the collar, to the last given lamp, or to the stairs that it guards. What one had in the hands stays where it was.
+fn taken_away() {
+    scene.on = true;
+    tally.caught += 1;
+    warden.who[Figure].plays = movement("take");
+    hero[Figure].plays = movement("held");
+    play(TAKEN);
+    wait(50);
+    darken();
+    warden.who = none;
+    let lamp = last_lamp();
+    if lamp == NOWHERE {
+        arrive(here.floor, end[here.floor] as u16, FROM_BELOW);
+    } else {
+        arrive_at_lamp(lamp);
+    }
+    begin(hero, Act::Stand);
+    hero[Figure].plays = movement("stand");
+    send_warden(if here.cell == end[here.floor] as u16 { entry[here.floor] as u16 } else { end[here.floor] as u16 }, WARDEN_FAR);
+    say("Put down, politely, where it is warm. What was carried lies where it was.");
+    lighten();
+}
+
+fn last_lamp() -> u16 {
+    let mut found = NOWHERE;
+    for n in 0..row.count { if given_room[n] as u16 / CELLS == here.floor { found = n; } }
+    found
+}

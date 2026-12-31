@@ -1,0 +1,91 @@
+smooth 60
+point p0 -0.153 2.9 0.37
+point p1 -0.651 2.3 1.478
+point p2 0.651 2.3 1.478
+point p3 0.153 2.9 0.37
+point p4 1.571 2.3 0.612
+point p5 0.37 2.9 0.153
+point p6 1.571 2.3 -0.612
+point p7 0.37 2.9 -0.153
+point p8 0.651 2.3 -1.478
+point p9 0.153 2.9 -0.37
+point p10 -0.651 2.3 -1.478
+point p11 -0.153 2.9 -0.37
+point p12 -1.571 2.3 -0.612
+point p13 -0.37 2.9 -0.153
+point p14 -1.571 2.3 0.612
+point p15 -0.37 2.9 0.153
+point p16 -0.842 1.4 1.848
+point p17 0.842 1.4 1.848
+point p18 2.033 1.4 0.765
+point p19 2.033 1.4 -0.765
+point p20 0.842 1.4 -1.848
+point p21 -0.842 1.4 -1.848
+point p22 -2.033 1.4 -0.765
+point p23 -2.033 1.4 0.765
+point p24 -0.88 0.8 1.94
+point p25 0.88 0.8 1.94
+point p26 2.125 0.8 0.804
+point p27 2.125 0.8 -0.804
+point p28 0.88 0.8 -1.94
+point p29 -0.88 0.8 -1.94
+point p30 -2.125 0.8 -0.804
+point p31 -2.125 0.8 0.804
+point p32 -0.995 0.05 1.94
+point p33 0.995 0.05 1.94
+point p34 2.402 0.05 0.804
+point p35 2.402 0.05 -0.804
+point p36 0.995 0.05 -1.94
+point p37 -0.995 0.05 -1.94
+point p38 -2.402 0.05 -0.804
+point p39 -2.402 0.05 0.804
+point p40 0 2.9 0
+point p41 0 0.05 0
+face p0:#9ea8c7 p1:#9ea8c7 p2:#9ea8c7 p3:#9ea8c7
+face p3:#9ea8c7 p2:#9ea8c7 p4:#9ea8c7 p5:#9ea8c7
+face p5:#9ea8c7 p4:#9ea8c7 p6:#9ea8c7 p7:#9ea8c7
+face p7:#9ea8c7 p6:#9ea8c7 p8:#9ea8c7 p9:#9ea8c7
+face p9:#9ea8c7 p8:#9ea8c7 p10:#9ea8c7 p11:#9ea8c7
+face p11:#9ea8c7 p10:#9ea8c7 p12:#9ea8c7 p13:#9ea8c7
+face p13:#9ea8c7 p12:#9ea8c7 p14:#9ea8c7 p15:#9ea8c7
+face p15:#9ea8c7 p14:#9ea8c7 p1:#9ea8c7 p0:#9ea8c7
+face p1:#9ea8c7 p16:#9ea8c7 p17:#9ea8c7 p2:#9ea8c7
+face p2:#9ea8c7 p17:#9ea8c7 p18:#9ea8c7 p4:#9ea8c7
+face p4:#9ea8c7 p18:#9ea8c7 p19:#9ea8c7 p6:#9ea8c7
+face p6:#9ea8c7 p19:#9ea8c7 p20:#9ea8c7 p8:#9ea8c7
+face p8:#9ea8c7 p20:#9ea8c7 p21:#9ea8c7 p10:#9ea8c7
+face p10:#9ea8c7 p21:#9ea8c7 p22:#9ea8c7 p12:#9ea8c7
+face p12:#9ea8c7 p22:#9ea8c7 p23:#9ea8c7 p14:#9ea8c7
+face p14:#9ea8c7 p23:#9ea8c7 p16:#9ea8c7 p1:#9ea8c7
+face p16:#ffeb9e p24:#ccbc7e p25:#ccbc7e p17:#ffeb9e
+face p17:#9ea8c7 p25:#7e879f p26:#7e879f p18:#9ea8c7
+face p18:#9ea8c7 p26:#7e879f p27:#7e879f p19:#9ea8c7
+face p19:#9ea8c7 p27:#7e879f p28:#7e879f p20:#9ea8c7
+face p20:#9ea8c7 p28:#7e879f p29:#7e879f p21:#9ea8c7
+face p21:#9ea8c7 p29:#7e879f p30:#7e879f p22:#9ea8c7
+face p22:#9ea8c7 p30:#7e879f p31:#7e879f p23:#9ea8c7
+face p23:#9ea8c7 p31:#7e879f p24:#7e879f p16:#9ea8c7
+face p24:#7e879f p32:#5f6577 p33:#5f6577 p25:#7e879f
+face p25:#7e879f p33:#5f6577 p34:#5f6577 p26:#7e879f
+face p26:#7e879f p34:#5f6577 p35:#5f6577 p27:#7e879f
+face p27:#7e879f p35:#5f6577 p36:#5f6577 p28:#7e879f
+face p28:#7e879f p36:#5f6577 p37:#5f6577 p29:#7e879f
+face p29:#7e879f p37:#5f6577 p38:#5f6577 p30:#7e879f
+face p30:#7e879f p38:#5f6577 p39:#5f6577 p31:#7e879f
+face p31:#7e879f p39:#5f6577 p32:#5f6577 p24:#7e879f
+face p40:#9ea8c7 p0:#9ea8c7 p3:#9ea8c7
+face p40:#9ea8c7 p3:#9ea8c7 p5:#9ea8c7
+face p40:#9ea8c7 p5:#9ea8c7 p7:#9ea8c7
+face p40:#9ea8c7 p7:#9ea8c7 p9:#9ea8c7
+face p40:#9ea8c7 p9:#9ea8c7 p11:#9ea8c7
+face p40:#9ea8c7 p11:#9ea8c7 p13:#9ea8c7
+face p40:#9ea8c7 p13:#9ea8c7 p15:#9ea8c7
+face p40:#9ea8c7 p15:#9ea8c7 p0:#9ea8c7
+face p41:#5f6577 p33:#5f6577 p32:#5f6577
+face p41:#5f6577 p34:#5f6577 p33:#5f6577
+face p41:#5f6577 p35:#5f6577 p34:#5f6577
+face p41:#5f6577 p36:#5f6577 p35:#5f6577
+face p41:#5f6577 p37:#5f6577 p36:#5f6577
+face p41:#5f6577 p38:#5f6577 p37:#5f6577
+face p41:#5f6577 p39:#5f6577 p38:#5f6577
+face p41:#5f6577 p32:#5f6577 p39:#5f6577

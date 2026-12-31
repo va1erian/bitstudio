@@ -1,6 +1,7 @@
 # Emberfall Undergrounds: the design of the whole game
 
-Status: a proposal. No part of the game is built. The pictures come from Rivet3D, unless they say otherwise.
+Status: a proposal, of which [the first contract can be played](../../examples/undergrounds). Everything else on these pages is not built. The pictures
+come from Rivet3D, unless they say otherwise, and from before that game.
 
 ![Somebody with a lantern in front of a stair into the cold](way_down.png)
 

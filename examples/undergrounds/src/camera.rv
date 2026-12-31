@@ -1,0 +1,37 @@
+// The camera looks from the south, 50 degrees down, and stops at the walls of the room.
+
+// How far behind and above what it looks at it is, and the 50 degrees as an angle.
+let BEHIND: vec = vec(0.0, 55.2, -46.3);
+let DOWN_BY: u16 = 9102;
+// How far from the middle of a room it still looks.
+let LOOK_X: fix = 9.0;
+let LOOK_Z: fix = 3.0;
+// How far sounds are heard, from what the camera looks at.
+let EARSHOT: fix = 90.0;
+
+let mut looked_at: vec = vec(0.0, 0.0, 0.0);
+let mut shaken: u16 = 0;
+
+fn wanted_look() -> vec {
+    let at = hero[Pos].at;
+    vec(at.x.clamp(here.at.x - LOOK_X, here.at.x + LOOK_X), 0.0, (at.z + 1.0).clamp(here.at.z - LOOK_Z, here.at.z + LOOK_Z))
+}
+
+fn look_from_here() { looked_at = wanted_look(); }
+
+fn follow() {
+    looked_at += (wanted_look() - looked_at) * 0.12;
+    camera.at = looked_at + BEHIND;
+    camera.yaw = 0;
+    camera.pitch = DOWN_BY;
+    if shaken > 0 {
+        shaken -= 1;
+        let much = if shaken > 30 { 0.7 } else { 0.35 };
+        if shaken & 2 == 0 { camera.at.y += much; } else { camera.at.x += much; }
+    }
+}
+
+fn shake(ticks: u16) { if ticks > shaken { shaken = ticks; } }
+
+// Where a sound is put, so that it is as near to the camera as its place is to what the camera looks at.
+fn heard(at: vec) -> vec { camera.at + flat(at - looked_at) + vec(0.0, 0.0, 6.0) }

@@ -129,7 +129,7 @@ In December 2026 a language model compared the design with Rivet3D at commit `57
 
 ## Still open
 
-1. **Does the fighting carry four hours?** Everything stands on it, and nobody has played it. [Step 1](production.md#the-order-of-work).
+1. **Does the fighting carry four hours?** Everything stands on it, and nobody has played it, though [one contract can be played](../../examples/undergrounds) now. [Step 1](production.md#the-order-of-work).
 2. **Mirrored rooms.** If eyes do not take them for new, contracts 6, 9 and 11 show hardly anything that is. [Trial 6](production.md#to-be-tried-first).
 3. **All times** are guesses. If a fight takes 35 seconds and not 55, the story is a quarter of an hour shorter (*calculated*), and if every room takes a third less, more than an hour.
 4. **What the drawing chip needs** for the fullest room. [Trial 3](production.md#to-be-tried-first), in PSoXide or on a console.

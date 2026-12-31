@@ -57,6 +57,7 @@ Each game has one script, `make.py`, with the same words:
 | `tools/landing_art` | Hard Landing: a run and gun game from the side | `--reduce coast`; pieces in `painted/` go before renders, see the skill `pixel-forge` |
 | `tools/lawn_art` | Lawn Rally, in 3D: fine models baked onto few faces, and a garden in plots | `--compose` in place of `--reduce`; runs `bpy` itself, and needs `shapely` |
 | `tools/undergrounds_art` | pictures of the design of a 3D game | `--only rooms`; needs `rivet` built with `--release` |
+| `tools/undergrounds_game` | Emberfall Undergrounds, in 3D: rooms from plans of letters, figures in parts, their movements | writes models itself; `--render` for the walls and large pictures |
 | `tools/clay` | what they share: `solids.py`, `studio.py`, `farm.py`, `inks.py`, `levels.py`, `quantize.py` | |
 
 - **`make.py NAME` and `--reduce` need all the other renders in `target/`**, as they reduce the whole game. In a fresh clone `make.py NAME` renders and then

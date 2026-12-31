@@ -1,0 +1,146 @@
+// The four sides of each room, on the way in and on the way out.
+
+enum Door { Wall, Open, Locked, Bolt, Bars, Stuck, Shut }
+
+// Shutters that were opened, and doors that are only stuck: a bit for each side of a room.
+let mut opened: [u8; ROOMS] = [0; ROOMS];
+let mut stuck: [u8; ROOMS] = [0; ROOMS];
+let mut unlocked: [bool; FLOORS] = [false; FLOORS];
+let mut turned: bool = false;
+
+fn door_of(room: u16, side: u16) -> Door {
+    let one = bit(side);
+    if stuck[room] & one != 0 { return Door::Stuck; }
+    let was = (before[room] | bolted[room] | barred[room]) & one != 0;
+    if turned { return if after[room] & one != 0 { Door::Open } else if was { Door::Shut } else { Door::Wall }; }
+    if locked[room] & one != 0 && !unlocked[room / CELLS] { return Door::Locked; }
+    if before[room] & one != 0 || opened[room] & one != 0 { return Door::Open; }
+    if bolted[room] & one != 0 { return Door::Bolt; }
+    if barred[room] & one != 0 { return Door::Bars; }
+    Door::Wall
+}
+
+// The side of the room as it was drawn: one that is mirrored has its east in the west.
+fn drawn_side(side: u16, flipped: bool) -> u16 { if flipped && side & 1 == 1 { opposite(side) } else { side } }
+
+// Shows the doors of a room as they are.
+fn hang_doors(handle: u8, room: u16) {
+    for side in 0..SIDES { hang_door(handle, drawn_side(side, mirrored[room]), door_of(room, side)); }
+}
+
+fn hang_door(handle: u8, side: u16, door: Door) {
+    let way = door != Door::Wall;
+    let shut = door == Door::Shut;
+    match side {
+        0 => {
+            space.switch(handle, "way_n", way);
+            space.switch(handle, "plug_n", !way);
+            space.switch(handle, "lock_n", door == Door::Locked);
+            space.switch(handle, "bolt_n", door == Door::Bolt);
+            space.switch(handle, "bars_n", door == Door::Bars);
+            space.switch(handle, "stuck_n", door == Door::Stuck);
+            space.switch(handle, "slab_n", shut);
+        }
+        1 => {
+            space.switch(handle, "way_e", way);
+            space.switch(handle, "plug_e", !way);
+            space.switch(handle, "lock_e", door == Door::Locked);
+            space.switch(handle, "bolt_e", door == Door::Bolt);
+            space.switch(handle, "bars_e", door == Door::Bars);
+            space.switch(handle, "stuck_e", door == Door::Stuck);
+            space.switch(handle, "slab_e", shut);
+        }
+        2 => {
+            space.switch(handle, "way_s", way);
+            space.switch(handle, "plug_s", !way);
+            space.switch(handle, "lock_s", door == Door::Locked);
+            space.switch(handle, "bolt_s", door == Door::Bolt);
+            space.switch(handle, "bars_s", door == Door::Bars);
+            space.switch(handle, "stuck_s", door == Door::Stuck);
+            space.switch(handle, "slab_s", shut);
+        }
+        _ => {
+            space.switch(handle, "way_w", way);
+            space.switch(handle, "plug_w", !way);
+            space.switch(handle, "lock_w", door == Door::Locked);
+            space.switch(handle, "bolt_w", door == Door::Bolt);
+            space.switch(handle, "bars_w", door == Door::Bars);
+            space.switch(handle, "stuck_w", door == Door::Stuck);
+            space.switch(handle, "slab_w", shut);
+        }
+    }
+}
+
+// The way that a side is on, in the world: 0 is the north.
+fn way_of(side: u16) -> vec {
+    match side {
+        0 => vec(0.0, 0.0, 1.0),
+        1 => vec(1.0, 0.0, 0.0),
+        2 => vec(0.0, 0.0, -1.0),
+        _ => vec(-1.0, 0.0, 0.0),
+    }
+}
+
+// The middle of a door, just inside of the room.
+fn before_door(side: u16) -> vec { here.at + way_of(side) * if side & 1 == 1 { IN_X } else { IN_Z } }
+
+// The side whose door somebody stands at, or none.
+fn side_of(at: vec) -> u16 {
+    for side in 0..SIDES { if flat(at - before_door(side)).length() < 5.0 { return side; } }
+    NOWHERE
+}
+
+// Opens a door from both of its rooms.
+fn open_both(side: u16) {
+    let other = here.floor * CELLS + beside(here.cell, side);
+    opened[here.room] |= bit(side);
+    opened[other] |= bit(opposite(side));
+    stuck[here.room] &= !bit(side);
+    stuck[other] &= !bit(opposite(side));
+    hang_doors(here.handle, here.room);
+    puff(before_door(side) + vec(0.0, 3.0, 0.0));
+    shake(5);
+}
+
+fn open_bolt(side: u16) {
+    play(OPENS);
+    open_both(side);
+    say("It opens from this side only. Now it is open from both.");
+}
+
+// Planks before a door give way to any blow.
+fn strike_door() -> bool {
+    let side = side_of(hero[Pos].at);
+    if side == NOWHERE || door_of(here.room, side) != Door::Stuck || way_of(side).dot(forward(hero)) < 0.4 { return false; }
+    play(BREAKS_WALL);
+    open_both(side);
+    true
+}
+
+// Keys turn by themselves, and whoever walks into a door is in the next room soon.
+fn look_at_doors() {
+    let at = hero[Pos].at;
+    let side = side_of(at);
+    if side == NOWHERE { hands.side = NOWHERE; return; }
+    let door = door_of(here.room, side);
+    if door == Door::Locked && has_key[here.floor] {
+        unlocked[here.floor] = true;
+        play(OPENS);
+        hang_doors(here.handle, here.room);
+        say("It fits.");
+        return;
+    }
+    if side != hands.side { tell_of(door); }
+    hands.side = side;
+    if door == Door::Open && on_feet(hero[Body].act) && (at - before_door(side)).dot(way_of(side)) > 0.8 { pass(side); }
+}
+
+fn tell_of(door: Door) {
+    match door {
+        Door::Locked => say("Locked. Somebody has hidden the key, and not here."),
+        Door::Bars => say("The wheel is on the other side."),
+        Door::Shut => say("Fallen shut. It was open an hour ago."),
+        Door::Stuck => say("Stuck. It wants to be hit."),
+        _ => {}
+    }
+}

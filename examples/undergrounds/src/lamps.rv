@@ -1,0 +1,136 @@
+// The lantern, and everything that burns. A flame can be lent or given, and only what is given stays.
+
+enum Burns { Cold, Lent, Given, Brazier, Empty }
+struct Lamp { mark: u8, burns: Burns }
+
+let LAMP = mesh("models/lamp.mesh");
+let LAMP_GIVEN = mesh("models/lamp_given.mesh");
+let FLAME = texture("gfx/flame.png", 24, 32);
+
+let MOST_FLAMES: u8 = 5;
+let FIRST_FLAMES: u8 = 3;
+let WARMTH: i16 = 20;
+// How bright the region is after the Turn, of 16.
+let DUSK: u16 = 6;
+
+let mut flames: u8 = 0;
+let mut dusk: u16 = 16;
+let mut sun: u16 = 99;
+
+// Which lamps burn, by their marks, for each room.
+let mut lent: [i32; ROOMS] = [0; ROOMS];
+let mut given: [i32; ROOMS] = [0; ROOMS];
+
+// The given lamps in their order, and whether somebody has woken up there already.
+let MOST_GIVEN: u16 = 16;
+struct Row { count: u16 }
+let mut row = Row {};
+let mut given_room: [u8; MOST_GIVEN] = [0; MOST_GIVEN];
+let mut given_cell: [u8; MOST_GIVEN] = [0; MOST_GIVEN];
+let mut woken: [bool; MOST_GIVEN] = [false; MOST_GIVEN];
+
+fn put_lamp(at: vec, mark: u8, brazier: bool) {
+    let bit = mark_bit(mark);
+    let burns = if brazier {
+        if gone[here.room] & bit != 0 { Burns::Empty } else { Burns::Brazier }
+    } else if given[here.room] & bit != 0 {
+        Burns::Given
+    } else if lent[here.room] & bit != 0 && !turned {
+        Burns::Lent
+    } else {
+        Burns::Cold
+    };
+    let model = if burns == Burns::Given { LAMP_GIVEN } else { LAMP };
+    spawn(Pos { at: at }, Turn { }, Model { mesh: model }, Lamp { mark: mark, burns: burns }, Native { room: here.room });
+}
+
+fn shines(burns: Burns) -> bool { burns == Burns::Lent || burns == Burns::Given || burns == Burns::Brazier }
+
+// Gives a flame to a lamp for good. It warms once.
+fn give_flame(e: Entity) {
+    flames -= 1;
+    let mark = e[Lamp].mark;
+    e[Lamp].burns = Burns::Given;
+    e[Model].mesh = LAMP_GIVEN;
+    given[here.room] |= mark_bit(mark);
+    hero[Body].life = (hero[Body].life + WARMTH).min(HEALTH);
+    if row.count < MOST_GIVEN {
+        given_room[row.count] = here.room as u8;
+        given_cell[row.count] = cell_at(e[Pos].at) as u8;
+        woken[row.count] = false;
+        row.count += 1;
+    }
+    play(GIVEN);
+    if row.count == 1 { say("Given. This one burns for good."); }
+}
+
+fn take_flame(e: Entity) {
+    e[Lamp].burns = Burns::Empty;
+    empty_brazier(e[Lamp].mark);
+    flames += 1;
+    space.play(FLARES, heard(e[Pos].at), EARSHOT);
+}
+
+fn empty_brazier(mark: u8) { use_mark(mark); }
+
+// At the Turn all go out that nobody has given.
+fn put_out_lamps() {
+    for (lamp: mut Lamp, pos: Pos) {
+        if lamp.burns == Burns::Lent { lamp.burns = Burns::Cold; puff(pos.at + vec(0.0, 5.0, 0.0)); }
+        if lamp.burns == Burns::Brazier { lamp.burns = Burns::Empty; puff(pos.at + vec(0.0, 5.0, 0.0)); }
+    }
+}
+
+fn is_kept(room: u16) -> bool { given[room] != 0 }
+
+// The last given lamp of this floor at which nobody has woken up yet, or none.
+fn place_to_wake() -> u16 {
+    let mut found = NOWHERE;
+    for n in 0..row.count {
+        if !woken[n] && given_room[n] as u16 / CELLS == here.floor { found = n; }
+    }
+    found
+}
+
+// The light of the region, the lantern, and the three fires that are nearest.
+fn shine() {
+    if turned && dusk > DUSK && game.ticks % 12 == 0 { dusk -= 1; }
+    let light = game.light;
+    let now = light * dusk / BRIGHT;
+    if now != sun {
+        sun = now;
+        space.light(vec(0.25, -0.8, 0.55), LIGHTS[now], SHADES[now]);
+    }
+    if light == 0 { return; }
+    // It flickers a little, and is wider with more flames.
+    let reach = 13.0 + flames as fix * 3.0 + ((screen.ticks / 5 % 3) as fix) * 0.3;
+    space.lamp(hero[Pos].at + vec(0.0, 5.0, 0.0), reach, FLAMES[light]);
+    let mut last: fix = -1.0;
+    for n in 0..3 {
+        let next = nearest_fire(last);
+        if next == none { break; }
+        last = far_from_view(next[Pos].at);
+        space.lamp(next[Pos].at + vec(0.0, 6.0, 0.0), 24.0, FLAMES[light]);
+    }
+    for (lamp: Lamp, pos: Pos) {
+        if shines(lamp.burns) {
+            let frame = (screen.ticks / 6 + lamp.mark as u16 * 3) % 4;
+            space.board(FLAME, frame as u8, pos.at + vec(0.0, 3.0, 0.0), if lamp.burns == Burns::Lent { 2.6 } else { 3.6 }, GREYS[light]);
+        }
+    }
+}
+
+fn far_from_view(at: vec) -> fix { flat(at - looked_at).length() }
+
+// The nearest fire that is farther away than the last one.
+fn nearest_fire(last: fix) -> Entity {
+    let mut found: Entity = none;
+    let mut nearest: fix = 60.0;
+    for (e: Entity, lamp: Lamp, pos: Pos) {
+        if shines(lamp.burns) {
+            let far = far_from_view(pos.at);
+            if far > last && far < nearest { found = e; nearest = far; }
+        }
+    }
+    found
+}

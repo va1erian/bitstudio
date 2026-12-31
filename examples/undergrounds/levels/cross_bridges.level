@@ -1,0 +1,59 @@
+# cross_bridges: made by tools/undergrounds_game from its plan.
+light 0.25 -0.8 0.55 #7c7084 #585068
+backdrop #000000
+near 200
+
+mesh walls models/rooms/walls.mesh
+mesh ways models/rooms/ways.mesh
+mesh way_n models/rooms/way_n.mesh
+mesh way_e models/rooms/way_e.mesh
+mesh way_s models/rooms/way_s.mesh
+mesh way_w models/rooms/way_w.mesh
+mesh plug_n models/rooms/plug_n.mesh
+mesh plug_e models/rooms/plug_e.mesh
+mesh plug_s models/rooms/plug_s.mesh
+mesh plug_w models/rooms/plug_w.mesh
+mesh lock models/rooms/lock.mesh
+mesh bolt models/rooms/bolt.mesh
+mesh bars models/rooms/bars.mesh
+mesh stuck models/rooms/stuck.mesh
+mesh slab models/rooms/slab.mesh
+mesh lock_low models/rooms/lock_low.mesh
+mesh bolt_low models/rooms/bolt_low.mesh
+mesh bars_low models/rooms/bars_low.mesh
+mesh stuck_low models/rooms/stuck_low.mesh
+mesh slab_low models/rooms/slab_low.mesh
+mesh cross_bridges_floor models/rooms/cross_bridges_floor.mesh
+
+put ways 0 0 0 ghost behind=14
+put walls 0 0 0
+put way_n 0 0 0 name=way_n
+put plug_n 0 0 0 name=plug_n
+put lock 0 0 22.9 yaw=0 name=lock_n
+put bolt 0 0 22.9 yaw=0 name=bolt_n
+put bars 0 0 22.9 yaw=0 name=bars_n
+put stuck 0 0 22.9 yaw=0 name=stuck_n
+put slab 0 0 22.9 yaw=0 name=slab_n
+put way_e 0 0 0 name=way_e
+put plug_e 0 0 0 name=plug_e
+put lock 30.9 0 0 yaw=16384 name=lock_e
+put bolt 30.9 0 0 yaw=16384 name=bolt_e
+put bars 30.9 0 0 yaw=16384 name=bars_e
+put stuck 30.9 0 0 yaw=16384 name=stuck_e
+put slab 30.9 0 0 yaw=16384 name=slab_e
+put way_s 0 0 0 name=way_s
+put plug_s 0 0 0 name=plug_s
+put lock_low 0 0 -22.9 yaw=32768 name=lock_s
+put bolt_low 0 0 -22.9 yaw=32768 name=bolt_s
+put bars_low 0 0 -22.9 yaw=32768 name=bars_s
+put stuck_low 0 0 -22.9 yaw=32768 name=stuck_s
+put slab_low 0 0 -22.9 yaw=32768 name=slab_s
+put way_w 0 0 0 name=way_w
+put plug_w 0 0 0 name=plug_w
+put lock -30.9 0 0 yaw=49152 name=lock_w
+put bolt -30.9 0 0 yaw=49152 name=bolt_w
+put bars -30.9 0 0 yaw=49152 name=bars_w
+put stuck -30.9 0 0 yaw=49152 name=stuck_w
+put slab -30.9 0 0 yaw=49152 name=slab_w
+
+put cross_bridges_floor 0 0 0 ghost behind=14

@@ -1,0 +1,56 @@
+// Every room as it was drawn: from each door to each other one, before the Turn and after.
+
+let LAMPS_AND_MORE: [u8; 6] = [76, 101, 106, 36, 102, 49];
+
+fn check_plan(plan: Plan, after_turn: bool) {
+    here.plan = plan;
+    here.flipped = false;
+    here.at = vec(0.0, 0.0, 0.0);
+    turned = after_turn;
+    solved[here.room] = false;
+    for from in 0..SIDES {
+        measure(door_cell(from));
+        for to in 0..SIDES { expect(far_off[door_cell(to)] != FAR); }
+    }
+    // Whatever can be picked up or lit has a cell beside it that one can stand on.
+    for letter in 0..LAMPS_AND_MORE.len() {
+        for skip in 0..6 {
+            let cell = find_letter(LAMPS_AND_MORE[letter], skip as u16);
+            if cell != ON_PLAN { expect(is_beside_way(cell)); }
+        }
+    }
+    let marks = count_marks(plan);
+    expect(marks < NO_MARK as u16);
+}
+
+fn is_beside_way(cell: u16) -> bool {
+    if far_off[cell] != FAR { return true; }
+    for side in 0..SIDES {
+        let other = neighbour(cell, side);
+        if other != ON_PLAN && far_off[other] != FAR { return true; }
+    }
+    false
+}
+
+fn count_marks(plan: Plan) -> u16 {
+    let mut n: u16 = 0;
+    for cell in 0..ON_PLAN { if is_mark(LETTERS[plan].at(cell as i16)) { n += 1; } }
+    n
+}
+
+test "every room can be crossed from every door, before the Turn and after" {
+    for plan in Plan {
+        check_plan(plan, false);
+        wait(1);
+        check_plan(plan, true);
+        wait(1);
+    }
+}
+
+test "a room is the same place from both sides" {
+    for plan in 0..2 {
+        here.flipped = plan == 1;
+        here.at = middle_of(5);
+        for cell in 0..ON_PLAN { expect(cell_at(place_of(cell)) == cell); }
+    }
+}

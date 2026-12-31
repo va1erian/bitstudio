@@ -1,0 +1,9 @@
+texture loose gfx/loose.png
+point p0 -1.95 0 1.95
+point p1 1.95 0 1.95
+point p2 1.95 0 -1.95
+point p3 -1.95 0 -1.95
+point p4 1.95 -0.8 -1.95
+point p5 -1.95 -0.8 -1.95
+face p0:0,0:#f2f2f2 p1:23,0:#f2f2f2 p2:23,17:#f2f2f2 p3:0,17:#f2f2f2 texture=loose
+face p3:#4c4037 p2:#4c4037 p4:#4c4037 p5:#4c4037

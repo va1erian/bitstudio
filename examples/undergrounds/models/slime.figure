@@ -1,0 +1,24 @@
+# Made by tools/undergrounds_game/moves.py.
+part drop models/slime/drop.mesh 0 0 0
+
+move stand
+pose 20
+pose 20 drop=0,0,3
+pose 20
+pose 20 drop=0,0,-3
+
+move hop once
+pose 6 drop=0,10,0
+pose 10 drop=0,-8,0,0,0.6,0
+pose 8 drop=0,6,0
+
+move held
+pose 4 drop=0,-14,14
+pose 4 drop=0,-14,-14
+
+move fly
+pose 4 drop=0,-70,0,0,2,0
+pose 4 drop=90,-70,0,0,2,0
+
+move down once
+pose 60 drop=0,0,24

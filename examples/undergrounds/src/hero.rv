@@ -1,0 +1,265 @@
+// The mercenary, and what the buttons mean at each moment.
+
+struct Hero;
+let HERO = figure("models/hero.figure");
+
+let HEALTH: i16 = 60;
+let WALK: fix = 0.26;
+let RUN: fix = 0.42;
+let LADEN: fix = 0.19;
+// How soon a direction has to come again for a run.
+let TWICE: u16 = 14;
+
+let mut hero: Entity = none;
+// The way of the pad, for how long it has pointed nowhere, and whether it did just before.
+let mut way: vec = vec(0.0, 0.0, 0.0);
+let mut rested: u16 = 0;
+let mut last_way: vec = vec(0.0, 0.0, 0.0);
+let mut runs: bool = false;
+// Whether the next blow of a row was asked for.
+let mut again: bool = false;
+// Where one stood last with a floor below, and where one has come into the room.
+let mut safe_place: vec = vec(0.0, 0.0, 0.0);
+let mut came_in: vec = vec(0.0, 0.0, 0.0);
+let mut has_key: [bool; FLOORS] = [false; FLOORS];
+
+fn make_hero(at: vec) {
+    hero = spawn(Pos { at: at }, Turn { yaw: 32768 }, Figure { figure: HERO, plays: movement("stand") }, Hero,
+        Body { life: HEALTH, face: 32768 });
+    safe_place = at;
+    came_in = at;
+    runs = false;
+}
+
+fn guide_hero() {
+    way = pad.stick;
+    if way.length() < 0.25 { way = vec(0.0, 0.0, 0.0); }
+    look_for_run();
+    find_offer();
+    let act = hero[Body].act;
+    match act {
+        Act::Stand | Act::Walk | Act::Run => act_freely(),
+        Act::Guard => guard(),
+        Act::Strike | Act::Second => strike_on(),
+        Act::Keep => keep(),
+        Act::Held => if pad.pressed.a || pad.pressed.b || pad.pressed.c { struggled += 1; },
+        Act::Give => if !pad.c { begin(hero, Act::Stand); },
+        _ => {}
+    }
+    let at = hero[Pos].at;
+    if on_feet(hero[Body].act) && is_safe(at) { safe_place = at; }
+}
+
+// A direction, nothing, and the same direction again is a run.
+fn look_for_run() {
+    if way == vec(0.0, 0.0, 0.0) {
+        runs = false;
+        if rested < 100 { rested += 1; }
+        return;
+    }
+    if rested > 0 && rested < TWICE && way.normal().dot(last_way) > 0.7 { runs = true; }
+    rested = 0;
+    last_way = way.normal();
+}
+
+fn act_freely() {
+    let laden = hero[Body].holds != none;
+    if pad.pressed.c { use_hands(); return; }
+    if pad.pressed.b && way != vec(0.0, 0.0, 0.0) && !laden { step_aside(); return; }
+    if laden {
+        if pad.pressed.b { put_down(); return; }
+    } else if pad.pressed.a {
+        if pad.l && flames > 0 {
+            flames -= 1;
+            begin(hero, Act::Stoke);
+            space.play(FLARES, heard(hero[Pos].at), EARSHOT);
+        } else {
+            begin(hero, Act::Strike);
+            space.play(SWING, heard(hero[Pos].at), EARSHOT);
+        }
+        lunge();
+        return;
+    } else if pad.b && way == vec(0.0, 0.0, 0.0) {
+        begin(hero, Act::Guard);
+        return;
+    }
+    walk(laden);
+}
+
+fn walk(laden: bool) {
+    let foe = if laden || runs { none } else { nearest_foe(12.0) };
+    if foe != none { hero[Body].face = flat(foe[Pos].at - hero[Pos].at).yaw(); }
+    if way == vec(0.0, 0.0, 0.0) {
+        begin(hero, Act::Stand);
+        if laden { hero[Figure].plays = movement("hold"); }
+        return;
+    }
+    if foe == none { hero[Body].face = way.yaw(); }
+    let fast = runs && !laden;
+    begin(hero, if fast { Act::Run } else { Act::Walk });
+    if laden { hero[Figure].plays = movement("carry"); }
+    hero[Pos].at = stepped(hero[Pos].at, way * if laden { LADEN } else if fast { RUN } else { WALK });
+    footsteps(fast);
+}
+
+fn footsteps(fast: bool) {
+    let round = if fast { 12 } else { 15 };
+    if hero[Body].t % round == 0 { play(STEP); }
+}
+
+fn nearest_foe(within: fix) -> Entity {
+    let mut found: Entity = none;
+    let mut nearest = within;
+    for (e: Entity, pos: Pos, body: Body) {
+        let far = flat(pos.at - hero[Pos].at).length();
+        if body.foe && body.life > 0 && body.act != Act::Fall && far < nearest { found = e; nearest = far; }
+    }
+    found
+}
+
+// A blow with a direction goes there.
+fn lunge() {
+    let foe = nearest_foe(12.0);
+    if foe != none { hero[Body].face = flat(foe[Pos].at - hero[Pos].at).yaw(); }
+    if way != vec(0.0, 0.0, 0.0) {
+        if foe == none { hero[Body].face = way.yaw(); }
+        hero[Body].push = way * 0.45;
+    }
+}
+
+let mut step_way: vec = vec(0.0, 0.0, 0.0);
+
+fn step_aside() {
+    step_way = way.normal();
+    begin(hero, Act::Step);
+    space.play(SWING, heard(hero[Pos].at), EARSHOT);
+}
+
+fn forward_of_step(who: Entity) -> vec { if who == hero { step_way * STEP_SPEED } else { vec(0.0, 0.0, 0.0) } }
+
+fn guard() {
+    if !pad.b { begin(hero, Act::Stand); return; }
+    // A new direction with the guard up is a step to that side.
+    if way != vec(0.0, 0.0, 0.0) { step_aside(); return; }
+    let foe = nearest_foe(14.0);
+    if foe != none { hero[Body].face = flat(foe[Pos].at - hero[Pos].at).yaw(); }
+}
+
+// Three in a row, and the third one pushes.
+fn strike_on() {
+    if hero[Body].t > 3 && pad.pressed.a { again = true; }
+    if hero[Body].t < HITS[Act::Strike] + 4 || !again { return; }
+    again = false;
+    begin(hero, if hero[Body].act == Act::Strike { Act::Second } else { Act::Push });
+    space.play(SWING, heard(hero[Pos].at), EARSHOT);
+    // One goes along with whoever steps back.
+    hero[Body].push = forward(hero) * 0.2;
+    lunge();
+}
+
+fn keep() {
+    if way != vec(0.0, 0.0, 0.0) { hero[Body].face = way.yaw(); }
+    if pad.pressed.c || pad.pressed.a { begin(hero, Act::Throw); }
+}
+
+// ---- The hands ----
+
+enum Offer { Nothing, Throw, Lift, Eat, Give, Take, Open, Unlit }
+struct Hands { offer: Offer, at: Entity, side: u16 }
+let mut hands = Hands {};
+
+// What the third button would do now.
+fn find_offer() {
+    hands.offer = Offer::Nothing;
+    hands.at = none;
+    let act = hero[Body].act;
+    if act == Act::Keep { hands.offer = Offer::Throw; return; }
+    if !is_free(act) { return; }
+    if hero[Body].holds != none { hands.offer = Offer::Throw; return; }
+    let mut nearest = AT_HAND;
+    for (e: Entity, pos: Pos, thing: Thing) {
+        let far = flat(pos.at - hero[Pos].at).length();
+        if far < nearest && thing.state == State::Rests && thing.kind != Kind::Coin && thing.kind != Kind::Key {
+            hands.offer = if thing.kind == Kind::Bread || thing.kind == Kind::Soup { Offer::Eat } else { Offer::Lift };
+            hands.at = e;
+            nearest = far;
+        }
+    }
+    for (e: Entity, pos: Pos, lamp: Lamp) {
+        let far = flat(pos.at - hero[Pos].at).length();
+        if far < nearest {
+            let offer = match lamp.burns {
+                Burns::Brazier => if flames < MOST_FLAMES { Offer::Take } else { Offer::Nothing },
+                Burns::Cold | Burns::Lent => if flames > 0 { Offer::Give } else { Offer::Unlit },
+                _ => Offer::Nothing,
+            };
+            if offer != Offer::Nothing { hands.offer = offer; hands.at = e; nearest = far; }
+        }
+    }
+    let side = side_of(hero[Pos].at);
+    if side != NOWHERE && door_of(here.room, side) == Door::Bolt { hands.offer = Offer::Open; hands.side = side; }
+}
+
+fn use_hands() {
+    if hero[Body].holds != none {
+        if way == vec(0.0, 0.0, 0.0) { put_down(); return; }
+        hero[Body].face = way.yaw();
+        begin(hero, Act::Throw);
+        return;
+    }
+    // A foe within reach is more pressing than bread.
+    if nearest_foe(ARMS + 1.0) != none { begin(hero, Act::Grab); lunge(); return; }
+    match hands.offer {
+        Offer::Lift => lift(hands.at),
+        Offer::Eat => eat(hands.at),
+        Offer::Take => take_flame(hands.at),
+        Offer::Give => {
+            hero[Body].face = flat(hands.at[Pos].at - hero[Pos].at).yaw();
+            begin(hero, Act::Give);
+        }
+        Offer::Open => open_bolt(hands.side),
+        _ => { begin(hero, Act::Grab); lunge(); }
+    }
+}
+
+fn put_down() {
+    let_go(hero);
+    play(PUTS_DOWN);
+}
+
+// The button was held for as long as it takes.
+fn hero_gives() {
+    for (e: Entity, pos: Pos, lamp: Lamp) {
+        if (lamp.burns == Burns::Cold || lamp.burns == Burns::Lent) && flames > 0 && flat(pos.at - hero[Pos].at).length() < AT_HAND + 0.5 {
+            give_flame(e);
+            return;
+        }
+    }
+}
+
+// ---- When it goes wrong ----
+
+let FALL_HURTS: i16 = 10;
+
+fn was_hurt(much: i16) {
+    tally.hurt += much;
+    shake(4);
+}
+
+fn hero_falls() {
+    hero[Body].life = (hero[Body].life - FALL_HURTS).max(1);
+    tally.fallen += 1;
+    if here.floor + 1 < FLOORS {
+        begin_scene(fall_down);
+    } else {
+        hero[Pos].at = came_in;
+        begin(hero, Act::Down);
+        play(THUD);
+    }
+}
+
+fn hero_sinks() {
+    begin(hero, Act::Down);
+    hero[Body].late = 600;
+    begin_scene(wake_or_lose);
+}

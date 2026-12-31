@@ -1,0 +1,49 @@
+// What is heard below. Most of these are played at a place.
+
+// Blows, and what they meet.
+sound SWING { priority: 0, instrument: noise, volume: 7, speed: 3, decay: 6, slide: 20, notes: "C4 G4" }
+sound MISSED { priority: 0, instrument: noise, volume: 6, speed: 3, decay: 8, slide: -12, notes: "G4" }
+sound HIT { volume: 15, speed: 5, notes: "kick snare" }
+sound STOPPED { instrument: bell, volume: 13, speed: 2, decay: 3, notes: "E6 B6" }
+sound SPLAT { instrument: growl, volume: 13, speed: 3, decay: 3, slide: 24, notes: "C3 G3" }
+sound GRABBED { instrument: tom, volume: 12, speed: 4, decay: 4, notes: "G3 C4" }
+sound THROWN { instrument: noise, volume: 11, speed: 4, decay: 3, slide: 28, notes: "C4 G4 C5" }
+sound THUD { volume: 15, speed: 6, notes: "kick tom" }
+sound FALLS_DOWN { instrument: flute, volume: 12, speed: 24, slide: -30, decay: 1, notes: "C6" }
+sound GIVES_UP { instrument: reed, volume: 12, speed: 6, notes: "E4 D#4 D4 C#4" }
+sound HOPS { instrument: tom, volume: 9, speed: 5, slide: 30, decay: 4, notes: "C3" }
+
+// Steps, and what is lifted.
+sound STEP { priority: 0, instrument: noise, volume: 5, speed: 2, decay: 14, notes: "C5" }
+sound LIFTED { instrument: tom, volume: 9, speed: 6, slide: 16, notes: "C3 E3" }
+sound PUTS_DOWN { instrument: tom, volume: 11, speed: 5, notes: "E3 C3" }
+sound BREAKS { instrument: noise, volume: 13, speed: 3, decay: 6, notes: "C7 G6 C8 E6" }
+sound GOT_COIN { instrument: bell, volume: 10, speed: 3, notes: "B5 E6" }
+sound GOT_KEY { priority: 2, instrument: bell, volume: 13, speed: 5, notes: "G5 C6 E6 G6" }
+sound EATS { instrument: noise, volume: 9, speed: 5, decay: 10, notes: "G4 . G4 . C5" }
+sound COMES_BACK { instrument: harp, volume: 12, speed: 5, notes: "G4 C5" }
+
+// Stone, wood and iron.
+sound CRUMBLE { instrument: noise, volume: 9, speed: 4, decay: 5, notes: "C4 E4 C4 D4" }
+sound SLAB_FALLS { volume: 15, speed: 8, priority: 2, notes: "kick crash" }
+sound BREAKS_WALL { volume: 15, speed: 5, priority: 2, notes: "kick snare crash" }
+sound CLICKS { instrument: tom, volume: 11, speed: 3, decay: 6, notes: "C4 G3" }
+sound OPENS { instrument: growl, volume: 12, speed: 8, slide: -10, priority: 2, notes: "C3 E3 G3 -" }
+sound STAIRS { instrument: noise, volume: 8, speed: 9, decay: 6, notes: "C5 . B4 . A4 . G4" }
+
+// Fire. A given flame is the only one with the tune of the title in it.
+sound FLARES { instrument: noise, volume: 12, speed: 8, decay: 1, slide: 14, notes: "C3 E3 G3" }
+sound GIVEN { instrument: harp, volume: 15, speed: 12, priority: 3, notes: "A4 E5 D5 - - -" }
+
+// The clock, the bell of the halls, somebody who knocks, and a stove on legs.
+sound CHIMES { instrument: bell, volume: 11, speed: 9, notes: "E5 C5 -" }
+sound BELL { instrument: bell, volume: 15, speed: 50, priority: 3, notes: "A2 - A2 - - -" }
+sound KNOCKS { volume: 13, speed: 20, priority: 2, notes: "tom tom tom" }
+sound IRON_STEP { instrument: growl, volume: 15, speed: 6, decay: 3, priority: 3, notes: "C2 G1" }
+sound DOOR_GROANS { instrument: growl, volume: 13, speed: 14, slide: 5, priority: 3, notes: "A1 C2" }
+sound TAKEN { instrument: brass, volume: 13, speed: 9, priority: 3, notes: "E3 D#3 D3 - -" }
+
+// Paper.
+sound PAPER_TURNS { instrument: noise, volume: 8, speed: 4, decay: 5, notes: "C7 . E7" }
+sound STAMPS { volume: 15, speed: 6, priority: 2, notes: "kick" }
+sound PRINTS_LINE { priority: 0, instrument: hat, volume: 9, speed: 3, notes: "C5 C5 C5" }

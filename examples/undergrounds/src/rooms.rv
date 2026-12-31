@@ -1,0 +1,174 @@
+// Going from room to room: the next one is there before the camera is.
+
+struct Native { room: u16 }
+
+// Coins that somebody has dropped and halves of slimes were not there before, so they have no number.
+let NO_MARK: u8 = 31;
+// How long the camera takes to the next room.
+let SLIDES: u16 = 30;
+
+// What is gone from a room, by its marks; whether its riddle is solved; and whether one was there.
+let mut gone: [i32; ROOMS] = [0; ROOMS];
+let mut solved: [bool; ROOMS] = [false; ROOMS];
+let mut known: [bool; ROOMS] = [false; ROOMS];
+
+struct Passage {
+    // How long it still takes, or 0.
+    ticks: u16,
+    side: u16,
+    // The number of the room that is left behind.
+    old: u8,
+    from: vec,
+    to: vec,
+}
+let mut passage = Passage {};
+
+fn mark_bit(mark: u8) -> i32 { 1 << (mark as i32) }
+
+fn use_mark(mark: u8) { if mark != NO_MARK { gone[here.room] |= mark_bit(mark); } }
+
+fn is_gone(mark: u8) -> bool { gone[here.room] & mark_bit(mark) != 0 }
+
+// Opens a room of the floor and makes it the one that one is in.
+fn open_room(cell: u16) {
+    here.cell = cell;
+    here.room = here.floor * CELLS + cell;
+    here.plan = plans[here.room];
+    here.flipped = mirrored[here.room];
+    here.at = middle_of(cell);
+    here.handle = space.add(ROOM_LEVELS[here.plan], here.at, 0, here.flipped);
+    space.switch(here.handle, "early", !turned);
+    space.switch(here.handle, "late", turned);
+    space.switch(here.handle, "gate", !solved[here.room]);
+    hang_doors(here.handle, here.room);
+    for n in 0..ON_PLAN { cracks[n] = 0; }
+    known[here.room] = true;
+    turn_of = none;
+    fill_room(false);
+    signs.shown = 180;
+}
+
+// Puts everything where the plan has a letter for it, or everybody. All that can be gone is counted, always in the
+// same order.
+fn fill_room(foes: bool) {
+    let plan = LETTERS[here.plan];
+    let mut mark: u8 = 0;
+    // The same foes each time one comes back.
+    seed_random(mission.number * 32 + here.room as i32);
+    for n in 0..ON_PLAN {
+        let letter = plan.at(n as i16);
+        if letter == CRACKED && !foes { put_slab(n); }
+        if is_mark(letter) {
+            let foe = seeded_random(5);
+            if is_foe(letter) == foes && (!is_gone(mark) || letter == 70) { put_mark(letter, place_of(n), mark, foe); }
+            mark += 1;
+        }
+    }
+    if !foes && goal.found && goal.room == here.room { put_thing(Kind::Clock, here.at + goal.at, NO_MARK); }
+}
+
+fn put_slab(cell: u16) {
+    spawn(Pos { at: place_of(cell) }, Turn { }, Model { mesh: SLAB, behind: 13.0 }, Slab { cell: cell }, Native { room: here.room });
+}
+
+// S f
+fn is_foe(letter: u8) -> bool { letter == 83 || letter == 102 }
+
+// S f o j $ e k C L F 1 p
+fn is_mark(letter: u8) -> bool {
+    match letter {
+        83 | 102 | 111 | 106 | 36 | 101 | 107 | 67 | 76 | 70 | 49 | 112 => true,
+        _ => false,
+    }
+}
+
+fn put_mark(letter: u8, at: vec, mark: u8, foe: u16) {
+    match letter {
+        83 => { put_slime(at, mark, 3); }
+        102 => put_foe(at, mark, foe),
+        111 => { put_thing(Kind::Barrel, at, mark); }
+        106 => { put_thing(Kind::Jar, at, mark); }
+        36 => { put_thing(Kind::Coin, at, mark); }
+        101 => { put_thing(Kind::Bread, at, mark); }
+        107 => { put_thing(Kind::Key, at, mark); }
+        67 => { if !goal.found { put_thing(Kind::Clock, at + vec(0.0, 1.6, 0.0), NO_MARK); } }
+        76 => put_lamp(at, mark, false),
+        70 => put_lamp(at, mark, true),
+        49 => { spawn(Pos { at: at }, Turn { }, Model { mesh: PLATE, behind: 6.0 }, Plate { }, Native { room: here.room }); }
+        _ => { put_thing(Kind::Soup, at, mark); }
+    }
+}
+
+// The first floor has more slimes, and fewer of anybody. In the first fight of the first contract one bandit stands
+// beside the hole with both arms up, and nothing but two arms helps.
+fn put_foe(at: vec, mark: u8, foe: u16) {
+    if here.floor == 0 && mark % 3 == 2 && here.plan != Plan::CrossBridges { return; }
+    if foe < 2 && !(is_first_contract() && here.floor == 0) { put_slime(at, mark, 1); return; }
+    put_bandit(at, mark, is_first_contract() && here.floor == 0 && here.plan == Plan::FightPit);
+}
+
+// Takes away everybody and everything of the other rooms, but for what is in the hands of the mercenary.
+fn clear_others(room: u16) {
+    for (e: Entity, native: Native) {
+        if native.room != room && e != hero[Body].holds { e.despawn(); }
+    }
+}
+
+// ---- Through a door ----
+
+// Barrels and foes stay in the room that they are of.
+fn keep_only_clock() { if hero[Body].holds != none && !is_clock(hero[Body].holds) { let_go(hero); } }
+
+fn pass(side: u16) {
+    signs.ticks = 0;
+    keep_only_clock();
+    passage.old = here.handle;
+    passage.side = side;
+    passage.ticks = SLIDES;
+    passage.from = hero[Pos].at;
+    open_room(beside(here.cell, side));
+    leave_foes();
+    // The door that one comes through, and three steps into the room.
+    let door = before_door(opposite(side));
+    passage.to = door + way_of(side) * 4.0;
+    came_in = passage.to;
+    hero[Body].face = way_of(side).yaw();
+    begin(hero, if runs { Act::Run } else { Act::Walk });
+    if hero[Body].holds != none { hero[Figure].plays = movement("carry"); }
+}
+
+fn pass_on() {
+    passage.ticks -= 1;
+    let done = (SLIDES - passage.ticks) as fix / SLIDES as fix;
+    hero[Pos].at = passage.from + (passage.to - passage.from) * done;
+    carry_along();
+    if passage.ticks == SLIDES / 2 { fill_room(true); }
+    if passage.ticks > 0 { return; }
+    space.remove(passage.old);
+    clear_others(here.room);
+    if hero[Body].holds != none { hero[Body].holds[Native].room = here.room; goal.room = here.room; }
+    safe_place = hero[Pos].at;
+    begin(hero, Act::Stand);
+    warden_hears(runs);
+}
+
+// Those of the old room are gone at once, and those of the new one come halfway: a PlayStation has no room for the
+// faces of two full rooms with everybody in them.
+fn leave_foes() { for (e: Entity, native: Native, Body) { if native.room != here.room { e.despawn(); } } }
+
+// Everything anew: a floor, a room on it, and a place there.
+fn arrive(floor: u16, cell: u16, place: u16) {
+    keep_only_clock();
+    space.close();
+    here.floor = floor;
+    clear_others(NOWHERE);
+    open_room(cell);
+    fill_room(true);
+    let at = place_of(place);
+    hero[Pos].at = at;
+    hero[Body].push = vec(0.0, 0.0, 0.0);
+    came_in = at;
+    safe_place = at;
+    if hero[Body].holds != none { hero[Body].holds[Native].room = here.room; goal.room = here.room; }
+    look_from_here();
+}

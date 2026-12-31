@@ -1,0 +1,66 @@
+smooth 50
+point p0 0.325 2.7 0.676
+point p1 0.26 2.4 0.541
+point p2 0.585 2.4 0.134
+point p3 0.731 2.7 0.167
+point p4 0.469 2.4 -0.374
+point p5 0.586 2.7 -0.468
+point p6 0 2.4 -0.6
+point p7 0 2.7 -0.75
+point p8 -0.469 2.4 -0.374
+point p9 -0.586 2.7 -0.468
+point p10 -0.585 2.4 0.134
+point p11 -0.731 2.7 0.167
+point p12 -0.26 2.4 0.541
+point p13 -0.325 2.7 0.676
+point p14 0.542 1.5 1.126
+point p15 1.219 1.5 0.278
+point p16 0.977 1.5 -0.779
+point p17 0 1.5 -1.25
+point p18 -0.977 1.5 -0.779
+point p19 -1.219 1.5 0.278
+point p20 -0.542 1.5 1.126
+point p21 0.304 0 0.631
+point p22 0.682 0 0.156
+point p23 0.547 0 -0.436
+point p24 0 0 -0.7
+point p25 -0.547 0 -0.436
+point p26 -0.682 0 0.156
+point p27 -0.304 0 0.631
+point p28 0 2.7 0
+point p29 0 0 0
+face p0:#e0814f p1:#b86a40 p2:#b86a40 p3:#e0814f
+face p3:#e0814f p2:#b86a40 p4:#b86a40 p5:#e0814f
+face p5:#e0814f p4:#b86a40 p6:#b86a40 p7:#e0814f
+face p7:#e0814f p6:#b86a40 p8:#b86a40 p9:#e0814f
+face p9:#e0814f p8:#b86a40 p10:#b86a40 p11:#e0814f
+face p11:#e0814f p10:#b86a40 p12:#b86a40 p13:#e0814f
+face p13:#e0814f p12:#b86a40 p1:#b86a40 p0:#e0814f
+face p1:#b86a40 p14:#cc7547 p15:#cc7547 p2:#b86a40
+face p2:#b86a40 p15:#cc7547 p16:#cc7547 p4:#b86a40
+face p4:#b86a40 p16:#cc7547 p17:#cc7547 p6:#b86a40
+face p6:#b86a40 p17:#cc7547 p18:#cc7547 p8:#b86a40
+face p8:#b86a40 p18:#cc7547 p19:#cc7547 p10:#b86a40
+face p10:#b86a40 p19:#cc7547 p20:#cc7547 p12:#b86a40
+face p12:#b86a40 p20:#cc7547 p14:#cc7547 p1:#b86a40
+face p14:#cc7547 p21:#7a462b p22:#7a462b p15:#cc7547
+face p15:#cc7547 p22:#7a462b p23:#7a462b p16:#cc7547
+face p16:#cc7547 p23:#7a462b p24:#7a462b p17:#cc7547
+face p17:#cc7547 p24:#7a462b p25:#7a462b p18:#cc7547
+face p18:#cc7547 p25:#7a462b p26:#7a462b p19:#cc7547
+face p19:#cc7547 p26:#7a462b p27:#7a462b p20:#cc7547
+face p20:#cc7547 p27:#7a462b p21:#7a462b p14:#cc7547
+face p28:#e0814f p0:#e0814f p3:#e0814f
+face p28:#e0814f p3:#e0814f p5:#e0814f
+face p28:#e0814f p5:#e0814f p7:#e0814f
+face p28:#e0814f p7:#e0814f p9:#e0814f
+face p28:#e0814f p9:#e0814f p11:#e0814f
+face p28:#e0814f p11:#e0814f p13:#e0814f
+face p28:#e0814f p13:#e0814f p0:#e0814f
+face p29:#7a462b p22:#7a462b p21:#7a462b
+face p29:#7a462b p23:#7a462b p22:#7a462b
+face p29:#7a462b p24:#7a462b p23:#7a462b
+face p29:#7a462b p25:#7a462b p24:#7a462b
+face p29:#7a462b p26:#7a462b p25:#7a462b
+face p29:#7a462b p27:#7a462b p26:#7a462b
+face p29:#7a462b p21:#7a462b p27:#7a462b

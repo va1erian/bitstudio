@@ -1,0 +1,228 @@
+// What happens by itself for a moment: stairs, falls, the Turn, waking up. Nobody moves meanwhile.
+
+struct Scene { on: bool }
+let mut scene = Scene {};
+
+// Where one arrives on the plans: in front of the stairs up, before the stairs down, and beside those that one has missed.
+let FROM_ABOVE: u16 = 64;
+let FROM_BELOW: u16 = 144;
+let DROPPED: u16 = 143;
+
+// Scripts wait in a queue, so a second one of the same round would begin after the first, where nothing is as it was.
+fn begin_scene(what: script) {
+    if scene.on { return; }
+    scene.on = true;
+    run(what);
+}
+
+fn look_for_stairs() {
+    if !on_feet(hero[Body].act) { return; }
+    let letter = letter_at(hero[Pos].at);
+    if letter == STAIR_DOWN { begin_scene(go_down); }
+    if letter == STAIR_UP && way.z > 0.4 {
+        if here.floor > 0 {
+            begin_scene(go_up);
+        } else if goal.found && hero[Body].holds != none {
+            begin_scene(go_home);
+        } else {
+            tell_once("Not without the clock. Mister Vail would be sorry, in writing.");
+        }
+    }
+}
+
+fn darken() {
+    scene.on = true;
+    game.wanted = 0;
+    while game.light > 0 { wait(1); }
+    wait(4);
+}
+
+fn lighten() {
+    game.wanted = BRIGHT;
+    scene.on = false;
+}
+
+fn go_down() {
+    play(STAIRS);
+    darken();
+    arrive(here.floor + 1, entry[here.floor + 1] as u16, FROM_ABOVE);
+    begin(hero, Act::Stand);
+    if turned { send_warden(end[here.floor] as u16, WARDEN_FAR); }
+    lighten();
+}
+
+fn go_up() {
+    play(STAIRS);
+    darken();
+    arrive(here.floor - 1, end[here.floor - 1] as u16, FROM_BELOW);
+    begin(hero, Act::Stand);
+    if turned { send_warden(here.cell, WARDEN_FAR); }
+    lighten();
+}
+
+fn go_home() {
+    play(STAIRS);
+    darken();
+    settle(true);
+}
+
+// Down a hole: a floor deeper, and out of breath.
+fn fall_down() {
+    darken();
+    arrive(here.floor + 1, entry[here.floor + 1] as u16, DROPPED);
+    play(THUD);
+    begin(hero, Act::Down);
+    if turned { send_warden(end[here.floor] as u16, WARDEN_FAR); }
+    lighten();
+}
+
+// Somebody has opened the deepest room, and the halls see to it.
+fn the_turn() {
+    scene.on = true;
+    wait(50);
+    say("It goes. Somebody has wound it.");
+    wait(130);
+    play(BELL);
+    set_layer_volume(1, 0);
+    shake(70);
+    wait(50);
+    turned = true;
+    put_out_lamps();
+    space.switch(here.handle, "early", false);
+    space.switch(here.handle, "late", true);
+    hang_doors(here.handle, here.room);
+    play(SLAB_FALLS);
+    for side in 0..SIDES {
+        if door_of(here.room, side) != Door::Wall { puff(before_door(side) + vec(0.0, 3.0, 0.0)); }
+    }
+    wait(70);
+    set_layer_volume(2, 15);
+    say("The doors have changed their minds. And something has begun to walk.");
+    send_warden(here.cell, WARDEN_FAR);
+    begin(hero, Act::Stand);
+    hero[Figure].plays = movement("hold");
+    scene.on = false;
+}
+
+// At the last given lamp of the floor, once for each. Without one the mission is over.
+fn wake_or_lose() {
+    scene.on = true;
+    wait(60);
+    darken();
+    let lamp = place_to_wake();
+    if lamp == NOWHERE { settle(false); return; }
+    woken[lamp] = true;
+    tally.woken += 1;
+    arrive_at_lamp(lamp);
+    hero[Body].life = HEALTH / 2;
+    flames = 0;
+    begin(hero, Act::Down);
+    if turned { send_warden(end[here.floor] as u16, WARDEN_FAR); }
+    say("Somebody has put a blanket there. The lamp still burns.");
+    lighten();
+}
+
+fn arrive_at_lamp(lamp: u16) {
+    arrive(here.floor, given_room[lamp] as u16 % CELLS, given_cell[lamp] as u16);
+    let at = hero[Pos].at - vec(0.0, 0.0, 4.0);
+    hero[Pos].at = at;
+    safe_place = at;
+    came_in = at;
+}
+
+// ---- Beginning and ending a mission ----
+
+struct Tally {
+    ticks: i32,
+    coins: i16,
+    jars: i16,
+    // Those who were put down holes, and those who had enough.
+    pits: i16,
+    sent_off: i16,
+    hurt: i16,
+    fallen: i16,
+    woken: i16,
+    caught: i16,
+    // Whether the clock came back.
+    done: bool,
+}
+let mut tally = Tally {};
+
+fn start_mission(number: i32) {
+    make_mission(number);
+    for room in 0..ROOMS {
+        gone[room] = 0;
+        lent[room] = 0;
+        given[room] = 0;
+        solved[room] = false;
+        known[room] = false;
+        opened[room] = 0;
+        stuck[room] = 0;
+    }
+    for floor in 0..FLOORS { unlocked[floor] = false; has_key[floor] = false; }
+    row.count = 0;
+    flames = FIRST_FLAMES;
+    turned = false;
+    dusk = BRIGHT;
+    freeze = 0;
+    passage.ticks = 0;
+    goal.found = false;
+    warden.on = false;
+    warden.who = none;
+    clean_tally();
+    if is_first_contract() { stick_first_door(); }
+    if hero != none && hero.alive() { hero.despawn(); }
+    make_hero(vec(0.0, 0.0, 0.0));
+    arrive(0, entry[0] as u16, FROM_ABOVE);
+    set_layer_volume(1, 15);
+    set_layer_volume(2, 0);
+    play_music(CELLARS);
+}
+
+fn clean_tally() {
+    tally.ticks = 0;
+    tally.coins = 0;
+    tally.jars = 0;
+    tally.pits = 0;
+    tally.sent_off = 0;
+    tally.hurt = 0;
+    tally.fallen = 0;
+    tally.woken = 0;
+    tally.caught = 0;
+    tally.done = false;
+}
+
+fn is_first_contract() -> bool { mission.number == FIRST_CONTRACT }
+
+// Planks before the first door, so that nobody is below without having found the button.
+fn stick_first_door() {
+    let cell = entry[0] as u16;
+    for side in 0..SIDES {
+        if before[cell] & bit(side) != 0 {
+            stuck[cell] |= bit(side);
+            stuck[beside(cell, side)] |= bit(opposite(side));
+        }
+    }
+}
+
+// Upstairs again, with it or without.
+fn settle(done: bool) {
+    tally.done = done;
+    if !done { tally.coins = tally.coins / 2; }
+    space.close();
+    clear_others(NOWHERE);
+    if hero[Body].holds != none { hero[Body].holds.despawn(); hero[Body].holds = none; }
+    hero.despawn();
+    hero = none;
+    warden.on = false;
+    signs.ticks = 0;
+    stop_music();
+    scene.on = false;
+    enter(Mode::Receipt);
+}
+
+// Three times, and then a pause: from behind a wall that nobody can open.
+fn knock() {
+    if turned || roles[here.room] != Role::Hearth || tally.ticks % 900 != 200 { return; }
+    space.play(KNOCKS, heard(here.at + vec(0.0, 0.0, 40.0)), EARSHOT);
+}

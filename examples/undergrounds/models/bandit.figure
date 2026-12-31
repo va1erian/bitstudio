@@ -1,0 +1,9 @@
+# Made by tools/undergrounds_game/moves.py.
+part body   models/bandit/body.mesh   0 2.35 0
+part head   models/bandit/head.mesh   0 1.4 0       on=body
+part left   models/bandit/arm.mesh    -1.95 0.75 0  on=body
+part right  models/bandit/arm.mesh    1.95 0.75 0   on=body
+part leg    models/bandit/leg.mesh    -0.66 1.62 0
+part foot   models/bandit/leg.mesh    0.66 1.62 0
+
+moves models/hero.figure

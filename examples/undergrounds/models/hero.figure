@@ -1,0 +1,129 @@
+# Made by tools/undergrounds_game/moves.py.
+part body   models/hero/body.mesh   0 2.35 0
+part head   models/hero/head.mesh   0 1.4 0       on=body
+part left   models/hero/arm.mesh    -1.95 0.75 0  on=body
+part right  models/hero/arm.mesh    1.95 0.75 0   on=body
+part leg    models/hero/leg.mesh    -0.66 1.62 0
+part foot   models/hero/leg.mesh    0.66 1.62 0
+part lantern models/hero/lantern.mesh 0 -1.9 0.1 on=left
+
+move stand
+pose 34  left=0,-8,-14  right=0,-8,14
+pose 34  left=0,-8,-14  right=0,-8,14  body=0,0,0,0,-0.08,0
+
+move walk
+pose 5  left=0,0,-12  right=0,-0,12  body=0,4,0,0,0.12,0  leg=0,-0,0,0,0.35,-0  foot=0,0,0,0,0,0
+pose 5  left=0,25.98,-12  right=0,-25.98,12  body=0,4,1.73,0,0.06,0  leg=0,-25.98,0,0,0.18,-0.48  foot=0,25.98,0,0,0,0.48
+pose 5  left=0,25.98,-12  right=0,-25.98,12  body=0,4,1.73,0,0.06,0  leg=0,-25.98,0,0,0,-0.48  foot=0,25.98,0,0,0.17,0.48
+pose 5  left=0,0,-12  right=0,-0,12  body=0,4,0,0,0.12,0  leg=0,-0,0,0,0,-0  foot=0,0,0,0,0.35,0
+pose 5  left=0,-25.98,-12  right=0,25.98,12  body=0,4,-1.73,0,0.06,0  leg=0,25.98,0,0,0,0.48  foot=0,-25.98,0,0,0.18,-0.48
+pose 5  left=0,-25.98,-12  right=0,25.98,12  body=0,4,-1.73,0,0.06,0  leg=0,25.98,0,0,0.18,0.48  foot=0,-25.98,0,0,0,-0.48
+
+move run
+pose 4  left=0,0,-12  right=0,-0,12  body=0,12,0,0,0.12,0  leg=0,-0,0,0,0.35,-0  foot=0,0,0,0,0,0
+pose 4  left=0,38.11,-12  right=0,-38.11,12  body=0,12,1.73,0,0.06,0  leg=0,-38.11,0,0,0.18,-0.7  foot=0,38.11,0,0,0,0.7
+pose 4  left=0,38.11,-12  right=0,-38.11,12  body=0,12,1.73,0,0.06,0  leg=0,-38.11,0,0,0,-0.7  foot=0,38.11,0,0,0.17,0.7
+pose 4  left=0,0,-12  right=0,-0,12  body=0,12,0,0,0.12,0  leg=0,-0,0,0,0,-0  foot=0,0,0,0,0.35,0
+pose 4  left=0,-38.11,-12  right=0,38.11,12  body=0,12,-1.73,0,0.06,0  leg=0,38.11,0,0,0,0.7  foot=0,-38.11,0,0,0.18,-0.7
+pose 4  left=0,-38.11,-12  right=0,38.11,12  body=0,12,-1.73,0,0.06,0  leg=0,38.11,0,0,0.18,0.7  foot=0,-38.11,0,0,0,-0.7
+
+move carry
+pose 6  left=0,-165,8  right=0,-165,-8  body=0,-4,0,0,0.12,0  leg=0,-0,0,0,0.35,-0  foot=0,0,0,0,0,0
+pose 6  left=0,-165,8  right=0,-165,-8  body=0,-4,1.73,0,0.06,0  leg=0,-19.05,0,0,0.18,-0.35  foot=0,19.05,0,0,0,0.35
+pose 6  left=0,-165,8  right=0,-165,-8  body=0,-4,1.73,0,0.06,0  leg=0,-19.05,0,0,0,-0.35  foot=0,19.05,0,0,0.17,0.35
+pose 6  left=0,-165,8  right=0,-165,-8  body=0,-4,0,0,0.12,0  leg=0,-0,0,0,0,-0  foot=0,0,0,0,0.35,0
+pose 6  left=0,-165,8  right=0,-165,-8  body=0,-4,-1.73,0,0.06,0  leg=0,19.05,0,0,0,0.35  foot=0,-19.05,0,0,0.18,-0.35
+pose 6  left=0,-165,8  right=0,-165,-8  body=0,-4,-1.73,0,0.06,0  leg=0,19.05,0,0,0.18,0.35  foot=0,-19.05,0,0,0,-0.35
+
+move hold
+pose 34  left=0,-165,8  right=0,-165,-8
+pose 34  left=0,-165,8  right=0,-165,-8  body=0,0,0,0,-0.08,0
+
+move guard
+pose 8  left=38,-112,0  right=-38,-112,0  body=0,6,0,0,-0.2,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 8  left=38,-110,0  right=-38,-110,0  body=0,6,0,0,-0.24,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+
+move tell_strike once
+pose 6  left=0,-50,-10  right=0,40,30  body=20,0,0,0,-0.1,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 60  left=0,-70,-10  right=0,78,34  body=46,-8,0,0,-0.3,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+
+move tell_grab once
+pose 6  left=0,-70,-60  right=0,-70,60  body=0,-4,0,0,0,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 60  left=0,-92,-84  right=0,-92,84  body=0,-10,0,0,-0.1,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+
+move strike once
+pose 4  left=0,-40,-10  right=0,50,24  body=34,0,0,0,-0.15,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 4  left=0,-20,-10  right=0,-40,14  body=8,6,0,0,-0.2,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 8  left=0,34,-20  right=18,-96,0  body=-34,16,0,0,-0.3,0.5  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 30  left=0,14,-14  right=0,-50,10  body=-16,8,0,0,-0.15,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+
+move strike_left once
+pose 4  left=0,50,-24  right=0,-40,10  body=-34,0,0,0,-0.15,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 4  left=0,-40,-14  right=0,-20,10  body=-8,6,0,0,-0.2,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 8  left=-18,-96,0  right=0,34,20  body=34,16,0,0,-0.3,0.5  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 30  left=0,-50,-10  right=0,14,14  body=16,8,0,0,-0.15,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+
+move push once
+pose 6  left=0,30,-10  right=0,30,10  body=0,-10,0,0,-0.3,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 6  left=0,-30,-4  right=0,-30,4  body=0,4,0,0,-0.4,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 12  left=-8,-98,0  right=8,-98,0  body=0,24,0,0,-0.4,0.8  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 30  left=0,-46,-6  right=0,-46,6  body=0,10,0,0,-0.2,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+
+move stoke once
+pose 8  left=0,-40,-20  right=0,-150,20  body=40,-6,0,0,-0.3,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 18  left=0,-60,-20  right=0,-190,20  body=60,-14,0,0,-0.5,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 12  left=0,50,-30  right=0,-70,0  body=-40,34,0,0,-0.7,0.9  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 30  left=0,20,-20  right=0,-40,6  body=-24,20,0,0,-0.4,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+
+move grab once
+pose 6  left=0,-70,-50  right=0,-70,50  body=0,-4,0,0,-0.1,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 6  left=0,-88,-24  right=0,-88,24  body=0,10,0,0,-0.2,0.3  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 30  left=14,-92,0  right=-14,-92,0  body=0,18,0,0,-0.3,0.6  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+
+move keep
+pose 10  left=10,-92,0  right=-10,-92,0  body=0,4,0,0,-0.2,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 10  left=10,-96,0  right=-10,-96,0  body=0,2,0,0,-0.26,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+
+move throw once
+pose 10  left=0,-120,0  right=0,-120,0  body=50,-16,0,0,-0.3,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 30  left=0,-70,10  right=0,-70,-10  body=-40,26,0,0,-0.4,0.5  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+
+move lift once
+pose 8  left=0,-70,0  right=0,-70,0  body=0,40,0,0,-0.9,0
+pose 8  left=0,-100,0  right=0,-100,0  body=0,20,0,0,-0.5,0
+pose 60  left=0,-165,8  right=0,-165,-8
+
+move give once
+pose 6  left=0,-70,-6  right=0,-8,14  body=0,4,0,0,0,0
+pose 60  left=0,-120,0  right=0,-8,14  body=-10,10,0,0,0,0.3
+
+move step once
+pose 8  left=0,-30,-40  right=0,-30,40  body=0,0,0,0,-0.6,0  leg=0,0,0,-0.5,0,0  foot=0,0,0,0.5,0,0
+pose 30  left=0,-8,-14  right=0,-8,14  body=0,4,0,0,-0.3,0
+
+move hurt once
+pose 8  left=0,-50,-50  right=0,-50,50  body=0,-26,0,0,-0.1,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+pose 40  left=0,-8,-14  right=0,-8,14  body=0,-10,0,0,-0.1,0  leg=0,0,0,-0.15,0,0.5  foot=0,0,0,0.15,0,-0.5
+
+move held
+pose 5  left=0,-30,-70  right=0,-30,70  body=10,-14,0,0,0,0  leg=0,24,0  foot=0,-24,0
+pose 5  left=0,-60,-50  right=0,-60,50  body=-10,-14,0,0,0,0  leg=0,-24,0  foot=0,24,0
+
+move fly
+pose 4  left=0,-150,-30  right=0,-150,30  body=0,-80,0,0,0.3,0  leg=0,-80,0,0,0.7,1.7  foot=0,-60,0,0,0.7,1.7
+pose 4  left=0,-120,-60  right=0,-120,60  body=30,-96,0,0,0.4,0  leg=0,-60,0,0,0.7,1.7  foot=0,-80,0,0,0.7,1.7
+
+move down once
+pose 60  left=0,-20,-60  right=0,-20,60  body=0,-88,0,0,-1,0  leg=0,-84,0,0,-0.6,1.9  foot=0,-84,0,0,-0.6,1.9
+
+move sit
+pose 20  left=0,-8,-14  right=0,-8,14  body=0,-6,6,0,-1.2,0  leg=0,-80,0,-0.1,-0.5,1.2  foot=0,-80,0,0.1,-0.5,1.2
+pose 20  left=0,-8,-14  right=0,-8,14  body=0,-6,-6,0,-1.2,0  leg=0,-80,0,-0.1,-0.5,1.2  foot=0,-80,0,0.1,-0.5,1.2
+
+move rise once
+pose 8  left=0,-8,-14  right=0,-8,14  body=0,30,0,0,-1,0
+pose 30  left=0,-8,-14  right=0,-8,14  body=0,16,0,0,-0.5,0
+
+move wave
+pose 10  left=0,-8,-14  right=0,-160,20
+pose 10  left=0,-8,-14  right=0,-160,44

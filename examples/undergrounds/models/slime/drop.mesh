@@ -1,0 +1,134 @@
+smooth 90
+texture face_slime gfx/face_slime.png
+point p0 0.6 9 0.3
+point p1 0.2 7.4 1.1
+point p2 0.905 7.4 0.89
+point p3 0.776 9 0.243
+point p4 1.341 7.4 0.34
+point p5 0.885 9 0.093
+point p6 1.341 7.4 -0.34
+point p7 0.885 9 -0.093
+point p8 0.905 7.4 -0.89
+point p9 0.776 9 -0.243
+point p10 0.2 7.4 -1.1
+point p11 0.6 9 -0.3
+point p12 -0.505 7.4 -0.89
+point p13 0.424 9 -0.243
+point p14 -0.941 7.4 -0.34
+point p15 0.315 9 -0.093
+point p16 -0.941 7.4 0.34
+point p17 0.315 9 0.093
+point p18 -0.505 7.4 0.89
+point p19 0.424 9 0.243
+point p20 0 5.6 2.3
+point p21 1.528 5.6 1.861
+point p22 2.473 5.6 0.711
+point p23 2.473 5.6 -0.711
+point p24 1.528 5.6 -1.861
+point p25 0 5.6 -2.3
+point p26 -1.528 5.6 -1.861
+point p27 -2.473 5.6 -0.711
+point p28 -2.473 5.6 0.711
+point p29 -1.528 5.6 1.861
+point p30 0 3.6 3.2
+point p31 2.175 3.6 2.589
+point p32 3.519 3.6 0.989
+point p33 3.519 3.6 -0.989
+point p34 2.175 3.6 -2.589
+point p35 0 3.6 -3.2
+point p36 -2.175 3.6 -2.589
+point p37 -3.519 3.6 -0.989
+point p38 -3.519 3.6 0.989
+point p39 -2.175 3.6 2.589
+point p40 0 1.4 4
+point p41 2.704 1.4 3.236
+point p42 4.375 1.4 1.236
+point p43 4.375 1.4 -1.236
+point p44 2.704 1.4 -3.236
+point p45 0 1.4 -4
+point p46 -2.704 1.4 -3.236
+point p47 -4.375 1.4 -1.236
+point p48 -4.375 1.4 1.236
+point p49 -2.704 1.4 3.236
+point p50 0 0 3.6
+point p51 2.41 0 2.912
+point p52 3.899 0 1.112
+point p53 3.899 0 -1.112
+point p54 2.41 0 -2.912
+point p55 0 0 -3.6
+point p56 -2.41 0 -2.912
+point p57 -3.899 0 -1.112
+point p58 -3.899 0 1.112
+point p59 -2.41 0 2.912
+point p60 0.6 9.4 0
+point p61 0 0 0
+face p0:#49d25c p1:#49d25c p2:#49d25c p3:#49d25c
+face p3:#49d25c p2:#49d25c p4:#49d25c p5:#49d25c
+face p5:#49d25c p4:#49d25c p6:#49d25c p7:#49d25c
+face p7:#49d25c p6:#49d25c p8:#49d25c p9:#49d25c
+face p9:#49d25c p8:#49d25c p10:#49d25c p11:#49d25c
+face p11:#49d25c p10:#49d25c p12:#49d25c p13:#49d25c
+face p13:#49d25c p12:#49d25c p14:#49d25c p15:#49d25c
+face p15:#49d25c p14:#49d25c p16:#49d25c p17:#49d25c
+face p17:#49d25c p16:#49d25c p18:#49d25c p19:#49d25c
+face p19:#49d25c p18:#49d25c p1:#49d25c p0:#49d25c
+face p1:#43c255 p20:#43c255 p21:#43c255 p2:#43c255
+face p2:#43c255 p21:#43c255 p22:#43c255 p4:#43c255
+face p4:#43c255 p22:#43c255 p23:#43c255 p6:#43c255
+face p6:#43c255 p23:#43c255 p24:#43c255 p8:#43c255
+face p8:#43c255 p24:#43c255 p25:#43c255 p10:#43c255
+face p10:#43c255 p25:#43c255 p26:#43c255 p12:#43c255
+face p12:#43c255 p26:#43c255 p27:#43c255 p14:#43c255
+face p14:#43c255 p27:#43c255 p28:#43c255 p16:#43c255
+face p16:#43c255 p28:#43c255 p29:#43c255 p18:#43c255
+face p18:#43c255 p29:#43c255 p20:#43c255 p1:#43c255
+face p20:15,0:#ffffff p30:15,9:#ffffff p31:8,9:#ffffff p21:8,0:#ffffff texture=face_slime
+face p21:7,0:#ffffff p31:7,9:#ffffff p32:0,9:#ffffff p22:0,0:#ffffff texture=face_slime
+face p22:#3ba84a p32:#3ba84a p33:#3ba84a p23:#3ba84a
+face p23:#3ba84a p33:#3ba84a p34:#3ba84a p24:#3ba84a
+face p24:#3ba84a p34:#3ba84a p35:#3ba84a p25:#3ba84a
+face p25:#3ba84a p35:#3ba84a p36:#3ba84a p26:#3ba84a
+face p26:#3ba84a p36:#3ba84a p37:#3ba84a p27:#3ba84a
+face p27:#3ba84a p37:#3ba84a p38:#3ba84a p28:#3ba84a
+face p28:31,0:#ffffff p38:31,9:#ffffff p39:24,9:#ffffff p29:24,0:#ffffff texture=face_slime
+face p29:23,0:#ffffff p39:23,9:#ffffff p30:16,9:#ffffff p20:16,0:#ffffff texture=face_slime
+face p30:15,10:#ffffff p40:15,19:#ffffff p41:8,19:#ffffff p31:8,10:#ffffff texture=face_slime
+face p31:7,10:#ffffff p41:7,19:#ffffff p42:0,19:#ffffff p32:0,10:#ffffff texture=face_slime
+face p32:#3ba84a p42:#3ba84a p43:#3ba84a p33:#3ba84a
+face p33:#3ba84a p43:#3ba84a p44:#3ba84a p34:#3ba84a
+face p34:#3ba84a p44:#3ba84a p45:#3ba84a p35:#3ba84a
+face p35:#3ba84a p45:#3ba84a p46:#3ba84a p36:#3ba84a
+face p36:#3ba84a p46:#3ba84a p47:#3ba84a p37:#3ba84a
+face p37:#3ba84a p47:#3ba84a p48:#3ba84a p38:#3ba84a
+face p38:31,10:#ffffff p48:31,19:#ffffff p49:24,19:#ffffff p39:24,10:#ffffff texture=face_slime
+face p39:23,10:#ffffff p49:23,19:#ffffff p40:16,19:#ffffff p30:16,10:#ffffff texture=face_slime
+face p40:#297634 p50:#297634 p51:#297634 p41:#297634
+face p41:#297634 p51:#297634 p52:#297634 p42:#297634
+face p42:#297634 p52:#297634 p53:#297634 p43:#297634
+face p43:#297634 p53:#297634 p54:#297634 p44:#297634
+face p44:#297634 p54:#297634 p55:#297634 p45:#297634
+face p45:#297634 p55:#297634 p56:#297634 p46:#297634
+face p46:#297634 p56:#297634 p57:#297634 p47:#297634
+face p47:#297634 p57:#297634 p58:#297634 p48:#297634
+face p48:#297634 p58:#297634 p59:#297634 p49:#297634
+face p49:#297634 p59:#297634 p50:#297634 p40:#297634
+face p60:#4cdb60 p0:#4cdb60 p3:#4cdb60
+face p61:#17431e p51:#17431e p50:#17431e
+face p60:#4cdb60 p3:#4cdb60 p5:#4cdb60
+face p61:#17431e p52:#17431e p51:#17431e
+face p60:#4cdb60 p5:#4cdb60 p7:#4cdb60
+face p61:#17431e p53:#17431e p52:#17431e
+face p60:#4cdb60 p7:#4cdb60 p9:#4cdb60
+face p61:#17431e p54:#17431e p53:#17431e
+face p60:#4cdb60 p9:#4cdb60 p11:#4cdb60
+face p61:#17431e p55:#17431e p54:#17431e
+face p60:#4cdb60 p11:#4cdb60 p13:#4cdb60
+face p61:#17431e p56:#17431e p55:#17431e
+face p60:#4cdb60 p13:#4cdb60 p15:#4cdb60
+face p61:#17431e p57:#17431e p56:#17431e
+face p60:#4cdb60 p15:#4cdb60 p17:#4cdb60
+face p61:#17431e p58:#17431e p57:#17431e
+face p60:#4cdb60 p17:#4cdb60 p19:#4cdb60
+face p61:#17431e p59:#17431e p58:#17431e
+face p60:#4cdb60 p19:#4cdb60 p0:#4cdb60
+face p61:#17431e p50:#17431e p59:#17431e

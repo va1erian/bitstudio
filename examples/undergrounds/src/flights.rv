@@ -1,0 +1,145 @@
+// Whoever or whatever is thrown, until it meets something. That is the heart of a fight.
+
+struct Flight { way: vec, rise: fix, t: u16, by: Entity }
+
+let GRAVITY: fix = 0.022;
+
+fn send(what: Entity, by: Entity, way: vec, speed: fix) {
+    let from = what[Pos].at;
+    what[Pos].at = vec(from.x, if by.has(Body) && what.has(Body) { 1.6 } else { 5.0 }, from.z);
+    what.add(Flight { way: way * speed, rise: 0.26, by: by });
+    if what.has(Body) {
+        what[Body].held_by = none;
+        begin(what, Act::Fly);
+        what[Body].face = way.yaw() + 32768;
+    } else {
+        what[Thing].state = State::Flies;
+        // Until it has landed it is where it was thrown from, for whoever leaves before that.
+        if is_clock(what) { note_clock(safe_place); }
+    }
+}
+
+fn move_flights() {
+    for (what: Entity, pos: mut Pos, flight: mut Flight) {
+        flight.t += 1;
+        let from = pos.at;
+        let to = stepped_inside(from, flight.way);
+        flight.rise -= GRAVITY;
+        pos.at = vec(to.x, (from.y + flight.rise).max(0.0), to.z);
+        // Whoever is thrown over a hole falls in, however high they fly: that is what one has thrown them for.
+        if flight.t > 6 && is_pit(pos.at) {
+            what.remove(Flight);
+            fall_in(what);
+        } else if (to - from).length() < flight.way.length() * 0.6 {
+            meets_wall(what);
+        } else if !meets_somebody(what) && pos.at.y == 0.0 {
+            comes_down(what);
+        }
+    }
+}
+
+fn meets_wall(what: Entity) {
+    let way = what[Flight].way;
+    what.remove(Flight);
+    what[Pos].at.y = 0.0;
+    shake(6);
+    space.play(THUD, heard(what[Pos].at), EARSHOT);
+    puff(what[Pos].at + vec(0.0, 3.0, 0.0));
+    if what.has(Body) {
+        hurt(what, HURTS[Act::Throw] + WALL_HURTS, Act::Sit);
+    } else {
+        break_wall(what[Pos].at + way.normal() * 3.0);
+        thing_lands(what, true);
+    }
+}
+
+// A foe in the way, or a fire. The best throw there is.
+fn meets_somebody(what: Entity) -> bool {
+    let at = what[Pos].at;
+    let by = what[Flight].by;
+    for (other: Entity, pos: Pos, body: Body) {
+        if other != what && other != by && body.act != Act::Fall && body.life > 0 && flat(pos.at - at).length() < 3.2 {
+            let way = what[Flight].way.normal();
+            what.remove(Flight);
+            what[Pos].at.y = 0.0;
+            freeze = 4;
+            shake(4);
+            spark(pos.at + vec(0.0, 4.0, 0.0));
+            space.play(THUD, heard(at), EARSHOT);
+            hurt(other, WALL_HURTS, Act::Down);
+            other[Body].push = way * 0.8;
+            if what.has(Body) {
+                if what[Body].burns > 0 { other[Body].burns = 120; }
+                hurt(what, HURTS[Act::Throw] + WALL_HURTS, Act::Down);
+            } else {
+                thing_lands(what, true);
+            }
+            return true;
+        }
+    }
+    if what.has(Body) && what[Pos].at.y < 5.0 { meets_fire(what); }
+    false
+}
+
+// Into a brazier: it burns, runs about, and the flame is gone from there.
+fn meets_fire(what: Entity) {
+    for (lamp: mut Lamp, pos: Pos) {
+        if lamp.burns == Burns::Brazier && flat(pos.at - what[Pos].at).length() < 3.0 {
+            empty_brazier(lamp.mark);
+            lamp.burns = Burns::Empty;
+            what[Body].burns = 180;
+            space.play(FLARES, heard(pos.at), EARSHOT);
+        }
+    }
+}
+
+fn comes_down(what: Entity) {
+    what.remove(Flight);
+    space.play(THUD, heard(what[Pos].at), EARSHOT);
+    puff(what[Pos].at + vec(0.0, 1.0, 0.0));
+    if what.has(Body) { hurt(what, HURTS[Act::Throw], Act::Down); } else { thing_lands(what, true); }
+}
+
+// ---- Falling and burning ----
+
+// Down a hole, whoever or whatever it is.
+fn fall_in(what: Entity) {
+    space.play(FALLS_DOWN, heard(what[Pos].at), EARSHOT);
+    if what.has(Body) {
+        let_go(what);
+        what[Body].push = vec(0.0, 0.0, 0.0);
+        begin(what, Act::Fall);
+    } else {
+        what[Thing].state = State::Falls;
+        what[Thing].t = 0;
+    }
+}
+
+fn fallen(who: Entity) {
+    if who == hero { hero_falls(); return; }
+    // It is a floor below now, and has something to tell there.
+    tally.pits += 1;
+    leave_mark(who);
+    who.despawn();
+}
+
+fn burn_on(who: Entity) {
+    who[Body].burns -= 1;
+    if who[Body].burns % 8 != 0 { return; }
+    who[Body].life -= 1;
+    for (pos: Pos, body: mut Body) {
+        if body.foe && body.burns == 0 && flat(pos.at - who[Pos].at).length() < 3.6 { body.burns = 100; }
+    }
+    if who[Body].life <= 0 && on_feet(who[Body].act) && who[Body].act != Act::Down { hurt(who, 0, Act::Hurt); }
+}
+
+// A foe that has had enough.
+fn perish(who: Entity) {
+    if who == hero { hero_sinks(); return; }
+    puff(who[Pos].at + vec(0.0, 2.0, 0.0));
+    space.play(GIVES_UP, heard(who[Pos].at), EARSHOT);
+    tally.sent_off += 1;
+    if who.has(Bandit) { lose_coin(who[Pos].at); }
+    leave_mark(who);
+    who.despawn();
+}

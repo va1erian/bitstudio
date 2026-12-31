@@ -84,12 +84,13 @@ Each takes days, not weeks, and an answer that is no changes the plan.
 | **8. Sound, saves** | songs, the steps of the Warden, memory card, receipts | nothing: milestone 6 is done | one hears where it is, with closed eyes |
 | **9. The end** | contract 12, free contracts, the mission of the day | | the story in one go, by somebody who has not seen it |
 
-**Step 1 comes next.** The engine is far ahead of the game: nobody has thrown anything into a pit yet, and all else hangs on whether that is fun.
+**A slice of it is there:** [the first contract](../../examples/undergrounds), with steps 1 to 6 and 8 in small, for one region. It has 14 patterns and not 18, and
+four figures. It is ahead of the "done when" of this table: **nobody but tests has played it**, so all trials about people (1, 2, 6, 7 and 8) are as open as before.
+To give it to three people comes next, and all else hangs on what they say.
 
-**The first three steps are the game.** They need none of the art, and are to be thrown away if step 1 fails.
+**The first three steps are the game.** If step 1 fails, the slice is to be thrown away, with its art.
 
-After step 4 the folder moves to `examples/undergrounds/design/`, beside those of the other games. It is not there now, as a test builds every folder in `examples/`, and one
-without a game would fail it.
+This folder could move to `examples/undergrounds/design/` now, beside those of the other games. Many pages link to it here.
 
 ## If time is short, leave out
 
@@ -103,7 +104,7 @@ Turn, lamps that stay, the last word.
 |---|---|
 | **Missions** | ten thousand from numbers in a row: a way in, a way out, no room cut off, also for who fell down a pit; a hearth on each floor, enough lamps, nothing in a doorway; the same number twice gives the same |
 | **Models** | each is closed, and under 3% of its pixels are wrong from 16 sides. `rivet models --most 3` [checks it](../guide/checking.md#models) |
-| **The fullest room** | a script puts four foes, a guest, a Warden and all lamps into it, and slides the camera to the next one. No late picture, and nothing left out of the list |
+| **The fullest room** (there for what is built, but for a guest) | a script puts four foes, a guest, a Warden and all lamps into it, and slides the camera to the next one. No late picture, and nothing left out of the list |
 | **Both machines** | one mission, played from a script of buttons, ends in the same number on PC and PlayStation |
 | **Fighting** | a table of who beats whom, run with every pair; and one who does nothing but sidestep loses |
 | **The story** | all twelve contracts from a script, saved and loaded between them |

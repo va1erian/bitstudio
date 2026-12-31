@@ -1,0 +1,24 @@
+# Made by tools/undergrounds_game/moves.py.
+part body models/warden/body.mesh 0 6 0
+part top models/warden/top.mesh 0 3.4 0 on=body
+part pipe models/warden/pipe.mesh 2.2 3.4 -1.6 on=body
+part left models/warden/arm.mesh -4.2 2 0 on=body
+part right models/warden/arm.mesh 4.2 2 0 on=body
+part leg models/warden/leg.mesh -1.7 2.6 0
+part foot models/warden/leg.mesh 1.7 2.6 0
+
+move stand
+pose 30
+pose 30 body=0,0,0,0,-0.12,0
+
+move walk
+pose 8 body=0,2,3 leg=0,0,0,0,0.9,0.5 left=0,16,0 right=0,-16,0
+pose 8 body=0,3,2 leg=0,0,0,0,0.4,0.9 left=0,16,0 right=0,-16,0
+pose 8 leg=0,0,0,0,0,0.3
+pose 8 body=0,2,-3 foot=0,0,0,0,0.9,0.5 left=0,-16,0 right=0,16,0
+pose 8 body=0,3,-2 foot=0,0,0,0,0.4,0.9 left=0,-16,0 right=0,16,0
+pose 8 foot=0,0,0,0,0,0.3
+
+move take once
+pose 8 left=0,-60,-20 right=0,-60,20
+pose 60 body=0,14,0 left=0,-95,6 right=0,-95,-6

@@ -1,0 +1,42 @@
+// Dust, sparks and shadows.
+
+let PUFF = texture("gfx/puff.png", 16, 16);
+let STAR = texture("gfx/star.png", 16, 16);
+let SHADOW = mesh("models/shadow.mesh");
+let SHADOW_WIDE = mesh("models/shadow_wide.mesh");
+
+struct Puff { t: u16, star: bool }
+
+fn puff(at: vec) { spawn(Pos { at: at }, Board { texture: PUFF, size: 4.5 }, Puff { }); }
+fn spark(at: vec) { spawn(Pos { at: at }, Board { texture: STAR, size: 5.5 }, Puff { star: true }); }
+
+fn draw_effects() {
+    for (e: Entity, puff: mut Puff, pos: mut Pos, board: mut Board) {
+        puff.t += 1;
+        let lasts: u16 = if puff.star { 8 } else { 24 };
+        if puff.t >= lasts {
+            e.despawn();
+        } else if puff.star {
+            board.frame = (puff.t / 4) as u8;
+        } else {
+            pos.at.y += 0.06;
+            board.frame = (puff.t / 6) as u8;
+        }
+    }
+    for (pos: Pos, body: Body) {
+        if body.act != Act::Fall { shadow(pos.at, 1.7 * body.size); }
+        if body.burns > 0 {
+            space.board(FLAME, (screen.ticks / 5 % 4) as u8, pos.at + vec(0.0, 1.0, -1.0), 7.0, GREYS[game.light]);
+        }
+    }
+    for (pos: Pos, thing: Thing) {
+        if thing.state == State::Flies { shadow(pos.at, 1.4); }
+    }
+    if warden.who != none && warden.who.alive() { shadow(warden.who[Pos].at, 3.4); }
+}
+
+fn shadow(at: vec, wide: fix) {
+    if is_pit(at) { return; }
+    // Two sizes are enough; a mesh drawn by hand has none of its own.
+    space.draw(if wide > 2.6 { SHADOW_WIDE } else { SHADOW }, flat(at), 0, 0, 0, color(255, 255, 255));
+}

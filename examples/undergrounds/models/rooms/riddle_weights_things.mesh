@@ -1,0 +1,39 @@
+texture cellar_wall gfx/cellar_wall.png
+point p0 18 5 18
+point p1 18 5 22
+point p2 18 0 22
+point p3 18 0 18
+point p4 14 5 22
+point p5 14 5 18
+point p6 14 0 18
+point p7 14 0 22
+point p8 26 5 18
+point p9 26 5 22
+point p10 26 0 22
+point p11 26 0 18
+point p12 22 5 22
+point p13 22 5 18
+point p14 22 0 18
+point p15 22 0 22
+point p16 14 5 14
+point p17 18 5 14
+point p18 18 0 14
+point p19 14 0 14
+point p20 22 5 14
+point p21 26 5 14
+point p22 26 0 14
+point p23 22 0 14
+face p0:12,19:#f2f2f2 p1:35,19:#f2f2f2 p2:35,39:#737373 p3:12,39:#737373 texture=cellar_wall
+face p4:12,19:#f2f2f2 p5:35,19:#f2f2f2 p6:35,39:#737373 p7:12,39:#737373 texture=cellar_wall
+face p4:#392115 p1:#392115 p0:#392115 p5:#392115
+face p8:12,19:#f2f2f2 p9:35,19:#f2f2f2 p10:35,39:#737373 p11:12,39:#737373 texture=cellar_wall
+face p12:12,19:#f2f2f2 p13:35,19:#f2f2f2 p14:35,39:#737373 p15:12,39:#737373 texture=cellar_wall
+face p12:#392115 p9:#392115 p8:#392115 p13:#392115
+face p16:36,19:#f2f2f2 p17:47,19:#f2f2f2 p18:47,39:#737373 p19:36,39:#737373 texture=cellar_wall
+face p17:36,19:#f2f2f2 p0:47,19:#f2f2f2 p3:47,39:#737373 p18:36,39:#737373 texture=cellar_wall
+face p5:36,19:#f2f2f2 p16:47,19:#f2f2f2 p19:47,39:#737373 p6:36,39:#737373 texture=cellar_wall
+face p5:#392115 p0:#392115 p17:#392115 p16:#392115
+face p20:36,19:#f2f2f2 p21:47,19:#f2f2f2 p22:47,39:#737373 p23:36,39:#737373 texture=cellar_wall
+face p21:36,19:#f2f2f2 p8:47,19:#f2f2f2 p11:47,39:#737373 p22:36,39:#737373 texture=cellar_wall
+face p13:36,19:#f2f2f2 p20:47,19:#f2f2f2 p23:47,39:#737373 p14:36,39:#737373 texture=cellar_wall
+face p13:#392115 p8:#392115 p21:#392115 p20:#392115

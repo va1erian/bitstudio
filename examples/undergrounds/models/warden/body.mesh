@@ -1,0 +1,87 @@
+texture face_stove gfx/face_stove.png
+point p0 3 3.4 2.2
+point p1 1 3.4 2.2
+point p2 1 1.2 2.2
+point p3 3 1.2 2.2
+point p4 1 3.4 -2.2
+point p5 3 3.4 -2.2
+point p6 3 1.2 -2.2
+point p7 1 1.2 -2.2
+point p8 -1 3.4 2.2
+point p9 -1 1.2 2.2
+point p10 -1 3.4 -2.2
+point p11 -1 1.2 -2.2
+point p12 -3 3.4 2.2
+point p13 -3 1.2 2.2
+point p14 -3 3.4 -2.2
+point p15 -3 1.2 -2.2
+point p16 -3 3.4 0
+point p17 -3 1.2 0
+point p18 3 3.4 0
+point p19 3 1.2 0
+point p20 1 -1 2.2
+point p21 3 -1 2.2
+point p22 3 -1 -2.2
+point p23 1 -1 -2.2
+point p24 -1 -1 2.2
+point p25 -1 -1 -2.2
+point p26 -3 -1 2.2
+point p27 -3 -1 -2.2
+point p28 -3 -1 0
+point p29 3 -1 0
+point p30 1 -3.2 2.2
+point p31 3 -3.2 2.2
+point p32 3 -3.2 -2.2
+point p33 1 -3.2 -2.2
+point p34 -1 -3.2 2.2
+point p35 -1 -3.2 -2.2
+point p36 -3 -3.2 2.2
+point p37 -3 -3.2 -2.2
+point p38 -3 -3.2 0
+point p39 3 -3.2 0
+point p40 -1 3.4 0
+point p41 -1 -3.2 0
+point p42 1 3.4 0
+point p43 1 -3.2 0
+face p0:0,0:#ffffff p1:10,0:#ffffff p2:10,10:#e0e0e0 p3:0,10:#e0e0e0 texture=face_stove
+face p4:#57858f p5:#57858f p6:#4c757e p7:#4c757e
+face p1:11,0:#ffffff p8:21,0:#ffffff p9:21,10:#e0e0e0 p2:11,10:#e0e0e0 texture=face_stove
+face p10:#57858f p4:#57858f p7:#4c757e p11:#4c757e
+face p8:22,0:#ffffff p12:31,0:#ffffff p13:31,10:#e0e0e0 p9:22,10:#e0e0e0 texture=face_stove
+face p14:#57858f p10:#57858f p11:#4c757e p15:#4c757e
+face p12:#57858f p16:#57858f p17:#4c757e p13:#4c757e
+face p18:#57858f p0:#57858f p3:#4c757e p19:#4c757e
+face p16:#57858f p14:#57858f p15:#4c757e p17:#4c757e
+face p5:#57858f p18:#57858f p19:#4c757e p6:#4c757e
+face p3:0,11:#e0e0e0 p2:10,11:#e0e0e0 p20:10,21:#c2c2c2 p21:0,21:#c2c2c2 texture=face_stove
+face p7:#4c757e p6:#4c757e p22:#42656d p23:#42656d
+face p2:11,11:#e0e0e0 p9:21,11:#e0e0e0 p24:21,21:#c2c2c2 p20:11,21:#c2c2c2 texture=face_stove
+face p11:#4c757e p7:#4c757e p23:#42656d p25:#42656d
+face p9:22,11:#e0e0e0 p13:31,11:#e0e0e0 p26:31,21:#c2c2c2 p24:22,21:#c2c2c2 texture=face_stove
+face p15:#4c757e p11:#4c757e p25:#42656d p27:#42656d
+face p13:#4c757e p17:#4c757e p28:#42656d p26:#42656d
+face p19:#4c757e p3:#4c757e p21:#42656d p29:#42656d
+face p17:#4c757e p15:#4c757e p27:#42656d p28:#42656d
+face p6:#4c757e p19:#4c757e p29:#42656d p22:#42656d
+face p21:0,22:#c2c2c2 p20:10,22:#c2c2c2 p30:10,31:#a3a3a3 p31:0,31:#a3a3a3 texture=face_stove
+face p23:#42656d p22:#42656d p32:#37555b p33:#37555b
+face p20:11,22:#c2c2c2 p24:21,22:#c2c2c2 p34:21,31:#a3a3a3 p30:11,31:#a3a3a3 texture=face_stove
+face p25:#42656d p23:#42656d p33:#37555b p35:#37555b
+face p24:22,22:#c2c2c2 p26:31,22:#c2c2c2 p36:31,31:#a3a3a3 p34:22,31:#a3a3a3 texture=face_stove
+face p27:#42656d p25:#42656d p35:#37555b p37:#37555b
+face p26:#42656d p28:#42656d p38:#37555b p36:#37555b
+face p29:#42656d p21:#42656d p31:#37555b p39:#37555b
+face p28:#42656d p27:#42656d p37:#37555b p38:#37555b
+face p22:#42656d p29:#42656d p39:#37555b p32:#37555b
+face p12:#57858f p8:#57858f p40:#57858f p16:#57858f
+face p38:#233539 p41:#233539 p34:#233539 p36:#233539
+face p16:#57858f p40:#57858f p10:#57858f p14:#57858f
+face p37:#233539 p35:#233539 p41:#233539 p38:#233539
+face p8:#57858f p1:#57858f p42:#57858f p40:#57858f
+face p41:#233539 p43:#233539 p30:#233539 p34:#233539
+face p40:#57858f p42:#57858f p4:#57858f p10:#57858f
+face p35:#233539 p33:#233539 p43:#233539 p41:#233539
+face p1:#57858f p0:#57858f p18:#57858f p42:#57858f
+face p43:#233539 p39:#233539 p31:#233539 p30:#233539
+face p42:#57858f p18:#57858f p5:#57858f p4:#57858f
+face p33:#233539 p32:#233539 p39:#233539 p43:#233539

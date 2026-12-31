@@ -1,0 +1,5 @@
+title = "Emberfall Undergrounds"
+kind = "3d"
+targets = ["pc", "ps1"]
+entities = 96
+rate = 30

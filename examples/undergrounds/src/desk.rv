@@ -1,0 +1,97 @@
+// Above ground: the title, and the desk with a contract on it.
+
+let TITLE_LEFT = texture("gfx/way_down_left.png");
+let TITLE_RIGHT = texture("gfx/way_down_right.png");
+let DESK_LEFT = texture("gfx/office_left.png");
+let DESK_RIGHT = texture("gfx/office_right.png");
+let LOGO = texture("gfx/logo.png");
+
+// The mission whose first room has a hole in it and somebody beside it, and whose second one is a hearth.
+let FIRST_CONTRACT: i32 = 516;
+let MOST_NUMBER: i32 = 99999;
+
+// What is kept: whether the clock is back, how many lamps were left burning, and the number of the next free contract.
+@saved let mut brought_back: bool = false;
+@saved(0..=9999) let mut lamps_left: i16 = 0;
+@saved(1..=MOST_NUMBER) let mut free_number: i32 = 1000;
+let mut free: bool = false;
+let mut unsaved: bool = false;
+
+fn recall() { save.load(0); }
+
+fn keep_office() { unsaved = !save.keep(0); }
+
+fn picture_of(left: texture, right: texture) {
+    screen.draw(left, 0, 0, 0, GREYS[game.light]);
+    screen.draw(right, 0, 256, 0, GREYS[game.light]);
+}
+
+fn title() {
+    if game.ticks == 1 { play_music(OFFICE); }
+    picture_of(TITLE_LEFT, TITLE_RIGHT);
+    screen.draw(LOGO, 0, 40, 22, GREYS[game.light]);
+    if game.light < BRIGHT { return; }
+    if game.ticks & 32 == 0 { outlined(160 - wide(BUTTON_START) / 2, 206, BUTTON_START, WHITE); }
+    if pad.pressed.a || pad.pressed.start {
+        play(PAPER_TURNS);
+        enter(Mode::Desk);
+    }
+}
+
+// The mission begins once it is dark.
+let mut signed: bool = false;
+
+fn desk() {
+    picture_of(DESK_LEFT, DESK_RIGHT);
+    if signed {
+        if game.light == 0 { signed = false; begin_contract(); }
+        return;
+    }
+    if game.ticks == 1 { free = brought_back; }
+    paper(24, 16, 184, 208, PAPER);
+    if free { free_contract(); } else { first_contract(); }
+    if game.ticks < 12 { return; }
+    if brought_back && (pad.pressed.up || pad.pressed.down) { free = !free; play(PAPER_TURNS); }
+    if pad.pressed.a || pad.pressed.start { sign(); }
+}
+
+fn sign() {
+    signed = true;
+    play(STAMPS);
+    stop_music();
+    game.wanted = 0;
+}
+
+fn begin_contract() {
+    enter(Mode::Below);
+    start_mission(if free { free_number } else { FIRST_CONTRACT });
+    if !free { say("The first door is stuck. It has been hit before, by the look of it."); }
+}
+
+fn first_contract() {
+    ink(36, 26, "RETURN OFFICE", INK);
+    ink(36, 39, "Contract 1", RED_INK);
+    let mut y = ink_lines(36, 58, 160, "Wanted: one clock. Missed by old Tam since autumn, when he put it in the cellar, to have it out of the way.", INK);
+    y = ink_lines(36, y + 6, 160, "Where: under Emberfall. Two floors down, as far as anybody knows.", INK);
+    y = ink_lines(36, y + 6, 160, "Remarks: something knocks down there, three times, every morning. It is not the goat.", INK);
+    ink(36, 188, "Sign with a cross:", INK);
+    ink(150, 188, "X", RED_INK);
+    ink(36, 204, BUTTON_SIGN, OLD_INK);
+}
+
+fn free_contract() {
+    ink(36, 26, "RETURN OFFICE", INK);
+    ink(36, 39, "Contract without a number of its own", RED_INK);
+    let y = ink_lines(36, 58, 160, "Wanted: another clock. Since Tam has his, everybody has missed one. Each number is other cellars, and the same number is the same.", INK);
+    ink(36, y + 10, "Number", INK);
+    let behind = ink_number(90, y + 10, free_number, RED_INK);
+    ink(behind + 4, y + 10, "< >", OLD_INK);
+    ink_lines(36, y + 32, 160, BUTTON_NUMBER, OLD_INK);
+    ink(36, 188, "Sign with a cross:", INK);
+    ink(150, 188, "X", RED_INK);
+    ink(36, 204, BUTTON_SIGN, OLD_INK);
+    let by: i32 = if pad.l || pad.r { 100 } else { 1 };
+    if pad.pressed.right { free_number += by; }
+    if pad.pressed.left { free_number -= by; }
+    free_number = free_number.clamp(1, MOST_NUMBER);
+}

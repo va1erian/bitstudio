@@ -1,0 +1,96 @@
+// Words over the picture, in Emberfall's letters. They are white, and tinted when they are drawn.
+
+let FONT = texture("gfx/letters.png", 8, 12);
+let LINE_HIGH: i16 = 13;
+
+fn width_of(code: u8) -> i16 { if code < 32 || code > 126 { 0 } else { WIDTHS[code - 32] as i16 + 1 } }
+
+fn wide(words: text) -> i16 {
+    let mut sum: i16 = 0;
+    for n in 0..words.len() { sum += width_of(words.at(n as i16)); }
+    sum
+}
+
+// Writes a line and gives the place behind it.
+fn ink(x: i16, y: i16, words: text, tint: color) -> i16 {
+    let mut at = x;
+    for n in 0..words.len() { at = ink_letter(at, y, words.at(n as i16), tint); }
+    at
+}
+
+fn ink_letter(x: i16, y: i16, code: u8, tint: color) -> i16 {
+    if code > 32 && code < 127 { screen.draw(FONT, code - 32, x, y, tint); }
+    x + width_of(code)
+}
+
+// A number, and the place behind it.
+fn ink_number(x: i16, y: i16, value: i32, tint: color) -> i16 {
+    let mut at = x;
+    let mut unit: i32 = 1;
+    let much = value.max(0);
+    while much / unit >= 10 { unit *= 10; }
+    while unit > 0 {
+        at = ink_letter(at, y, 48 + (much / unit % 10) as u8, tint);
+        unit /= 10;
+    }
+    at
+}
+
+// The place of the first letter of the next line, for lines of so many pixels.
+fn line_end(words: text, from: i16, room: i16) -> i16 {
+    let long = words.len() as i16;
+    let mut at = from;
+    let mut taken: i16 = 0;
+    let mut last = from;
+    while at < long {
+        let code = words.at(at);
+        if code == 32 { last = at; }
+        taken += width_of(code);
+        if taken > room && last > from { return last + 1; }
+        at += 1;
+    }
+    long
+}
+
+// Words in as many lines as they take. Gives the height behind them.
+fn ink_lines(x: i16, y: i16, room: i16, words: text, tint: color) -> i16 {
+    let mut from: i16 = 0;
+    let mut line = y;
+    let long = words.len() as i16;
+    while from < long {
+        let to = line_end(words, from, room);
+        let mut at = x;
+        for n in from..to { at = ink_letter(at, line, words.at(n), tint); }
+        from = to;
+        line += LINE_HIGH;
+    }
+    line
+}
+
+// ---- Paper and bars ----
+
+let SHEET = texture("gfx/sheet.png", 32, 32);
+let DARKER = texture("gfx/sheet.png", 32, 32, half);
+let SMALL = texture("gfx/small.png", 8, 8);
+let PIP = texture("gfx/pip.png", 4, 5);
+let DOT = texture("gfx/dot.png", 2, 2);
+
+// A piece of paper, in squares of 32 and 8, so both sides are multiples of 8.
+fn paper(x: i16, y: i16, across: i16, down: i16, tint: color) {
+    let mut row: i16 = 0;
+    while row < down {
+        let tall = down - row >= 32;
+        let mut column: i16 = 0;
+        while column < across {
+            if tall && across - column >= 32 {
+                screen.draw(SHEET, 0, x + column, y + row, tint);
+                column += 32;
+            } else {
+                screen.draw(SMALL, 0, x + column, y + row, tint);
+                if tall { for more in 1..4 { screen.draw(SMALL, 0, x + column, y + row + more * 8, tint); } }
+                column += 8;
+            }
+        }
+        row += if tall { 32 } else { 8 };
+    }
+}

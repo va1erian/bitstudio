@@ -71,6 +71,8 @@ for module_name, module in list(sys.modules.items()):
     if module is rig:
         rig.lump, rig.cone, rig.box = coarse_lump, coarse_cone, coarse_box
 rig.look = lambda name: material(name, (1, 1, 1))
+# Heads are told apart for sprites only.
+rig.headed = lambda made: made
 
 import beasts  # noqa: E402
 import costumes  # noqa: E402

@@ -1,0 +1,19 @@
+texture cellar_crack gfx/cellar_crack.png
+point p0 -26 5 10
+point p1 -22 5 10
+point p2 -22 0 10
+point p3 -26 0 10
+point p4 -22 5 14
+point p5 -26 5 14
+point p6 -26 0 14
+point p7 -22 0 14
+point p8 -18 5 10
+point p9 -18 0 10
+point p10 -18 5 14
+point p11 -18 0 14
+face p0:36,19:#f2f2f2 p1:47,19:#f2f2f2 p2:47,39:#737373 p3:36,39:#737373 texture=cellar_crack
+face p4:36,19:#f2f2f2 p5:47,19:#f2f2f2 p6:47,39:#737373 p7:36,39:#737373 texture=cellar_crack
+face p5:#392115 p4:#392115 p1:#392115 p0:#392115
+face p1:12,19:#f2f2f2 p8:35,19:#f2f2f2 p9:35,39:#737373 p2:12,39:#737373 texture=cellar_crack
+face p10:12,19:#f2f2f2 p4:35,19:#f2f2f2 p7:35,39:#737373 p11:12,39:#737373 texture=cellar_crack
+face p4:#392115 p10:#392115 p8:#392115 p1:#392115

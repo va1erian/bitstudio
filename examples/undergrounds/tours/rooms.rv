@@ -1,0 +1,103 @@
+// Every room on one picture each, on the way in and after the Turn.
+
+fn show(plan: Plan, x: i16, y: i16, after_turn: bool, flipped: bool) {
+    let room = entry[0] as u16;
+    turned = after_turn;
+    dusk = if after_turn { DUSK } else { BRIGHT };
+    plans[room] = plan;
+    mirrored[room] = flipped;
+    given[room] = if after_turn { 7 } else { 0 };
+    before[room] = 15;
+    after[room] = 11;
+    arrive(0, room, 144);
+    stuck[room] = 0;
+    hero[Turn].yaw = 32768;
+    freeze = 200;
+    signs.ticks = 0;
+    signs.shown = 0;
+    wait(20);
+    shot(x, y);
+}
+
+fn show_all(after_turn: bool, flipped: bool) {
+    start();
+    start_mission(2);
+    enter(Mode::Below);
+    wait(20);
+    let mut n: i16 = 0;
+    for plan in Plan {
+        show(plan, n % 4 * 320, n / 4 * 240, after_turn, flipped);
+        n += 1;
+    }
+}
+
+test "Way in" { show_all(false, false); }
+test "Way out" { show_all(true, true); }
+
+// Everybody, one after the other, from their front and their side.
+test "People" {
+    start();
+    start_mission(2);
+    enter(Mode::Below);
+    wait(20);
+    let room = entry[0] as u16;
+    plans[room] = Plan::Hearth;
+    arrive(0, room, 144);
+    let mut e: Entity = none;
+    for n in 0..4 {
+        let at = here.at + vec(n as fix * 11.0 - 17.0, 0.0, 2.0);
+        for (old: Entity, body: Body) { if body.foe { old.despawn(); } }
+        put_bandit(at, NO_MARK, false);
+        put_slime(at - vec(0.0, 0.0, 10.0), NO_MARK, 1 + n as u8 % 3);
+        for (turn: mut Turn, body: Body) { turn.yaw = 32768 + n as u16 * 16384; }
+        e = spawn(Pos { at: here.at + vec(20.0, 0.0, -2.0) }, Turn { yaw: 32768 + n as u16 * 16384 }, Figure { figure: WARDEN, plays: movement("walk") }, Native { room: here.room });
+        freeze = 200;
+        signs.ticks = 0;
+        signs.shown = 0;
+        wait(3);
+        shot(n * 320, 0);
+        e.despawn();
+        wait(1);
+    }
+}
+
+// What happens by itself, and what is on paper.
+test "Scenes" {
+    start();
+    start_mission(2);
+    enter(Mode::Below);
+    wait(20);
+    turned = true;
+    let room = entry[0] as u16;
+    plans[room] = Plan::Hearth;
+    arrive(0, room, FROM_BELOW);
+    send_warden(entry[0] as u16, 1);
+    wait(80);
+    shot(0, 0);
+    warden.who[Pos].at = hero[Pos].at + vec(4.0, 0.0, 1.0);
+    wait(34);
+    shot(320, 0);
+    wait(120);
+    shot(640, 0);
+    press(select);
+    wait(12);
+    shot(0, 240);
+    press(select);
+    wait(12);
+    let foe = put_slime(hero[Pos].at + vec(-4.0, 0.0, 0.0), NO_MARK, 3);
+    begin(hero, Act::Keep);
+    begin(foe, Act::Held);
+    hero[Body].holds = foe;
+    foe[Body].held_by = hero;
+    wait(10);
+    shot(320, 240);
+    warden.on = false;
+    hurt(hero, 100, Act::Hurt);
+    wait(20);
+    shot(640, 240);
+    tally.coins = 7;
+    tally.done = true;
+    settle(true);
+    wait(200);
+    shot(0, 480);
+}

@@ -1,0 +1,14 @@
+// What the buttons are called on a PlayStation.
+
+let BUTTON_START: text = "Press start";
+let BUTTON_SIGN: text = "Cross: sign";
+let BUTTON_NUMBER: text = "Left and right change it, with L1 or R1 by a hundred. Up and down: the other contract.";
+let OFFER_THROW: text = "Square and a direction: throw";
+let OFFER_PUT: text = "Square and a direction: throw. Alone: put down";
+let OFFER_LIFT: text = "Square: lift";
+let OFFER_EAT: text = "Square: eat";
+let OFFER_GIVE: text = "Hold square: give a flame";
+let OFFER_TAKE: text = "Square: take the flame";
+let OFFER_OPEN: text = "Square: open";
+let OFFER_GRAB: text = "Circle: guard.  Square: grab, which beats a guard";
+let OFFER_STRIKE: text = "Cross: strike";

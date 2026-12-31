@@ -1,0 +1,88 @@
+// The first contract from the stairs to the receipt, with the buttons that a player has. Foes stay at home.
+
+// Two weights: a barrel on one slab, and oneself on the other.
+fn get_key_by_weights() {
+    let barrel = find_letter(111, 0);
+    expect(go_to(barrel, 4.4));
+    press(c);
+    wait(25);
+    expect(hero[Body].holds != none);
+    let plate = find_letter(49, 0);
+    expect(go_to(plate + WIDE as u16, 1.0));
+    steer(vec(0.0, 0.0, 1.0));
+    wait(4);
+    let_all_go();
+    press(c);
+    wait(10);
+    expect(go_to(find_letter(49, 1), 1.0));
+    wait(5);
+    expect(solved[here.room]);
+    expect(go_to(find_letter(107, 0), 2.5));
+    wait(5);
+}
+
+test "the first contract from the stairs to the receipt" {
+    begin_mission(FIRST_CONTRACT);
+    expect(travel(key_at[0] as u16));
+    send_foes_away();
+    get_key_by_weights();
+    expect(has_key[0]);
+    expect(travel(end[0] as u16));
+    expect(unlocked[0]);
+    send_foes_away();
+    expect(go_to(find_letter(STAIR_DOWN, 7), 1.0));
+    wait(90);
+    expect(here.floor == 1);
+    // The second riddle is a wall with cracks, and a stoked blow opens it.
+    expect(travel(key_at[1] as u16));
+    get_key_by_blow();
+    expect(has_key[1]);
+    expect(travel(end[1] as u16));
+    send_foes_away();
+    lift_clock();
+    expect(travel(entry[1] as u16));
+    climb(find_letter(STAIR_UP, 1));
+    expect(here.floor == 0);
+    expect(hero[Body].holds != none);
+    expect(travel(entry[0] as u16));
+    climb(find_letter(STAIR_UP, 1));
+    wait(60);
+    expect(game.mode == Mode::Receipt);
+    expect(tally.done);
+    expect(brought_back);
+}
+
+fn get_key_by_blow() {
+    expect(plans[here.room] == Plan::RiddleWall);
+    let wall = find_letter(CRACKED_WALL, 0);
+    expect(go_to(wall + WIDE as u16, 1.0));
+    steer(vec(0.0, 0.0, 1.0));
+    wait(8);
+    let_all_go();
+    hold(l);
+    press(a);
+    release(l);
+    wait(60);
+    expect(solved[here.room]);
+    expect(go_to(find_letter(107, 0), 2.5));
+    wait(5);
+}
+
+fn lift_clock() {
+    expect(go_to(find_letter(67, 0), 4.6));
+    press(c);
+    wait(420);
+    expect(turned);
+    expect(goal.found);
+    expect(hero[Body].holds != none);
+    // It is a stove's business to come after one, and another test's.
+    warden.on = false;
+}
+
+fn climb(cell: u16) {
+    expect(go_to(cell, 1.4));
+    steer(vec(0.0, 0.0, 1.0));
+    wait(20);
+    let_all_go();
+    wait(70);
+}

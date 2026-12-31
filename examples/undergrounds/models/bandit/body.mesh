@@ -1,0 +1,107 @@
+smooth 70
+point p0 0.289 1.35 0.649
+point p1 0.558 0.972 1.172
+point p2 1.347 0.972 0.486
+point p3 0.698 1.35 0.269
+point p4 1.347 0.972 -0.486
+point p5 0.698 1.35 -0.269
+point p6 0.558 0.972 -1.172
+point p7 0.289 1.35 -0.649
+point p8 -0.558 0.972 -1.172
+point p9 -0.289 1.35 -0.649
+point p10 -1.347 0.972 -0.486
+point p11 -0.698 1.35 -0.269
+point p12 -1.347 0.972 0.486
+point p13 -0.698 1.35 0.269
+point p14 -0.558 0.972 1.172
+point p15 -0.289 1.35 0.649
+point p16 0.568 0.594 1.197
+point p17 1.372 0.594 0.496
+point p18 1.372 0.594 -0.496
+point p19 0.568 0.594 -1.197
+point p20 -0.568 0.594 -1.197
+point p21 -1.372 0.594 -0.496
+point p22 -1.372 0.594 0.496
+point p23 -0.568 0.594 1.197
+point p24 0.465 -0.162 0.973
+point p25 1.123 -0.162 0.403
+point p26 1.123 -0.162 -0.403
+point p27 0.465 -0.162 -0.973
+point p28 -0.465 -0.162 -0.973
+point p29 -1.123 -0.162 -0.403
+point p30 -1.123 -0.162 0.403
+point p31 -0.465 -0.162 0.973
+point p32 0.506 -0.513 1.048
+point p33 1.222 -0.513 0.434
+point p34 1.222 -0.513 -0.434
+point p35 0.506 -0.513 -1.048
+point p36 -0.506 -0.513 -1.048
+point p37 -1.222 -0.513 -0.434
+point p38 -1.222 -0.513 0.434
+point p39 -0.506 -0.513 1.048
+point p40 0.641 -1.08 1.297
+point p41 1.547 -1.08 0.537
+point p42 1.547 -1.08 -0.537
+point p43 0.641 -1.08 -1.297
+point p44 -0.641 -1.08 -1.297
+point p45 -1.547 -1.08 -0.537
+point p46 -1.547 -1.08 0.537
+point p47 -0.641 -1.08 1.297
+point p48 0 1.35 0
+point p49 0 -1.08 0
+face p0:#cac1b3 p1:#e0d6c7 p2:#e0d6c7 p3:#cac1b3
+face p3:#cac1b3 p2:#e0d6c7 p4:#e0d6c7 p5:#cac1b3
+face p5:#cac1b3 p4:#e0d6c7 p6:#e0d6c7 p7:#cac1b3
+face p7:#cac1b3 p6:#e0d6c7 p8:#e0d6c7 p9:#cac1b3
+face p9:#cac1b3 p8:#e0d6c7 p10:#e0d6c7 p11:#cac1b3
+face p11:#cac1b3 p10:#e0d6c7 p12:#e0d6c7 p13:#cac1b3
+face p13:#cac1b3 p12:#e0d6c7 p14:#e0d6c7 p15:#cac1b3
+face p15:#cac1b3 p14:#e0d6c7 p1:#e0d6c7 p0:#cac1b3
+face p1:#e0d6c7 p16:#e0d6c7 p17:#e0d6c7 p2:#e0d6c7
+face p2:#e0d6c7 p17:#e0d6c7 p18:#e0d6c7 p4:#e0d6c7
+face p4:#e0d6c7 p18:#e0d6c7 p19:#e0d6c7 p6:#e0d6c7
+face p6:#e0d6c7 p19:#e0d6c7 p20:#e0d6c7 p8:#e0d6c7
+face p8:#e0d6c7 p20:#e0d6c7 p21:#e0d6c7 p10:#e0d6c7
+face p10:#e0d6c7 p21:#e0d6c7 p22:#e0d6c7 p12:#e0d6c7
+face p12:#e0d6c7 p22:#e0d6c7 p23:#e0d6c7 p14:#e0d6c7
+face p14:#e0d6c7 p23:#e0d6c7 p16:#e0d6c7 p1:#e0d6c7
+face p16:#7a4a33 p24:#6e432e p25:#6e432e p17:#7a4a33
+face p17:#7a4a33 p25:#6e432e p26:#6e432e p18:#7a4a33
+face p18:#7a4a33 p26:#6e432e p27:#6e432e p19:#7a4a33
+face p19:#7a4a33 p27:#6e432e p28:#6e432e p20:#7a4a33
+face p20:#7a4a33 p28:#6e432e p29:#6e432e p21:#7a4a33
+face p21:#7a4a33 p29:#6e432e p30:#6e432e p22:#7a4a33
+face p22:#7a4a33 p30:#6e432e p31:#6e432e p23:#7a4a33
+face p23:#7a4a33 p31:#6e432e p24:#6e432e p16:#7a4a33
+face p24:#b82025 p32:#cc2429 p33:#cc2429 p25:#b82025
+face p25:#b82025 p33:#cc2429 p34:#cc2429 p26:#b82025
+face p26:#b82025 p34:#cc2429 p35:#cc2429 p27:#b82025
+face p27:#b82025 p35:#cc2429 p36:#cc2429 p28:#b82025
+face p28:#b82025 p36:#cc2429 p37:#cc2429 p29:#b82025
+face p29:#b82025 p37:#cc2429 p38:#cc2429 p30:#b82025
+face p30:#b82025 p38:#cc2429 p39:#cc2429 p31:#b82025
+face p31:#b82025 p39:#cc2429 p32:#cc2429 p24:#b82025
+face p32:#7a4a33 p40:#563424 p41:#563424 p33:#7a4a33
+face p33:#7a4a33 p41:#563424 p42:#563424 p34:#7a4a33
+face p34:#7a4a33 p42:#563424 p43:#563424 p35:#7a4a33
+face p35:#7a4a33 p43:#563424 p44:#563424 p36:#7a4a33
+face p36:#7a4a33 p44:#563424 p45:#563424 p37:#7a4a33
+face p37:#7a4a33 p45:#563424 p46:#563424 p38:#7a4a33
+face p38:#7a4a33 p46:#563424 p47:#563424 p39:#7a4a33
+face p39:#7a4a33 p47:#563424 p40:#563424 p32:#7a4a33
+face p48:#cac1b3 p0:#cac1b3 p3:#cac1b3
+face p48:#cac1b3 p3:#cac1b3 p5:#cac1b3
+face p48:#cac1b3 p5:#cac1b3 p7:#cac1b3
+face p48:#cac1b3 p7:#cac1b3 p9:#cac1b3
+face p48:#cac1b3 p9:#cac1b3 p11:#cac1b3
+face p48:#cac1b3 p11:#cac1b3 p13:#cac1b3
+face p48:#cac1b3 p13:#cac1b3 p15:#cac1b3
+face p48:#cac1b3 p15:#cac1b3 p0:#cac1b3
+face p49:#563424 p41:#563424 p40:#563424
+face p49:#563424 p42:#563424 p41:#563424
+face p49:#563424 p43:#563424 p42:#563424
+face p49:#563424 p44:#563424 p43:#563424
+face p49:#563424 p45:#563424 p44:#563424
+face p49:#563424 p46:#563424 p45:#563424
+face p49:#563424 p47:#563424 p46:#563424
+face p49:#563424 p40:#563424 p47:#563424

@@ -1,0 +1,18 @@
+texture cellar_wall gfx/cellar_wall.png
+point p0 22 0 -14
+point p1 26 0 -14
+point p2 26 -6 -14
+point p3 22 -6 -14
+point p4 22 0 -18
+point p5 22 -6 -18
+point p6 26 0 -18
+point p7 26 -6 -18
+point p8 22 0 -22
+point p9 22 -6 -22
+point p10 26 0 -22
+point p11 26 -6 -22
+face p0:36,0:#9e9e9e p1:47,0:#9e9e9e p2:47,24:#000000 p3:36,24:#000000 texture=cellar_wall
+face p4:0,0:#808080 p0:23,0:#808080 p3:23,24:#000000 p5:0,24:#000000 texture=cellar_wall
+face p1:0,0:#808080 p6:23,0:#808080 p7:23,24:#000000 p2:0,24:#000000 texture=cellar_wall
+face p8:0,0:#808080 p4:23,0:#808080 p5:23,24:#000000 p9:0,24:#000000 texture=cellar_wall
+face p6:0,0:#808080 p10:23,0:#808080 p11:23,24:#000000 p7:0,24:#000000 texture=cellar_wall

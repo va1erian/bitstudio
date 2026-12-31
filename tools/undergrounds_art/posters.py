@@ -35,6 +35,8 @@ def painted(name):
 
 
 rig.look = painted
+# Heads are told apart for sprites only.
+rig.headed = lambda made: made
 
 import costumes  # noqa: E402, F401  (first, as `dress_low` and it import each other)
 import dress_low  # noqa: E402

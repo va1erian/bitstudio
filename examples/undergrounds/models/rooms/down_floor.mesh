@@ -1,0 +1,431 @@
+texture cellar_floor gfx/cellar_floor.png
+texture cellar_wall gfx/cellar_wall.png
+point p0 -30 0 22
+point p1 -26 0 22
+point p2 -26 0 18
+point p3 -30 0 18
+point p4 -22 0 22
+point p5 -22 0 18
+point p6 -18 0 22
+point p7 -18 0 18
+point p8 -14 0 22
+point p9 -14 0 18
+point p10 -10 0 22
+point p11 -10 0 18
+point p12 -6 0 22
+point p13 -6 0 18
+point p14 -2 0 22
+point p15 -2 0 18
+point p16 2 0 22
+point p17 2 0 18
+point p18 6 0 22
+point p19 6 0 18
+point p20 10 0 22
+point p21 10 0 18
+point p22 14 0 22
+point p23 14 0 18
+point p24 18 0 22
+point p25 18 0 18
+point p26 22 0 22
+point p27 22 0 18
+point p28 26 0 22
+point p29 26 0 18
+point p30 30 0 22
+point p31 30 0 18
+point p32 -26 0 14
+point p33 -30 0 14
+point p34 -22 0 14
+point p35 -18 0 14
+point p36 -14 0 14
+point p37 -10 0 14
+point p38 -6 0 14
+point p39 -2 0 14
+point p40 2 0 14
+point p41 6 0 14
+point p42 10 0 14
+point p43 14 0 14
+point p44 18 0 14
+point p45 22 0 14
+point p46 26 0 14
+point p47 30 0 14
+point p48 -26 0 10
+point p49 -30 0 10
+point p50 -22 0 10
+point p51 -18 0 10
+point p52 -14 0 10
+point p53 -10 0 10
+point p54 -6 0 10
+point p55 -2 0 10
+point p56 2 0 10
+point p57 6 0 10
+point p58 10 0 10
+point p59 14 0 10
+point p60 18 0 10
+point p61 22 0 10
+point p62 26 0 10
+point p63 30 0 10
+point p64 -26 0 6
+point p65 -30 0 6
+point p66 -22 0 6
+point p67 -18 0 6
+point p68 -14 0 6
+point p69 -10 0 6
+point p70 -6 0 6
+point p71 -6 -4.5 8
+point p72 -2 -4.5 8
+point p73 -2 -4.5 6
+point p74 -6 -4.5 6
+point p75 -6 -5.4 10
+point p76 -2 -5.4 10
+point p77 -2 -5.4 8
+point p78 -6 -5.4 8
+point p79 -2 -6 10
+point p80 -6 -6 10
+point p81 -6 -6 6
+point p82 2 -4.5 8
+point p83 2 -4.5 6
+point p84 2 -5.4 10
+point p85 2 -5.4 8
+point p86 2 -6 10
+point p87 6 -4.5 8
+point p88 6 -4.5 6
+point p89 6 -5.4 10
+point p90 6 -5.4 8
+point p91 6 -6 10
+point p92 6 0 6
+point p93 6 -6 6
+point p94 10 0 6
+point p95 14 0 6
+point p96 18 0 6
+point p97 22 0 6
+point p98 26 0 6
+point p99 30 0 6
+point p100 -26 0 2
+point p101 -30 0 2
+point p102 -22 0 2
+point p103 -18 0 2
+point p104 -14 0 2
+point p105 -10 0 2
+point p106 -6 0 2
+point p107 -6 -2.7 4
+point p108 -2 -2.7 4
+point p109 -2 -2.7 2
+point p110 -6 -2.7 2
+point p111 -6 -3.6 6
+point p112 -2 -3.6 6
+point p113 -2 -3.6 4
+point p114 -6 -3.6 4
+point p115 -6 -6 2
+point p116 2 -2.7 4
+point p117 2 -2.7 2
+point p118 2 -3.6 6
+point p119 2 -3.6 4
+point p120 6 -2.7 4
+point p121 6 -2.7 2
+point p122 6 -3.6 6
+point p123 6 -3.6 4
+point p124 6 0 2
+point p125 6 -6 2
+point p126 10 0 2
+point p127 14 0 2
+point p128 18 0 2
+point p129 22 0 2
+point p130 26 0 2
+point p131 30 0 2
+point p132 -26 0 -2
+point p133 -30 0 -2
+point p134 -22 0 -2
+point p135 -18 0 -2
+point p136 -14 0 -2
+point p137 -10 0 -2
+point p138 -6 0 -2
+point p139 -6 -0.9 0
+point p140 -2 -0.9 0
+point p141 -2 -0.9 -2
+point p142 -6 -0.9 -2
+point p143 -6 -1.8 2
+point p144 -2 -1.8 2
+point p145 -2 -1.8 0
+point p146 -6 -1.8 0
+point p147 -6 -6 -2
+point p148 2 -0.9 0
+point p149 2 -0.9 -2
+point p150 2 -1.8 2
+point p151 2 -1.8 0
+point p152 6 -0.9 0
+point p153 6 -0.9 -2
+point p154 6 -1.8 2
+point p155 6 -1.8 0
+point p156 6 0 -2
+point p157 6 -6 -2
+point p158 10 0 -2
+point p159 14 0 -2
+point p160 18 0 -2
+point p161 22 0 -2
+point p162 26 0 -2
+point p163 30 0 -2
+point p164 -26 0 -6
+point p165 -30 0 -6
+point p166 -22 0 -6
+point p167 -18 0 -6
+point p168 -14 0 -6
+point p169 -10 0 -6
+point p170 -6 0 -6
+point p171 -2 0 -2
+point p172 -2 0 -6
+point p173 2 0 -2
+point p174 2 0 -6
+point p175 6 0 -6
+point p176 10 0 -6
+point p177 14 0 -6
+point p178 18 0 -6
+point p179 22 0 -6
+point p180 26 0 -6
+point p181 30 0 -6
+point p182 -26 0 -10
+point p183 -30 0 -10
+point p184 -22 0 -10
+point p185 -18 0 -10
+point p186 -14 0 -10
+point p187 -10 0 -10
+point p188 -6 0 -10
+point p189 -2 0 -10
+point p190 2 0 -10
+point p191 6 0 -10
+point p192 10 0 -10
+point p193 14 0 -10
+point p194 18 0 -10
+point p195 22 0 -10
+point p196 26 0 -10
+point p197 30 0 -10
+point p198 -26 0 -14
+point p199 -30 0 -14
+point p200 -22 0 -14
+point p201 -18 0 -14
+point p202 -14 0 -14
+point p203 -10 0 -14
+point p204 -6 0 -14
+point p205 -2 0 -14
+point p206 2 0 -14
+point p207 6 0 -14
+point p208 10 0 -14
+point p209 14 0 -14
+point p210 18 0 -14
+point p211 22 0 -14
+point p212 26 0 -14
+point p213 30 0 -14
+point p214 -26 0 -18
+point p215 -30 0 -18
+point p216 -22 0 -18
+point p217 -18 0 -18
+point p218 -14 0 -18
+point p219 -10 0 -18
+point p220 -6 0 -18
+point p221 -2 0 -18
+point p222 2 0 -18
+point p223 6 0 -18
+point p224 10 0 -18
+point p225 14 0 -18
+point p226 18 0 -18
+point p227 22 0 -18
+point p228 26 0 -18
+point p229 30 0 -18
+point p230 -26 0 -22
+point p231 -30 0 -22
+point p232 -22 0 -22
+point p233 -18 0 -22
+point p234 -14 0 -22
+point p235 -10 0 -22
+point p236 -6 0 -22
+point p237 -2 0 -22
+point p238 2 0 -22
+point p239 6 0 -22
+point p240 10 0 -22
+point p241 14 0 -22
+point p242 18 0 -22
+point p243 22 0 -22
+point p244 26 0 -22
+point p245 30 0 -22
+face p0:12,9:#707070 p1:35,9:#858585 p2:35,26:#ebebeb p3:12,26:#858585 texture=cellar_floor
+face p1:36,9:#858585 p4:47,9:#858585 p5:47,26:#ebebeb p2:36,26:#ebebeb texture=cellar_floor
+face p4:12,9:#858585 p6:35,9:#858585 p7:35,26:#ebebeb p5:12,26:#ebebeb texture=cellar_floor
+face p6:36,9:#858585 p8:47,9:#858585 p9:47,26:#ebebeb p7:36,26:#ebebeb texture=cellar_floor
+face p8:12,9:#858585 p10:35,9:#858585 p11:35,26:#ebebeb p9:12,26:#ebebeb texture=cellar_floor
+face p10:36,9:#858585 p12:47,9:#858585 p13:47,26:#ebebeb p11:36,26:#ebebeb texture=cellar_floor
+face p12:12,9:#858585 p14:35,9:#858585 p15:35,26:#ebebeb p13:12,26:#ebebeb texture=cellar_floor
+face p14:36,9:#858585 p16:47,9:#858585 p17:47,26:#ebebeb p15:36,26:#ebebeb texture=cellar_floor
+face p16:12,9:#858585 p18:35,9:#858585 p19:35,26:#ebebeb p17:12,26:#ebebeb texture=cellar_floor
+face p18:36,9:#858585 p20:47,9:#858585 p21:47,26:#ebebeb p19:36,26:#ebebeb texture=cellar_floor
+face p20:12,9:#858585 p22:35,9:#858585 p23:35,26:#ebebeb p21:12,26:#ebebeb texture=cellar_floor
+face p22:36,9:#858585 p24:47,9:#858585 p25:47,26:#ebebeb p23:36,26:#ebebeb texture=cellar_floor
+face p24:12,9:#858585 p26:35,9:#858585 p27:35,26:#ebebeb p25:12,26:#ebebeb texture=cellar_floor
+face p26:36,9:#858585 p28:47,9:#858585 p29:47,26:#ebebeb p27:36,26:#ebebeb texture=cellar_floor
+face p28:12,9:#858585 p30:35,9:#707070 p31:35,26:#858585 p29:12,26:#ebebeb texture=cellar_floor
+face p3:12,27:#858585 p2:35,27:#ebebeb p32:35,35:#ebebeb p33:12,35:#858585 texture=cellar_floor
+face p2:36,27:#ebebeb p5:47,27:#ebebeb p34:47,35:#ebebeb p32:36,35:#ebebeb texture=cellar_floor
+face p5:12,27:#ebebeb p7:35,27:#ebebeb p35:35,35:#ebebeb p34:12,35:#ebebeb texture=cellar_floor
+face p7:36,27:#ebebeb p9:47,27:#ebebeb p36:47,35:#ebebeb p35:36,35:#ebebeb texture=cellar_floor
+face p9:12,27:#ebebeb p11:35,27:#ebebeb p37:35,35:#ebebeb p36:12,35:#ebebeb texture=cellar_floor
+face p11:36,27:#ebebeb p13:47,27:#ebebeb p38:47,35:#ebebeb p37:36,35:#ebebeb texture=cellar_floor
+face p13:12,27:#ebebeb p15:35,27:#ebebeb p39:35,35:#ebebeb p38:12,35:#ebebeb texture=cellar_floor
+face p15:36,27:#ebebeb p17:47,27:#ebebeb p40:47,35:#ebebeb p39:36,35:#ebebeb texture=cellar_floor
+face p17:12,27:#ebebeb p19:35,27:#ebebeb p41:35,35:#ebebeb p40:12,35:#ebebeb texture=cellar_floor
+face p19:36,27:#ebebeb p21:47,27:#ebebeb p42:47,35:#ebebeb p41:36,35:#ebebeb texture=cellar_floor
+face p21:12,27:#ebebeb p23:35,27:#ebebeb p43:35,35:#ebebeb p42:12,35:#ebebeb texture=cellar_floor
+face p23:36,27:#ebebeb p25:47,27:#ebebeb p44:47,35:#ebebeb p43:36,35:#ebebeb texture=cellar_floor
+face p25:12,27:#ebebeb p27:35,27:#ebebeb p45:35,35:#ebebeb p44:12,35:#ebebeb texture=cellar_floor
+face p27:36,27:#ebebeb p29:47,27:#ebebeb p46:47,35:#ebebeb p45:36,35:#ebebeb texture=cellar_floor
+face p29:12,27:#ebebeb p31:35,27:#858585 p47:35,35:#858585 p46:12,35:#ebebeb texture=cellar_floor
+face p33:12,9:#858585 p32:35,9:#ebebeb p48:35,26:#ebebeb p49:12,26:#858585 texture=cellar_floor
+face p32:36,9:#ebebeb p34:47,9:#ebebeb p50:47,26:#ebebeb p48:36,26:#ebebeb texture=cellar_floor
+face p34:12,9:#ebebeb p35:35,9:#ebebeb p51:35,26:#ebebeb p50:12,26:#ebebeb texture=cellar_floor
+face p35:36,9:#ebebeb p36:47,9:#ebebeb p52:47,26:#ebebeb p51:36,26:#ebebeb texture=cellar_floor
+face p36:12,9:#ebebeb p37:35,9:#ebebeb p53:35,26:#ebebeb p52:12,26:#ebebeb texture=cellar_floor
+face p37:36,9:#ebebeb p38:47,9:#ebebeb p54:47,26:#ebebeb p53:36,26:#ebebeb texture=cellar_floor
+face p38:12,9:#ebebeb p39:35,9:#ebebeb p55:35,26:#ebebeb p54:12,26:#ebebeb texture=cellar_floor
+face p39:36,9:#ebebeb p40:47,9:#ebebeb p56:47,26:#ebebeb p55:36,26:#ebebeb texture=cellar_floor
+face p40:12,9:#ebebeb p41:35,9:#ebebeb p57:35,26:#ebebeb p56:12,26:#ebebeb texture=cellar_floor
+face p41:36,9:#ebebeb p42:47,9:#ebebeb p58:47,26:#ebebeb p57:36,26:#ebebeb texture=cellar_floor
+face p42:12,9:#ebebeb p43:35,9:#ebebeb p59:35,26:#ebebeb p58:12,26:#ebebeb texture=cellar_floor
+face p43:36,9:#ebebeb p44:47,9:#ebebeb p60:47,26:#ebebeb p59:36,26:#ebebeb texture=cellar_floor
+face p44:12,9:#ebebeb p45:35,9:#ebebeb p61:35,26:#ebebeb p60:12,26:#ebebeb texture=cellar_floor
+face p45:36,9:#ebebeb p46:47,9:#ebebeb p62:47,26:#ebebeb p61:36,26:#ebebeb texture=cellar_floor
+face p46:12,9:#ebebeb p47:35,9:#858585 p63:35,26:#858585 p62:12,26:#ebebeb texture=cellar_floor
+face p49:12,27:#858585 p48:35,27:#ebebeb p64:35,35:#ebebeb p65:12,35:#858585 texture=cellar_floor
+face p48:36,27:#ebebeb p50:47,27:#ebebeb p66:47,35:#ebebeb p64:36,35:#ebebeb texture=cellar_floor
+face p50:12,27:#ebebeb p51:35,27:#ebebeb p67:35,35:#ebebeb p66:12,35:#ebebeb texture=cellar_floor
+face p51:36,27:#ebebeb p52:47,27:#ebebeb p68:47,35:#ebebeb p67:36,35:#ebebeb texture=cellar_floor
+face p52:12,27:#ebebeb p53:35,27:#ebebeb p69:35,35:#ebebeb p68:12,35:#ebebeb texture=cellar_floor
+face p53:36,27:#ebebeb p54:47,27:#ebebeb p70:47,35:#ebebeb p69:36,35:#ebebeb texture=cellar_floor
+face p71:12,0:#404040 p72:35,0:#404040 p73:35,8:#404040 p74:12,8:#404040 texture=cellar_floor
+face p75:12,0:#191919 p76:35,0:#191919 p77:35,8:#191919 p78:12,8:#191919 texture=cellar_floor
+face p54:12,0:#808080 p55:35,0:#808080 p79:35,24:#101010 p80:12,24:#101010 texture=cellar_wall
+face p70:0,0:#808080 p54:23,0:#808080 p80:23,24:#000000 p81:0,24:#000000 texture=cellar_wall
+face p72:36,0:#404040 p82:47,0:#404040 p83:47,8:#404040 p73:36,8:#404040 texture=cellar_floor
+face p76:36,0:#191919 p84:47,0:#191919 p85:47,8:#191919 p77:36,8:#191919 texture=cellar_floor
+face p55:36,0:#808080 p56:47,0:#808080 p86:47,24:#101010 p79:36,24:#101010 texture=cellar_wall
+face p82:12,0:#404040 p87:35,0:#404040 p88:35,8:#404040 p83:12,8:#404040 texture=cellar_floor
+face p84:12,0:#191919 p89:35,0:#191919 p90:35,8:#191919 p85:12,8:#191919 texture=cellar_floor
+face p56:12,0:#808080 p57:35,0:#808080 p91:35,24:#101010 p86:12,24:#101010 texture=cellar_wall
+face p57:0,0:#808080 p92:23,0:#808080 p93:23,24:#000000 p91:0,24:#000000 texture=cellar_wall
+face p57:36,27:#ebebeb p58:47,27:#ebebeb p94:47,35:#ebebeb p92:36,35:#ebebeb texture=cellar_floor
+face p58:12,27:#ebebeb p59:35,27:#ebebeb p95:35,35:#ebebeb p94:12,35:#ebebeb texture=cellar_floor
+face p59:36,27:#ebebeb p60:47,27:#ebebeb p96:47,35:#ebebeb p95:36,35:#ebebeb texture=cellar_floor
+face p60:12,27:#ebebeb p61:35,27:#ebebeb p97:35,35:#ebebeb p96:12,35:#ebebeb texture=cellar_floor
+face p61:36,27:#ebebeb p62:47,27:#ebebeb p98:47,35:#ebebeb p97:36,35:#ebebeb texture=cellar_floor
+face p62:12,27:#ebebeb p63:35,27:#858585 p99:35,35:#858585 p98:12,35:#ebebeb texture=cellar_floor
+face p65:12,9:#858585 p64:35,9:#ebebeb p100:35,26:#ebebeb p101:12,26:#858585 texture=cellar_floor
+face p64:36,9:#ebebeb p66:47,9:#ebebeb p102:47,26:#ebebeb p100:36,26:#ebebeb texture=cellar_floor
+face p66:12,9:#ebebeb p67:35,9:#ebebeb p103:35,26:#ebebeb p102:12,26:#ebebeb texture=cellar_floor
+face p67:36,9:#ebebeb p68:47,9:#ebebeb p104:47,26:#ebebeb p103:36,26:#ebebeb texture=cellar_floor
+face p68:12,9:#ebebeb p69:35,9:#ebebeb p105:35,26:#ebebeb p104:12,26:#ebebeb texture=cellar_floor
+face p69:36,9:#ebebeb p70:47,9:#ebebeb p106:47,26:#ebebeb p105:36,26:#ebebeb texture=cellar_floor
+face p107:12,0:#8c8c8c p108:35,0:#8c8c8c p109:35,8:#8c8c8c p110:12,8:#8c8c8c texture=cellar_floor
+face p111:12,0:#666666 p112:35,0:#666666 p113:35,8:#666666 p114:12,8:#666666 texture=cellar_floor
+face p106:0,0:#808080 p70:23,0:#808080 p81:23,24:#000000 p115:0,24:#000000 texture=cellar_wall
+face p108:36,0:#8c8c8c p116:47,0:#8c8c8c p117:47,8:#8c8c8c p109:36,8:#8c8c8c texture=cellar_floor
+face p112:36,0:#666666 p118:47,0:#666666 p119:47,8:#666666 p113:36,8:#666666 texture=cellar_floor
+face p116:12,0:#8c8c8c p120:35,0:#8c8c8c p121:35,8:#8c8c8c p117:12,8:#8c8c8c texture=cellar_floor
+face p118:12,0:#666666 p122:35,0:#666666 p123:35,8:#666666 p119:12,8:#666666 texture=cellar_floor
+face p92:0,0:#808080 p124:23,0:#808080 p125:23,24:#000000 p93:0,24:#000000 texture=cellar_wall
+face p92:36,9:#ebebeb p94:47,9:#ebebeb p126:47,26:#ebebeb p124:36,26:#ebebeb texture=cellar_floor
+face p94:12,9:#ebebeb p95:35,9:#ebebeb p127:35,26:#ebebeb p126:12,26:#ebebeb texture=cellar_floor
+face p95:36,9:#ebebeb p96:47,9:#ebebeb p128:47,26:#ebebeb p127:36,26:#ebebeb texture=cellar_floor
+face p96:12,9:#ebebeb p97:35,9:#ebebeb p129:35,26:#ebebeb p128:12,26:#ebebeb texture=cellar_floor
+face p97:36,9:#ebebeb p98:47,9:#ebebeb p130:47,26:#ebebeb p129:36,26:#ebebeb texture=cellar_floor
+face p98:12,9:#ebebeb p99:35,9:#858585 p131:35,26:#858585 p130:12,26:#ebebeb texture=cellar_floor
+face p101:12,27:#858585 p100:35,27:#ebebeb p132:35,35:#ebebeb p133:12,35:#858585 texture=cellar_floor
+face p100:36,27:#ebebeb p102:47,27:#ebebeb p134:47,35:#ebebeb p132:36,35:#ebebeb texture=cellar_floor
+face p102:12,27:#ebebeb p103:35,27:#ebebeb p135:35,35:#ebebeb p134:12,35:#ebebeb texture=cellar_floor
+face p103:36,27:#ebebeb p104:47,27:#ebebeb p136:47,35:#ebebeb p135:36,35:#ebebeb texture=cellar_floor
+face p104:12,27:#ebebeb p105:35,27:#ebebeb p137:35,35:#ebebeb p136:12,35:#ebebeb texture=cellar_floor
+face p105:36,27:#ebebeb p106:47,27:#ebebeb p138:47,35:#ebebeb p137:36,35:#ebebeb texture=cellar_floor
+face p139:12,0:#d9d9d9 p140:35,0:#d9d9d9 p141:35,8:#d9d9d9 p142:12,8:#d9d9d9 texture=cellar_floor
+face p143:12,0:#b2b2b2 p144:35,0:#b2b2b2 p145:35,8:#b2b2b2 p146:12,8:#b2b2b2 texture=cellar_floor
+face p138:0,0:#808080 p106:23,0:#808080 p115:23,24:#000000 p147:0,24:#000000 texture=cellar_wall
+face p140:36,0:#d9d9d9 p148:47,0:#d9d9d9 p149:47,8:#d9d9d9 p141:36,8:#d9d9d9 texture=cellar_floor
+face p144:36,0:#b2b2b2 p150:47,0:#b2b2b2 p151:47,8:#b2b2b2 p145:36,8:#b2b2b2 texture=cellar_floor
+face p148:12,0:#d9d9d9 p152:35,0:#d9d9d9 p153:35,8:#d9d9d9 p149:12,8:#d9d9d9 texture=cellar_floor
+face p150:12,0:#b2b2b2 p154:35,0:#b2b2b2 p155:35,8:#b2b2b2 p151:12,8:#b2b2b2 texture=cellar_floor
+face p124:0,0:#808080 p156:23,0:#808080 p157:23,24:#000000 p125:0,24:#000000 texture=cellar_wall
+face p124:36,27:#ebebeb p126:47,27:#ebebeb p158:47,35:#ebebeb p156:36,35:#ebebeb texture=cellar_floor
+face p126:12,27:#ebebeb p127:35,27:#ebebeb p159:35,35:#ebebeb p158:12,35:#ebebeb texture=cellar_floor
+face p127:36,27:#ebebeb p128:47,27:#ebebeb p160:47,35:#ebebeb p159:36,35:#ebebeb texture=cellar_floor
+face p128:12,27:#ebebeb p129:35,27:#ebebeb p161:35,35:#ebebeb p160:12,35:#ebebeb texture=cellar_floor
+face p129:36,27:#ebebeb p130:47,27:#ebebeb p162:47,35:#ebebeb p161:36,35:#ebebeb texture=cellar_floor
+face p130:12,27:#ebebeb p131:35,27:#858585 p163:35,35:#858585 p162:12,35:#ebebeb texture=cellar_floor
+face p133:12,9:#858585 p132:35,9:#ebebeb p164:35,26:#ebebeb p165:12,26:#858585 texture=cellar_floor
+face p132:36,9:#ebebeb p134:47,9:#ebebeb p166:47,26:#ebebeb p164:36,26:#ebebeb texture=cellar_floor
+face p134:12,9:#ebebeb p135:35,9:#ebebeb p167:35,26:#ebebeb p166:12,26:#ebebeb texture=cellar_floor
+face p135:36,9:#ebebeb p136:47,9:#ebebeb p168:47,26:#ebebeb p167:36,26:#ebebeb texture=cellar_floor
+face p136:12,9:#ebebeb p137:35,9:#ebebeb p169:35,26:#ebebeb p168:12,26:#ebebeb texture=cellar_floor
+face p137:36,9:#ebebeb p138:47,9:#ebebeb p170:47,26:#ebebeb p169:36,26:#ebebeb texture=cellar_floor
+face p138:12,9:#ebebeb p171:35,9:#ebebeb p172:35,26:#ebebeb p170:12,26:#ebebeb texture=cellar_floor
+face p171:36,9:#ebebeb p173:47,9:#ebebeb p174:47,26:#ebebeb p172:36,26:#ebebeb texture=cellar_floor
+face p173:12,9:#ebebeb p156:35,9:#ebebeb p175:35,26:#ebebeb p174:12,26:#ebebeb texture=cellar_floor
+face p156:36,9:#ebebeb p158:47,9:#ebebeb p176:47,26:#ebebeb p175:36,26:#ebebeb texture=cellar_floor
+face p158:12,9:#ebebeb p159:35,9:#ebebeb p177:35,26:#ebebeb p176:12,26:#ebebeb texture=cellar_floor
+face p159:36,9:#ebebeb p160:47,9:#ebebeb p178:47,26:#ebebeb p177:36,26:#ebebeb texture=cellar_floor
+face p160:12,9:#ebebeb p161:35,9:#ebebeb p179:35,26:#ebebeb p178:12,26:#ebebeb texture=cellar_floor
+face p161:36,9:#ebebeb p162:47,9:#ebebeb p180:47,26:#ebebeb p179:36,26:#ebebeb texture=cellar_floor
+face p162:12,9:#ebebeb p163:35,9:#858585 p181:35,26:#858585 p180:12,26:#ebebeb texture=cellar_floor
+face p165:12,27:#858585 p164:35,27:#ebebeb p182:35,35:#ebebeb p183:12,35:#858585 texture=cellar_floor
+face p164:36,27:#ebebeb p166:47,27:#ebebeb p184:47,35:#ebebeb p182:36,35:#ebebeb texture=cellar_floor
+face p166:12,27:#ebebeb p167:35,27:#ebebeb p185:35,35:#ebebeb p184:12,35:#ebebeb texture=cellar_floor
+face p167:36,27:#ebebeb p168:47,27:#ebebeb p186:47,35:#ebebeb p185:36,35:#ebebeb texture=cellar_floor
+face p168:12,27:#ebebeb p169:35,27:#ebebeb p187:35,35:#ebebeb p186:12,35:#ebebeb texture=cellar_floor
+face p169:36,27:#ebebeb p170:47,27:#ebebeb p188:47,35:#ebebeb p187:36,35:#ebebeb texture=cellar_floor
+face p170:12,27:#ebebeb p172:35,27:#ebebeb p189:35,35:#ebebeb p188:12,35:#ebebeb texture=cellar_floor
+face p172:36,27:#ebebeb p174:47,27:#ebebeb p190:47,35:#ebebeb p189:36,35:#ebebeb texture=cellar_floor
+face p174:12,27:#ebebeb p175:35,27:#ebebeb p191:35,35:#ebebeb p190:12,35:#ebebeb texture=cellar_floor
+face p175:36,27:#ebebeb p176:47,27:#ebebeb p192:47,35:#ebebeb p191:36,35:#ebebeb texture=cellar_floor
+face p176:12,27:#ebebeb p177:35,27:#ebebeb p193:35,35:#ebebeb p192:12,35:#ebebeb texture=cellar_floor
+face p177:36,27:#ebebeb p178:47,27:#ebebeb p194:47,35:#ebebeb p193:36,35:#ebebeb texture=cellar_floor
+face p178:12,27:#ebebeb p179:35,27:#ebebeb p195:35,35:#ebebeb p194:12,35:#ebebeb texture=cellar_floor
+face p179:36,27:#ebebeb p180:47,27:#ebebeb p196:47,35:#ebebeb p195:36,35:#ebebeb texture=cellar_floor
+face p180:12,27:#ebebeb p181:35,27:#858585 p197:35,35:#858585 p196:12,35:#ebebeb texture=cellar_floor
+face p183:12,9:#858585 p182:35,9:#ebebeb p198:35,26:#ebebeb p199:12,26:#858585 texture=cellar_floor
+face p182:36,9:#ebebeb p184:47,9:#ebebeb p200:47,26:#ebebeb p198:36,26:#ebebeb texture=cellar_floor
+face p184:12,9:#ebebeb p185:35,9:#ebebeb p201:35,26:#ebebeb p200:12,26:#ebebeb texture=cellar_floor
+face p185:36,9:#ebebeb p186:47,9:#ebebeb p202:47,26:#ebebeb p201:36,26:#ebebeb texture=cellar_floor
+face p186:12,9:#ebebeb p187:35,9:#ebebeb p203:35,26:#ebebeb p202:12,26:#ebebeb texture=cellar_floor
+face p187:36,9:#ebebeb p188:47,9:#ebebeb p204:47,26:#ebebeb p203:36,26:#ebebeb texture=cellar_floor
+face p188:12,9:#ebebeb p189:35,9:#ebebeb p205:35,26:#ebebeb p204:12,26:#ebebeb texture=cellar_floor
+face p189:36,9:#ebebeb p190:47,9:#ebebeb p206:47,26:#ebebeb p205:36,26:#ebebeb texture=cellar_floor
+face p190:12,9:#ebebeb p191:35,9:#ebebeb p207:35,26:#ebebeb p206:12,26:#ebebeb texture=cellar_floor
+face p191:36,9:#ebebeb p192:47,9:#ebebeb p208:47,26:#ebebeb p207:36,26:#ebebeb texture=cellar_floor
+face p192:12,9:#ebebeb p193:35,9:#ebebeb p209:35,26:#ebebeb p208:12,26:#ebebeb texture=cellar_floor
+face p193:36,9:#ebebeb p194:47,9:#ebebeb p210:47,26:#ebebeb p209:36,26:#ebebeb texture=cellar_floor
+face p194:12,9:#ebebeb p195:35,9:#ebebeb p211:35,26:#ebebeb p210:12,26:#ebebeb texture=cellar_floor
+face p195:36,9:#ebebeb p196:47,9:#ebebeb p212:47,26:#ebebeb p211:36,26:#ebebeb texture=cellar_floor
+face p196:12,9:#ebebeb p197:35,9:#858585 p213:35,26:#858585 p212:12,26:#ebebeb texture=cellar_floor
+face p199:12,27:#858585 p198:35,27:#ebebeb p214:35,35:#ebebeb p215:12,35:#858585 texture=cellar_floor
+face p198:36,27:#ebebeb p200:47,27:#ebebeb p216:47,35:#ebebeb p214:36,35:#ebebeb texture=cellar_floor
+face p200:12,27:#ebebeb p201:35,27:#ebebeb p217:35,35:#ebebeb p216:12,35:#ebebeb texture=cellar_floor
+face p201:36,27:#ebebeb p202:47,27:#ebebeb p218:47,35:#ebebeb p217:36,35:#ebebeb texture=cellar_floor
+face p202:12,27:#ebebeb p203:35,27:#ebebeb p219:35,35:#ebebeb p218:12,35:#ebebeb texture=cellar_floor
+face p203:36,27:#ebebeb p204:47,27:#ebebeb p220:47,35:#ebebeb p219:36,35:#ebebeb texture=cellar_floor
+face p204:12,27:#ebebeb p205:35,27:#ebebeb p221:35,35:#ebebeb p220:12,35:#ebebeb texture=cellar_floor
+face p205:36,27:#ebebeb p206:47,27:#ebebeb p222:47,35:#ebebeb p221:36,35:#ebebeb texture=cellar_floor
+face p206:12,27:#ebebeb p207:35,27:#ebebeb p223:35,35:#ebebeb p222:12,35:#ebebeb texture=cellar_floor
+face p207:36,27:#ebebeb p208:47,27:#ebebeb p224:47,35:#ebebeb p223:36,35:#ebebeb texture=cellar_floor
+face p208:12,27:#ebebeb p209:35,27:#ebebeb p225:35,35:#ebebeb p224:12,35:#ebebeb texture=cellar_floor
+face p209:36,27:#ebebeb p210:47,27:#ebebeb p226:47,35:#ebebeb p225:36,35:#ebebeb texture=cellar_floor
+face p210:12,27:#ebebeb p211:35,27:#ebebeb p227:35,35:#ebebeb p226:12,35:#ebebeb texture=cellar_floor
+face p211:36,27:#ebebeb p212:47,27:#ebebeb p228:47,35:#ebebeb p227:36,35:#ebebeb texture=cellar_floor
+face p212:12,27:#ebebeb p213:35,27:#858585 p229:35,35:#858585 p228:12,35:#ebebeb texture=cellar_floor
+face p215:12,9:#858585 p214:35,9:#ebebeb p230:35,26:#858585 p231:12,26:#707070 texture=cellar_floor
+face p214:36,9:#ebebeb p216:47,9:#ebebeb p232:47,26:#858585 p230:36,26:#858585 texture=cellar_floor
+face p216:12,9:#ebebeb p217:35,9:#ebebeb p233:35,26:#858585 p232:12,26:#858585 texture=cellar_floor
+face p217:36,9:#ebebeb p218:47,9:#ebebeb p234:47,26:#858585 p233:36,26:#858585 texture=cellar_floor
+face p218:12,9:#ebebeb p219:35,9:#ebebeb p235:35,26:#858585 p234:12,26:#858585 texture=cellar_floor
+face p219:36,9:#ebebeb p220:47,9:#ebebeb p236:47,26:#858585 p235:36,26:#858585 texture=cellar_floor
+face p220:12,9:#ebebeb p221:35,9:#ebebeb p237:35,26:#858585 p236:12,26:#858585 texture=cellar_floor
+face p221:36,9:#ebebeb p222:47,9:#ebebeb p238:47,26:#858585 p237:36,26:#858585 texture=cellar_floor
+face p222:12,9:#ebebeb p223:35,9:#ebebeb p239:35,26:#858585 p238:12,26:#858585 texture=cellar_floor
+face p223:36,9:#ebebeb p224:47,9:#ebebeb p240:47,26:#858585 p239:36,26:#858585 texture=cellar_floor
+face p224:12,9:#ebebeb p225:35,9:#ebebeb p241:35,26:#858585 p240:12,26:#858585 texture=cellar_floor
+face p225:36,9:#ebebeb p226:47,9:#ebebeb p242:47,26:#858585 p241:36,26:#858585 texture=cellar_floor
+face p226:12,9:#ebebeb p227:35,9:#ebebeb p243:35,26:#858585 p242:12,26:#858585 texture=cellar_floor
+face p227:36,9:#ebebeb p228:47,9:#ebebeb p244:47,26:#858585 p243:36,26:#858585 texture=cellar_floor
+face p228:12,9:#ebebeb p229:35,9:#858585 p245:35,26:#707070 p244:12,26:#858585 texture=cellar_floor

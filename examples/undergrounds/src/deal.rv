@@ -1,0 +1,90 @@
+// What the rooms of a mission are, and which of the drawn plans each gets.
+
+// What is between the ends of the floors, beside a hearth on each and the riddles with the keys.
+let IN_BAG: u16 = 8;
+let BAG: [Role; IN_BAG] = [
+    Role::Fight, Role::Fight, Role::Fight, Role::Fight,
+    Role::Crossing, Role::Crossing, Role::Crossing, Role::Store,
+];
+let FIGHTS: [Plan; 4] = [Plan::FightPit, Plan::FightFire, Plan::FightBarrels, Plan::FightLedge];
+let CROSSINGS: [Plan; 3] = [Plan::CrossCracks, Plan::CrossCells, Plan::CrossBridges];
+let RIDDLES: [Plan; 2] = [Plan::RiddleWeights, Plan::RiddleWall];
+
+let mut bag: [Role; IN_BAG] = [Role::Fight; IN_BAG];
+let mut plans: [Plan; ROOMS] = [Plan::Up; ROOMS];
+// Whether a room is drawn the other way round, left for right.
+let mut mirrored: [bool; ROOMS] = [false; ROOMS];
+
+// Says what each room is. Both keys lie in riddles, and no kind comes three times in a row on the way in.
+fn furnish() {
+    for n in 0..IN_BAG { bag[n] = BAG[n]; }
+    for floor in 0..FLOORS {
+        let first = floor * CELLS;
+        roles[first + entry[floor] as u16] = Role::Up;
+        roles[first + end[floor] as u16] = if floor + 1 == FLOORS { Role::Job } else { Role::Down };
+        roles[first + key_at[floor] as u16] = Role::Riddle;
+        // Eight rooms, less both ends and that with the key.
+        let mut n = seeded_random(5);
+        for cell in 0..CELLS {
+            if roles[first + cell] == Role::Store {
+                if n == 0 { roles[first + cell] = Role::Hearth; }
+                n -= 1;
+            }
+        }
+    }
+    loop {
+        shuffle_bag();
+        fill_from_bag();
+        if !monotonous() { return; }
+    }
+}
+
+fn shuffle_bag() {
+    for n in 0..IN_BAG {
+        let other = n + seeded_random(IN_BAG - n);
+        let role = bag[other];
+        bag[other] = bag[n];
+        bag[n] = role;
+    }
+}
+
+fn fill_from_bag() {
+    let mut n: u16 = 0;
+    for room in 0..ROOMS {
+        match roles[room] {
+            Role::Fight | Role::Crossing | Role::Store => { roles[room] = bag[n]; n += 1; }
+            _ => {}
+        }
+    }
+}
+
+fn monotonous() -> bool {
+    for n in 2..inward_len {
+        let role = roles[inward[n] as u16];
+        if role == roles[inward[n - 1] as u16] && role == roles[inward[n - 2] as u16] { return true; }
+    }
+    false
+}
+
+// Gives each room a plan. No plan of a fight, a crossing or a riddle comes twice in a mission.
+fn deal_rooms() {
+    let fight = seeded_random(FIGHTS.len());
+    let crossing = seeded_random(CROSSINGS.len());
+    let riddle = seeded_random(RIDDLES.len());
+    let mut fights: u16 = 0;
+    let mut crossings: u16 = 0;
+    let mut riddles: u16 = 0;
+    for room in 0..ROOMS {
+        mirrored[room] = seeded_random(2) == 1;
+        plans[room] = match roles[room] {
+            Role::Fight => { fights += 1; FIGHTS[(fight + fights) % FIGHTS.len()] }
+            Role::Crossing => { crossings += 1; CROSSINGS[(crossing + crossings) % CROSSINGS.len()] }
+            Role::Riddle => { riddles += 1; RIDDLES[(riddle + riddles) % RIDDLES.len()] }
+            Role::Down => Plan::Down,
+            Role::Job => Plan::Job,
+            Role::Store => Plan::Store,
+            Role::Hearth => Plan::Hearth,
+            Role::Up | Role::Nothing => Plan::Up,
+        };
+    }
+}
