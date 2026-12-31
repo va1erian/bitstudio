@@ -286,6 +286,7 @@ impl Search<'_> {
             // `entity[Component].field`, or an element of an array.
             let component = self.before(3);
             let field = self.declared(|d| d.member(component, word));
+            let field = field.or_else(|| self.field_of_element());
             return field.or_else(|| topics::member(None, word));
         }
         if self.before(3) == "." {
@@ -311,6 +312,14 @@ impl Search<'_> {
                 None => topics::word(owner).or_else(|| topics::member(None, word)),
             },
         }
+    }
+
+    /// `x` in `blocks[i].x`, where the elements of the array are structs.
+    fn field_of_element(&self) -> Option<Destination> {
+        let bracket = open_bracket(&self.tokens[..self.index.checked_sub(2)?])?;
+        let array = self.tokens.get(bracket.checked_sub(1)?)?.text;
+        let strct = self.in_project(|d| d.elements_of(array))?;
+        self.declared(|d| d.member(strct, self.word()))
     }
 
     fn in_sounds(&self, at: u32) -> Option<Destination> {

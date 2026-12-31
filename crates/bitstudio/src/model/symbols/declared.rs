@@ -48,6 +48,8 @@ struct Declaration {
     members: Vec<(String, Place)>,
     /// The type or the struct of a variable, if it is written.
     of: Option<String>,
+    /// The type of the elements of an array.
+    elements: Option<String>,
     /// The fields of a struct that are arrays, each with the name of its length.
     lengths: HashMap<String, String>,
 }
@@ -90,6 +92,11 @@ impl Declarations {
         self.names.get(name)?.of.as_deref()
     }
 
+    /// The type of the elements of the array `name`.
+    pub(super) fn elements_of(&self, name: &str) -> Option<&str> {
+        self.names.get(name)?.elements.as_deref()
+    }
+
     /// The field or name `member` of the struct or enum `owner`.
     pub(super) fn member(&self, owner: &str, member: &str) -> Option<&Place> {
         let mut members = self.names.get(owner)?.members.iter();
@@ -122,6 +129,7 @@ impl Declarations {
                 place: places.of(name.span),
                 members,
                 of,
+                elements: None,
                 lengths: HashMap::new(),
             });
     }
@@ -130,7 +138,14 @@ impl Declarations {
         let member = |name: &Name| (name.text.clone(), places.of(name.span));
         match item {
             Item::Let(variable) => {
+                if self.names.contains_key(&variable.name.text) {
+                    return;
+                }
                 self.add_typed(&variable.name, places, Vec::new(), type_of(variable));
+                if let Some(added) = self.names.get_mut(&variable.name.text) {
+                    let array = variable.ty.as_ref().filter(|ty| ty.len.is_some());
+                    added.elements = array.map(|ty| ty.name.text.clone());
+                }
             }
             Item::Enum(name, names) => self.add(name, places, names.iter().map(member).collect()),
             Item::Struct(name, fields) => {
