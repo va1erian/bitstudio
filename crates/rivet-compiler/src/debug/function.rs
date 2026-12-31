@@ -25,6 +25,7 @@ pub struct Recorded {
 struct Pending {
     name: String,
     kind: LocalKind,
+    begins: bool,
     /// How many statements had begun when it was declared.
     after: usize,
     lines: Option<(u32, u32)>,
@@ -73,13 +74,17 @@ impl FunctionRecorder {
         }
     }
 
-    /// A name is declared in the innermost scope.
-    pub fn declare(&mut self, name: &str, kind: LocalKind) {
-        if let Some(scope) = self.open.last_mut() {
+    /// A name is declared in the innermost scope, as one or more parts with names of their own.
+    pub fn declare(&mut self, parts: impl IntoIterator<Item = (String, LocalKind)>) {
+        let Some(scope) = self.open.last_mut() else {
+            return;
+        };
+        for (index, (name, kind)) in parts.into_iter().enumerate() {
             scope.push(self.locals.len());
             self.locals.push(Pending {
-                name: name.into(),
+                name,
                 kind,
+                begins: index == 0,
                 after: self.begun.len(),
                 lines: None,
             });
@@ -102,6 +107,7 @@ impl FunctionRecorder {
             local.lines.map(|lines| LocalInfo {
                 name: local.name,
                 kind: local.kind,
+                begins: local.begins,
                 lines,
             })
         });

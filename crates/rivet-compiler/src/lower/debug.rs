@@ -6,7 +6,7 @@
 //! test compares the two compiles.
 
 use rivet_mir::debug::{LocalKind, QueryInfo, QueryPart};
-use rivet_mir::{SourceLine, Stmt};
+use rivet_mir::{LocalId, SourceLine, Stmt};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Name, Query};
 
@@ -14,6 +14,7 @@ use super::{Local, Lowerer};
 use crate::context::Symbol;
 use crate::debug::{FunctionRecorder, kind};
 use crate::parts::Parts;
+use crate::types::Type;
 
 impl<'c, 'a> Lowerer<'c, 'a> {
     /// Records what a debugger wants to know of the function.
@@ -69,32 +70,26 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         let Some(debug) = &mut self.debug else {
             return;
         };
-        let what = match local {
-            Local::Variable { id, ty, .. } => {
-                for (name, id) in Parts::named(ty, name).zip(id) {
-                    debug.declare(&name, LocalKind::Value(id, kind(ty)));
-                }
-                return;
-            }
+        let parts = |ty: Type, name: &str, id: Parts<LocalId>| {
+            let named = Parts::named(ty, name).zip(id).into_iter();
+            named.map(move |(name, id)| (name, LocalKind::Value(id, kind(ty))))
+        };
+        match local {
+            Local::Variable { id, ty, .. } => debug.declare(parts(ty, name, id)),
             Local::Component {
                 entity, component, ..
-            } => LocalKind::Component {
-                entity,
-                component: component as u16,
-            },
+            } => {
+                let component = component as u16;
+                debug.declare([(name.into(), LocalKind::Component { entity, component })]);
+            }
             Local::Struct { strct, at, .. } => {
                 let fields = self.cx.structs[strct].fields.iter();
-                for (field, ids) in fields.zip(&self.structs[at]) {
-                    let path = format!("{name}.{}", field.name);
-                    for (name, id) in Parts::named(field.ty, &path).zip(*ids) {
-                        debug.declare(&name, LocalKind::Value(id, kind(field.ty)));
-                    }
-                }
-                return;
+                debug.declare(fields.zip(&self.structs[at]).flat_map(|(field, id)| {
+                    parts(field.ty, &format!("{name}.{}", field.name), *id)
+                }));
             }
-            Local::Broken => return,
-        };
-        debug.declare(name, what);
+            Local::Broken => {}
+        }
     }
 
     /// A query written `at` this statement, whose components are all known.

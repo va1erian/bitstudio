@@ -102,6 +102,7 @@ pub fn everything() -> (Program, DebugInfo) {
             entity: LocalId(0),
             component,
         },
+        begins: true,
         lines: (10, 20),
     };
     let info = DebugInfo {

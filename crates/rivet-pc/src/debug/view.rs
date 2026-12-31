@@ -158,10 +158,9 @@ impl<'a> View<'a> {
         let mut seen: Vec<&LocalInfo> = Vec::new();
         for local in all {
             if (local.lines.0..=local.lines.1).contains(&line) {
-                let (name, part_of) = (&local.name, head(&local.name));
-                seen.retain(|other| {
-                    other.name != *name && head(&other.name) != name && other.name != part_of
-                });
+                if local.begins {
+                    seen.retain(|other| head(&other.name) != head(&local.name));
+                }
                 seen.push(local);
             }
         }

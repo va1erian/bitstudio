@@ -178,3 +178,37 @@ on start {
     assert_eq!(pairs(place), [("x", "40"), ("y", "5")]);
     assert_eq!(place[1].path, "b.at.y");
 }
+
+#[test]
+fn a_struct_is_hidden_with_all_its_fields() {
+    let source = "struct Place { x: i16 = 1, y: i16 = 2 }
+struct Block { at: Place, n: u8 = 7 }
+let mut blocks: [Block; 3] = [Block {}; 3];
+on start {
+    let b = blocks[0]; let b = b.at; log(b.x as i32);     //@line
+    let b = blocks[1];
+    if b.n > 0 {
+        let b = b.at;
+        log(b.x as i32);                                  //@inside
+    }
+    log(b.n as i32);                                      //@after
+    let b: i32 = 3;
+    log(b);                                               //@number
+}";
+    let mut vm = debugger_in("title = \"Debugged\"\n", source);
+    let place: &[&str] = &["x", "y"];
+    for (name, wanted) in [
+        ("line", place),
+        ("inside", place),
+        ("after", &["at", "n"]),
+        ("number", &[]),
+    ] {
+        vm.set_breakpoints(&[breakpoint(line_in(source, name))]);
+        stop(&mut vm);
+        let locals = vm.locals(0);
+        let names: Vec<&str> = locals.iter().map(|local| local.name.as_str()).collect();
+        assert_eq!(names, ["b"], "{name}");
+        let fields = locals[0].children.iter().map(|field| field.name.as_str());
+        assert_eq!(fields.collect::<Vec<_>>(), wanted, "{name}");
+    }
+}
