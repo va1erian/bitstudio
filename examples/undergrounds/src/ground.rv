@@ -10,6 +10,7 @@ let ON_PLAN: u16 = 221;
 
 // The letters of the plans, as tools/undergrounds_game/plans.py has them.
 let WALL: u8 = 35;
+let PILLAR: u8 = 80;
 let PIT: u8 = 58;
 let CRACKED: u8 = 99;
 let WEAK: u8 = 104;
@@ -97,8 +98,8 @@ fn crumble() {
             };
             model.tint = if since < FALLS || since == IS_BACK { color(255, 255, 255) } else { color(90, 80, 90) };
             if since == IS_BACK { pos.at = place; }
-            if since == 1 { space.play(CRUMBLE, heard(place), EARSHOT); }
-            if since == FALLS { space.play(SLAB_FALLS, heard(place), EARSHOT); }
+            if since == 1 { space.play(CRUMBLE, place, EARSHOT); }
+            if since == FALLS { space.play(SLAB_FALLS, place, EARSHOT); }
         }
     }
 }

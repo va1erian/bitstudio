@@ -1,6 +1,7 @@
 // Signs over the picture: few, and most of them only for a moment.
 
 let WICK = texture("gfx/wick.png", 9, 11);
+let KEYS = texture("gfx/keys.png", 16, 14);
 
 struct Signs {
     // For how much longer it says what is wanted.
@@ -8,6 +9,8 @@ struct Signs {
     // What is said, and for how much longer.
     words: text,
     ticks: u16,
+    // How high the black edges are.
+    edges: i16,
 }
 let mut signs = Signs { words: "" };
 
@@ -26,11 +29,16 @@ fn tell_once(words: text) { if signs.ticks == 0 { say(words); } }
 
 fn draw_signs() {
     if game.light < BRIGHT { return; }
+    if signs.shown > 0 { signs.shown -= 1; }
+    if signs.ticks > 0 { signs.ticks -= 1; }
+    move_edges();
+    // Texts take time to measure, and a console leaves out every second round.
+    if !screen.shows { return; }
+    draw_edges();
     draw_health();
     draw_goal();
     draw_bars();
     if signs.ticks > 0 {
-        signs.ticks -= 1;
         draw_words();
     } else if !scene.on && passage.ticks == 0 {
         draw_offer();
@@ -41,23 +49,22 @@ fn draw_health() {
     let pips = (hero[Body].life + 3) / 4;
     for n in 0..HEALTH / 4 {
         let full = n < pips;
-        screen.draw(PIP, 0, 11 + n * 5, 11, BLACK);
-        screen.draw(PIP, 0, 10 + n * 5, 10, if !full { color(74, 50, 62) } else if pips < 5 { color(236, 70, 50) } else { color(226, 122, 70) });
+        screen.draw(PIP, 0, 11 + n * 5, 13, BLACK);
+        screen.draw(PIP, 0, 10 + n * 5, 12, if !full { color(74, 50, 62) } else if pips < 5 { color(236, 70, 50) } else { color(226, 122, 70) });
     }
-    for n in 0..MOST_FLAMES { screen.draw(WICK, if n < flames { 0 } else { 1 }, 10 + n as i16 * 11, 18, color(255, 255, 255)); }
-    if has_key[here.floor] && !unlocked[here.floor] && !turned { screen.draw(MARKS, 3, 68, 20, GOLD); }
+    for n in 0..MOST_FLAMES { screen.draw(WICK, if n < flames { 0 } else { 1 }, 10 + n as i16 * 11, 20, color(255, 255, 255)); }
+    if has_key[here.floor] && !unlocked[here.floor] && !turned { screen.draw(MARKS, 3, 68, 22, GOLD); }
 }
 
 let WANTED: [text; 3] = ["Wanted: a clock", "Out, with the clock", "The clock was left behind"];
 
 fn draw_goal() {
     if signs.shown == 0 { return; }
-    signs.shown -= 1;
     let what = if !goal.found { 0 } else if hero[Body].holds != none && hero[Body].holds.has(Thing) { 1 } else { 2 };
     let words = WANTED[what];
-    outlined(312 - wide(words), 8, words, WHITE);
+    outlined(312 - wide(words), 12, words, WHITE);
     let floor = if here.floor == 0 { "First floor down" } else { "Second floor down" };
-    outlined(312 - wide(floor), 21, floor, FAINT);
+    outlined(312 - wide(floor), 25, floor, FAINT);
 }
 
 fn outlined(x: i16, y: i16, words: text, tint: color) {
@@ -69,8 +76,8 @@ fn outlined(x: i16, y: i16, words: text, tint: color) {
 fn draw_bars() {
     for (pos: Pos, body: Body, who: Entity) {
         let most = if who.has(Slime) { SLIME_LIFE * who[Slime].large as i16 } else { BANDIT_LIFE };
-        if body.foe && body.life > 0 && (body.life < most || body.act == Act::Held) {
-            let seen = space.on_screen(pos.at + vec(0.0, 9.0 * body.size, 0.0));
+        if body.foe && body.life > 0 && (who == watched || body.life < most || body.act == Act::Held) {
+            let seen = space.on_screen(pos.at + vec(0.0, if who.has(Slime) { 4.6 * body.size } else { 8.4 }, 0.0));
             if seen.z > 0.0 {
                 let x = seen.x as i16 - 12;
                 for n in 0..6 {
@@ -85,29 +92,51 @@ fn draw_words() {
     let room = 292;
     let first = line_end(signs.words, 0, room);
     let lines = if first < signs.words.len() as i16 { 2 } else { 1 };
-    let y = 226 - lines * LINE_HIGH;
+    let y = 224 - lines * LINE_HIGH;
     for n in 0..10 { screen.draw(DARKER, 0, n * 32, y - 6, BLACK); }
     if lines == 2 { for n in 0..10 { screen.draw(DARKER, 0, n * 32, y + 26, BLACK); } }
     ink_lines(if lines == 1 { 160 - wide(signs.words) / 2 } else { 14 }, y, room, signs.words, WHITE);
 }
 
-// What the button would do.
+// The action button, with what it would do now, and the others while somebody is near.
 fn draw_offer() {
     let words = offer_words();
-    if words == "" { return; }
-    outlined(160 - wide(words) / 2, 218, words, WHITE);
+    if words != "" { draw_key(KEY_ACTS, 300 - wide(words), 212, words, WHITE); }
+    if is_stuck_here() { draw_key(KEY_STRIKES, 14, 212, "Strike", WHITE); return; }
+    if watched == none {
+        if nearest_foe(30.0) != none { draw_key(KEY_WATCHES, 14, 212, "Watch", WHITE); }
+        return;
+    }
+    // A guard is what one needs a word for, and only in the first contract.
+    let guarded = is_first_contract() && can_watch(watched) && watched[Body].act == Act::Guard;
+    if guarded { outlined(160 - wide(GUARD_HINT) / 2, 40, GUARD_HINT, GOLD); }
+    draw_key(KEY_STRIKES, 14, 212, "Strike", if guarded { FAINT } else { WHITE });
+    draw_key(KEY_GUARDS, 76, 212, "Guard", WHITE);
+    draw_key(KEY_KINDLES, 136, 212, "Fire", if flames > 0 { WHITE } else { FAINT });
+}
+
+let GUARD_HINT: text = "Both arms up stop a blow, but not a grab";
+
+fn draw_key(key: u16, x: i16, y: i16, words: text, tint: color) {
+    screen.draw(KEYS, key as u8, x - 6, y - 1, color(255, 255, 255));
+    outlined(x + 13, y, words, tint);
 }
 
 fn offer_words() -> text {
     match hands.offer {
-        Offer::Throw => if hero[Body].act == Act::Keep { OFFER_THROW } else { OFFER_PUT },
-        Offer::Lift => OFFER_LIFT,
-        Offer::Eat => OFFER_EAT,
-        Offer::Give => OFFER_GIVE,
-        Offer::Take => OFFER_TAKE,
-        Offer::Open => OFFER_OPEN,
-        Offer::Unlit => "A cold lamp, and no flame to give",
-        Offer::Nothing => if is_stuck_here() { OFFER_STRIKE } else if is_guarded_from() { OFFER_GRAB } else { "" },
+        Offer::Throw => "Throw",
+        Offer::Put => "Put down",
+        Offer::Lift => "Lift",
+        Offer::Eat => "Eat",
+        Offer::Give => "Hold: give a flame",
+        Offer::Take => "Take the flame",
+        Offer::Open => "Open",
+        Offer::Unlit => "No flame to give",
+        Offer::Grab => "Grab",
+        Offer::Roll => "Roll",
+        Offer::Hop => "Hop",
+        Offer::Flip => "Flip",
+        Offer::Nothing => "",
     }
 }
 
@@ -116,8 +145,17 @@ fn is_stuck_here() -> bool {
     side != NOWHERE && door_of(here.room, side) == Door::Stuck
 }
 
-// Whether somebody with both arms up is near, for whom one needs a word.
-fn is_guarded_from() -> bool {
-    let foe = nearest_foe(12.0);
-    is_first_contract() && foe != none && foe[Body].act == Act::Guard
+// While somebody is watched, and while things happen by themselves, the picture is a little wider than high.
+fn move_edges() {
+    let wanted: i16 = if watched != none || scene.on { 10 } else { 0 };
+    if signs.edges < wanted { signs.edges += 1; }
+    if signs.edges > wanted { signs.edges -= 1; }
+}
+
+fn draw_edges() {
+    if signs.edges == 0 { return; }
+    for n in 0..10 {
+        screen.draw(SHEET, 0, n * 32, signs.edges - 32, BLACK);
+        screen.draw(SHEET, 0, n * 32, 240 - signs.edges, BLACK);
+    }
 }

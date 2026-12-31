@@ -4,7 +4,7 @@
 fn get_key_by_weights() {
     let barrel = find_letter(111, 0);
     expect(go_to(barrel, 4.4));
-    press(c);
+    press(a);
     wait(25);
     expect(hero[Body].holds != none);
     let plate = find_letter(49, 0);
@@ -12,7 +12,8 @@ fn get_key_by_weights() {
     steer(vec(0.0, 0.0, 1.0));
     wait(4);
     let_all_go();
-    press(c);
+    wait(2);
+    press(a);
     wait(10);
     expect(go_to(find_letter(49, 1), 1.0));
     wait(5);
@@ -59,9 +60,7 @@ fn get_key_by_blow() {
     steer(vec(0.0, 0.0, 1.0));
     wait(8);
     let_all_go();
-    hold(l);
-    press(a);
-    release(l);
+    press(c);
     wait(60);
     expect(solved[here.room]);
     expect(go_to(find_letter(107, 0), 2.5));
@@ -70,7 +69,7 @@ fn get_key_by_blow() {
 
 fn lift_clock() {
     expect(go_to(find_letter(67, 0), 4.6));
-    press(c);
+    press(a);
     wait(420);
     expect(turned);
     expect(goal.found);

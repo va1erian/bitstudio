@@ -3,65 +3,134 @@ light 0.25 -0.8 0.55 #7c7084 #585068
 backdrop #000000
 near 200
 
-mesh walls models/rooms/walls.mesh
-mesh ways models/rooms/ways.mesh
-mesh way_n models/rooms/way_n.mesh
-mesh way_e models/rooms/way_e.mesh
-mesh way_s models/rooms/way_s.mesh
-mesh way_w models/rooms/way_w.mesh
-mesh plug_n models/rooms/plug_n.mesh
-mesh plug_e models/rooms/plug_e.mesh
-mesh plug_s models/rooms/plug_s.mesh
-mesh plug_w models/rooms/plug_w.mesh
+mesh edges models/rooms/edges.mesh
+mesh beam models/rooms/beam.mesh
+mesh way models/rooms/way.mesh
+mesh way_floor models/rooms/way_floor.mesh
+mesh plug models/rooms/plug.mesh
 mesh lock models/rooms/lock.mesh
 mesh bolt models/rooms/bolt.mesh
 mesh bars models/rooms/bars.mesh
 mesh stuck models/rooms/stuck.mesh
 mesh slab models/rooms/slab.mesh
-mesh lock_low models/rooms/lock_low.mesh
-mesh bolt_low models/rooms/bolt_low.mesh
-mesh bars_low models/rooms/bars_low.mesh
-mesh stuck_low models/rooms/stuck_low.mesh
-mesh slab_low models/rooms/slab_low.mesh
-mesh store_floor models/rooms/store_floor.mesh
-mesh store_things models/rooms/store_things.mesh
+mesh wall_long_l models/rooms/wall_long_l.mesh
+mesh trim_long_l models/rooms/trim_long_l.mesh
+mesh wall_long_r models/rooms/wall_long_r.mesh
+mesh trim_long_r models/rooms/trim_long_r.mesh
+mesh wall_short_l models/rooms/wall_short_l.mesh
+mesh trim_short_l models/rooms/trim_short_l.mesh
+mesh wall_short_r models/rooms/wall_short_r.mesh
+mesh trim_short_r models/rooms/trim_short_r.mesh
+mesh store_floor_0 models/rooms/store_floor_0.mesh
+mesh store_floor_1 models/rooms/store_floor_1.mesh
+mesh store_floor_2 models/rooms/store_floor_2.mesh
+mesh store_floor_3 models/rooms/store_floor_3.mesh
+mesh store_floor_4 models/rooms/store_floor_4.mesh
+mesh store_floor_5 models/rooms/store_floor_5.mesh
 mesh store_early models/rooms/store_early.mesh
 mesh store_late models/rooms/store_late.mesh
 mesh store_fallen models/rooms/store_fallen.mesh
+mesh block models/rooms/block.mesh
+mesh casks models/decor/casks.mesh beyond 19 models/decor/casks_far.mesh
+mesh crates models/decor/crates.mesh beyond 19 models/decor/crates_far.mesh
+mesh hoist models/decor/hoist.mesh beyond 19 models/decor/hoist_far.mesh
+mesh larder models/decor/larder.mesh beyond 19 models/decor/larder_far.mesh
+mesh sacks models/decor/sacks.mesh beyond 19 models/decor/sacks_far.mesh
+mesh shelf_a models/decor/shelf_a.mesh beyond 19 models/decor/shelf_a_far.mesh
+mesh shelf_b models/decor/shelf_b.mesh beyond 19 models/decor/shelf_b_far.mesh
+mesh straw models/decor/straw.mesh
+mesh tuns models/decor/tuns.mesh beyond 19 models/decor/tuns_far.mesh
+mesh web models/decor/web.mesh beyond 19 models/decor/web_far.mesh
 
-put ways 0 0 0 ghost behind=14
-put walls 0 0 0
-put way_n 0 0 0 name=way_n
-put plug_n 0 0 0 name=plug_n
+put edges 0 0 0 hidden
+put beam -13 13.3 20.7 yaw=0 ghost
+put beam 13 13.3 20.7 yaw=0 ghost
+put beam 28.7 13.3 13 yaw=16384 ghost
+put beam 28.7 13.3 -13 yaw=16384 ghost
+put beam 13 13.3 -20.7 yaw=32768 ghost
+put beam -13 13.3 -20.7 yaw=32768 ghost
+put beam -28.7 13.3 -13 yaw=49152 ghost
+put beam -28.7 13.3 13 yaw=49152 ghost
+put wall_long_l -15 8 22 yaw=0 ghost behind=2
+put trim_long_l -17.55 6.4 21.45 yaw=0 ghost
+put wall_long_r 15 8 22 yaw=0 ghost behind=2
+put trim_long_r 17.55 6.4 21.45 yaw=0 ghost
+put way 0 0 22 yaw=0 ghost name=frame_n
+put way_floor 0 0 22 yaw=0 ghost behind=14 name=way_n
+put plug 0 0 22 yaw=0 name=plug_n
 put lock 0 0 22.9 yaw=0 name=lock_n
 put bolt 0 0 22.9 yaw=0 name=bolt_n
 put bars 0 0 22.9 yaw=0 name=bars_n
 put stuck 0 0 22.9 yaw=0 name=stuck_n
 put slab 0 0 22.9 yaw=0 name=slab_n
-put way_e 0 0 0 name=way_e
-put plug_e 0 0 0 name=plug_e
+put wall_short_l 30 8 11 yaw=16384 ghost behind=2
+put trim_short_l 29.45 6.4 13.55 yaw=16384 ghost
+put wall_short_r 30 8 -11 yaw=16384 ghost behind=2
+put trim_short_r 29.45 6.4 -13.55 yaw=16384 ghost
+put way 30 0 0 yaw=16384 ghost name=frame_e
+put way_floor 30 0 0 yaw=16384 ghost behind=14 name=way_e
+put plug 30 0 0 yaw=16384 name=plug_e
 put lock 30.9 0 0 yaw=16384 name=lock_e
 put bolt 30.9 0 0 yaw=16384 name=bolt_e
 put bars 30.9 0 0 yaw=16384 name=bars_e
 put stuck 30.9 0 0 yaw=16384 name=stuck_e
 put slab 30.9 0 0 yaw=16384 name=slab_e
-put way_s 0 0 0 name=way_s
-put plug_s 0 0 0 name=plug_s
-put lock_low 0 0 -22.9 yaw=32768 name=lock_s
-put bolt_low 0 0 -22.9 yaw=32768 name=bolt_s
-put bars_low 0 0 -22.9 yaw=32768 name=bars_s
-put stuck_low 0 0 -22.9 yaw=32768 name=stuck_s
-put slab_low 0 0 -22.9 yaw=32768 name=slab_s
-put way_w 0 0 0 name=way_w
-put plug_w 0 0 0 name=plug_w
+put wall_long_l 15 8 -22 yaw=32768 ghost behind=2
+put trim_long_l 17.55 6.4 -21.45 yaw=32768 ghost
+put wall_long_r -15 8 -22 yaw=32768 ghost behind=2
+put trim_long_r -17.55 6.4 -21.45 yaw=32768 ghost
+put way 0 0 -22 yaw=32768 ghost name=frame_s
+put way_floor 0 0 -22 yaw=32768 ghost behind=14 name=way_s
+put plug 0 0 -22 yaw=32768 name=plug_s
+put lock 0 0 -22.9 yaw=32768 name=lock_s
+put bolt 0 0 -22.9 yaw=32768 name=bolt_s
+put bars 0 0 -22.9 yaw=32768 name=bars_s
+put stuck 0 0 -22.9 yaw=32768 name=stuck_s
+put slab 0 0 -22.9 yaw=32768 name=slab_s
+put wall_short_l -30 8 -11 yaw=49152 ghost behind=2
+put trim_short_l -29.45 6.4 -13.55 yaw=49152 ghost
+put wall_short_r -30 8 11 yaw=49152 ghost behind=2
+put trim_short_r -29.45 6.4 13.55 yaw=49152 ghost
+put way -30 0 0 yaw=49152 ghost name=frame_w
+put way_floor -30 0 0 yaw=49152 ghost behind=14 name=way_w
+put plug -30 0 0 yaw=49152 name=plug_w
 put lock -30.9 0 0 yaw=49152 name=lock_w
 put bolt -30.9 0 0 yaw=49152 name=bolt_w
 put bars -30.9 0 0 yaw=49152 name=bars_w
 put stuck -30.9 0 0 yaw=49152 name=stuck_w
 put slab -30.9 0 0 yaw=49152 name=slab_w
 
-put store_floor 0 0 0 ghost behind=14
-put store_things 0 0 0
-put store_early 0 0 0 ghost behind=14 name=early
-put store_late 0 0 0 ghost behind=14 name=late
-put store_fallen 0 0 0 name=late
+put store_floor_0 -20 0 10 ghost behind=14
+put store_floor_1 0 0 10 ghost behind=14
+put store_floor_2 20 0 10 ghost behind=14
+put store_floor_3 -20 0 -12 ghost behind=14
+put store_floor_4 0 0 -12 ghost behind=14
+put store_floor_5 20 0 -12 ghost behind=14
+put store_early -22 0 -14 ghost behind=14 name=early
+put store_late -22 -4.5 -14 ghost behind=14 name=late
+put store_fallen 21.48 1.12 -18.76 name=late
+put shelf_a 8.8 0 22 yaw=0 ghost name=decor
+put casks 30 0 8.8 yaw=16384 ghost name=decor
+put larder -17 0 22 yaw=0 ghost name=decor
+put shelf_b -30 0 8.8 yaw=49152 ghost name=decor
+put casks -8.8 0 -22 yaw=32768 ghost name=decor
+put shelf_a 17 0 -22 yaw=32768 ghost name=decor
+put casks -17 0 -22 yaw=32768 ghost name=decor
+put larder -23 0 -22 yaw=32768 ghost name=decor
+put sacks -28 0 20 yaw=49152 ghost name=decor
+put block -28 0 20 hidden
+put tuns -24 0 20 yaw=0 ghost name=decor
+put block -24 0 20 hidden
+put crates 24 0 20 yaw=0 ghost name=decor
+put block 24 0 20 hidden
+put sacks 28 0 20 yaw=16384 ghost name=decor
+put block 28 0 20 hidden
+put tuns -28 0 -16 yaw=49152 ghost name=decor
+put block -28 0 -16 hidden
+put crates 28 0 -16 yaw=16384 ghost name=decor
+put block 28 0 -16 hidden
+put straw -12 0 -4 yaw=32768 ghost behind=8 name=decor
+put straw 16 0 -8 yaw=16384 ghost behind=8 name=decor
+put hoist 13 0 11 yaw=62740 ghost name=decor
+put web -30 0 -22 yaw=32768 ghost name=decor
+put web 30 0 22 yaw=0 ghost name=decor

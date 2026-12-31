@@ -8,6 +8,7 @@ COLOURS = {
     "LIGHTS": ("What comes from above", (88, 78, 104)),
     "SHADES": ("What is everywhere", (58, 52, 76)),
     "FLAMES": ("A flame", (232, 146, 66)),
+    "EMBERS": ("What burns in a stove", (255, 104, 40)),
     "GREYS": ("White, to tint with", (255, 255, 255)),
 }
 

@@ -1,6 +1,6 @@
 texture shade gfx/shade.png
-point p0 -1.7 0.06 1.7
-point p1 1.7 0.06 1.7
-point p2 1.7 0.06 -1.7
-point p3 -1.7 0.06 -1.7
+point p0 -1.4 0.06 1.4
+point p1 1.4 0.06 1.4
+point p2 1.4 0.06 -1.4
+point p3 -1.4 0.06 -1.4
 face p0:0,0:#000000 p1:31,0:#000000 p2:31,31:#000000 p3:0,31:#000000 texture=shade mix=half

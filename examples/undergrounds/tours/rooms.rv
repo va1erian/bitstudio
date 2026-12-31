@@ -11,7 +11,10 @@ fn show(plan: Plan, x: i16, y: i16, after_turn: bool, flipped: bool) {
     after[room] = 11;
     arrive(0, room, 144);
     stuck[room] = 0;
-    hero[Turn].yaw = 32768;
+    // Some to the left and some to the right, as a wall seen from straight ahead tells little.
+    hero[Body].face = x as u16 / 320 * 3000 - 4500;
+    hero[Turn].yaw = hero[Body].face;
+    look_from_here();
     freeze = 200;
     signs.ticks = 0;
     signs.shown = 0;
@@ -34,26 +37,35 @@ fn show_all(after_turn: bool, flipped: bool) {
 test "Way in" { show_all(false, false); }
 test "Way out" { show_all(true, true); }
 
-// Everybody, one after the other, from their front and their side.
-test "People" {
+/// Puts the hero into a room of the plan, at the way up from below, and looks along `way`.
+fn stand_in(plan: Plan, way: u16) {
     start();
     start_mission(2);
     enter(Mode::Below);
     wait(20);
     let room = entry[0] as u16;
-    plans[room] = Plan::Hearth;
-    arrive(0, room, 144);
-    let mut e: Entity = none;
+    plans[room] = plan;
+    mirrored[room] = false;
+    stuck[room] = 0;
+    arrive(0, room, FROM_BELOW);
+    hero[Body].face = way;
+    hero[Turn].yaw = way;
+    look_from_here();
+    signs.ticks = 0;
+    signs.shown = 0;
+}
+
+// Everybody, one after the other, from their front and their side.
+test "People" {
+    stand_in(Plan::Hearth, 0);
     for n in 0..4 {
-        let at = here.at + vec(n as fix * 11.0 - 17.0, 0.0, 2.0);
         for (old: Entity, body: Body) { if body.foe { old.despawn(); } }
-        put_bandit(at, NO_MARK, false);
-        put_slime(at - vec(0.0, 0.0, 10.0), NO_MARK, 1 + n as u8 % 3);
+        let at = hero[Pos].at;
+        put_bandit(at + vec(-4.0, 0.0, 6.0), NO_MARK, false);
+        put_slime(at + vec(-13.0, 0.0, 14.0), NO_MARK, 1 + n as u8 % 3);
         for (turn: mut Turn, body: Body) { turn.yaw = 32768 + n as u16 * 16384; }
-        e = spawn(Pos { at: here.at + vec(20.0, 0.0, -2.0) }, Turn { yaw: 32768 + n as u16 * 16384 }, Figure { figure: WARDEN, plays: movement("walk") }, Native { room: here.room });
+        let e = spawn(Pos { at: at + vec(9.0, 0.0, 14.0) }, Turn { yaw: 32768 + n as u16 * 16384 }, Figure { figure: WARDEN, plays: movement("walk") }, Native { room: here.room });
         freeze = 200;
-        signs.ticks = 0;
-        signs.shown = 0;
         wait(3);
         shot(n * 320, 0);
         e.despawn();
@@ -61,16 +73,44 @@ test "People" {
     }
 }
 
+// A fight, from the first look at a bandit to the hole.
+test "Fight" {
+    stand_in(Plan::FightPit, 16384);
+    for (old: Entity, body: Body) { if body.foe { old.despawn(); } }
+    put_bandit(hero[Pos].at + vec(11.0, 0.0, 0.0), NO_MARK, false);
+    let foe = nearest_foe(40.0);
+    wait(20);
+    press(l);
+    wait(40);
+    shot(0, 0);
+    hold(right);
+    wait(24);
+    shot(320, 0);
+    release(right);
+    press(b);
+    wait(9);
+    shot(640, 0);
+    wait(40);
+    hold(r);
+    wait(12);
+    shot(0, 240);
+    release(r);
+    wait(20);
+    begin(hero, Act::Keep);
+    begin(foe, Act::Held);
+    hero[Body].holds = foe;
+    foe[Body].held_by = hero;
+    wait(20);
+    shot(320, 240);
+    press(a);
+    wait(16);
+    shot(640, 240);
+}
+
 // What happens by itself, and what is on paper.
 test "Scenes" {
-    start();
-    start_mission(2);
-    enter(Mode::Below);
-    wait(20);
+    stand_in(Plan::Hearth, 0);
     turned = true;
-    let room = entry[0] as u16;
-    plans[room] = Plan::Hearth;
-    arrive(0, room, FROM_BELOW);
     send_warden(entry[0] as u16, 1);
     wait(80);
     shot(0, 0);

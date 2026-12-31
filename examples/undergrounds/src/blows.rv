@@ -5,10 +5,12 @@ let WALL_HURTS: i16 = 8;
 // How far a blow and two arms reach, from middle to middle.
 let REACH: fix = 6.0;
 let ARMS: fix = 5.2;
-// How far in front of somebody is what they hold.
+// How high over the floor somebody is held, and how long it takes to heave them up there from where they stood.
+let HELD_HIGH: fix = 6.7;
 let HELD_AT: fix = 2.9;
+let HEAVES: i16 = 16;
 // How long somebody can be held who does not struggle.
-let HOLD_LASTS: i16 = 110;
+let HOLD_LASTS: i16 = 170;
 // How often one has to struggle to get loose.
 let STRUGGLES: u8 = 5;
 let mut struggled: u8 = 0;
@@ -79,7 +81,7 @@ fn clash(who: Entity, away: vec) {
 fn hit_with(what: sound, other: Entity) {
     freeze = 4;
     other[Body].squashed = 6;
-    space.play(what, heard(other[Pos].at), EARSHOT);
+    space.play(what, other[Pos].at, EARSHOT);
     spark(other[Pos].at + vec(0.0, 4.0, 0.0));
 }
 
@@ -124,7 +126,7 @@ fn hold(by: Entity, whom: Entity) {
     by[Body].holds = whom;
     whom[Body].held_by = by;
     struggled = 0;
-    space.play(GRABBED, heard(whom[Pos].at), EARSHOT);
+    space.play(GRABBED, whom[Pos].at, EARSHOT);
 }
 
 // Opens the hands of somebody, and those that hold them.
@@ -134,6 +136,7 @@ fn let_go(who: Entity) {
     if holds != none && holds.alive() {
         if holds.has(Body) {
             holds[Body].held_by = none;
+            holds[Pos].at.y = 0.0;
             if holds[Body].act == Act::Held { begin(holds, Act::Stand); }
         } else {
             drop_thing(holds);
@@ -150,8 +153,7 @@ fn let_go(who: Entity) {
 fn keep_hold(by: Entity) {
     let whom = by[Body].holds;
     if whom == none || !whom.alive() { begin(by, Act::Stand); return; }
-    whom[Pos].at = stepped(by[Pos].at, forward(by) * HELD_AT);
-    whom[Body].face = by[Body].face + 32768;
+    carry_overhead(by, whom);
     if by[Body].t > HOLD_LASTS || (whom == hero && struggled >= STRUGGLES) {
         let off = forward(by);
         let_go(whom);
@@ -162,11 +164,19 @@ fn keep_hold(by: Entity) {
     }
 }
 
+// Up in an arc, and across both hands.
+fn carry_overhead(by: Entity, whom: Entity) {
+    let up = (by[Body].t as fix / HEAVES as fix).min(1.0);
+    let ahead = stepped(by[Pos].at, forward(by) * (HELD_AT * (1.0 - up)));
+    whom[Pos].at = vec(ahead.x, HELD_HIGH * up * (2.0 - up), ahead.z);
+    whom[Body].face = by[Body].face + 16384;
+}
+
 fn release(by: Entity) {
     let what = by[Body].holds;
     by[Body].holds = none;
     if what == none || !what.alive() { return; }
-    space.play(THROWN, heard(by[Pos].at), EARSHOT);
+    space.play(THROWN, by[Pos].at, EARSHOT);
     let heavy = what.has(Body) && what[Body].size > 1.4;
     send(what, by, forward(by), if heavy { 0.42 } else { 0.62 });
 }

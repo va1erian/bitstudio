@@ -32,21 +32,20 @@ struct Body {
 let MOVES: [movement; Act] = [
     Stand: movement("stand"), Walk: movement("walk"), Run: movement("run"), Guard: movement("guard"),
     Strike: movement("strike"), Second: movement("strike_left"), Push: movement("push"), Stoke: movement("stoke"),
-    Grab: movement("grab"), Keep: movement("keep"), Throw: movement("throw"), Lift: movement("lift"),
-    Give: movement("give"), Step: movement("step"), Hurt: movement("hurt"), Held: movement("held"),
+    Grab: movement("grab"), Keep: movement("heave"), Throw: movement("throw"), Lift: movement("lift"),
+    Give: movement("give"), Step: movement("roll"), Hurt: movement("hurt"), Held: movement("held_up"),
     Fly: movement("fly"), Down: movement("down"), Sit: movement("sit"), Rise: movement("rise"), Fall: movement("fly"),
 ];
 // When it takes effect, and when it is over. 0 is never.
 let HITS: [i16; Act] = [Strike | Second: 8, Push | Grab: 12, Stoke: 26, Throw: 10, _: 0];
 let LASTS: [i16; Act] = [
-    Strike | Second: 18, Push: 34, Stoke: 50, Grab: 32, Throw: 26, Lift: 18, Give: 30, Step: 16,
+    Strike | Second: 18, Push: 34, Stoke: 50, Grab: 32, Throw: 26, Lift: 18, Give: 30, Step: 22,
     Hurt: 20, Down: 40, Sit: 60, Rise: 16, Fall: 40, _: 0,
 ];
 // How long a foe shows what it is about to do.
 let TELLS: i16 = 24;
-// How long somebody who steps aside cannot be hit, from the second round on.
-let STEP_SAFE: i16 = 8;
-let STEP_SPEED: fix = 0.42;
+// How long somebody who rolls or hops cannot be hit.
+let STEP_SAFE: i16 = 14;
 // How far from its middle somebody is stopped by a wall.
 let WIDE_BODY: fix = 1.4;
 
@@ -73,6 +72,12 @@ fn announce(who: Entity, act: Act) {
 fn forward(who: Entity) -> vec { vec(0.0, 0.0, 1.0).turned(who[Body].face) }
 
 fn flat(way: vec) -> vec { vec(way.x, 0.0, way.z) }
+
+// Whether two places are less than so far apart on the floor. Most are not even near along one axis, which costs no root.
+fn are_near(one: vec, other: vec, within: fix) -> bool {
+    let off = flat(one - other);
+    off.x < within && off.x > -within && off.z < within && off.z > -within && off.length() < within
+}
 
 // Where one comes to who goes some way on the floor: along walls, and not through them.
 fn stepped(at: vec, way: vec) -> vec {
@@ -136,7 +141,7 @@ fn slide_on(who: Entity) {
         who[Pos].at = if who[Body].foe { stepped_inside(who[Pos].at, way) } else { stepped(who[Pos].at, way) };
     }
     // Who steps aside is in the air until they come down.
-    if who[Body].act != Act::Step || who[Body].t + 1 >= LASTS[Act::Step] {
+    if who[Body].act != Act::Step || who[Body].t > 15 {
         step_on(who[Pos].at);
         if is_pit(who[Pos].at) { fall_in(who); }
     }
@@ -147,23 +152,25 @@ fn room_for(who: Entity) -> vec {
     let mut away = vec(0.0, 0.0, 0.0);
     let own = who[Pos].at;
     for (other: Entity, pos: Pos, body: Body) {
-        if other != who && on_feet(body.act) {
+        if other != who && on_feet(body.act) && are_near(own, pos.at, 2.6) {
             let off = flat(own - pos.at);
             let near = off.length();
-            if near < 2.6 && near > 0.01 { away += off * ((2.6 - near) * 0.12); }
+            if near > 0.01 { away += off * ((2.6 - near) * 0.12); }
         }
     }
     for (pos: Pos, thing: Thing) {
-        if is_solid(thing.kind) && thing.state == State::Rests {
+        if is_solid(thing.kind) && thing.state == State::Rests && are_near(own, pos.at, 2.9) {
             let off = flat(own - pos.at);
             let near = off.length();
-            if near < 2.9 && near > 0.01 { away += off * ((2.9 - near) * 0.25); }
+            if near > 0.01 { away += off * ((2.9 - near) * 0.25); }
         }
     }
     for (pos: Pos, Lamp) {
-        let off = flat(own - pos.at);
-        let near = off.length();
-        if near < 2.6 && near > 0.01 { away += off * ((2.6 - near) * 0.25); }
+        if are_near(own, pos.at, 2.6) {
+            let off = flat(own - pos.at);
+            let near = off.length();
+            if near > 0.01 { away += off * ((2.6 - near) * 0.25); }
+        }
     }
     away
 }

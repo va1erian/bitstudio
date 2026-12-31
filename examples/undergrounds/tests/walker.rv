@@ -3,7 +3,7 @@
 let mut far_off: [u8; ON_PLAN] = [0; ON_PLAN];
 let mut waiting: [u8; ON_PLAN] = [0; ON_PLAN];
 let mut in_way: [bool; ON_PLAN] = [false; ON_PLAN];
-let FAR: u8 = 255;
+let UNSEEN: u8 = 255;
 
 // Whether one can walk over a letter of the plan as it is now.
 fn is_walkable(letter: u8, cell: u16) -> bool {
@@ -24,7 +24,7 @@ fn is_walkable(letter: u8, cell: u16) -> bool {
 
 // How far each cell of the room is from one of them. The cell itself may be anything.
 fn measure(goal_cell: u16) {
-    for n in 0..ON_PLAN { far_off[n] = FAR; in_way[n] = false; }
+    for n in 0..ON_PLAN { far_off[n] = UNSEEN; in_way[n] = false; }
     // Barrels are not always where the plan has them.
     for (pos: Pos, thing: Thing) {
         if is_solid(thing.kind) && thing.state == State::Rests { in_way[cell_at(pos.at)] = true; }
@@ -38,7 +38,7 @@ fn measure(goal_cell: u16) {
         next += 1;
         for side in 0..SIDES {
             let other = neighbour(at, side);
-            if other != ON_PLAN && far_off[other] == FAR && !in_way[other] && is_walkable(LETTERS[here.plan].at(other as i16), other) {
+            if other != ON_PLAN && far_off[other] == UNSEEN && !in_way[other] && is_walkable(LETTERS[here.plan].at(other as i16), other) {
                 far_off[other] = far_off[at] + 1;
                 waiting[count] = other as u8;
                 count += 1;
@@ -59,8 +59,10 @@ fn neighbour(cell: u16, side: u16) -> u16 {
 
 fn let_all_go() { release(up, down, left, right); }
 
-fn steer(off: vec) {
+// Towards a place in the world, whichever way the camera looks.
+fn steer(to: vec) {
     let_all_go();
+    let off = to.turned(0 - up_is());
     if off.x > 0.35 { hold(right); }
     if off.x < -0.35 { hold(left); }
     if off.z > 0.35 { hold(up); }
@@ -134,7 +136,7 @@ fn travel(cell: u16) -> bool {
             steer(way_of(side));
             wait(6);
             let_all_go();
-            press(a);
+            press(b);
             wait(30);
         }
         if !go_through(side) { return false; }

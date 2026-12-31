@@ -1,23 +1,27 @@
 """Builds the rooms from their plans: a mesh for the floor of each, one for what stands on it, two
-for before and after the Turn, and the level that puts them together with walls and doors, which
-all rooms share. The game reads the plans too, from `src/plans.rv`.
+for before and after the Turn, and the level that puts them together with walls, doors and the things of
+`decor.py`, which all rooms share. The game reads the plans too, from `src/plans.rv`.
 """
 
+import furnish
 from plans import HIGH, PLANS, WIDE, rows
-from shapes import GAME, WHITE, Mesh
+from shapes import GAME, WHITE, Mesh, far_away
 
 CELL = 4.0
 # Half of the room, and of what is between its walls.
 OUT_X, OUT_Z = WIDE * CELL / 2, HIGH * CELL / 2
 IN_X, IN_Z = OUT_X - CELL, OUT_Z - CELL
-# How high the walls are, the one in the south, those inside, and the doors. Pits are this deep.
-TALL, RIM, INNER, DOOR, DEEP = 9.6, 1.8, 5.0, 7.6, 6.0
+# How high the walls are, as far as they are bricks and as far as anybody sees; those inside; and the doors.
+# Pits are this deep.
+BRICKS, TALL, INNER, DOOR, DEEP = 9.6, 16.0, 6.4, 8.6, 9.0
 # Half as wide as a door.
 GAP = 4.0
 # The pixels of a texture for two by two cells: see `docs/undergrounds/presentation.md`.
 TILE, FLOOR, WALL = 48, 36, 40
-CAP, STONE = (0.30, 0.17, 0.11), (0.62, 0.44, 0.32)
+CAP, STONE, BRICK, BEAM = (0.30, 0.17, 0.11), (0.62, 0.44, 0.32), (0.46, 0.26, 0.17), (0.34, 0.20, 0.13)
 SOLID = "#WGH"
+# Where pillars stand half in the walls, and carry beams from the north to the south.
+PILLARS_X, PILLARS_Z = (-13, 13), (-13, 13)
 
 
 def along(value: float) -> float:
@@ -55,7 +59,7 @@ def upright(mesh: Mesh, a: tuple, b: tuple, low: float, high: float, texture="ce
     levels = [high, middle, low] if middle else [high, low]
     for top, foot in zip(levels, levels[1:]):
         corners = [(a[0], top, a[1]), (b[0], top, b[1]), (b[0], foot, b[1]), (a[0], foot, a[1])]
-        up = [round((max(high, TALL if low >= 0 else 0) - y) * (WALL - 1) / TALL) for y in (top, foot)]
+        up = [round((max(high, BRICKS if low >= 0 else 0) - y) * (WALL - 1) / BRICKS) for y in (top, foot)]
         dim = [dims[0] if y > 0 else dims[1] for y in (top, foot)]
         mesh.face(corners, WHITE, [dim[0], dim[0], dim[1], dim[1]], texture,
                   [(left, up[0]), (right, up[0]), (right, up[1]), (left, up[1])])
@@ -74,82 +78,121 @@ def paved(mesh: Mesh, x0, z0, x1, z1, dim) -> None:
 
 
 # ---- What all rooms share ----
+#
+# One wall is modelled in the north, with its lower edge at `z = 0`, and put four times.
 
-def shell() -> None:
-    walls = Mesh()
-    for a, b in cuts(IN_X, True):
-        upright(walls, (a, IN_Z), (b, IN_Z), 0, TALL)
-        lie(walls, a, IN_Z, b, OUT_Z, TALL, CAP, 0.4)
-        # The rim in the south: what one touches, its top, and what is seen of it.
-        upright(walls, (b, -IN_Z), (a, -IN_Z), 0, RIM)
-        lie(walls, a, -OUT_Z, b, -IN_Z, RIM, CAP, 0.8)
-        upright(walls, (a, -OUT_Z), (b, -OUT_Z), 0, RIM, dims=(0.5, 0.1))
-    upright(walls, (-GAP, IN_Z), (GAP, IN_Z), DOOR, TALL)
-    lie(walls, -GAP, IN_Z, GAP, OUT_Z, TALL, CAP, 0.4)
-    for a, b in cuts(IN_Z, True):
-        upright(walls, (-IN_X, a), (-IN_X, b), 0, TALL)
-        upright(walls, (IN_X, b), (IN_X, a), 0, TALL)
-        lie(walls, -OUT_X, a, -IN_X, b, TALL, CAP, 0.4)
-        lie(walls, IN_X, a, OUT_X, b, TALL, CAP, 0.4)
-    walls.save("rooms/walls")
-    ways = Mesh()
-    for x0, x1, z0, z1 in ((-GAP, GAP, IN_Z, OUT_Z), (-GAP, GAP, -OUT_Z, -IN_Z), (-OUT_X, -IN_X, -GAP, GAP), (IN_X, OUT_X, -GAP, GAP)):
-        for a in range(int(x0), int(x1), 4):
-            for b in range(int(z0), int(z1), 4):
-                paved(ways, a, b, a + 4, b + 4, 0.5)
-    ways.save("rooms/ways")
+def wall(name: str, end: float, pillars: tuple) -> list:
+    """The bricks of a side beside its door, what is above them, and what stands before them. Gives the meshes, each a
+    half of a wall, and where they are on it."""
+    made = []
+    for half, sign in (("l", -1), ("r", 1)):
+        bricks, trim = Mesh(), Mesh()
+        for a, b in cuts(end, True):
+            if a * sign >= 0 and b * sign >= 0:
+                upright(bricks, (a, 0), (b, 0), 0, BRICKS)
+        upright(bricks, *((a, 0) for a in sorted((0.0, sign * GAP))), DOOR, BRICKS, dims=(0.95, 0.9))
+        # The upper part goes into the dark.
+        for n in range(4):
+            low, high = sorted((sign * min(n * 8, end), sign * min(n * 8 + 8, end)))
+            if high > low:
+                bricks.face([(low, TALL, 0), (high, TALL, 0), (high, BRICKS, 0), (low, BRICKS, 0)], BRICK, (0, 0, 0.9, 0.9))
+        low, high = sorted((sign * (GAP + 1.1), sign * end))
+        for a, b in ((low, (low + high) / 2), ((low + high) / 2, high)):
+            ledge(trim, a, b, 0, 1.1, 0.35, 0.45, 0.85)
+            ledge(trim, a, b, BRICKS - 0.2, BRICKS + 0.4, 0.3, 0.6, 0.9)
+        for x in pillars:
+            if x * sign > 0:
+                trim.box((x - 1.0, 0, -1.0), (x + 1.0, 1.7, 0), STONE, 0.45, 0.95)
+                trim.box((x - 0.75, 1.7, -0.75), (x + 0.75, 12.0, 0), STONE, 0.85, 0.75)
+                trim.box((x - 1.0, 12.0, -1.1), (x + 1.0, 12.8, 0), STONE, 0.6, 0.8, under=True)
+        for part, mesh in (("wall", bricks), ("trim", trim.before_wall())):
+            mesh, at = mesh.centred()
+            mesh.save(f"rooms/{part}_{name}_{half}")
+            made.append((f"{part}_{name}_{half}", at))
+    return made
 
 
-def frames() -> None:
-    """A frame of stone around each door, and the wall where there is none."""
-    north = Mesh()
+def ledge(mesh: Mesh, a: float, b: float, low: float, high: float, deep: float, bottom: float, top: float) -> None:
+    """A strip of stone along a wall: its front, and what is seen of it from above or from below."""
+    mesh.face([(a, high, -deep), (b, high, -deep), (b, low, -deep), (a, low, -deep)], STONE, (top, top, bottom, bottom))
+    if low <= 0:
+        mesh.face([(a, high, 0), (b, high, 0), (b, high, -deep), (a, high, -deep)], STONE, top)
+    else:
+        mesh.face([(a, low, -deep), (b, low, -deep), (b, low, 0), (a, low, 0)], STONE, bottom)
+
+
+def edges() -> None:
+    """What one walks against, which nobody sees: walls that are as simple as can be, and the ways through them."""
+    mesh = Mesh()
+    for turned, end, far in ((False, IN_X, IN_Z), (True, IN_Z, IN_X)):
+        for sign in (-1, 1):
+            for a, b in ((-end, -GAP), (GAP, end)):
+                corners = [(a, 4, far), (b, 4, far), (b, 0, far), (a, 0, far)]
+                mesh.face([placed(at, turned, sign) for at in corners])
+            for x, out in ((-GAP, 1), (GAP, -1)):
+                corners = [(x, 4, far), (x, 4, far + CELL), (x, 0, far + CELL), (x, 0, far)]
+                mesh.face([placed(at, turned, sign) for at in corners][::out])
+    mesh.save("rooms/edges")
+    block = Mesh()
+    block.box((-1.8, 0, -1.8), (1.8, 4, 1.8), WHITE)
+    block.save("rooms/block")
+    column = Mesh()
+    column.loft([(4, 1.8, 1.8, 0, 0, WHITE, 1), (0, 1.8, 1.8, 0, 0, WHITE, 1)], 8, ends=(False, False))
+    column.save("rooms/column")
+
+
+def placed(at: tuple, turned: bool, sign: int) -> tuple:
+    """A place of the north, turned to one of the four sides."""
+    x, y, z = at
+    return (z * sign, y, -x * sign) if turned else (x * sign, y, z * sign)
+
+
+def door_way() -> None:
+    """A frame of stone, whose corners are cut so that it looks like an arch, and the dark way behind it."""
+    frame = Mesh()
     for side in (-1, 1):
-        low, high = sorted((side * GAP, side * (GAP + 1.0)))
-        north.box((low, 0, IN_Z - 0.8), (high, DOOR, IN_Z), STONE)
-    north.box((-GAP - 1.4, DOOR, IN_Z - 1.0), (GAP + 1.4, DOOR + 1.0, IN_Z), STONE)
-    jambs(north, IN_Z, OUT_Z, DOOR)
-    north.save("rooms/way_n")
-    south = Mesh()
-    for side in (-1, 1):
-        low, high = sorted((side * GAP, side * (GAP + 1.2)))
-        south.box((low, RIM, -OUT_Z + 1.0), (high, RIM + 1.6, -IN_Z), STONE)
-    jambs(south, -OUT_Z, -IN_Z, RIM)
-    south.save("rooms/way_s")
-    for name, sign in (("way_e", 1), ("way_w", -1)):
-        side = Mesh()
-        for end in (-1, 1):
-            low, high = sorted((end * GAP, end * (GAP + 1.0)))
-            inner, outer = sorted((sign * IN_X, sign * (IN_X - 0.8)))
-            side.box((inner, 0, low), (outer, TALL, high), STONE)
-            # The end of the wall, seen from the way through it.
-            a, b = (sign * IN_X, end * GAP), (sign * OUT_X, end * GAP)
-            upright(side, *((a, b) if (sign > 0) == (end > 0) else (b, a)), 0, TALL, dims=(0.7, 0.3))
-        side.save(f"rooms/{name}")
-    plugs()
+        low, high = sorted((side * GAP, side * (GAP + 1.1)))
+        frame.box((low, 0, -0.9), (high, DOOR, 0), STONE, 0.6, 1.0)
+        # A wedge in each upper corner.
+        a, b = (side * GAP, DOOR - 2.4), (side * (GAP - 1.8), DOOR)
+        corner = [(side * GAP, DOOR, -0.9), (b[0], b[1], -0.9), (a[0], a[1], -0.9)]
+        frame.face(corner if side < 0 else corner[::-1], STONE)
+        under = [(a[0], a[1], -0.9), (b[0], b[1], -0.9), (b[0], b[1], 0.4), (a[0], a[1], 0.4)]
+        frame.face(under if side < 0 else under[::-1], STONE, (0.8, 0.9, 0.5, 0.4))
+        # The end of the wall, and the ceiling between both.
+        near, far = (side * GAP, 0), (side * GAP, CELL)
+        a, b = (near, far) if side < 0 else (far, near)
+        light = (0.6, 0.06) if side < 0 else (0.06, 0.6)
+        frame.face([(a[0], DOOR, a[1]), (b[0], DOOR, b[1]), (b[0], 0, b[1]), (a[0], 0, a[1])], BRICK, (light[0], light[1], light[1], light[0]))
+    frame.box((-GAP - 1.5, DOOR, -1.1), (GAP + 1.5, DOOR + 1.1, 0), STONE, 0.8, 1.0, under=True)
+    frame.box((-0.7, DOOR - 0.35, -1.35), (0.7, DOOR + 1.4, 0), STONE, 0.9, 1.15, under=True)
+    frame.face([(-GAP, DOOR, 0), (GAP, DOOR, 0), (GAP, DOOR, CELL), (-GAP, DOOR, CELL)], BRICK, (0.4, 0.4, 0, 0))
+    frame.before_wall().save("rooms/way")
+    floor = Mesh()
+    for a in (-4, 0):
+        paved(floor, a, 0, a + 4, 4, (0.6, 0.6, 0.1, 0.1))
+    floor.save("rooms/way_floor")
+    plug = Mesh()
+    for a in (-4, 0):
+        upright(plug, (a, 0), (a + 4, 0), 0, DOOR)
+    plug.save("rooms/plug")
 
 
-def jambs(mesh: Mesh, near: float, far: float, high: float) -> None:
-    """The ends of the wall at a door in the north or south."""
-    upright(mesh, (-GAP, near), (-GAP, far), 0, high, dims=(0.7, 0.3))
-    upright(mesh, (GAP, far), (GAP, near), 0, high, dims=(0.7, 0.3))
-
-
-def plugs() -> None:
-    north, south = Mesh(), Mesh()
-    for a, b in ((-4, 0), (0, 4)):
-        upright(north, (a, IN_Z), (b, IN_Z), 0, DOOR)
-        upright(south, (b, -IN_Z), (a, -IN_Z), 0, RIM)
-        lie(south, a, -OUT_Z, b, -IN_Z, RIM, CAP, 0.8)
-        upright(south, (a, -OUT_Z), (b, -OUT_Z), 0, RIM, dims=(0.5, 0.1))
-    north.save("rooms/plug_n")
-    south.save("rooms/plug_s")
-    for name, sign in (("plug_e", 1), ("plug_w", -1)):
-        side = Mesh()
-        for a, b in ((-4, 0), (0, 4)):
-            upright(side, *(((IN_X, b), (IN_X, a)) if sign > 0 else ((-IN_X, a), (-IN_X, b))), 0, TALL)
-            inner, outer = sorted((sign * IN_X, sign * OUT_X))
-            lie(side, inner, a, outer, b, TALL, CAP, 0.4)
-        side.save(f"rooms/{name}")
+def beam() -> tuple:
+    """The end of one, on a pillar and with its brace: what one sees of a ceiling. Anything longer would hide half of
+    the picture when the camera comes near."""
+    mesh, low, high, long = Mesh(), 13.6, 14.8, 2.6
+    for (ax, ay), (bx, by), light in (((-0.7, low), (0.7, low), 0.55), ((-0.7, high), (-0.7, low), 0.8), ((0.7, low), (0.7, high), 0.8)):
+        # It goes into the dark where it goes on.
+        mesh.face([(ax, ay, -long), (bx, by, -long), (bx, by, 0), (ax, ay, 0)], BEAM, (0, 0, light, light))
+    (y, z), (foot, wall_at) = (low, -2.0), (11.8, -0.7)
+    for x in (-0.35, 0.35):
+        corners = [(x, y, z), (x, y, z + 0.8), (x, foot + 0.7, wall_at), (x, foot, wall_at)]
+        mesh.face(corners if x > 0 else corners[::-1], BEAM, 0.9)
+    mesh.face([(-0.35, y, z), (0.35, y, z), (0.35, foot, wall_at), (-0.35, foot, wall_at)], BEAM, 0.6)
+    mesh, at = mesh.centred()
+    mesh.save("rooms/beam")
+    return at
 
 
 def leaf(name: str, texture: str, high: float, thick: float, top: tuple) -> None:
@@ -183,17 +226,21 @@ class Room:
 
     def build(self) -> list[str]:
         """Writes its meshes, and gives the lines of its level."""
-        floor, walls, early, late = Mesh(), Mesh(), Mesh(), Mesh()
+        floors, walls, early, late = [Mesh() for _ in range(6)], Mesh(), Mesh(), Mesh()
         gate = Mesh()
         for row in range(1, HIGH - 1):
             for column in range(1, WIDE - 1):
+                # A sixth of the room each, as most of them are behind the camera or beside it.
+                floor = floors[(row > HIGH // 2) * 3 + (column - 1) // 5]
                 self.cell(column, row, floor, walls, early, late, gate)
         put = []
-        for part, mesh, rest in (("floor", floor, "ghost behind=14"), ("things", walls, ""), ("early", early, "ghost behind=14 name=early"),
-                                 ("late", late, "ghost behind=14 name=late"), ("fallen", self.fallen(), "name=late"), ("gate", gate, "name=gate")):
+        for part, mesh, rest in (*((f"floor_{n}", floor, "ghost behind=14") for n, floor in enumerate(floors)), ("things", walls, ""),
+                                 ("early", early, "ghost behind=14 name=early"), ("late", late, "ghost behind=14 name=late"),
+                                 ("fallen", self.fallen(), "name=late"), ("gate", gate, "name=gate")):
             if mesh.faces:
+                mesh, (x, y, z) = mesh.centred()
                 mesh.save(f"rooms/{self.name}_{part}")
-                put.append((f"{self.name}_{part}", f"0 0 0 {rest}".strip()))
+                put.append((f"{self.name}_{part}", f"{x:g} {y:g} {z:g} {rest}".strip()))
         return put
 
     def cell(self, column, row, floor, walls, early, late, gate) -> None:
@@ -216,26 +263,20 @@ class Room:
             self.banks(late, column, row, x, z, True)
             return
         paved(floor, x, z, x + CELL, z + CELL, dim)
-        if letter == "P":
-            walls.add(pillar(), middle)
-        elif letter == "x":
-            walls.add(crates(column * 3 + row), middle)
-        elif letter in "TC":
-            walls.add(plinth(), middle)
+        if letter in "TC":
+            walls.add(plinth(letter == "C"), middle)
         elif letter == "p":
             walls.add(pot(), middle)
         elif letter == "G":
             grate(gate, x, z)
-        elif letter == "U" and self.at(column - 1, row) != "U":
-            stair_up(walls, x + 1.5 * CELL)
 
     def banks(self, mesh, column, row, x, z, late) -> None:
-        """The sides of a hole, towards the floor around it. The one in the south is never seen."""
+        """The sides of a hole, towards the floor around it."""
         hole = lambda c, r: self.is_hole(c, r, late) or self.at(c, r) == "D"
-        dims = (0.62, 0.0)
         if not hole(column, row - 1):
-            upright(mesh, (x, z + CELL), (x + CELL, z + CELL), -DEEP, 0, dims=dims[::-1])
-            mesh.faces[-1].colours = [mesh.faces[-1].colours[2]] * 2 + ["#000000"] * 2
+            self.side(mesh, (x, z + CELL), (x + CELL, z + CELL))
+        if not hole(column, row + 1):
+            self.side(mesh, (x + CELL, z), (x, z))
         if not hole(column - 1, row):
             self.side(mesh, (x, z), (x, z + CELL))
         if not hole(column + 1, row):
@@ -243,7 +284,7 @@ class Room:
 
     def side(self, mesh, a, b) -> None:
         corners = [(a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], -DEEP, b[1]), (a[0], -DEEP, a[1])]
-        mesh.face(corners, WHITE, (0.5, 0.5, 0, 0), "cellar_wall", [(0, 0), (23, 0), (23, 24), (0, 24)])
+        mesh.face(corners, WHITE, (0.62, 0.62, 0, 0), "cellar_wall", [(0, 0), (23, 0), (23, 37), (0, 37)])
 
     def steps(self, mesh, column, row, x, z) -> None:
         """Two steps in each cell, that go down to the north."""
@@ -256,9 +297,10 @@ class Room:
             left, right = stretch(x, x + CELL)
             mesh.face([(x, y, start + 2), (x + CELL, y, start + 2), (x + CELL, y, start), (x, y, start)], WHITE, light,
                       "cellar_floor", [(left, 0), (right, 0), (right, 8), (left, 8)])
+            # The front of the step above it.
+            mesh.face([(x + CELL, y + 0.9, start), (x, y + 0.9, start), (x, y, start), (x + CELL, y, start)], STONE, light * 0.7)
         if row == first:
-            upright(mesh, (x, z + CELL), (x + CELL, z + CELL), -DEEP, 0)
-            mesh.faces[-1].colours = ["#808080"] * 2 + ["#101010"] * 2
+            self.side(mesh, (x, z + CELL), (x + CELL, z + CELL))
         if self.at(column - 1, row) != "D":
             self.side(mesh, (x, z), (x, z + CELL))
         if self.at(column + 1, row) != "D":
@@ -287,25 +329,26 @@ def inside(room: Room, mesh: Mesh, column, row, x, z, texture) -> None:
 # ---- What stands in rooms ----
 
 def pillar() -> Mesh:
+    """One that stands free, and goes up into the dark."""
     mesh = Mesh(None)
-    mesh.lathe([(9.4, 1.9, 1.9, (0, 0), STONE, 0.9), (8.2, 1.5, 1.5, (0, 0), STONE, 0.75), (7.8, 1.2, 1.2, (0, 0), STONE, 0.9),
-                (1.5, 1.4, 1.4, (0, 0), STONE, 0.7), (1.2, 1.9, 1.9, (0, 0), STONE, 0.9), (0, 1.9, 1.9, (0, 0), STONE, 0.45)], 8, open_below=True)
+    mesh.box((-1.9, 0, -1.9), (1.9, 0.9, 1.9), STONE, 0.5, 0.95)
+    mesh.loft([(16.0, 1.2, 1.2, 0, 0, STONE, 0.0), (13.4, 1.9, 1.9, 0, 0, STONE, 0.6), (12.0, 1.2, 1.2, 0, 0, STONE, 0.85),
+               (5.4, 1.28, 1.28, 0, 0, STONE, 0.95), (2.0, 1.32, 1.32, 0, 0, STONE, 0.8), (0.9, 1.75, 1.75, 0, 0, STONE, 0.75)], 7, 0.5, (False, False))
     return mesh
 
 
-def crates(seed: int) -> Mesh:
-    mesh, wood, dark = Mesh(), (0.62, 0.38, 0.19), (0.44, 0.25, 0.12)
-    lean = (seed % 3 - 1) * 0.3
-    mesh.box((-1.8 + lean, 0, -1.8), (1.6 + lean, 3.2, 1.6), wood, 0.45)
-    if seed % 2:
-        mesh.box((-1.3 - lean, 3.2, -1.3), (1.3 - lean, 5.6, 1.3), dark, 0.7)
-    return mesh
-
-
-def plinth() -> Mesh:
-    """A piece of the table for the clock."""
+def plinth(clock: bool) -> Mesh:
+    """A piece of the altar of the clock, with cloth over its middle."""
     mesh = Mesh()
-    mesh.box((-2, 0, -1.6), (2, 1.6, 1.6), (0.40, 0.22, 0.12), 0.5)
+    mesh.box((-2, 0, -1.7), (2, 0.5, 1.7), STONE, 0.5, 0.9)
+    mesh.box((-2, 0.5, -1.4), (2, 1.8, 1.4), (0.40, 0.22, 0.12), 0.6, 0.8)
+    mesh.box((-2, 1.8, -1.7), (2, 2.4, 1.7), STONE, 0.9, 1.1, under=True)
+    if clock:
+        for z, sign in ((-1.75, 1), (1.75, -1)):
+            corners = [(-1.4, 2.4, z), (1.4, 2.4, z), (1.4, 1.0, z), (0, 0.5, z), (-1.4, 1.0, z)][::sign]
+            for a, b in ((1, 2), (2, 3), (3, 4)):
+                mesh.face([corners[0], corners[a], corners[b]], (0.50, 0.12, 0.20), 0.95)
+        mesh.face([(-1.4, 2.45, 1.75), (1.4, 2.45, 1.75), (1.4, 2.45, -1.75), (-1.4, 2.45, -1.75)], (0.50, 0.12, 0.20), 1.1)
     return mesh
 
 
@@ -334,33 +377,55 @@ def grate(mesh: Mesh, x: float, z: float) -> None:
     mesh.box((x, INNER - 0.5, z), (x + CELL, INNER, z + 0.2), iron, 0.8)
 
 
-def stair_up(mesh: Mesh, middle: float) -> None:
-    """An arch in the wall in the north, with daylight behind some steps."""
-    z = IN_Z - 0.3
-    mesh.face([(middle - 4, 8.4, z), (middle + 4, 8.4, z), (middle + 4, 0, z), (middle - 4, 0, z)], WHITE, 1.0, "stair",
-              [(0, 0), (47, 0), (47, 39), (0, 39)])
+def stair_up() -> Mesh:
+    """Steps into the wall in the north, and daylight at their end. Its middle is at the foot of that wall."""
+    mesh, day = Mesh(), (1.0, 0.93, 0.76)
+    for n in range(5):
+        z, y = -3.0 + n * 0.75, n * 0.8
+        mesh.face([(-3.4, y + 0.8, z), (3.4, y + 0.8, z), (3.4, y, z), (-3.4, y, z)], STONE, (1.0, 1.0, 0.7, 0.7))
+        mesh.face([(-3.4, y + 0.8, z + 0.75), (3.4, y + 0.8, z + 0.75), (3.4, y + 0.8, z), (-3.4, y + 0.8, z)], STONE, 1.15 + n * 0.08)
     for side in (-1, 1):
-        low, high = sorted((side * 4.0, side * 5.0))
-        mesh.box((middle + low, 0, IN_Z - 1.0), (middle + high, 8.4, IN_Z), STONE)
+        low, high = sorted((side * 3.4, side * 4.6))
+        mesh.box((low, 0, -3.3), (high, 1.6, -1.2), STONE, 0.5, 1.0)
+        mesh.box((low, 0, -1.2), (high, 10.4, 0), STONE, 0.55, 1.05)
+        wedge = [(side * 3.4, 10.4, -1.0), (side * 1.6, 10.4, -1.0), (side * 3.4, 8.2, -1.0)]
+        mesh.face(wedge if side < 0 else wedge[::-1], STONE)
+    mesh.box((-5.0, 10.4, -1.4), (5.0, 11.5, 0), STONE, 0.9, 1.05, under=True)
+    mesh.face([(-3.4, 10.4, -0.06), (3.4, 10.4, -0.06), (3.4, 4.0, -0.06), (-3.4, 4.0, -0.06)], day, (1.0, 1.0, 0.75, 0.75))
+    # What falls in from there lies on the floor.
+    mesh.face([(-3.2, 0.05, -3.0), (3.2, 0.05, -3.0), (4.6, 0.05, -10.0), (-4.6, 0.05, -10.0)], day, (0.30, 0.30, 0, 0), mix="add")
+    return mesh
 
 
-SIDES = (("n", 0, IN_Z + 0.9, 0), ("e", IN_X + 0.9, 0, 16384), ("s", 0, -IN_Z - 0.9, 32768), ("w", -IN_X - 0.9, 0, 49152))
+SIDES = {"n": 0, "e": 16384, "s": 32768, "w": 49152}
 LEAVES = ("lock", "bolt", "bars", "stuck", "slab")
 
 LIGHT = "light 0.25 -0.8 0.55 #7c7084 #585068\nbackdrop #000000\nnear 200"
 
 
-def level(name: str, put: list) -> None:
+def on_side(at: tuple, side: str) -> str:
+    """Where something is that is modelled in the north, on another side of the room."""
+    (x, y, z), out = at, IN_Z if side in "ns" else IN_X
+    x, z = {"n": (x, z + out), "e": (z + out, -x), "s": (-x, -z - out), "w": (-z - out, x)}[side]
+    return f"{x:g} {y:g} {z:g} yaw={SIDES[side]}"
+
+
+def level(name: str, put: list, walls: dict, beam_at: tuple) -> None:
     lines = [f"# {name}: made by tools/undergrounds_game from its plan.", LIGHT, ""]
-    shared = ["walls", "ways", *(f"{kind}_{side}" for kind in ("way", "plug") for side in "nesw"),
-              *LEAVES, *(f"{kind}_low" for kind in LEAVES)]
+    furniture = furnish.furnish(name, rows(name))
+    shared = ["edges", "beam", "way", "way_floor", "plug", *LEAVES, *(mesh for pieces in walls.values() for mesh, _ in pieces)]
     lines += [f"mesh {mesh} models/rooms/{mesh}.mesh" for mesh in shared + [mesh for mesh, _ in put]]
-    lines += ["", "put ways 0 0 0 ghost behind=14", "put walls 0 0 0"]
-    for side, x, z, yaw in SIDES:
-        lines += [f"put {kind}_{side} 0 0 0 name={kind}_{side}" for kind in ("way", "plug")]
-        # Those in the south are low, so that nobody stands behind them unseen.
-        lines += [f"put {kind}{'_low' if side == 's' else ''} {x:g} 0 {z:g} yaw={yaw} name={kind}_{side}" for kind in LEAVES]
-    lines += ["", *(f"put {mesh} {where}" for mesh, where in put)]
+    lines += [f"mesh {mesh} {furnish.files(mesh)}" for mesh in sorted({mesh for mesh, _ in furniture})]
+    lines += ["", "put edges 0 0 0 hidden"]
+    x, y, z = beam_at
+    lines += [f"put beam {on_side((x + along, y, z), side)} ghost" for side in SIDES for along in (PILLARS_X if side in "ns" else PILLARS_Z)]
+    for side in SIDES:
+        for mesh, at in walls["long" if side in "ns" else "short"]:
+            lines.append(f"put {mesh} {on_side(at, side)} ghost" + (" behind=2" if mesh.startswith("wall") else ""))
+        at = on_side((0, 0, 0), side)
+        lines += [f"put way {at} ghost name=frame_{side}", f"put way_floor {at} ghost behind=14 name=way_{side}", f"put plug {at} name=plug_{side}"]
+        lines += [f"put {kind} {on_side((0, 0, 0.9), side)} name={kind}_{side}" for kind in LEAVES]
+    lines += ["", *(f"put {mesh} {where}" for mesh, where in put + furniture)]
     path = GAME / "levels" / f"{name}.level"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -385,14 +450,19 @@ def title(name: str) -> str:
 
 
 def build() -> None:
-    shell()
-    frames()
+    walls = {"long": wall("long", IN_X, PILLARS_X), "short": wall("short", IN_Z, PILLARS_Z)}
+    edges()
+    door_way()
+    beam_at = beam()
+    pillar().save("rooms/pillar")
+    with far_away(0.9):
+        pillar().save("rooms/pillar_far")
+    stair_up().save("rooms/stair_up")
     iron = (0.40, 0.42, 0.52)
     for name, texture, thick, top in (("lock", "door", 0.5, (0.45, 0.28, 0.14)), ("bolt", "iron_near", 0.5, iron),
                                       ("bars", "iron_far", 0.5, iron), ("stuck", "planks", 0.5, (0.40, 0.24, 0.13)),
                                       ("slab", "slab", 0.8, (0.40, 0.36, 0.36))):
         leaf(name, texture, DOOR, thick, top)
-        leaf(f"{name}_low", texture, 3.6, thick, top)
     for name in PLANS:
-        level(name, Room(name).build())
+        level(name, Room(name).build(), walls, beam_at)
     tables()

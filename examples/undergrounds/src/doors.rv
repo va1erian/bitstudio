@@ -7,6 +7,8 @@ let mut opened: [u8; ROOMS] = [0; ROOMS];
 let mut stuck: [u8; ROOMS] = [0; ROOMS];
 let mut unlocked: [bool; FLOORS] = [false; FLOORS];
 let mut turned: bool = false;
+// The side of this room whose door has no frame now, as the camera stands in it.
+let mut unframed: u16 = NOWHERE;
 
 fn door_of(room: u16, side: u16) -> Door {
     let one = bit(side);
@@ -25,15 +27,31 @@ fn drawn_side(side: u16, flipped: bool) -> u16 { if flipped && side & 1 == 1 { o
 
 // Shows the doors of a room as they are.
 fn hang_doors(handle: u8, room: u16) {
-    for side in 0..SIDES { hang_door(handle, drawn_side(side, mirrored[room]), door_of(room, side)); }
+    for side in 0..SIDES {
+        let door = door_of(room, side);
+        let framed = door != Door::Wall && (room != here.room || side != unframed);
+        hang_door(handle, drawn_side(side, mirrored[room]), door, framed);
+    }
 }
 
-fn hang_door(handle: u8, side: u16, door: Door) {
+// A frame right in front of the camera would hide half of the room.
+fn hide_frame() {
+    let mut side = NOWHERE;
+    if passage.ticks == 0 && !shot.on && !is_between_walls(camera.at, 0.8) {
+        for one in 0..SIDES { if (camera.at - before_door(one)).dot(way_of(one)) > -0.8 { side = one; } }
+    }
+    if side == unframed { return; }
+    unframed = side;
+    hang_doors(here.handle, here.room);
+}
+
+fn hang_door(handle: u8, side: u16, door: Door, framed: bool) {
     let way = door != Door::Wall;
     let shut = door == Door::Shut;
     match side {
         0 => {
             space.switch(handle, "way_n", way);
+            space.switch(handle, "frame_n", framed);
             space.switch(handle, "plug_n", !way);
             space.switch(handle, "lock_n", door == Door::Locked);
             space.switch(handle, "bolt_n", door == Door::Bolt);
@@ -43,6 +61,7 @@ fn hang_door(handle: u8, side: u16, door: Door) {
         }
         1 => {
             space.switch(handle, "way_e", way);
+            space.switch(handle, "frame_e", framed);
             space.switch(handle, "plug_e", !way);
             space.switch(handle, "lock_e", door == Door::Locked);
             space.switch(handle, "bolt_e", door == Door::Bolt);
@@ -52,6 +71,7 @@ fn hang_door(handle: u8, side: u16, door: Door) {
         }
         2 => {
             space.switch(handle, "way_s", way);
+            space.switch(handle, "frame_s", framed);
             space.switch(handle, "plug_s", !way);
             space.switch(handle, "lock_s", door == Door::Locked);
             space.switch(handle, "bolt_s", door == Door::Bolt);
@@ -61,6 +81,7 @@ fn hang_door(handle: u8, side: u16, door: Door) {
         }
         _ => {
             space.switch(handle, "way_w", way);
+            space.switch(handle, "frame_w", framed);
             space.switch(handle, "plug_w", !way);
             space.switch(handle, "lock_w", door == Door::Locked);
             space.switch(handle, "bolt_w", door == Door::Bolt);
@@ -86,7 +107,7 @@ fn before_door(side: u16) -> vec { here.at + way_of(side) * if side & 1 == 1 { I
 
 // The side whose door somebody stands at, or none.
 fn side_of(at: vec) -> u16 {
-    for side in 0..SIDES { if flat(at - before_door(side)).length() < 5.0 { return side; } }
+    for side in 0..SIDES { if are_near(at, before_door(side), 5.0) { return side; } }
     NOWHERE
 }
 

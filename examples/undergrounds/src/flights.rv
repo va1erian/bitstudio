@@ -6,9 +6,10 @@ let GRAVITY: fix = 0.022;
 
 fn send(what: Entity, by: Entity, way: vec, speed: fix) {
     let from = what[Pos].at;
-    what[Pos].at = vec(from.x, if by.has(Body) && what.has(Body) { 1.6 } else { 5.0 }, from.z);
-    what.add(Flight { way: way * speed, rise: 0.26, by: by });
-    if what.has(Body) {
+    let body = what.has(Body);
+    what[Pos].at = vec(from.x, 5.0, from.z);
+    what.add(Flight { way: way * speed, rise: if body { 0.14 } else { 0.2 }, by: by });
+    if body {
         what[Body].held_by = none;
         begin(what, Act::Fly);
         what[Body].face = way.yaw() + 32768;
@@ -43,7 +44,7 @@ fn meets_wall(what: Entity) {
     what.remove(Flight);
     what[Pos].at.y = 0.0;
     shake(6);
-    space.play(THUD, heard(what[Pos].at), EARSHOT);
+    space.play(THUD, what[Pos].at, EARSHOT);
     puff(what[Pos].at + vec(0.0, 3.0, 0.0));
     if what.has(Body) {
         hurt(what, HURTS[Act::Throw] + WALL_HURTS, Act::Sit);
@@ -58,14 +59,14 @@ fn meets_somebody(what: Entity) -> bool {
     let at = what[Pos].at;
     let by = what[Flight].by;
     for (other: Entity, pos: Pos, body: Body) {
-        if other != what && other != by && body.act != Act::Fall && body.life > 0 && flat(pos.at - at).length() < 3.2 {
+        if other != what && other != by && body.act != Act::Fall && body.life > 0 && are_near(pos.at, at, 3.2) {
             let way = what[Flight].way.normal();
             what.remove(Flight);
             what[Pos].at.y = 0.0;
             freeze = 4;
             shake(4);
             spark(pos.at + vec(0.0, 4.0, 0.0));
-            space.play(THUD, heard(at), EARSHOT);
+            space.play(THUD, at, EARSHOT);
             hurt(other, WALL_HURTS, Act::Down);
             other[Body].push = way * 0.8;
             if what.has(Body) {
@@ -84,18 +85,18 @@ fn meets_somebody(what: Entity) -> bool {
 // Into a brazier: it burns, runs about, and the flame is gone from there.
 fn meets_fire(what: Entity) {
     for (lamp: mut Lamp, pos: Pos) {
-        if lamp.burns == Burns::Brazier && flat(pos.at - what[Pos].at).length() < 3.0 {
+        if lamp.burns == Burns::Brazier && are_near(pos.at, what[Pos].at, 3.0) {
             empty_brazier(lamp.mark);
             lamp.burns = Burns::Empty;
             what[Body].burns = 180;
-            space.play(FLARES, heard(pos.at), EARSHOT);
+            space.play(FLARES, pos.at, EARSHOT);
         }
     }
 }
 
 fn comes_down(what: Entity) {
     what.remove(Flight);
-    space.play(THUD, heard(what[Pos].at), EARSHOT);
+    space.play(THUD, what[Pos].at, EARSHOT);
     puff(what[Pos].at + vec(0.0, 1.0, 0.0));
     if what.has(Body) { hurt(what, HURTS[Act::Throw], Act::Down); } else { thing_lands(what, true); }
 }
@@ -104,7 +105,7 @@ fn comes_down(what: Entity) {
 
 // Down a hole, whoever or whatever it is.
 fn fall_in(what: Entity) {
-    space.play(FALLS_DOWN, heard(what[Pos].at), EARSHOT);
+    space.play(FALLS_DOWN, what[Pos].at, EARSHOT);
     if what.has(Body) {
         let_go(what);
         what[Body].push = vec(0.0, 0.0, 0.0);
@@ -131,7 +132,7 @@ fn burn_on(who: Entity) {
     let left = who[Body].burns - 8;
     if left <= 0 { return; }
     for (other: Entity, pos: Pos, body: mut Body) {
-        if other != who && body.foe && body.burns == 0 && flat(pos.at - who[Pos].at).length() < 3.6 { body.burns = left; }
+        if other != who && body.foe && body.burns == 0 && are_near(pos.at, who[Pos].at, 3.6) { body.burns = left; }
     }
 }
 
@@ -139,7 +140,7 @@ fn burn_on(who: Entity) {
 fn perish(who: Entity) {
     if who == hero { hero_sinks(); return; }
     puff(who[Pos].at + vec(0.0, 2.0, 0.0));
-    space.play(GIVES_UP, heard(who[Pos].at), EARSHOT);
+    space.play(GIVES_UP, who[Pos].at, EARSHOT);
     tally.sent_off += 1;
     if who.has(Bandit) { lose_coin(who[Pos].at); }
     leave_mark(who);

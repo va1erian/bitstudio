@@ -1,14 +1,14 @@
-// What the buttons are called on a keyboard.
+// The buttons on a keyboard: which one does what, and its picture in gfx/keys.png.
+
+fn strikes() -> bool { pad.pressed.b }
+fn kindles() -> bool { pad.pressed.c }
+
+let KEY_ACTS: u16 = 0;
+let KEY_STRIKES: u16 = 1;
+let KEY_KINDLES: u16 = 2;
+let KEY_WATCHES: u16 = 3;
+let KEY_GUARDS: u16 = 4;
 
 let BUTTON_START: text = "Press Enter";
 let BUTTON_SIGN: text = "Z: sign";
 let BUTTON_NUMBER: text = "Left and right change it, with Q or E by a hundred. Up and down: the other contract.";
-let OFFER_THROW: text = "C and a direction: throw";
-let OFFER_PUT: text = "C and a direction: throw. C alone: put down";
-let OFFER_LIFT: text = "C: lift";
-let OFFER_EAT: text = "C: eat";
-let OFFER_GIVE: text = "Hold C: give a flame";
-let OFFER_TAKE: text = "C: take the flame";
-let OFFER_OPEN: text = "C: open";
-let OFFER_GRAB: text = "X: guard.  C: grab, which beats a guard";
-let OFFER_STRIKE: text = "Z: strike";

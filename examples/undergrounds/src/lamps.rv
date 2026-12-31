@@ -68,7 +68,7 @@ fn take_flame(e: Entity) {
     e[Lamp].burns = Burns::Empty;
     empty_brazier(e[Lamp].mark);
     flames += 1;
-    space.play(FLARES, heard(e[Pos].at), EARSHOT);
+    space.play(FLARES, e[Pos].at, EARSHOT);
 }
 
 fn empty_brazier(mark: u8) { use_mark(mark); }
@@ -92,7 +92,8 @@ fn place_to_wake() -> u16 {
     found
 }
 
-// The light of the region, the lantern, and the three fires that are nearest.
+// The light of the region, the lantern, and the two fires that are nearest, one of which can be a Warden. With a fourth lamp each corner of a room costs a
+// PlayStation twice as much.
 fn shine() {
     if turned && dusk > DUSK && game.ticks % 12 == 0 { dusk -= 1; }
     let light = game.light;
@@ -101,12 +102,15 @@ fn shine() {
         sun = now;
         space.light(vec(0.25, -0.8, 0.55), LIGHTS[now], SHADES[now]);
     }
-    if light == 0 { return; }
+    if light == 0 || !screen.shows { return; }
     // It flickers a little, and is wider with more flames.
     let reach = 13.0 + flames as fix * 3.0 + ((screen.ticks / 5 % 3) as fix) * 0.3;
     space.lamp(hero[Pos].at + vec(0.0, 5.0, 0.0), reach, FLAMES[light]);
     let mut last: fix = -1.0;
-    for n in 0..3 {
+    let stove = warden.who != none && warden.who.alive();
+    // What burns behind the bars of a Warden.
+    if stove { space.lamp(warden.who[Pos].at + vec(0.0, 5.0, 5.0).turned(warden.who[Turn].yaw), 17.0, EMBERS[light]); }
+    for n in 0..if stove { 1 } else { 2 } {
         let next = nearest_fire(last);
         if next == none { break; }
         last = far_from_view(next[Pos].at);
@@ -120,7 +124,7 @@ fn shine() {
     }
 }
 
-fn far_from_view(at: vec) -> fix { flat(at - looked_at).length() }
+fn far_from_view(at: vec) -> fix { flat(at - hero[Pos].at).length() }
 
 // The nearest fire that is farther away than the last one.
 fn nearest_fire(last: fix) -> Entity {

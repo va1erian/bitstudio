@@ -1,0 +1,7 @@
+# Made by tools/undergrounds_game/moves.py.
+part core models/slime_far/core.mesh 0 0.936 0
+part bone models/slime_far/bone.mesh 0.36 1.512 -0.144
+part drop models/slime_far/drop.mesh 0 0 0
+part eyes models/slime_far/eyes.mesh 0 1.872 0 on=drop
+
+moves models/slime.figure

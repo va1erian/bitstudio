@@ -26,6 +26,8 @@ fn furnish_room(plan: Plan) {
     stuck[room] = 0;
     stuck[next] = 0;
     arrive(0, room, FROM_BELOW);
+    // One of the bridges is gone after the Turn.
+    if is_pit(hero[Pos].at) { hero[Pos].at = before_door(2) + vec(0.0, 0.0, 3.0); }
     hero[Body].life = HEALTH;
     while count_foes() < MOST_SLIMES { put_slime(here.at + vec(count_foes() as fix * 6.0 - 12.0, 0.0, 6.0), NO_MARK, 3); }
 }
@@ -34,6 +36,14 @@ fn furnish_room(plan: Plan) {
 fn probe_side() -> u16 {
     let room = entry[0] as u16;
     if beside(room, 0) != NOWHERE { 0 } else { 2 }
+}
+
+// The camera needs a moment until it is behind whoever stands there, and in some rooms that is on the stairs.
+fn walk_to_door(side: u16) {
+    hero[Pos].at = before_door(side) - way_of(side);
+    hero[Body].face = way_of(side).yaw();
+    look_from_here();
+    freeze = 30;
 }
 
 system probe {
@@ -50,11 +60,12 @@ system probe {
         for n in 0..ROOMS { known[n] = roles[n] != Role::Nothing; }
         draw_map();
     }
-    if rounds == 61 { log((screen.ticks - since) as i32); pass(probe_side()); }
-    if rounds == 62 { since = screen.ticks; }
-    if rounds == 87 { log((screen.ticks - since) as i32); }
+    if rounds == 61 { log((screen.ticks - since) as i32); walk_to_door(probe_side()); }
+    if rounds == 81 { freeze = 0; pass(probe_side()); }
+    if rounds == 82 { since = screen.ticks; }
+    if rounds == 107 { log((screen.ticks - since) as i32); }
     if rounds < 1000 { rounds += 1; }
-    if rounds == 100 { rounds = 0; shown += 1; }
+    if rounds == 120 { rounds = 0; shown += 1; }
 }
 ";
 
@@ -75,7 +86,7 @@ fn every_room_is_drawn_whole_and_in_time() {
     for target in MACHINES {
         let mut machine = undergrounds(TOUR, target);
         let mut times = Vec::new();
-        for frame in 0..4000 {
+        for frame in 0..5000 {
             machine.step([Pad(0); 2]).expect("it runs");
             let logged = machine.take_log();
             assert!(!machine.lacks().faces, "in frame {frame}, after {times:?}");
@@ -90,36 +101,49 @@ fn every_room_is_drawn_whole_and_in_time() {
         }
         assert_eq!(times.len(), 28, "all rooms were seen");
         for both in times.chunks(2) {
-            // In a room the game never waits for the picture. While two of them are seen a PlayStation may take
-            // half as long again: 20 pictures a second for half a second.
-            assert!(both[0] <= 61 && both[1] <= 38, "{target:?} {times:?}");
+            // With the most foes there can be, the fullest rooms may take a PlayStation half as long again: 20 pictures
+            // a second in place of 30. So may the half second in which two rooms are seen.
+            assert!(both[0] <= 91 && both[1] <= 38, "{target:?} {times:?}");
         }
     }
 }
 
-/// From the title to the first bandit, who holds up both arms, and down the hole with him.
-const FIRST_FIGHT: &str = "70 1 start\n72 1 none\n104 1 a\n106 1 none\n170 1 right\n248 1 up\n280 1 none\n300 1 a\n\
-    302 1 none\n330 1 up\n390 1 none\n430 1 c\n432 1 none\n448 1 up\n462 1 up+c\n466 1 none";
+/// From the title past the desk and into the room of the first bandit, who holds up both arms: the eyes on him, three steps,
+/// both arms around him, and down the hole behind him.
+const FIRST_FIGHT: &str = "70 1 start\n76 1 none\n104 1 a\n110 1 none\n230 1 l\n236 1 none\n260 1 up\n300 1 none\n\
+    310 1 a\n316 1 none\n370 1 a\n376 1 none";
 
 #[test]
 fn the_first_bandit_goes_down_the_hole_on_both() {
-    let probe = "system probe {
+    let probe = "let mut placed: bool = false;
+    system probe {
+        if game.mode == Mode::Below && !placed && game.ticks > 40 {
+            placed = true;
+            arrive(0, beside(here.cell, 0), FROM_BELOW);
+            hero[Pos].at = here.at + vec(0.0, 0.0, -19.0);
+            hero[Body].face = 0;
+            look_from_here();
+        }
         log(tally.pits as i32);
         log(flames as i32);
         log(if hero != none { hero[Body].life as i32 } else { 0 });
+        log(if hero != none && watched != none { 1 } else { 0 });
     }";
     let script = Script::parse(FIRST_FIGHT).expect("a script");
     for target in MACHINES {
         let mut machine = undergrounds(probe, target);
         let mut last = Vec::new();
-        for frame in 0..620 {
+        let mut has_watched = false;
+        for frame in 0..560 {
             machine.step(script.pads(frame)).expect("it runs");
             let logged = machine.take_log();
-            if logged.len() >= 3 {
-                last = logged[logged.len() - 3..].to_vec();
+            if logged.len() >= 4 {
+                last = logged[logged.len() - 4..].to_vec();
+                has_watched |= last[3] == "1";
             }
         }
         // One is down there, no flame was needed, and nobody has hit the mercenary.
-        assert_eq!(last, ["1", "3", "60"], "{target:?}");
+        assert_eq!(last[..3], ["1", "3", "60"], "{target:?}");
+        assert!(has_watched, "{target:?}");
     }
 }

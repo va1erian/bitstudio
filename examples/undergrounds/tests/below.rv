@@ -38,7 +38,7 @@ test "the clock comes back from a hole" {
     hero[Body].holds = clock;
     wait(3);
     hold(up);
-    press(c);
+    press(a);
     wait(4);
     release(up);
     wait(100);
@@ -63,9 +63,9 @@ fn stand_at_lamp(skip: u16) -> Entity {
 }
 
 fn give_here() {
-    hold(c);
+    hold(a);
     wait(40);
-    release(c);
+    release(a);
     wait(2);
 }
 
@@ -74,7 +74,7 @@ test "a given flame heals and burns for good, and a lent one is out after the Tu
     hero[Body].life = 20;
     let one = stand_at_lamp(0);
     // A short press gives nothing.
-    press(c);
+    press(a);
     wait(40);
     expect(one[Lamp].burns == Burns::Cold);
     give_here();
@@ -83,9 +83,7 @@ test "a given flame heals and burns for good, and a lent one is out after the Tu
     expect(flames == FIRST_FLAMES - 1);
     let two = stand_at_lamp(1);
     hero[Body].face = 0;
-    hold(l);
-    press(a);
-    release(l);
+    press(c);
     wait(50);
     expect(two[Lamp].burns == Burns::Lent);
     run(the_turn);
@@ -234,5 +232,22 @@ test "whoever is on the stairs home is not taken any more" {
     release(up);
     expect(game.mode == Mode::Receipt);
     expect(tally.done);
+    expect(tally.caught == 0);
+}
+
+test "nobody is taken while the Warden is shown for the first time" {
+    arena(Plan::Hearth);
+    warden.told = false;
+    warden_here(24.0);
+    expect(scene.on && shot.on);
+    let at = hero[Pos].at;
+    hold(up);
+    wait(60);
+    expect(shot.on);
+    expect(hero[Pos].at == at);
+    release(up);
+    wait(52);
+    expect(!scene.on && !shot.on);
+    expect(warden.told);
     expect(tally.caught == 0);
 }

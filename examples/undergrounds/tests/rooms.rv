@@ -10,7 +10,7 @@ fn check_plan(plan: Plan, after_turn: bool) {
     solved[here.room] = false;
     for from in 0..SIDES {
         measure(door_cell(from));
-        for to in 0..SIDES { expect(far_off[door_cell(to)] != FAR); }
+        for to in 0..SIDES { expect(far_off[door_cell(to)] != UNSEEN); }
     }
     // Whatever can be picked up or lit has a cell beside it that one can stand on.
     for letter in 0..LAMPS_AND_MORE.len() {
@@ -24,10 +24,10 @@ fn check_plan(plan: Plan, after_turn: bool) {
 }
 
 fn is_beside_way(cell: u16) -> bool {
-    if far_off[cell] != FAR { return true; }
+    if far_off[cell] != UNSEEN { return true; }
     for side in 0..SIDES {
         let other = neighbour(cell, side);
-        if other != ON_PLAN && far_off[other] != FAR { return true; }
+        if other != ON_PLAN && far_off[other] != UNSEEN { return true; }
     }
     false
 }

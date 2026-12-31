@@ -1,0 +1,55 @@
+texture cellar_wall gfx/cellar_wall.png
+point p0 -11 1.6 0
+point p1 -9 1.6 0
+point p2 -9 -3.2 0
+point p3 -11 -3.2 0
+point p4 -9 -8 0
+point p5 -11 -8 0
+point p6 -5 1.6 0
+point p7 -5 -3.2 0
+point p8 -5 -8 0
+point p9 -1 1.6 0
+point p10 -1 -3.2 0
+point p11 -1 -8 0
+point p12 3 1.6 0
+point p13 3 -3.2 0
+point p14 3 -8 0
+point p15 7 1.6 0
+point p16 7 -3.2 0
+point p17 7 -8 0
+point p18 11 1.6 0
+point p19 11 -3.2 0
+point p20 11 -8 0
+point p21 15 1.6 0
+point p22 15 -3.2 0
+point p23 15 -8 0
+point p24 -15 1.6 0
+point p25 -11 0.6 0
+point p26 -15 0.6 0
+point p27 -15 8 0
+point p28 -7 8 0
+point p29 -7 1.6 0
+point p30 1 8 0
+point p31 1 1.6 0
+point p32 9 8 0
+point p33 9 1.6 0
+point p34 15 8 0
+face p0:24,0:#f2f2f2 p1:35,0:#f2f2f2 p2:35,20:#f2f2f2 p3:24,20:#f2f2f2 texture=cellar_wall
+face p3:24,20:#f2f2f2 p2:35,20:#f2f2f2 p4:35,39:#737373 p5:24,39:#737373 texture=cellar_wall
+face p1:36,0:#f2f2f2 p6:47,0:#f2f2f2 p7:47,20:#f2f2f2 p2:36,20:#f2f2f2 texture=cellar_wall
+face p2:36,20:#f2f2f2 p7:47,20:#f2f2f2 p8:47,39:#737373 p4:36,39:#737373 texture=cellar_wall
+face p6:12,0:#f2f2f2 p9:35,0:#f2f2f2 p10:35,20:#f2f2f2 p7:12,20:#f2f2f2 texture=cellar_wall
+face p7:12,20:#f2f2f2 p10:35,20:#f2f2f2 p11:35,39:#737373 p8:12,39:#737373 texture=cellar_wall
+face p9:36,0:#f2f2f2 p12:47,0:#f2f2f2 p13:47,20:#f2f2f2 p10:36,20:#f2f2f2 texture=cellar_wall
+face p10:36,20:#f2f2f2 p13:47,20:#f2f2f2 p14:47,39:#737373 p11:36,39:#737373 texture=cellar_wall
+face p12:12,0:#f2f2f2 p15:35,0:#f2f2f2 p16:35,20:#f2f2f2 p13:12,20:#f2f2f2 texture=cellar_wall
+face p13:12,20:#f2f2f2 p16:35,20:#f2f2f2 p17:35,39:#737373 p14:12,39:#737373 texture=cellar_wall
+face p15:36,0:#f2f2f2 p18:47,0:#f2f2f2 p19:47,20:#f2f2f2 p16:36,20:#f2f2f2 texture=cellar_wall
+face p16:36,20:#f2f2f2 p19:47,20:#f2f2f2 p20:47,39:#737373 p17:36,39:#737373 texture=cellar_wall
+face p18:12,0:#f2f2f2 p21:35,0:#f2f2f2 p22:35,20:#f2f2f2 p19:12,20:#f2f2f2 texture=cellar_wall
+face p19:12,20:#f2f2f2 p22:35,20:#f2f2f2 p23:35,39:#737373 p20:12,39:#737373 texture=cellar_wall
+face p24:0,0:#f2f2f2 p0:23,0:#f2f2f2 p25:23,4:#f2f2f2 p26:0,4:#f2f2f2 texture=cellar_wall
+face p27:#000000 p28:#000000 p29:#6a3c27 p24:#6a3c27
+face p28:#000000 p30:#000000 p31:#6a3c27 p29:#6a3c27
+face p30:#000000 p32:#000000 p33:#6a3c27 p31:#6a3c27
+face p32:#000000 p34:#000000 p21:#6a3c27 p33:#6a3c27

@@ -1,106 +1,196 @@
-"""How everybody moves. A pose snaps, holds, and goes on, as clay figures do. A part has
-(yaw, pitch, roll) and perhaps how far it is moved; an arm that is pitched by -90 points ahead.
-The times are those of `src/acts.rv`: a blow lands where its pose does.
+"""What people do beside walking: blows, throws, tumbles. Each movement is a few keys that a smooth line goes
+through, and it has the parts that a drawn one has: the body winds up, the hips go first, the arm follows,
+and it goes on for a moment after it has landed. The ticks at which blows land are those of `src/acts.rv`.
 """
 
 import math
 
+import numpy as np
+
+from bones import turn
+from people import HERO, REST, Move, keyed
 from shapes import GAME
 
-PERSON = """\
-part body   models/{name}/body.mesh   0 2.35 0
-part head   models/{name}/head.mesh   0 1.4 0       on=body
-part left   models/{name}/arm.mesh    -1.95 0.75 0  on=body
-part right  models/{name}/arm.mesh    1.95 0.75 0   on=body
-part leg    models/{name}/leg.mesh    -0.66 1.62 0
-part foot   models/{name}/leg.mesh    0.66 1.62 0
-"""
+import beasts
+import gaits
 
-# How arms hang, and what else is not at rest in a pose.
-HANG = {"left": (0, -8, -14), "right": (0, -8, 14)}
+# Both arms up, one foot ahead.
+READY = {"hips": (0, -0.42, 0, -28, 6, 0), "chest": (6, 8, 0), "head": (0, 2, 0), "foot_l": (0.05, 0, 0.75, 0, 0), "foot_r": (0.15, 0, -0.65, 6, 34),
+         "hand_l": (0.62, -0.42, 1.35, 0.5), "hand_r": (0.58, -0.62, 1.0, 0.5)}
+OVER = {"hand_l": (0.95, 1.72, 0.25, 1.0), "hand_r": (0.95, 1.72, 0.25, 1.0)}
+APART = {"foot_l": (0.12, 0, 0.35, 0, 8), "foot_r": (0.12, 0, -0.35, 0, 16)}
 
 
-def pose(ticks: int, **parts) -> str:
-    said = [f"{name}={'off' if turn == 'off' else ','.join(f'{round(n, 2):g}' for n in turn)}" for name, turn in {**HANG, **parts}.items()]
-    return "  ".join([f"pose {ticks}", *said])
+def aimed(pose: dict, **hands) -> dict:
+    """With hands that are said as (x, y, z, out) in the figure, whichever way its chest has turned: a fist lands
+    straight ahead. `x` is to the right for both."""
+    said = {**REST, **pose}
+    chest = turn(*said["hips"][3:]) @ turn(*said["chest"])
+    made = dict(pose)
+    for name, (x, y, z, out) in hands.items():
+        own = chest.T @ np.array([x, y, z])
+        # `y` of a hand counts from the shoulders, and so does this place.
+        made[name] = (float(own[0]) * (-1 if name == "hand_l" else 1), float(own[1]), float(own[2]), out)
+    return made
 
 
-def low(by: float, pitch: float = 0, yaw: float = 0, ahead: float = 0) -> tuple:
-    """A body that is lowered, leans ahead and is turned."""
-    return (yaw, pitch, 0, 0, -by, ahead)
+def but(pose: dict, **changes) -> dict:
+    return {**pose, **changes}
 
 
-def walk(name: str, ticks: int, swing: float, lean: float, arms=None) -> list[str]:
-    lines = [f"move {name}"]
-    for step in range(6):
-        way = math.sin(2 * math.pi * step / 6)
-        up = 0.12 * abs(math.cos(2 * math.pi * step / 6))
-        rise = [max(0.0, math.cos(2 * math.pi * step / 6 + side)) * 0.35 for side in (0, math.pi)]
-        held = arms or {"left": (0, swing * way, -12), "right": (0, -swing * way, 12)}
-        lines.append(pose(ticks, body=(0, lean, 2 * way, 0, up, 0), leg=(0, -swing * way, 0, 0, rise[0], -0.55 * way * swing / 30),
-                          foot=(0, swing * way, 0, 0, rise[1], 0.55 * way * swing / 30), **held))
-    return lines
-
-
-WIDE = {"leg": (0, 0, 0, -0.15, 0, 0.5), "foot": (0, 0, 0, 0.15, 0, -0.5)}
-OVER = {"left": (0, -165, 8), "right": (0, -165, -8)}
-
-
-def people() -> list[str]:
-    """What all people can do; the hero and the bandits share it."""
-    say = lambda name, *poses: [f"move {name}", *poses, ""]
+def resting() -> list[Move]:
+    calm = {"hips": (0.06, -0.10, 0, -6, 1, 1), "chest": (3, 2, -1), "foot_l": (0.02, 0, 0.18, 0, 8), "foot_r": (0.06, 0, -0.16, 0, 18)}
+    deep = but(calm, hips=(0.07, -0.13, 0, -6, 1, 1), chest=(3, -2, -1), hand_l=(1.38, -2.04, 0.36, 0.45), hand_r=(1.38, -2.04, 0.36, 0.45), head=(0, -2, 0))
+    aside = but(calm, hips=(-0.05, -0.12, 0, 5, 1, -1), chest=(-2, 1, 1), head=(16, 1, 0))
+    up = but(READY, hips=(0, -0.36, 0.03, -28, 6, 0), hand_l=(0.62, -0.36, 1.38, 0.5), hand_r=(0.58, -0.54, 1.02, 0.5))
+    held = {"hips": (0, -0.2, 0, 0, -3, 0), "chest": (0, -4, 0), "head": (0, -6, 0), **APART}
     return [
-        *say("stand", pose(34), pose(34, body=(0, 0, 0, 0, -0.08, 0))),
-        *walk("walk", 5, 30, 4), "", *walk("run", 4, 44, 12), "",
-        *walk("carry", 6, 22, -4, OVER), "",
-        *say("hold", pose(34, **OVER), pose(34, body=(0, 0, 0, 0, -0.08, 0), **OVER)),
-        # Both arms in front: a guard.
-        *say("guard", pose(8, body=low(0.2, 6), left=(38, -112, 0), right=(-38, -112, 0), **WIDE),
-             pose(8, body=low(0.24, 6), left=(38, -110, 0), right=(-38, -110, 0), **WIDE)),
-        # One arm back: a strike comes. The whole body says so.
-        *say("tell_strike once", pose(6, body=low(0.1, 0, 20), right=(0, 40, 30), left=(0, -50, -10), **WIDE),
-             pose(60, body=low(0.3, -8, 46), right=(0, 78, 34), left=(0, -70, -10), **WIDE)),
-        # Two open arms: a grab.
-        *say("tell_grab once", pose(6, body=low(0, -4), left=(0, -70, -60), right=(0, -70, 60), **WIDE),
-             pose(60, body=low(0.1, -10), left=(0, -92, -84), right=(0, -92, 84), **WIDE)),
-        *say("strike once", pose(4, body=low(0.15, 0, 34), right=(0, 50, 24), left=(0, -40, -10), **WIDE),
-             pose(4, body=low(0.2, 6, 8), right=(0, -40, 14), left=(0, -20, -10), **WIDE),
-             pose(8, body=low(0.3, 16, -34, 0.5), right=(18, -96, 0), left=(0, 34, -20), **WIDE),
-             pose(30, body=low(0.15, 8, -16), right=(0, -50, 10), left=(0, 14, -14), **WIDE)),
-        *say("strike_left once", pose(4, body=low(0.15, 0, -34), left=(0, 50, -24), right=(0, -40, 10), **WIDE),
-             pose(4, body=low(0.2, 6, -8), left=(0, -40, -14), right=(0, -20, 10), **WIDE),
-             pose(8, body=low(0.3, 16, 34, 0.5), left=(-18, -96, 0), right=(0, 34, 20), **WIDE),
-             pose(30, body=low(0.15, 8, 16), left=(0, -50, -10), right=(0, 14, 14), **WIDE)),
-        *say("push once", pose(6, body=low(0.3, -10), left=(0, 30, -10), right=(0, 30, 10), **WIDE),
-             pose(6, body=low(0.4, 4), left=(0, -30, -4), right=(0, -30, 4), **WIDE),
-             pose(12, body=low(0.4, 24, 0, 0.8), left=(-8, -98, 0), right=(8, -98, 0), **WIDE),
-             pose(30, body=low(0.2, 10), left=(0, -46, -6), right=(0, -46, 6), **WIDE)),
-        *say("stoke once", pose(8, body=low(0.3, -6, 40), right=(0, -150, 20), left=(0, -40, -20), **WIDE),
-             pose(18, body=low(0.5, -14, 60), right=(0, -190, 20), left=(0, -60, -20), **WIDE),
-             pose(12, body=low(0.7, 34, -40, 0.9), right=(0, -70, 0), left=(0, 50, -30), **WIDE),
-             pose(30, body=low(0.4, 20, -24), right=(0, -40, 6), left=(0, 20, -20), **WIDE)),
-        *say("grab once", pose(6, body=low(0.1, -4), left=(0, -70, -50), right=(0, -70, 50), **WIDE),
-             pose(6, body=low(0.2, 10, 0, 0.3), left=(0, -88, -24), right=(0, -88, 24), **WIDE),
-             pose(30, body=low(0.3, 18, 0, 0.6), left=(14, -92, 0), right=(-14, -92, 0), **WIDE)),
-        *say("keep", pose(10, body=low(0.2, 4), left=(10, -92, 0), right=(-10, -92, 0), **WIDE),
-             pose(10, body=low(0.26, 2), left=(10, -96, 0), right=(-10, -96, 0), **WIDE)),
-        *say("throw once", pose(10, body=low(0.3, -16, 50), left=(0, -120, 0), right=(0, -120, 0), **WIDE),
-             pose(30, body=low(0.4, 26, -40, 0.5), left=(0, -70, 10), right=(0, -70, -10), **WIDE)),
-        *say("lift once", pose(8, body=low(0.9, 40), left=(0, -70, 0), right=(0, -70, 0)),
-             pose(8, body=low(0.5, 20), left=(0, -100, 0), right=(0, -100, 0)), pose(60, **OVER)),
-        *say("give once", pose(6, body=low(0, 4), left=(0, -70, -6)), pose(60, body=low(0, 10, -10, 0.3), left=(0, -120, 0))),
-        *say("step once", pose(8, body=low(0.6, 0, 0), leg=(0, 0, 0, -0.5, 0, 0), foot=(0, 0, 0, 0.5, 0, 0), left=(0, -30, -40), right=(0, -30, 40)),
-             pose(30, body=low(0.3, 4))),
-        *say("hurt once", pose(8, body=low(0.1, -26), left=(0, -50, -50), right=(0, -50, 50), **WIDE), pose(40, body=low(0.1, -10), **WIDE)),
-        *say("held", pose(5, body=low(0, -14, 10), left=(0, -30, -70), right=(0, -30, 70), leg=(0, 24, 0), foot=(0, -24, 0)),
-             pose(5, body=low(0, -14, -10), left=(0, -60, -50), right=(0, -60, 50), leg=(0, -24, 0), foot=(0, 24, 0))),
-        *say("fly", pose(4, body=(0, -80, 0, 0, 0.3, 0), left=(0, -150, -30), right=(0, -150, 30), leg=(0, -80, 0, 0, 0.7, 1.7), foot=(0, -60, 0, 0, 0.7, 1.7)),
-             pose(4, body=(30, -96, 0, 0, 0.4, 0), left=(0, -120, -60), right=(0, -120, 60), leg=(0, -60, 0, 0, 0.7, 1.7), foot=(0, -80, 0, 0, 0.7, 1.7))),
-        *say("down once", pose(60, body=(0, -88, 0, 0, -1.0, 0), left=(0, -20, -60), right=(0, -20, 60), leg=(0, -84, 0, 0, -0.6, 1.9), foot=(0, -84, 0, 0, -0.6, 1.9))),
-        *say("sit", pose(20, body=(0, -6, 6, 0, -1.2, 0), leg=(0, -80, 0, -0.1, -0.5, 1.2), foot=(0, -80, 0, 0.1, -0.5, 1.2)),
-             pose(20, body=(0, -6, -6, 0, -1.2, 0), leg=(0, -80, 0, -0.1, -0.5, 1.2), foot=(0, -80, 0, 0.1, -0.5, 1.2))),
-        *say("rise once", pose(8, body=low(1.0, 30)), pose(30, body=low(0.5, 16))),
-        *say("wave", pose(10, right=(0, -160, 20)), pose(10, right=(0, -160, 44))),
+        keyed("stand", (0, calm), (44, deep), (96, calm), (130, aside), (170, aside), (200, calm), step=6, loop=True),
+        keyed("ready_stand", (0, READY), (18, up), (36, READY), step=4, loop=True),
+        keyed("hold", (0, {**held, **OVER}), (30, {**held, **OVER, "hips": (0, -0.27, 0, 0, -3, 0)}), (60, {**held, **OVER}), step=5, loop=True),
+    ]
+
+
+def guarding() -> list[Move]:
+    # Both arms crossed in front of the face, behind them somebody who is small.
+    low = {"hips": (0, -0.72, -0.1, -20, 10, 0), "chest": (8, 14, 0), "head": (0, 8, 0), "foot_l": (0.12, 0, 0.8, 0, 4), "foot_r": (0.22, 0, -0.75, 10, 36),
+           "hand_l": (0.02, 0.22, 1.35, 0.9), "hand_r": (0.12, 0.05, 1.55, 0.9)}
+    return [
+        keyed("guard", (0, low), (14, but(low, hips=(0, -0.77, -0.1, -20, 10, 0))), (28, low), step=4, loop=True),
+        keyed("stopped", (0, low), (3, but(low, hips=(0, -0.95, -0.55, -20, -2, 0), chest=(8, 4, 0), hand_l=(0.0, 0.3, 1.0, 0.9), hand_r=(0.1, 0.1, 1.2, 0.9))),
+              (14, low), step=2),
+    ]
+
+
+def striking() -> list[Move]:
+    wound = but(READY, hips=(0, -0.55, -0.25, 34, 2, 0), chest=(26, 2, 0), hand_r=(1.35, -0.55, -0.75, 0.9), hand_l=(0.55, -0.3, 1.45, 0.4))
+    landed = {"hips": (0, -0.62, 0.55, -30, 12, 0), "chest": (-26, 6, 0), "head": (0, 4, 0), "foot_l": (0.1, 0, 1.25, 0, 0), "foot_r": (0.2, 0, -0.75, 34, 14),
+              "hand_l": (0.85, -0.75, 0.5, 0.7)}
+    beyond = aimed(but(landed, hips=(0, -0.66, 0.62, -38, 14, 0), chest=(-30, 8, 0)), hand_r=(-0.35, -0.2, 3.05, 0.5))
+    landed = aimed(landed, hand_r=(0.05, 0.05, 3.2, 0.5))
+    # The left one comes from the side, with the elbow as high as the fist.
+    hooked = but(landed, hips=(0, -0.70, 0.55, 30, 12, 0), chest=(30, 6, 0), foot_l=(0.1, 0, 1.25, 20, -30), hand_r=(0.8, -0.55, 0.8, 0.7))
+    round_ = aimed(but(hooked, hips=(0, -0.72, 0.6, 44, 14, 0), chest=(38, 6, 0)), hand_l=(1.3, 0.0, 2.35, 1.0))
+    hooked = aimed(hooked, hand_l=(0.25, 0.2, 2.85, 1.0))
+    # A kick, straight ahead, with the whole hip behind it.
+    drawn = {"hips": (0, -0.25, 0.05, -14, -6, 0), "chest": (-6, 8, 0), "head": (0, 4, 0), "foot_l": (0, 0, 0.35, 0, 14), "foot_r": (-0.2, 2.35, 0.9, -8, 0),
+             "hand_l": (0.8, -0.5, 1.2, 0.6), "hand_r": (0.95, -0.7, 0.85, 0.6)}
+    kicked = but(drawn, hips=(0, -0.30, 0.55, -30, -24, 0), chest=(-8, -4, 0), foot_l=(0, 0, 0.35, 14, 40), foot_r=(-0.35, 3.3, 3.45, -58, 0),
+                 hand_l=(1.25, -0.8, 0.5, 0.8), hand_r=(1.4, -1.0, -0.4, 0.8))
+    return [
+        keyed("tell_strike", (0, READY), (9, but(wound, hips=(0, -0.7, -0.45, 44, -2, 0), chest=(32, -4, 0), hand_r=(1.45, -0.1, -0.95, 1.0))),
+              (24, but(wound, hips=(0, -0.78, -0.5, 48, -3, 0), chest=(34, -5, 0), hand_r=(1.45, 0.02, -1.05, 1.0)))),
+        keyed("tell_grab", (0, READY), (9, {"hips": (0, -0.55, -0.2, 0, 4, 0), "chest": (0, -8, 0), "hand_l": (2.2, 0.35, 0.8, 0.9), "hand_r": (2.2, 0.35, 0.8, 0.9), **APART}),
+              (24, {"hips": (0, -0.75, -0.25, 0, 8, 0), "chest": (0, -6, 0), "hand_l": (2.3, 0.5, 0.7, 0.9), "hand_r": (2.3, 0.5, 0.7, 0.9), **APART})),
+        keyed("strike", (0, READY), (4, wound), (8, landed), (11, beyond), (18, but(READY, hips=(0, -0.5, 0.3, -36, 8, 0), chest=(-10, 8, 0)))),
+        keyed("strike_left", (0, but(beyond, hand_l=(1.3, -0.4, -0.5, 1.0), chest=(-46, 8, 0))), (4, but(landed, hand_l=(1.55, -0.15, -0.35, 1.0), chest=(-50, 6, 0))),
+              (8, hooked), (11, round_), (18, but(READY, hips=(0, -0.5, 0.2, 10, 8, 0)))),
+        keyed("push", (0, READY), (7, drawn), (12, kicked), (15, kicked), (23, but(drawn, foot_r=(-0.1, 1.2, 1.3, 0, 0))),
+              (34, but(READY, foot_l=(0.05, 0, -0.35, 6, 14), foot_r=(0.1, 0, 0.75, 0, 4), hips=(0, -0.42, 0, 20, 6, 0)))),
+        stoke(),
+    ]
+
+
+def stoke() -> Move:
+    """The lantern on its chain, once around over the head and down with all one has."""
+    back = {"hips": (0, -0.6, -0.4, 50, -4, 0), "chest": (30, -10, 0), "head": (0, 0, 0), "foot_l": (0.1, 0, 0.9, 0, 0), "foot_r": (0.2, 0, -0.9, 10, 44),
+            "hand_l": (0.75, 0.0, 1.35, 0.6), "hand_r": (1.5, 0.7, -0.8, 0.9), "lantern": (1.4, 4.0, -1.6)}
+    high = but(back, hips=(0, -0.05, 0, 10, -8, 0), chest=(6, -14, 0), hand_r=(0.7, 2.05, 0.1, 0.8), hand_l=(1.2, 0.2, 1.2, 0.7), lantern=(-0.6, 8.8, -1.2))
+    down = aimed({"hips": (0, -1.15, 0.7, -32, 24, 0), "chest": (-22, 24, 0), "head": (0, 14, 0), "foot_l": (0.12, 0, 1.6, 0, 0), "foot_r": (0.2, 0, -1.0, 44, 20),
+                  "hand_l": (1.5, -0.8, -0.3, 0.9), "lantern": (0.2, 0.9, 5.0)}, hand_r=(0.2, -1.0, 2.6, 0.5))
+    return keyed("stoke", (0, but(READY, lantern=(1.0, 2.2, 0.6))), (10, back), (16, but(back, hand_r=(1.6, 1.4, -0.6, 0.9), lantern=(2.2, 6.6, -1.8))), (21, high),
+                 (26, down), (33, but(down, hips=(0, -1.2, 0.75, -44, 26, 0), lantern=(-0.5, 1.1, 4.7))), (50, but(READY, lantern=(0.6, 2.4, 1.2))))
+
+
+def holding() -> list[Move]:
+    out = {"hips": (0, -0.55, 0.4, 0, 12, 0), "chest": (0, 12, 0), "head": (0, 0, 0), "foot_l": (0.1, 0, 1.1, 0, 0), "foot_r": (0.18, 0, -0.8, 26, 14)}
+    lifts = {"hips": (0, -0.85, 0.1, 0, 14, 0), "chest": (0, 14, 0), "hand_l": (0.8, -0.3, 1.6, 0.8), "hand_r": (0.8, -0.3, 1.6, 0.8), **APART}
+    stoops = {"hips": (0, -1.75, -0.5, 0, 34, 0), "chest": (0, 34, 0), "head": (0, 30, 0), "hand_l": (0.85, -1.75, 1.35, 0.8), "hand_r": (0.85, -1.75, 1.35, 0.8),
+              "foot_l": (0.35, 0, 0.35, 0, 14), "foot_r": (0.35, 0, -0.5, 14, 20)}
+    swung = {"hips": (0, -0.7, -0.3, 0, -10, 0), "chest": (0, -22, 0), "head": (0, 0, 0), "hand_l": (0.9, 1.5, -0.7, 1.0), "hand_r": (0.9, 1.5, -0.7, 1.0), **APART}
+    gone = {**out, "hips": (0, -0.75, 0.75, 0, 24, 0), "chest": (0, 30, 0), "head": (0, 6, 0), "hand_l": (0.8, 0.0, 1.95, 0.6), "hand_r": (0.8, 0.0, 1.95, 0.6)}
+    return [
+        keyed("grab", (0, READY), (5, {**out, "hips": (0, -0.5, 0, 0, 2, 0), "hand_l": (1.9, 0.1, 1.0, 0.9), "hand_r": (1.9, 0.1, 1.0, 0.9)}),
+              (12, {**out, "hand_l": (0.35, -0.1, 2.1, 0.7), "hand_r": (0.35, -0.1, 2.1, 0.7)}), (20, {**out, "hand_l": (0.3, -0.2, 2.0, 0.7), "hand_r": (0.3, -0.2, 2.0, 0.7)}), (32, READY)),
+        # Whoever is held is heaved up over the head.
+        keyed("heave", (0, {**out, "hand_l": (0.5, -0.4, 1.95, 0.7), "hand_r": (0.5, -0.4, 1.95, 0.7)}), (6, lifts),
+              (14, {"hips": (0, -0.1, 0, 0, -8, 0), "chest": (0, -10, 0), "head": (0, -4, 0), **OVER, **APART}), (22, {"hips": (0, -0.24, 0, 0, -3, 0), "chest": (0, -4, 0), **OVER, **APART})),
+        keyed("throw", (0, {**OVER, **APART, "hips": (0, -0.24, 0, 0, -3, 0)}), (6, swung), (10, but(gone, hand_l=(0.9, 1.2, 1.35, 0.8), hand_r=(0.9, 1.2, 1.35, 0.8))), (14, gone), (26, READY)),
+        keyed("lift", (0, stoops), (5, stoops), (12, lifts), (18, {**OVER, **APART, "hips": (0, -0.2, 0, 0, -4, 0)})),
+        keyed("put", (0, {**OVER, **APART}), (8, lifts), (14, stoops), (24, {})),
+        keyed("give", (0, {}), (10, {"hips": (0, -0.1, 0.25, -14, 6, 0), "chest": (-10, 6, 0), "head": (0, -6, 0), "hand_l": (0.75, 0.55, 1.6, 0.5), **APART}),
+              (30, {"hips": (0, -0.05, 0.35, -16, 6, 0), "chest": (-12, 4, 0), "head": (0, -8, 0), "hand_l": (0.65, 0.75, 1.75, 0.5), **APART})),
+    ]
+
+
+def dodging() -> list[Move]:
+    ball = {"chest": (0, 58, 0), "hand_l": (0.75, -1.6, 1.15, 0.8), "hand_r": (0.75, -1.6, 1.15, 0.8)}
+
+    def side(name: str, sign: int) -> Move:
+        near, far = ("foot_l", "foot_r") if sign > 0 else ("foot_r", "foot_l")
+        off = {"hips": (0, -0.95, 0, 0, 8, -sign * 10), "chest": (0, 10, -sign * 8), "hand_l": (1.1, -0.8, 1.0, 0.8), "hand_r": (1.1, -0.8, 1.0, 0.8), near: (0.7, 0, 0, 0, 10), far: (0.1, 0.1, 0, 0, 10)}
+        air = {"hips": (0, 0.85, 0, 0, 6, -sign * 16), "chest": (0, 6, sign * 12), "head": (0, 0, 0), near: (0.65, 1.35, -0.2, 24, 8), far: (0.55, 1.15, 0.3, 10, 8),
+               "hand_l": (1.75, -0.35, 0.5, 0.9), "hand_r": (1.75, -0.35, 0.5, 0.9)}
+        down = but(off, **{near: (0.05, 0, -0.3, 0, 10), far: (0.75, 0, 0.3, 0, 10)}, hips=(0, -1.0, 0, 0, 10, sign * 8), chest=(0, 12, sign * 6))
+        return keyed(name, (0, off), (6, air), (11, but(air, hips=(0, 0.45, 0, 0, 6, -sign * 4))), (15, down), (22, READY))
+
+    def rolled(tick: int, pitch: float, y: float, tuck: float) -> tuple:
+        """Around the hips, which are near the floor, with the legs pulled in."""
+        around = math.radians(pitch)
+        ahead, up = math.sin(around), math.cos(around)
+        feet = [(0.0, max(0.0, 3.74 + y - 0.36 - tuck * up), -tuck * ahead + 0.35 * up, min(170, pitch), 6)] * 2
+        return tick, {**ball, "hips": (0, y, 0, 0, pitch, 0), "head": (0, pitch + 60, 0), "foot_l": feet[0], "foot_r": feet[1]}
+
+    flip = [(0, {"hips": (0, -1.1, -0.2, 0, 14, 0), "chest": (0, 16, 0), "hand_l": (1.2, -1.6, -0.8, 0.6), "hand_r": (1.2, -1.6, -0.8, 0.6), **APART})]
+    for tick, pitch, y in ((5, -30, 0.6), (9, -120, 1.7), (13, -230, 1.7), (17, -330, 0.4)):
+        number, pose = rolled(tick, pitch, y, 1.9)
+        pose["foot_l"] = pose["foot_r"] = (*pose["foot_l"][:3], pitch, 6)
+        pose["head"], pose["chest"] = (0, pitch + 10, 0), (0, 24, 0)
+        flip.append((number, pose))
+    end = but(READY, hips=(0, -1.15, 0, -10, -346, 0), chest=(0, 18, 0), head=(0, -356, 0))
+    flip += [(21, end), (28, but(READY, hips=(0, -0.42, 0, -28, -354, 0), head=(0, -358, 0)))]
+    return [
+        side("hop_r", 1), side("hop_l", -1),
+        keyed("flip", *flip),
+        keyed("roll", (0, {"hips": (0, -0.9, 0.2, 0, 30, 0), "chest": (0, 36, 0), "head": (0, 40, 0), "hand_l": (0.8, -1.4, 1.7, 0.7), "hand_r": (0.8, -1.4, 1.7, 0.7), **APART}),
+              rolled(4, 80, -0.85, 2.0), rolled(6, 118, -0.05, 1.8), rolled(8, 150, 0.1, 1.6), rolled(12, 215, -1.75, 1.5), rolled(16, 290, -2.45, 1.5),
+              (20, {"hips": (0, -1.45, 0, 0, 380, 0), "chest": (0, 26, 0), "head": (0, 372, 0), "foot_l": (0.05, 0, 0.6, 360, 6), "foot_r": (0.05, 0, -0.5, 384, 6), "hand_l": (1.1, -1.4, 0.8, 0.7), "hand_r": (1.1, -1.4, 0.8, 0.7)}),
+              (26, {"hips": (0, -0.3, 0, 0, 368, 0), "head": (0, 360, 0), "foot_l": (0, 0, 0.5, 360, 8), "foot_r": (0, 0, -0.4, 372, 8)})),
+    ]
+
+
+def suffering() -> list[Move]:
+    flat = {"hips": (0, -2.78, -0.4, 6, -84, 0), "chest": (4, -5, 0), "head": (14, -78, 0), "foot_l": (0.35, 0.0, 2.95, -70, 24), "foot_r": (0.3, 0.75, 2.3, -10, 10),
+            "hand_l": (2.3, 0.1, 0.35, 0.9), "hand_r": (2.0, -1.2, 0.45, 0.9)}
+    sits = {"hips": (0, -2.6, -0.3, 0, -14, 4), "chest": (0, 22, 4), "head": (8, 24, 8), "foot_l": (0.3, 0.05, 2.7, -60, 14), "foot_r": (0.3, 0.05, 2.4, -50, 20),
+            "hand_l": (1.4, -2.25, 0.4, 0.5), "hand_r": (1.4, -2.25, 0.3, 0.5)}
+    kneels = {"hips": (0, -1.9, 0, 0, 18, 0), "chest": (0, 26, 0), "head": (0, 20, 0), "foot_l": (0.1, 0, 0.9, 0, 4), "foot_r": (0.1, 0, -1.5, 54, 4), "hand_l": (0.75, -1.5, 1.4, 0.7), "hand_r": (1.2, -2.1, 0.5, 0.5)}
+
+    def kicks(name: str, lying: bool) -> Move:
+        def at(tick: float) -> dict:
+            a, b = math.sin(2 * math.pi * tick / 24), math.cos(2 * math.pi * tick / 24)
+            if lying:
+                # On the back over somebody's head, with all four in the air.
+                return {"hips": (0, -2.9, 0.3, 6 * a, -88, 8 * b), "chest": (0, 8, 5 * a), "head": (0, -64 + 8 * a, 0), "foot_l": (0.2, 0.9 + 0.7 * a, 2.5, -70 + 24 * a, 8), "foot_r": (0.2, 0.9 - 0.7 * a, 2.6, -70 - 24 * a, 8),
+                        "hand_l": (1.7, 0.5 * b, 1.3 + 0.5 * a, 0.8), "hand_r": (1.7, -0.5 * b, 1.3 - 0.5 * a, 0.8)}
+            return {"hips": (0.05 * a, 0.35, 0.2, 5 * a, -12, 4 * b), "chest": (6 * a, -8, 0), "head": (0, -14, 5 * b), "foot_l": (0.1, 0.55 + 0.35 * a, 0.45 * b, 30, 8), "foot_r": (0.1, 0.55 - 0.35 * a, -0.45 * b, 30, 8),
+                    "hand_l": (0.75, 0.05 + 0.15 * b, 1.1, 0.9), "hand_r": (0.75, 0.05 - 0.15 * b, 1.1, 0.9)}
+        return Move(name, 24, at, 4)
+
+    def flies(tick: float) -> dict:
+        a, b = math.sin(2 * math.pi * tick / 20), math.cos(2 * math.pi * tick / 20)
+        return {"hips": (0, -2.3, 0, 10 * a, -100, 6 * b), "chest": (0, 14, 0), "head": (0, -80, 0), "foot_l": (0.45, 1.4 + 0.4 * a, 2.6, -80, 10), "foot_r": (0.45, 1.4 - 0.4 * a, 2.6, -80, 10),
+                "hand_l": (1.9, 0.9 + 0.4 * b, 0.9, 0.9), "hand_r": (1.9, 0.9 - 0.4 * b, 0.9, 0.9)}
+
+    bent = {"hips": (0, -0.45, -0.7, 14, -10, 0), "chest": (10, -26, 6), "head": (-14, -26, 0), "foot_l": (0.1, 0.25, 0.75, -20, 4), "foot_r": (0.15, 0, -0.9, 14, 20), "hand_l": (1.9, -0.6, 0.9, 0.8), "hand_r": (2.0, -0.5, 0.6, 0.8)}
+    return [
+        keyed("hurt", (0, but(bent, hips=(0, -0.3, -0.35, 8, -6, 0))), (4, bent), (10, {"hips": (0, -0.65, -0.5, 6, 20, 0), "chest": (0, 26, 0), "head": (0, 26, 0), "hand_l": (0.5, -1.3, 1.1, 0.7), "hand_r": (0.4, -1.4, 1.0, 0.7), **APART}), (20, READY)),
+        kicks("held", False), kicks("held_up", True), Move("fly", 20, flies, 4),
+        keyed("down", (0, but(flat, hips=(0, -2.2, -0.2, 0, -62, 0), foot_l=(0.3, 0.9, 2.2, -50, 10), foot_r=(0.3, 1.3, 1.9, -30, 10), hand_l=(1.9, 0.9, 0.9, 0.9), hand_r=(1.9, 0.8, 0.9, 0.9))),
+              (6, flat), (10, but(flat, hips=(0, -2.62, -0.4, 6, -80, 0))), (14, flat), (40, flat)),
+        keyed("sit", (0, but(sits, chest=(0, -8, 0), head=(0, -20, 0), hips=(0, -2.4, -0.3, 0, -20, 0))), (7, sits), (30, but(sits, head=(-10, 26, -8), chest=(0, 22, -4))), (60, sits)),
+        keyed("rise", (0, but(sits, chest=(0, 30, 0), hand_r=(1.5, -2.0, -0.4, 0.6))), (7, kneels), (16, READY)),
+        keyed("kneel", (0, kneels), (30, but(kneels, chest=(0, 22, 0))), (60, kneels), step=5, loop=True),
     ]
 
 
@@ -109,31 +199,11 @@ def write(name: str, lines: list[str]) -> None:
     (GAME / "models" / f"{name}.figure").write_text("\n".join([head, *lines]).rstrip("\n") + "\n", encoding="utf-8")
 
 
-def slime() -> list[str]:
-    """It has no limbs, so it jumps; how it is squashed is the game's."""
-    return ["part drop models/slime/drop.mesh 0 0 0", "", "move stand", "pose 20", "pose 20 drop=0,0,3", "pose 20", "pose 20 drop=0,0,-3", "",
-            "move hop once", "pose 6 drop=0,10,0", "pose 10 drop=0,-8,0,0,0.6,0", "pose 8 drop=0,6,0", "",
-            "move held", "pose 4 drop=0,-14,14", "pose 4 drop=0,-14,-14", "",
-            "move fly", "pose 4 drop=0,-70,0,0,2,0", "pose 4 drop=90,-70,0,0,2,0", "",
-            "move down once", "pose 60 drop=0,0,24"]
-
-
-def warden() -> list[str]:
-    parts = ["part body models/warden/body.mesh 0 6 0", "part top models/warden/top.mesh 0 3.4 0 on=body", "part pipe models/warden/pipe.mesh 2.2 3.4 -1.6 on=body",
-             "part left models/warden/arm.mesh -4.2 2 0 on=body", "part right models/warden/arm.mesh 4.2 2 0 on=body",
-             "part leg models/warden/leg.mesh -1.7 2.6 0", "part foot models/warden/leg.mesh 1.7 2.6 0", ""]
-    lines = [*parts, "move stand", "pose 30", "pose 30 body=0,0,0,0,-0.12,0", "", "move walk"]
-    # One leg after the other, and a rest after each, so that one hears four of them for eight.
-    for leg, side in (("leg", 1), ("foot", -1)):
-        lines += [f"pose 8 body=0,2,{3 * side} {leg}=0,0,0,0,0.9,0.5 left=0,{16 * side},0 right=0,{-16 * side},0",
-                  f"pose 8 body=0,3,{2 * side} {leg}=0,0,0,0,0.4,0.9 left=0,{16 * side},0 right=0,{-16 * side},0", f"pose 8 {leg}=0,0,0,0,0,0.3"]
-    return [*lines, "", "move take once", "pose 8 left=0,-60,-20 right=0,-60,20", "pose 60 body=0,14,0 left=0,-95,6 right=0,-95,-6"]
-
-
 def build() -> None:
-    hero = PERSON.format(name="hero") + "part lantern models/hero/lantern.mesh 0 -1.9 0.1 on=left\n"
-    # Parts that a pose leaves out are as they were put, so a lantern hangs with its arm.
-    write("hero", [hero, *people()])
-    write("bandit", [PERSON.format(name="bandit"), "moves models/hero.figure"])
-    write("slime", slime())
-    write("warden", warden())
+    moves = [*resting(), *gaits.all_gaits(), *guarding(), *striking(), *holding(), *dodging(), *suffering()]
+    write("hero", [*HERO.head("hero"), "", *(line for move in moves for line in move.lines())])
+    # The same skeleton, without what only the mercenary has on.
+    for name in ("bandit", "bandit_far"):
+        bones = [line for line in HERO.head(name) if "lantern" not in line]
+        write(name, [*bones, "", "moves models/hero.figure"])
+    beasts.build(write)

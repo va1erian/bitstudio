@@ -1,56 +1,68 @@
-point p0 0.067 0 0.117
-point p1 0.256 -0.243 0.444
-point p2 0.513 -0.243 0
-point p3 0.135 0 0
-point p4 0.256 -0.243 -0.444
-point p5 0.067 0 -0.117
-point p6 -0.256 -0.243 -0.444
-point p7 -0.067 0 -0.117
-point p8 -0.513 -0.243 0
-point p9 -0.135 0 0
-point p10 -0.257 -0.243 0.444
-point p11 -0.068 0 0.117
-point p12 0.256 -1.188 0.444
-point p13 0.513 -1.188 0
-point p14 0.256 -1.188 -0.444
-point p15 -0.256 -1.188 -0.444
-point p16 -0.513 -1.188 0
-point p17 -0.257 -1.188 0.444
-point p18 0.202 -1.458 0.351
-point p19 0.405 -1.458 0
-point p20 0.202 -1.458 -0.351
-point p21 -0.202 -1.458 -0.351
-point p22 -0.405 -1.458 0
-point p23 -0.203 -1.458 0.351
-point p24 0 0 0
-point p25 0 -1.458 0
-face p0:#6b6b85 p1:#6b6b85 p2:#6b6b85 p3:#6b6b85
-face p3:#6b6b85 p2:#6b6b85 p4:#6b6b85 p5:#6b6b85
-face p5:#6b6b85 p4:#6b6b85 p6:#6b6b85 p7:#6b6b85
-face p7:#6b6b85 p6:#6b6b85 p8:#6b6b85 p9:#6b6b85
-face p9:#6b6b85 p8:#6b6b85 p10:#6b6b85 p11:#6b6b85
-face p11:#6b6b85 p10:#6b6b85 p1:#6b6b85 p0:#6b6b85
-face p1:#ffeb9e p12:#ffeb9e p13:#ffeb9e p2:#ffeb9e
-face p2:#ffeb9e p13:#ffeb9e p14:#ffeb9e p4:#ffeb9e
-face p4:#ffeb9e p14:#ffeb9e p15:#ffeb9e p6:#ffeb9e
-face p6:#ffeb9e p15:#ffeb9e p16:#ffeb9e p8:#ffeb9e
-face p8:#ffeb9e p16:#ffeb9e p17:#ffeb9e p10:#ffeb9e
-face p10:#ffeb9e p17:#ffeb9e p12:#ffeb9e p1:#ffeb9e
-face p12:#6b6b85 p18:#4b4b5d p19:#4b4b5d p13:#6b6b85
-face p13:#6b6b85 p19:#4b4b5d p20:#4b4b5d p14:#6b6b85
-face p14:#6b6b85 p20:#4b4b5d p21:#4b4b5d p15:#6b6b85
-face p15:#6b6b85 p21:#4b4b5d p22:#4b4b5d p16:#6b6b85
-face p16:#6b6b85 p22:#4b4b5d p23:#4b4b5d p17:#6b6b85
-face p17:#6b6b85 p23:#4b4b5d p18:#4b4b5d p12:#6b6b85
-face p24:#6b6b85 p0:#6b6b85 p3:#6b6b85
-face p24:#6b6b85 p3:#6b6b85 p5:#6b6b85
-face p24:#6b6b85 p5:#6b6b85 p7:#6b6b85
-face p24:#6b6b85 p7:#6b6b85 p9:#6b6b85
-face p24:#6b6b85 p9:#6b6b85 p11:#6b6b85
-face p24:#6b6b85 p11:#6b6b85 p0:#6b6b85
-face p25:#4b4b5d p19:#4b4b5d p18:#4b4b5d
-face p25:#4b4b5d p20:#4b4b5d p19:#4b4b5d
-face p25:#4b4b5d p21:#4b4b5d p20:#4b4b5d
-face p25:#4b4b5d p22:#4b4b5d p21:#4b4b5d
-face p25:#4b4b5d p23:#4b4b5d p22:#4b4b5d
-face p25:#4b4b5d p18:#4b4b5d p23:#4b4b5d
+smooth 30
+point p0 0 0.02 0.05
+point p1 0 -0.32 0.06
+point p2 0.057 -0.32 0.019
+point p3 0.048 0.02 0.015
+point p4 0.035 -0.32 -0.049
+point p5 0.029 0.02 -0.04
+point p6 -0.035 -0.32 -0.049
+point p7 -0.029 0.02 -0.04
+point p8 -0.057 -0.32 0.019
+point p9 -0.048 0.02 0.015
+point p10 0 -0.5 0.3
+point p11 0.285 -0.5 0.093
+point p12 0.176 -0.5 -0.243
+point p13 -0.176 -0.5 -0.243
+point p14 -0.285 -0.5 0.093
+point p15 0 -0.56 0.25
+point p16 0.238 -0.56 0.077
+point p17 0.147 -0.56 -0.202
+point p18 -0.147 -0.56 -0.202
+point p19 -0.238 -0.56 0.077
+point p20 0 -1.02 0.25
+point p21 0.238 -1.02 0.077
+point p22 0.147 -1.02 -0.202
+point p23 -0.147 -1.02 -0.202
+point p24 -0.238 -1.02 0.077
+point p25 0 -1.08 0.31
+point p26 0.295 -1.08 0.096
+point p27 0.182 -1.08 -0.251
+point p28 -0.182 -1.08 -0.251
+point p29 -0.295 -1.08 0.096
+point p30 0 -1.2 0.27
+point p31 0.257 -1.2 0.083
+point p32 0.159 -1.2 -0.218
+point p33 -0.159 -1.2 -0.218
+point p34 -0.257 -1.2 0.083
+face p0:#8787a5 p1:#8787a5 p2:#8787a5 p3:#8787a5
+face p3:#8787a5 p2:#8787a5 p4:#8787a5 p5:#8787a5
+face p5:#8787a5 p4:#8787a5 p6:#8787a5 p7:#8787a5
+face p7:#8787a5 p6:#8787a5 p8:#8787a5 p9:#8787a5
+face p9:#8787a5 p8:#8787a5 p1:#8787a5 p0:#8787a5
+face p1:#8787a5 p10:#70708a p11:#70708a p2:#8787a5
+face p2:#8787a5 p11:#70708a p12:#70708a p4:#8787a5
+face p4:#8787a5 p12:#70708a p13:#70708a p6:#8787a5
+face p6:#8787a5 p13:#70708a p14:#70708a p8:#8787a5
+face p8:#8787a5 p14:#70708a p10:#70708a p1:#8787a5
+face p10:#70708a p15:#8787a5 p16:#8787a5 p11:#70708a
+face p11:#70708a p16:#8787a5 p17:#8787a5 p12:#70708a
+face p12:#70708a p17:#8787a5 p18:#8787a5 p13:#70708a
+face p13:#70708a p18:#8787a5 p19:#8787a5 p14:#70708a
+face p14:#70708a p19:#8787a5 p15:#8787a5 p10:#70708a
+face p15:#ffffa8 p20:#e6cf7e p21:#e6cf7e p16:#ffffa8
+face p16:#ffffa8 p21:#e6cf7e p22:#e6cf7e p17:#ffffa8
+face p17:#ffffa8 p22:#e6cf7e p23:#e6cf7e p18:#ffffa8
+face p18:#ffffa8 p23:#e6cf7e p24:#e6cf7e p19:#ffffa8
+face p19:#ffffa8 p24:#e6cf7e p20:#e6cf7e p15:#ffffa8
+face p20:#65657c p25:#7b7b97 p26:#7b7b97 p21:#65657c
+face p21:#65657c p26:#7b7b97 p27:#7b7b97 p22:#65657c
+face p22:#65657c p27:#7b7b97 p28:#7b7b97 p23:#65657c
+face p23:#65657c p28:#7b7b97 p29:#7b7b97 p24:#65657c
+face p24:#65657c p29:#7b7b97 p25:#7b7b97 p20:#65657c
+face p25:#7b7b97 p30:#4f4f60 p31:#4f4f60 p26:#7b7b97
+face p26:#7b7b97 p31:#4f4f60 p32:#4f4f60 p27:#7b7b97
+face p27:#7b7b97 p32:#4f4f60 p33:#4f4f60 p28:#7b7b97
+face p28:#7b7b97 p33:#4f4f60 p34:#4f4f60 p29:#7b7b97
+face p29:#7b7b97 p34:#4f4f60 p30:#4f4f60 p25:#7b7b97
+face p34:#4f4f60 p33:#4f4f60 p32:#4f4f60 p31:#4f4f60
+face p34:#4f4f60 p31:#4f4f60 p30:#4f4f60

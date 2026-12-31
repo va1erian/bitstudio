@@ -1,169 +1,167 @@
-"""Everybody below: closed parts of few faces, put together and moved as `docs/language.md` has it
-under "Figures". They are built in the measure of Emberfall's people (`tools/emberfall_art/rig.py`):
-places are (side, up, front), and somebody is 27 high. Nothing reaches into anything else.
+"""Everybody on two legs: closed parts, one for each bone of `people.py`, which turn about their joints. They are
+in units of the game, look ahead along `z`, and their right is where `x` is.
 """
 
 import math
 
-from shapes import WHITE, Mesh
+from heads import cap, head, lock
+from shapes import Mesh, far_away
 
-# Units of the game in one of Emberfall's measure.
-SIZE = 0.27
-
-SKIN, HAIR, COAT, SCARF = (0.94, 0.72, 0.56), (0.44, 0.24, 0.15), (0.92, 0.66, 0.24), (0.16, 0.62, 0.62)
-LEATHER, PACK, IRON, GLASS = (0.36, 0.22, 0.17), (0.60, 0.42, 0.28), (0.42, 0.42, 0.52), (1.0, 0.92, 0.62)
-RED, BLUE, BEARD, BROWN = (0.80, 0.14, 0.16), (0.26, 0.32, 0.62), (0.21, 0.14, 0.14), (0.48, 0.29, 0.20)
-JELLY, STEEL, TILE, STOVE = (0.23, 0.66, 0.29), (0.62, 0.66, 0.78), (0.34, 0.52, 0.56), (0.31, 0.31, 0.40)
+SKIN, HAIR, SCARF = (0.93, 0.70, 0.54), (0.36, 0.19, 0.12), (0.12, 0.60, 0.62)
+COAT, TRIM, SHIRT = (0.88, 0.58, 0.18), (0.62, 0.34, 0.12), (0.86, 0.80, 0.68)
+LEATHER, STRAP, TROUSERS = (0.36, 0.21, 0.15), (0.26, 0.15, 0.12), (0.32, 0.30, 0.36)
+IRON, GLASS, GOLD = (0.44, 0.44, 0.54), (1.0, 0.90, 0.55), (0.95, 0.72, 0.26)
+TAN, RED, RAG, BEARD, HIDE = (0.80, 0.56, 0.42), (0.68, 0.12, 0.14), (0.52, 0.38, 0.30), (0.17, 0.11, 0.11), (0.40, 0.27, 0.20)
 
 
-def rounded(rings: list, sides: int, smooth: int = 70, turn: float = 0.5) -> Mesh:
-    """A lathe of (y, half its width, half its depth, z of its middle, colour, light)."""
-    mesh = Mesh(smooth)
-    mesh.lathe([(y, wide, deep, (0, z), colour, light) for y, wide, deep, z, colour, light in rings], sides, turn)
+def ball(mesh: Mesh, x: float, y: float, z: float, size: float, colour: tuple, sides: int = 4) -> None:
+    mesh.loft([(y + size, size * 0.3, size * 0.3, x, z, colour, 1.1), (y, size, size, x, z, colour, 0.9), (y - size, size * 0.3, size * 0.3, x, z, colour, 0.6)], sides)
+
+
+def fist(mesh: Mesh, colour: tuple, wrist: float) -> None:
+    """A hand that is closed, with a thumb, below a wrist."""
+    y = wrist
+    mesh.loft([(y, 0.13, 0.15, 0, 0.0, colour, 0.8), (y - 0.14, 0.17, 0.22, 0, 0.03, colour, 1.0, 3), (y - 0.36, 0.16, 0.21, 0, 0.05, colour, 0.95, 3), (y - 0.46, 0.11, 0.13, 0, 0.04, colour, 0.65, 3)], 5, 0.5, (False, True))
+    mesh.loft([(y - 0.10, 0.05, 0.06, -0.10, 0.21, colour, 1.0), (y - 0.24, 0.07, 0.07, -0.08, 0.27, colour, 1.05), (y - 0.36, 0.04, 0.05, 0.0, 0.27, colour, 0.8)], 3, ends=(False, False))
+
+
+def boot(colour: tuple, sole: tuple, wide: float = 1.0) -> Mesh:
+    """From the ankle down: a heel, and a toe that is higher than the sole."""
+    mesh = Mesh(60)
+    mesh.loft([(0.16, 0.20 * wide, 0.22, 0, -0.02, colour, 0.9), (-0.04, 0.24 * wide, 0.34, 0, 0.08, colour, 1.0),
+               (-0.24, 0.29 * wide, 0.60, 0, 0.28, sole, 0.9, 2.6), (-0.36, 0.27 * wide, 0.59, 0, 0.28, sole, 0.6, 2.6)], 6, 0.5, (False, True))
     return mesh
 
 
-def head(face: str, top, beard=None, cloth=False) -> Mesh:
-    """A large round head, whose middle is the neck. Its face is a picture on the four sides in front,
-    so nothing lies on top of anything."""
-    sides = 10
-    mesh = Mesh(80)
-    # Height, half its width and depth: the skin, and the hair or cloth over it.
-    skin = ((13.6, 5.2), (9.8, 7.4), (5.4, 7.7), (2.2, 6.0), (0.3, 3.0))
-    over = 0.7 if cloth else 0.5
+# ---- The mercenary ----
 
-    def place(ring, side, wider):
-        y, wide = ring
-        angle = 2 * math.pi * side / sides
-        return ((wide + wider) * math.sin(angle), y, (wide * 0.95 + wider) * math.cos(angle))
+def hero_trunk() -> tuple[Mesh, Mesh]:
+    def front(open_, else_):
+        return lambda ahead, side: open_ if ahead > 0.9 else else_
 
-    def is_face(side):
-        return side in (0, 1, sides - 2, sides - 1)
+    chest = Mesh(65)
+    chest.loft([(1.62, 0.36, 0.33, 0, -0.03, COAT, 0.9), (1.50, 0.74, 0.42, 0, -0.03, front(SHIRT, COAT), 1.1), (1.22, 0.92, 0.56, 0, 0.0, front(SHIRT, COAT), 1.05, 2.3),
+                (0.70, 0.84, 0.61, 0, 0.04, front(TRIM, COAT), 1.0, 2.3), (-0.12, 0.62, 0.46, 0, 0.02, COAT, 0.65)], 8, ends=(False, False))
+    # The scarf lies around the neck, in two thick turns.
+    chest.loft([(1.98, 0.36, 0.36, 0, 0.02, SCARF, 0.8), (1.90, 0.50, 0.52, 0, 0.05, SCARF, 1.15), (1.70, 0.58, 0.60, 0.03, 0.08, SCARF, 0.85),
+                (1.50, 0.50, 0.50, 0.02, 0.05, SCARF, 0.55)], 7, ends=(True, False))
+    # A strap from the left shoulder to the right hip, a little in front of the coat and behind it.
+    for z, turned in ((0.60, False), (-0.60, True)):
+        strap = Mesh()
+        sign = 1 if z > 0 else -1
+        strap.slab([(-0.62, 1.42, z * 0.72), (0.34, 0.22, z * 0.92), (0.54, 0.38, z * 0.88), (-0.42, 1.50, z * 0.70)], 0.05 * sign, STRAP, (1.2, 0.9))
+        chest.add(strap)
+    ball(chest, -0.06, 0.92, 0.66, 0.09, GOLD, 4)
+    hips = Mesh(65)
+    hips.loft([(0.36, 0.66, 0.50, 0, 0.0, LEATHER, 1.1, 2.3), (0.10, 0.70, 0.54, 0, 0.0, COAT, 0.95, 2.3), (-0.30, 0.86, 0.72, 0, 0.0, COAT, 1.05, 2.3),
+               (-0.80, 1.00, 0.88, 0, 0.0, TRIM, 0.95, 2.3), (-0.98, 1.01, 0.89, 0, 0.0, STRAP, 0.8, 2.3), (-0.80, 0.70, 0.60, 0, 0.0, STRAP, 0.3)], 8, ends=(False, True))
+    hips.box((-0.16, 0.12, 0.50), (0.16, 0.34, 0.60), GOLD, 0.8, under=True)
+    hips.box((0.64, -0.36, -0.12), (0.98, 0.14, 0.34), LEATHER, 0.7, 1.1, under=True)
+    return chest, hips
 
-    def grown(ring, side):
-        """How far the hair stands out at a corner; at the edge of the face it does not."""
-        return 0.0 if side % sides in (0, 1, 2, sides - 1, sides - 2) and 0 < ring < 4 else over
 
-    for n, (upper, lower) in enumerate(zip(skin, skin[1:])):
-        for side in range(sides):
-            corners = [place(upper, side, grown(n, side)), place(lower, side, grown(n + 1, side)),
-                       place(lower, side + 1, grown(n + 1, side + 1)), place(upper, side + 1, grown(n, side + 1))]
-            if n in (1, 2) and is_face(side):
-                # From the left of the picture, which is at the right of who looks out of it.
-                left, up = {1: 0, 0: 6, sides - 1: 12, sides - 2: 18}[side], (n - 1) * 8
-                mesh.face(corners, WHITE, 1.0, face, [(left + 5, up), (left + 5, up + 7), (left, up + 7), (left, up)])
-            else:
-                hair = n == 0 or (n < 3 and not is_face(side))
-                colour = top if hair else beard if beard and is_face(side) else SKIN
-                mesh.face(corners, colour, 0.8 if n > 1 and not is_face(side) else 1.0)
-    crown, chin = (0, 15.4, 0), (0, 0.3, 0)
-    for side in range(sides):
-        mesh.face([crown, place(skin[0], side, over), place(skin[0], side + 1, over)], top)
-        mesh.face([chin, place(skin[-1], side + 1, over), place(skin[-1], side, over)], SKIN, 0.5)
+def hero_limbs() -> dict:
+    arm = Mesh(70)
+    arm.loft([(0.34, 0.16, 0.18, -0.06, 0, COAT, 1.15), (0.20, 0.38, 0.38, 0.0, 0, COAT, 1.1), (-0.10, 0.40, 0.40, 0.03, 0, COAT, 1.0),
+              (-0.46, 0.32, 0.34, 0.02, 0.01, SHIRT, 1.0), (-1.30, 0.20, 0.21, 0, 0, SHIRT, 0.75)], 6, ends=(True, False))
+    fore = Mesh(70)
+    fore.loft([(0.16, 0.17, 0.18, 0, 0, SHIRT, 0.9), (-0.10, 0.26, 0.27, 0, 0, SHIRT, 1.0), (-0.42, 0.31, 0.32, 0, 0.01, LEATHER, 1.2),
+               (-1.02, 0.17, 0.18, 0, 0, LEATHER, 0.8)], 6, ends=(True, False))
+    fist(fore, LEATHER, -1.0)
+    thigh = Mesh(70)
+    thigh.loft([(0.28, 0.24, 0.28, 0, 0, TROUSERS, 0.6), (0.0, 0.41, 0.45, 0, 0, TROUSERS, 0.8), (-0.55, 0.40, 0.43, 0.01, 0.03, TROUSERS, 1.05), (-1.60, 0.28, 0.31, 0, 0.03, TROUSERS, 0.9),
+                (-1.88, 0.16, 0.18, 0, 0.02, TROUSERS, 0.6)], 6, ends=(False, False))
+    shin = Mesh(70)
+    shin.loft([(0.14, 0.17, 0.18, 0, 0.0, TROUSERS, 0.9), (-0.12, 0.27, 0.29, 0, 0.0, STRAP, 1.3), (-0.24, 0.35, 0.38, 0, 0.0, LEATHER, 1.2),
+               (-0.68, 0.30, 0.37, 0, -0.06, LEATHER, 1.1), (-1.20, 0.20, 0.23, 0, -0.02, LEATHER, 0.95), (-1.62, 0.19, 0.21, 0, 0, LEATHER, 0.8)], 6, ends=(False, False))
+    return {"arm_r": arm, "fore_r": fore, "thigh": thigh, "shin": shin, "foot": boot(LEATHER, STRAP)}
+
+
+def hero_head() -> Mesh:
+    def low(angle: float) -> float:
+        ahead = math.cos(angle)
+        return 1.16 if ahead > 0.7 else 0.94 if ahead > 0.2 else 0.62 if ahead > -0.5 else 0.46
+    made = head("face_hero", SKIN, (0.17, 0.10), low)
+    made.add(cap(HAIR, low, 0.09, 3, 0.05))
+    # What falls into the face, and what stands off at the back.
+    for x, y, z, to_x, to_y, to_z in ((-0.30, 1.30, 0.50, -0.46, 0.92, 0.72), (-0.08, 1.34, 0.56, -0.16, 1.00, 0.80), (0.14, 1.34, 0.55, 0.20, 1.06, 0.78), (0.34, 1.28, 0.48, 0.50, 0.90, 0.62),
+                                       (-0.52, 1.02, 0.14, -0.66, 0.58, 0.26), (0.52, 1.02, 0.14, 0.66, 0.58, 0.26), (-0.28, 0.62, -0.58, -0.36, 0.20, -0.74), (0.24, 0.62, -0.60, 0.32, 0.16, -0.72)):
+        made.add(lock((x, y, z), (to_x, to_y, to_z), 0.15, HAIR, 1.15))
+    knot = Mesh(60)
+    knot.loft([(1.98, 0.10, 0.10, 0, -0.44, HAIR, 1.3), (1.86, 0.26, 0.26, 0, -0.42, HAIR, 1.2), (1.66, 0.24, 0.24, 0, -0.38, SCARF, 1.1), (1.56, 0.20, 0.20, 0, -0.34, SCARF, 0.8)], 5, ends=(True, False))
+    made.add(knot)
+    return made
+
+
+def lantern() -> Mesh:
+    """It hangs from a ring; the glass is the brightest thing on them."""
+    mesh = Mesh(30)
+    mesh.loft([(0.02, 0.05, 0.05, 0, 0, IRON, 1.2), (-0.32, 0.06, 0.06, 0, 0, IRON, 1.2), (-0.50, 0.30, 0.30, 0, 0, IRON, 1.0), (-0.56, 0.25, 0.25, 0, 0, GLASS, 1.2),
+               (-1.02, 0.25, 0.25, 0, 0, IRON, 0.9), (-1.08, 0.31, 0.31, 0, 0, IRON, 1.1), (-1.20, 0.27, 0.27, 0, 0, IRON, 0.7)], 5, ends=(False, True))
     return mesh
-
-
-def person(name: str, coat, hem, belt, collar, sleeve, hand, boot, crown: Mesh, back: Mesh | None) -> None:
-    """The parts of somebody; the middle of each is where it turns."""
-    body = rounded([(5.0, 2.8, 2.6, 0, collar, 0.9), (3.6, 5.4, 4.7, 0, collar, 1.0), (2.2, 5.5, 4.8, 0, coat, 1.0),
-                    (-0.6, 4.5, 3.9, 0, belt, 0.9), (-1.9, 4.9, 4.2, 0, hem, 1.0), (-4.0, 6.2, 5.2, 0, hem, 0.7)], 8)
-    if back:
-        body.add(back)
-    arm = rounded([(1.5, 0.9, 0.9, 0, sleeve, 1), (0.4, 1.8, 1.8, 0, sleeve, 1), (-3.4, 1.7, 1.7, 0.1, hand, 0.9),
-                   (-5.4, 2.1, 2.1, 0.2, hand, 1), (-7.2, 1.0, 1.0, 0.2, hand, 0.8)], 6)
-    leg = rounded([(-2.2, 1.7, 1.7, 0, boot, 0.6), (-4.4, 2.1, 2.9, 0.7, boot, 0.9), (-6.0, 2.2, 3.3, 0.9, boot, 0.6)], 6)
-    for part, mesh in (("body", body), ("head", crown), ("arm", arm), ("leg", leg)):
-        mesh.scaled(SIZE).save(f"{name}/{part}")
 
 
 def hero() -> None:
-    crown = head("face_hero", HAIR)
-    # A knot of hair, on top of the rest.
-    knot = rounded([(20.2, 0.9, 0.9, 0, HAIR, 1), (18.8, 2.2, 2.2, 0, HAIR, 1), (17.0, 2.1, 2.1, 0, HAIR, 0.8), (15.7, 1.0, 1.0, 0, HAIR, 0.6)], 6)
-    crown.add(knot)
-    pack = Mesh()
-    pack.box((-3.6, -2.6, -9.2), (3.6, 3.2, -5.2), PACK, 0.6, under=True)
-    pack.box((-4.2, 3.4, -8.6), (4.2, 5.0, -5.8), (0.86, 0.74, 0.44), 0.8, under=True)
-    person("hero", COAT, COAT, LEATHER, SCARF, COAT, LEATHER, LEATHER, crown, pack)
-    lantern = Mesh()
-    lantern.lathe([(0, 0.5, 0.5, (0, 0), IRON, 1), (-0.9, 1.9, 1.9, (0, 0), GLASS, 1), (-4.4, 1.9, 1.9, (0, 0), IRON, 1), (-5.4, 1.5, 1.5, (0, 0), IRON, 0.7)], 6)
-    lantern.scaled(SIZE).save("hero/lantern")
+    chest, hips = hero_trunk()
+    limbs = hero_limbs()
+    tail = Mesh(40).slab([(-0.42, 0.04, 0), (0.42, 0.04, 0), (0.66, -1.35, -0.06), (0.24, -1.62, -0.08), (0.0, -1.30, -0.06), (-0.24, -1.62, -0.08), (-0.66, -1.35, -0.06)], -0.07, COAT, (0.95, 0.75))
+    scarf = Mesh(40).slab([(-0.17, 0.05, 0), (0.17, 0.05, 0), (0.27, -1.40, 0), (0.12, -1.72, 0), (0.0, -1.46, 0), (-0.14, -1.78, 0), (-0.27, -1.42, 0)], -0.08, SCARF, (1.0, 0.85))
+    save("hero", {"chest": chest, "hips": hips, "head": hero_head(), "tail": tail, "scarf": scarf, "lantern": lantern(), **limbs})
 
 
-def bandit() -> None:
-    crown = head("face_bandit", RED, BEARD, cloth=True)
-    # The ends of the cloth, behind the head.
-    tail = Mesh()
-    tail.box((-1.6, 5.0, -11.0), (1.6, 8.0, -8.6), RED, 0.8, under=True)
-    tail.box((-0.2, 1.0, -11.2), (2.0, 4.8, -9.4), RED, 0.6, under=True)
-    crown.add(tail)
-    person("bandit", BROWN, BROWN, RED, (0.88, 0.84, 0.78), BROWN, SKIN, LEATHER, crown, None)
+# ---- Bandits ----
+
+def bandit(name: str) -> None:
+    """Broader, with bare arms and a hood, and a mask of cloth over most of the face."""
+    bare = lambda ahead, side: TAN if ahead > 0.5 else HIDE
+    chest = Mesh(65)
+    chest.loft([(1.66, 0.42, 0.38, 0, -0.04, HIDE, 0.9), (1.52, 0.86, 0.50, 0, -0.04, bare, 1.1), (1.20, 1.04, 0.68, 0, 0.02, bare, 1.05, 2.3), (0.76, 0.98, 0.72, 0, 0.07, HIDE, 1.0, 2.3),
+                (0.20, 0.84, 0.68, 0, 0.09, HIDE, 0.85, 2.2)], 8, ends=(False, False))
+    chest.add(Mesh().slab([(0.66, 1.52, 0.44), (0.40, 1.56, 0.44), (-0.72, 0.30, 0.76), (-0.50, 0.16, 0.76)], 0.07, STRAP, (1.3, 1.0)))
+    # The hood lies on the shoulders.
+    chest.loft([(1.94, 0.46, 0.46, 0, -0.02, RED, 1.0), (1.74, 0.68, 0.62, 0, 0.0, RED, 1.05), (1.46, 0.90, 0.66, 0, 0.0, RED, 0.85)], 7, ends=(False, False))
+    hips = Mesh(65)
+    hips.loft([(0.46, 0.72, 0.56, 0, 0.03, HIDE, 0.7), (0.32, 0.78, 0.62, 0, 0.03, RED, 1.05, 2.3), (0.02, 0.80, 0.64, 0, 0.02, RAG, 1.0, 2.3), (-0.44, 0.86, 0.72, 0, 0.0, RAG, 0.9, 2.3), (-0.52, 0.60, 0.5, 0, 0, STRAP, 0.35)], 7, ends=(False, True))
+    hips.box((-1.0, -0.42, -0.2), (-0.74, 0.12, 0.3), LEATHER, 0.7, 1.1, under=True)
+    arm = Mesh(70)
+    arm.loft([(0.36, 0.18, 0.2, -0.06, 0, TAN, 1.1), (0.18, 0.45, 0.45, 0.02, 0, TAN, 1.05), (-0.16, 0.44, 0.44, 0.05, 0.01, TAN, 0.95), (-0.60, 0.36, 0.40, 0.02, 0.04, TAN, 1.0), (-1.30, 0.20, 0.22, 0, 0, TAN, 0.75)], 6, ends=(True, False))
+    fore = Mesh(70)
+    fore.loft([(0.16, 0.18, 0.2, 0, 0, TAN, 0.9), (-0.14, 0.32, 0.33, 0, 0.01, TAN, 1.0), (-0.36, 0.32, 0.33, 0, 0.01, STRAP, 1.6), (-1.00, 0.20, 0.21, 0, 0, STRAP, 1.1)], 6, ends=(True, False))
+    for y in (-0.46, -0.72):
+        fore.add(lock_out(y))
+    fist(fore, TAN, -1.0)
+    thigh = Mesh(70)
+    thigh.loft([(0.28, 0.28, 0.3, 0, 0, RAG, 0.6), (-0.05, 0.48, 0.5, 0, 0, RAG, 0.85), (-0.65, 0.48, 0.5, 0.02, 0.02, RAG, 1.05), (-1.35, 0.38, 0.40, 0, 0.03, RAG, 0.95), (-1.88, 0.2, 0.22, 0, 0.02, RAG, 0.6)], 6, ends=(False, False))
+    shin = Mesh(70)
+    shin.loft([(0.14, 0.2, 0.22, 0, 0, RAG, 0.8), (-0.14, 0.37, 0.39, 0, 0, RAG, 1.0), (-0.40, 0.33, 0.36, 0, -0.02, SHIRT, 0.8), (-0.80, 0.28, 0.34, 0, -0.05, SHIRT, 0.7), (-1.62, 0.2, 0.22, 0, 0, HIDE, 0.7)], 6, ends=(False, False))
+    low = lambda angle: 1.10 if abs(angle_in(angle)) < 1.0 else 0.30
+    crown = head("face_bandit", TAN, (0.14, 0.13), low, RED)
+    crown.add(cap(RED, low, 0.13, 3, 0.0, 0.7))
+    crown.add(lock((0, 1.30, -0.66), (0.1, 0.75, -1.15), 0.24, RED, 0.9))
+    tail = Mesh(40).slab([(-0.5, 0.0, 0), (0.5, 0.0, 0), (0.62, -1.0, -0.05), (0.2, -1.34, -0.06), (-0.1, -1.05, -0.05), (-0.58, -1.25, -0.05)], -0.07, RAG, (0.95, 0.7))
+    scarf = Mesh(40).slab([(-0.2, 0.05, 0), (0.2, 0.05, 0), (0.22, -0.85, 0), (0.0, -1.25, 0), (-0.22, -0.85, 0)], -0.08, RED, (1.0, 0.75))
+    save(name, {"chest": chest, "hips": hips, "head": crown, "tail": tail, "scarf": scarf, "arm_r": arm, "fore_r": fore, "thigh": thigh, "shin": shin, "foot": boot(HIDE, STRAP, 1.15)})
 
 
-def slime() -> None:
-    """A drop of jelly with a grin, in one piece. Its size is the game's."""
-    mesh, sides = Mesh(90), 10
-    rings = [(9.0, 0.3, 0.3, 0.6), (7.4, 1.2, 1.1, 0.2), (5.6, 2.6, 2.3, 0), (3.6, 3.7, 3.2, 0), (1.4, 4.6, 4.0, 0), (0.0, 4.1, 3.6, 0)]
-
-    def place(ring, side):
-        y, wide, deep, x = ring
-        angle = 2 * math.pi * side / sides
-        return (x + wide * math.sin(angle), y, deep * math.cos(angle))
-
-    for n, (upper, lower) in enumerate(zip(rings, rings[1:])):
-        for side in range(sides):
-            corners = [place(upper, side), place(lower, side), place(lower, side + 1), place(upper, side + 1)]
-            if n in (2, 3) and side in (0, 1, sides - 2, sides - 1):
-                left, up = {1: 0, 0: 8, sides - 1: 16, sides - 2: 24}[side], (n - 2) * 10
-                mesh.face(corners, WHITE, 1.0, "face_slime", [(left + 7, up), (left + 7, up + 9), (left, up + 9), (left, up)])
-            else:
-                mesh.face(corners, JELLY, (1.25, 1.15, 1.0, 1.0, 0.7)[n])
-    tip = (0.6, 9.4, 0)
-    for side in range(sides):
-        mesh.face([tip, place(rings[0], side), place(rings[0], side + 1)], JELLY, 1.3)
-        mesh.face([(0, 0, 0), place(rings[-1], side + 1), place(rings[-1], side)], JELLY, 0.4)
-    mesh.save("slime/drop")
+def angle_in(angle: float) -> float:
+    """The same angle between -180 and 180 degrees, in radians."""
+    return math.atan2(math.sin(angle), math.cos(angle))
 
 
-def warden() -> None:
-    """A stove as large as a door, that walks."""
-    body = Mesh()
-    # Faces about as large as those of the arms, or they would be sorted before what is behind them.
-    for upper in range(3):
-        high, foot = 3.4 - upper * 2.2, 1.2 - upper * 2.2
-        light = [(1.0 - upper * 0.12), (1.0 - upper * 0.12 - 0.12)]
-        dims = (light[0], light[0], light[1], light[1])
-        for part in range(3):
-            a, b = 3.0 - part * 2.0, 1.0 - part * 2.0
-            left, right, up, down = part * 11, min(31, part * 11 + 10), upper * 11, min(31, upper * 11 + 10)
-            body.face([(a, high, 2.2), (b, high, 2.2), (b, foot, 2.2), (a, foot, 2.2)], WHITE, dims, "face_stove",
-                      [(left, up), (right, up), (right, down), (left, down)])
-            body.face([(b, high, -2.2), (a, high, -2.2), (a, foot, -2.2), (b, foot, -2.2)], TILE, dims)
-        for part in range(2):
-            a, b = 2.2 - part * 2.2, -part * 2.2
-            body.face([(-3.0, high, a), (-3.0, high, b), (-3.0, foot, b), (-3.0, foot, a)], TILE, dims)
-            body.face([(3.0, high, b), (3.0, high, a), (3.0, foot, a), (3.0, foot, b)], TILE, dims)
-    for part in range(3):
-        a, b = part * 2.0 - 3.0, part * 2.0 - 1.0
-        for near, far in ((2.2, 0), (0, -2.2)):
-            body.face([(a, 3.4, near), (b, 3.4, near), (b, 3.4, far), (a, 3.4, far)], TILE, 1.0)
-            body.face([(a, -3.2, far), (b, -3.2, far), (b, -3.2, near), (a, -3.2, near)], TILE, 0.4)
-    top = Mesh(60)
-    top.lathe([(2.9, 0.4, 0.4, (0, 0), STEEL, 1), (2.3, 1.7, 1.6, (0, 0), STEEL, 1), (1.4, 2.2, 2.0, (0, 0), lambda side: GLASS if side == 0 else STEEL, 1),
-               (0.8, 2.3, 2.1, (0, 0), STEEL, 0.8), (0.05, 2.6, 2.1, (0, 0), STEEL, 0.6)], 8, turn=-0.5)
-    pipe = Mesh()
-    pipe.lathe([(4.2, 0.75, 0.75, (0, 0), IRON, 1), (3.6, 0.75, 0.75, (0, 0), IRON, 1), (3.5, 0.5, 0.5, (0, 0), IRON, 1), (0, 0.5, 0.5, (0, 0), IRON, 0.7)], 6)
-    arm = Mesh(60)
-    arm.lathe([(0.9, 0.5, 0.5, (0, 0), STEEL, 1), (0.2, 1.0, 1.0, (0, 0), STEEL, 1), (-1.9, 0.6, 0.6, (0, 0), IRON, 1), (-2.2, 1.1, 1.2, (0, 0), STEEL, 1),
-               (-4.0, 0.9, 1.0, (0, 0), STEEL, 0.7)], 6)
-    leg = Mesh()
-    leg.box((-1.0, -2.6, -1.3), (1.0, -0.3, 1.7), STOVE, 0.6, under=True)
-    for part, mesh in (("body", body), ("top", top), ("pipe", pipe), ("arm", arm), ("leg", leg)):
-        mesh.save(f"warden/{part}")
+def lock_out(y: float) -> Mesh:
+    """A spike on a bracer."""
+    return lock((0.24, y, 0.0), (0.52, y - 0.04, 0.0), 0.09, IRON, 1.4)
+
+
+def save(folder: str, parts: dict) -> None:
+    for name, mesh in parts.items():
+        mesh.save(f"{folder}/{name}")
+        if name.endswith("_r"):
+            mesh.mirrored().save(f"{folder}/{name[:-1]}l")
 
 
 def build() -> None:
     hero()
-    bandit()
-    slime()
-    warden()
+    bandit("bandit")
+    with far_away(0.35):
+        bandit("bandit_far")

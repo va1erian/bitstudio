@@ -79,7 +79,7 @@ fn hear_steps() {
     if rooms > 2 { return; }
     let side = side_to(here.cell, trail[trail_len - 2] as u16);
     let far = if rooms == 1 { 42.0 } else { 62.0 };
-    space.play(IRON_STEP, heard(looked_at + way_of(side) * far), EARSHOT);
+    space.play(IRON_STEP, hero[Pos].at + way_of(side) * far, EARSHOT);
 }
 
 fn come_in() {
@@ -89,10 +89,38 @@ fn come_in() {
     };
     warden.cell = here.cell;
     warden.leaves = false;
-    warden.who = spawn(Pos { at: from }, Turn { }, Figure { figure: WARDEN, plays: movement("walk") }, Native { room: here.room });
+    warden.who = spawn(Pos { at: from }, Turn { }, Figure { figure: WARDEN, plays: movement("walk"), glide: 6 }, Native { room: here.room });
     if warden.who == none { warden.ticks = 60; return; }
-    space.play(DOOR_GROANS, heard(from), EARSHOT);
-    if !warden.told { warden.told = true; say("A stove, on legs. It does not look for a fight. It looks for whoever left the door open."); }
+    space.play(DOOR_GROANS, from, EARSHOT);
+    if !warden.told && !scene.on { warden.told = true; begin_scene(show_warden); }
+}
+
+// The first time one sees it come, from the floor up.
+fn show_warden() {
+    let who = warden.who;
+    let from = who[Pos].at;
+    let ahead = flat(here.at - from).normal();
+    who[Turn].yaw = ahead.yaw();
+    look_up_at(from, ahead);
+    say("A stove, on legs. It does not look for a fight. It looks for whoever left the door open.");
+    for n in 0..110 {
+        who[Pos].at += ahead * (WARDEN_WALK * 0.6);
+        shot.from -= ahead * 0.02;
+        shot.to = who[Pos].at + vec(0.0, 6.0, 0.0);
+        if n % 24 == 12 { space.play(IRON_STEP, who[Pos].at, EARSHOT); shake(6); }
+        wait(1);
+    }
+    shot.on = false;
+    scene.on = false;
+}
+
+// Sets the camera down in front of something that is `ahead` of a wall, on the side where there is room for it.
+fn look_up_at(what: vec, ahead: vec) {
+    let aside = ahead.turned(16384) * 6.0;
+    let before = what + ahead * 16.0;
+    shot.from = (if is_open(before + aside) { before + aside } else { before - aside }) + vec(0.0, 3.0, 0.0);
+    shot.to = what + vec(0.0, 6.0, 0.0);
+    shot.on = true;
 }
 
 // It walks through walls and over holes, as it has built them.
@@ -104,7 +132,7 @@ fn walk_in_room() {
     if off.length() > 0.3 { who[Turn].yaw = off.yaw(); }
     who[Pos].at += off.normal() * WARDEN_WALK;
     if warden.walked % 24 == 0 {
-        space.play(IRON_STEP, heard(who[Pos].at), EARSHOT);
+        space.play(IRON_STEP, who[Pos].at, EARSHOT);
         if off.length() < 16.0 { shake(3); }
     }
     if warden.leaves {

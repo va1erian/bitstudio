@@ -9,6 +9,7 @@ import sys
 
 from PIL import Image, ImageDraw
 
+import portraits
 from shapes import GAME
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
@@ -126,60 +127,17 @@ def stair() -> None:
 
 # ---- Faces ----
 
-EYE, GLINT = (34, 22, 34), (255, 255, 255)
-
-
-def features(name: str, skin, blush, brow, eyes=((5, 6), (16, 6)), patch=False, beard=None) -> None:
-    """What is on the front of a head: 24 by 16 dots, on the four sides around the nose."""
-    picture = Image.new("RGB", (24, 16), skin)
-    draw = ImageDraw.Draw(picture)
-    if beard:
-        draw.rectangle((0, 11, 23, 15), beard)
-        draw.rectangle((9, 12, 14, 12), (176, 84, 70))
-    for i, (x, y) in enumerate(eyes):
-        if patch and i == 1:
-            draw.rectangle((x - 1, y - 2, x + 3, y + 3), EYE)
-            draw.line((0, 0, x, y), EYE)
-            continue
-        draw.rectangle((x, y - 1, x + 2, y + 3), EYE)
-        draw.rectangle((x, y - 1, x + 1, y), GLINT)
-        draw.line((x - 1, y - 4, x + 3, y - 4), brow)
-    if blush:
-        for x in (2, 19):
-            draw.rectangle((x, 11, x + 2, 12), blush)
-    save(picture, name)
-
-
 def faces() -> None:
-    skin = (240, 184, 144)
-    features("face_hero", skin, (236, 138, 112), (96, 52, 34))
-    features("face_bandit", (224, 164, 122), None, (52, 30, 28), patch=True, beard=(52, 34, 34))
-    slime = Image.new("RGB", (32, 20), (58, 168, 74))
-    draw = ImageDraw.Draw(slime)
-    for x, tilt in ((6, 1), (19, -1)):
-        draw.ellipse((x, 4, x + 6, 11), (244, 250, 226))
-        draw.rectangle((x + 2, 6, x + 4, 10), EYE)
-        draw.line((x - 1, 2 if tilt > 0 else 5, x + 7, 5 if tilt > 0 else 2), (22, 78, 40), 2)
-    draw.chord((8, 9, 24, 18), 0, 180, (24, 52, 38))
-    for x in (12, 18):
-        draw.rectangle((x, 14, x + 1, 15), (255, 255, 240))
-    save(slime, "face_slime")
-    stove = Image.new("RGB", (32, 32), (60, 60, 78))
-    draw = ImageDraw.Draw(stove)
-    draw.rectangle((1, 1, 30, 30), None, (104, 106, 130), 2)
-    draw.rectangle((5, 6, 26, 25), (40, 20, 22))
-    for x in (6, 13, 20):
-        draw.rectangle((x, 8, x + 4, 24), (244, 116, 28))
-        draw.rectangle((x + 1, 12, x + 3, 24), (255, 196, 70))
-        draw.rectangle((x + 2, 17, x + 2, 24), (255, 246, 190))
-    save(stove, "face_stove")
+    save(portraits.hero(), "face_hero")
+    save(portraits.bandit(), "face_bandit")
+    save(portraits.stove(), "face_stove")
     dial = Image.new("RGB", (24, 24), (176, 108, 50))
     draw = ImageDraw.Draw(dial)
     draw.ellipse((1, 1, 22, 22), (250, 240, 208), (120, 66, 30), 2)
     for hour in range(12):
         x, y = 11.5 + 8 * math.sin(hour * math.pi / 6), 11.5 - 8 * math.cos(hour * math.pi / 6)
         dial.putpixel((round(x), round(y)), (90, 50, 34))
-    draw.line((11, 12, 11, 6), EYE, 2)
+    draw.line((11, 12, 11, 6), (34, 22, 34), 2)
     draw.line((11, 12, 16, 14), (190, 40, 34), 1)
     save(dial, "dial")
 
@@ -254,6 +212,46 @@ def signs() -> None:
     save(stamp, "stamp")
 
 
+KEYS = ("Z", "X", "C", "Q", "E", "cross", "square", "circle", "L1", "R1")
+
+
+def keys() -> None:
+    """The buttons of a keyboard and of a PlayStation, as they are on them."""
+    glyphs = letters()
+    sheet = Image.new("RGBA", (16 * len(KEYS), 14), NONE)
+    draw = ImageDraw.Draw(sheet)
+    for i, name in enumerate(KEYS):
+        x = i * 16
+        if len(name) > 2:
+            draw.ellipse((x + 1, 0, x + 14, 13), (34, 28, 44), (120, 112, 136))
+            box = (x + 5, 4, x + 10, 9)
+            if name == "cross":
+                draw.line(box, (140, 180, 255), 2)
+                draw.line((x + 10, 4, x + 5, 9), (140, 180, 255), 2)
+            elif name == "square":
+                draw.rectangle(box, None, (255, 150, 210))
+            else:
+                draw.ellipse((x + 4, 3, x + 11, 10), None, (255, 110, 100), 2)
+            continue
+        draw.rounded_rectangle((x, 0, x + 15, 13), 3, (96, 86, 104))
+        draw.rounded_rectangle((x, 0, x + 15, 11), 3, (236, 226, 208), (150, 138, 150))
+        wide = sum(len(glyphs[letter][0]) + 1 for letter in name) - 1
+        at = x + (16 - wide) // 2
+        for letter in name:
+            for dy, row in enumerate(glyphs[letter]):
+                for dx, dot in enumerate(row):
+                    if dot == "#":
+                        sheet.putpixel((at + dx, 2 + dy), (52, 34, 44, 255))
+            at += len(glyphs[letter][0]) + 1
+    save(sheet, "keys")
+    chevron = Image.new("RGBA", (16, 16), NONE)
+    draw = ImageDraw.Draw(chevron)
+    draw.polygon([(0, 2), (15, 2), (8, 15), (7, 15)], (120, 50, 20))
+    draw.polygon([(2, 3), (13, 3), (8, 12), (7, 12)], (255, 206, 70))
+    draw.polygon([(4, 4), (11, 4), (8, 8), (7, 8)], (255, 246, 190))
+    save(chevron, "chevron")
+
+
 def logo() -> None:
     """The name of the game: letters of the font, larger, each row a little darker, with an edge."""
     glyphs, below = letters(), tails()
@@ -323,6 +321,7 @@ def paint() -> None:
     stair()
     faces()
     signs()
+    keys()
     logo()
     boards()
     screens()

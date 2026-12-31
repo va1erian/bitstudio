@@ -1,0 +1,162 @@
+// Where the eyes and the camera are, and what that does to every step.
+
+test "one button watches the nearest foe, then the next one, and then nobody" {
+    arena(Plan::Hearth);
+    let near = dummy(8.0);
+    let far = dummy(16.0);
+    press(l);
+    expect(watched == near);
+    press(l);
+    expect(watched == far);
+    press(l);
+    expect(watched == none);
+}
+
+test "whoever is watched is always in front" {
+    arena(Plan::Hearth);
+    // A slime stays where it is until it hops.
+    let foe = put_slime(hero[Pos].at + vec(0.0, 0.0, 10.0), NO_MARK, 1);
+    foe[Slime].waits = 30000;
+    press(l);
+    hold(right);
+    for n in 0..60 {
+        wait(1);
+        expect(faces(hero, foe));
+        expect(hero[Figure].plays == movement("side_r"));
+    }
+    release(right);
+    // Along a circle around them, neither to them nor away.
+    let far = flat(foe[Pos].at - hero[Pos].at).length();
+    expect(far > 9.5 && far < 10.8);
+}
+
+test "the eyes go on to the next foe when one is gone" {
+    arena(Plan::Hearth);
+    let one = dummy(8.0);
+    let other = dummy(12.0);
+    press(l);
+    expect(watched == one);
+    one.despawn();
+    wait(1);
+    expect(watched == other);
+    other.despawn();
+    wait(1);
+    expect(watched == none);
+}
+
+test "with the eyes on a foe, a side is a hop, and back is a somersault" {
+    arena(Plan::Hearth);
+    let foe = dummy(8.0);
+    press(l);
+    // The camera has to be behind the back first.
+    wait(60);
+    hold(right);
+    press(a);
+    expect(hero[Body].act == Act::Step && hero[Figure].plays == movement("hop_r"));
+    release(right);
+    wait(40);
+    hold(down);
+    press(a);
+    expect(hero[Body].act == Act::Step && hero[Figure].plays == movement("flip"));
+    release(down);
+    wait(40);
+    expect(faces(hero, foe));
+}
+
+test "away from a foe is a roll, and towards them is a grab" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    hold(down);
+    press(a);
+    release(down);
+    expect(hero[Body].act == Act::Step && hero[Figure].plays == movement("roll"));
+    hero[Pos].at = foe[Pos].at - vec(0.0, 0.0, 4.5);
+    begin(hero, Act::Stand);
+    hero[Body].face = 0;
+    look_from_here();
+    wait(2);
+    hold(up);
+    press(a);
+    release(up);
+    expect(hero[Body].act == Act::Grab);
+}
+
+test "whoever walks stops at a hole, and whoever runs is in it" {
+    arena(Plan::FightPit);
+    hero[Pos].at = here.at + vec(0.0, 0.0, -14.0);
+    look_from_here();
+    hold(up);
+    for n in 0..120 { wait(1); expect(!is_pit(hero[Pos].at)); }
+    release(up);
+    hero[Pos].at = here.at + vec(0.0, 0.0, -18.0);
+    wait(2);
+    hold(up);
+    wait(3);
+    release(up);
+    wait(3);
+    hold(up);
+    wait(60);
+    release(up);
+    expect(hero[Body].act == Act::Fall || here.floor == 1);
+}
+
+test "a throw finds the hole that is nearly ahead" {
+    arena(Plan::FightPit);
+    hero[Pos].at = here.at + vec(-3.0, 0.0, -14.0);
+    let foe = dummy(3.0);
+    // Past its corner by some degrees.
+    hero[Body].face = 62500;
+    take_hold(foe);
+    press(a);
+    wait(90);
+    expect(!foe.alive());
+    expect(tally.pits == 1);
+}
+
+test "the camera is never in a wall" {
+    arena(Plan::Hearth);
+    for corner in 0..4 {
+        let x: fix = if corner & 1 == 0 { -26.0 } else { 26.0 };
+        let z: fix = if corner & 2 == 0 { -18.0 } else { 18.0 };
+        for eighth in 0..EIGHTHS {
+            hero[Pos].at = here.at + vec(x, 0.0, z);
+            hero[Body].face = eighth * 8192;
+            look_from_here();
+            for n in 0..20 { wait(1); expect(is_between_walls(camera.at, 0.2)); }
+        }
+    }
+}
+
+test "a door has its frame again when the camera is out of it" {
+    arena(Plan::Hearth);
+    let side = side_with_door();
+    hero[Pos].at = before_door(side) - way_of(side) * 5.0;
+    hero[Body].face = (-way_of(side)).yaw();
+    look_from_here();
+    wait(40);
+    expect(unframed == side);
+    hero[Pos].at = here.at;
+    wait(120);
+    expect(unframed == NOWHERE);
+}
+
+fn side_with_door() -> u16 {
+    for side in 0..SIDES { if door_of(here.room, side) == Door::Open { return side; } }
+    NOWHERE
+}
+
+test "who was watched and is held now is thrown ahead, and not at the next one" {
+    arena(Plan::FightPit);
+    hero[Pos].at = here.at + vec(0.0, 0.0, -18.0);
+    let foe = dummy(4.5);
+    let other = dummy(4.0);
+    other[Pos].at = here.at + vec(-14.0, 0.0, -10.0);
+    press(l);
+    expect(watched == foe);
+    take_hold(foe);
+    expect(watched == none);
+    press(a);
+    wait(90);
+    expect(!foe.alive());
+    expect(other[Body].life == BANDIT_LIFE);
+}

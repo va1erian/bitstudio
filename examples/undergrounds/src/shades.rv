@@ -27,6 +27,14 @@ let FLAMES: [color; 17] = [
     color(218, 137, 62), color(232, 146, 66),
 ];
 
+// What burns in a stove.
+let EMBERS: [color; 17] = [
+    color(0, 0, 0), color(16, 6, 2), color(32, 13, 5), color(48, 20, 8), color(64, 26, 10),
+    color(80, 32, 12), color(96, 39, 15), color(112, 46, 18), color(128, 52, 20), color(143, 58, 22),
+    color(159, 65, 25), color(175, 72, 28), color(191, 78, 30), color(207, 84, 32), color(223, 91, 35),
+    color(239, 98, 38), color(255, 104, 40),
+];
+
 // White, to tint with.
 let GREYS: [color; 17] = [
     color(0, 0, 0), color(16, 16, 16), color(32, 32, 32), color(48, 48, 48), color(64, 64, 64),

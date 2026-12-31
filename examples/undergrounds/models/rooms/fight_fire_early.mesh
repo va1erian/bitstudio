@@ -1,12 +1,12 @@
 texture cellar_floor gfx/cellar_floor.png
-point p0 -26 0 -6
-point p1 -22 0 -6
-point p2 -22 0 -10
-point p3 -26 0 -10
-point p4 -22 0 -14
-point p5 -26 0 -14
-point p6 -18 0 -10
-point p7 -18 0 -14
+point p0 -4 0 4
+point p1 0 0 4
+point p2 0 0 0
+point p3 -4 0 0
+point p4 0 0 -4
+point p5 -4 0 -4
+point p6 4 0 0
+point p7 4 0 -4
 face p0:36,27:#ebebeb p1:47,27:#ebebeb p2:47,35:#ebebeb p3:36,35:#ebebeb texture=cellar_floor
 face p3:36,9:#ebebeb p2:47,9:#ebebeb p4:47,26:#ebebeb p5:36,26:#ebebeb texture=cellar_floor
 face p2:12,9:#ebebeb p6:35,9:#ebebeb p7:35,26:#ebebeb p4:12,26:#ebebeb texture=cellar_floor

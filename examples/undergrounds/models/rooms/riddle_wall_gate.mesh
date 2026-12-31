@@ -1,19 +1,29 @@
 texture cellar_crack gfx/cellar_crack.png
-point p0 -26 5 10
-point p1 -22 5 10
-point p2 -22 0 10
-point p3 -26 0 10
-point p4 -22 5 14
-point p5 -26 5 14
-point p6 -26 0 14
-point p7 -22 0 14
-point p8 -18 5 10
-point p9 -18 0 10
-point p10 -18 5 14
-point p11 -18 0 14
-face p0:36,19:#f2f2f2 p1:47,19:#f2f2f2 p2:47,39:#737373 p3:36,39:#737373 texture=cellar_crack
-face p4:36,19:#f2f2f2 p5:47,19:#f2f2f2 p6:47,39:#737373 p7:36,39:#737373 texture=cellar_crack
-face p5:#392115 p4:#392115 p1:#392115 p0:#392115
-face p1:12,19:#f2f2f2 p8:35,19:#f2f2f2 p9:35,39:#737373 p2:12,39:#737373 texture=cellar_crack
-face p10:12,19:#f2f2f2 p4:35,19:#f2f2f2 p7:35,39:#737373 p11:12,39:#737373 texture=cellar_crack
-face p4:#392115 p10:#392115 p8:#392115 p1:#392115
+point p0 -4 3.2 -2
+point p1 0 3.2 -2
+point p2 0 0 -2
+point p3 -4 0 -2
+point p4 0 -3.2 -2
+point p5 -4 -3.2 -2
+point p6 0 3.2 2
+point p7 -4 3.2 2
+point p8 -4 0 2
+point p9 0 0 2
+point p10 -4 -3.2 2
+point p11 0 -3.2 2
+point p12 4 3.2 -2
+point p13 4 0 -2
+point p14 4 -3.2 -2
+point p15 4 3.2 2
+point p16 4 0 2
+point p17 4 -3.2 2
+face p0:36,13:#f2f2f2 p1:47,13:#f2f2f2 p2:47,26:#f2f2f2 p3:36,26:#f2f2f2 texture=cellar_crack
+face p3:36,26:#f2f2f2 p2:47,26:#f2f2f2 p4:47,39:#737373 p5:36,39:#737373 texture=cellar_crack
+face p6:36,13:#f2f2f2 p7:47,13:#f2f2f2 p8:47,26:#f2f2f2 p9:36,26:#f2f2f2 texture=cellar_crack
+face p9:36,26:#f2f2f2 p8:47,26:#f2f2f2 p10:47,39:#737373 p11:36,39:#737373 texture=cellar_crack
+face p7:#392115 p6:#392115 p1:#392115 p0:#392115
+face p1:12,13:#f2f2f2 p12:35,13:#f2f2f2 p13:35,26:#f2f2f2 p2:12,26:#f2f2f2 texture=cellar_crack
+face p2:12,26:#f2f2f2 p13:35,26:#f2f2f2 p14:35,39:#737373 p4:12,39:#737373 texture=cellar_crack
+face p15:12,13:#f2f2f2 p6:35,13:#f2f2f2 p9:35,26:#f2f2f2 p16:12,26:#f2f2f2 texture=cellar_crack
+face p16:12,26:#f2f2f2 p9:35,26:#f2f2f2 p11:35,39:#737373 p17:12,39:#737373 texture=cellar_crack
+face p6:#392115 p15:#392115 p12:#392115 p1:#392115

@@ -10,6 +10,7 @@ sound GRABBED { instrument: tom, volume: 12, speed: 4, decay: 4, notes: "G3 C4" 
 sound THROWN { instrument: noise, volume: 11, speed: 4, decay: 3, slide: 28, notes: "C4 G4 C5" }
 sound THUD { volume: 15, speed: 6, notes: "kick tom" }
 sound FALLS_DOWN { instrument: flute, volume: 12, speed: 24, slide: -30, decay: 1, notes: "C6" }
+sound WATCHES_FOE { priority: 1, instrument: bell, volume: 9, speed: 2, decay: 5, notes: "E6 G6" }
 sound GIVES_UP { instrument: reed, volume: 12, speed: 6, notes: "E4 D#4 D4 C#4" }
 sound HOPS { instrument: tom, volume: 9, speed: 5, slide: 30, decay: 4, notes: "C3" }
 

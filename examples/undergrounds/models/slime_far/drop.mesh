@@ -1,0 +1,38 @@
+point p0 0.072 3.6 0.18
+point p1 0 2.808 1.584
+point p2 1.323 2.808 0.988
+point p3 0.269 3.6 0.085
+point p4 1.65 2.808 -0.352
+point p5 0.318 3.6 -0.128
+point p6 0.734 2.808 -1.427
+point p7 0.181 3.6 -0.299
+point p8 -0.734 2.808 -1.427
+point p9 -0.037 3.6 -0.299
+point p10 -1.65 2.808 -0.352
+point p11 -0.174 3.6 -0.128
+point p12 -1.323 2.808 0.988
+point p13 -0.125 3.6 0.085
+point p14 0 0.072 2.664
+point p15 2.224 0.072 1.661
+point p16 2.773 0.072 -0.593
+point p17 1.234 0.072 -2.4
+point p18 -1.234 0.072 -2.4
+point p19 -2.773 0.072 -0.593
+point p20 -2.224 0.072 1.661
+face p0:#73ff8a p1:#58ff6a p2:#58ff6a p3:#73ff8a mix=half
+face p3:#73ff8a p2:#58ff6a p4:#58ff6a p5:#73ff8a mix=half
+face p5:#73ff8a p4:#58ff6a p6:#58ff6a p7:#73ff8a mix=half
+face p7:#73ff8a p6:#58ff6a p8:#58ff6a p9:#73ff8a mix=half
+face p9:#73ff8a p8:#58ff6a p10:#58ff6a p11:#73ff8a mix=half
+face p11:#73ff8a p10:#58ff6a p12:#58ff6a p13:#73ff8a mix=half
+face p13:#73ff8a p12:#58ff6a p1:#58ff6a p0:#73ff8a mix=half
+face p1:#58ff6a p14:#26752e p15:#26752e p2:#58ff6a mix=half
+face p2:#58ff6a p15:#26752e p16:#26752e p4:#58ff6a mix=half
+face p4:#58ff6a p16:#26752e p17:#26752e p6:#58ff6a mix=half
+face p6:#58ff6a p17:#26752e p18:#26752e p8:#58ff6a mix=half
+face p8:#58ff6a p18:#26752e p19:#26752e p10:#58ff6a mix=half
+face p10:#58ff6a p19:#26752e p20:#26752e p12:#58ff6a mix=half
+face p12:#58ff6a p20:#26752e p14:#26752e p1:#58ff6a mix=half
+face p0:#73ff8a p3:#73ff8a p5:#73ff8a p7:#73ff8a mix=half
+face p0:#73ff8a p7:#73ff8a p9:#73ff8a p11:#73ff8a mix=half
+face p0:#73ff8a p11:#73ff8a p13:#73ff8a mix=half

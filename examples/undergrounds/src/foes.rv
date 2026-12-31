@@ -2,6 +2,10 @@
 
 let BANDIT = figure("models/bandit.figure");
 let SLIME = figure("models/slime.figure");
+// The same with fewer faces and the same movements, for those that are small in the picture.
+let BANDIT_FAR = figure("models/bandit_far.figure");
+let SLIME_FAR = figure("models/slime_far.figure");
+let FAR_FROM_CAMERA: fix = 17.0;
 
 struct Bandit { waits: i16, mark: u8, guards: bool }
 struct Slime { waits: i16, mark: u8, large: u8 }
@@ -12,7 +16,7 @@ let BANDIT_WALK: fix = 0.15;
 // How near a bandit comes before it does anything, and how far one stays away whose turn it is not.
 let NEAR: fix = 5.2;
 let ASIDE: fix = 11.0;
-let MOST_SLIMES: u16 = 4;
+let MOST_SLIMES: u16 = 3;
 let SLIME_HURTS: i16 = 5;
 
 // In how many directions somebody looks around.
@@ -23,12 +27,12 @@ let mut turn_of: Entity = none;
 let mut struck_lately: i16 = 0;
 
 fn put_bandit(at: vec, mark: u8, guards: bool) {
-    spawn(Pos { at: at }, Turn { yaw: 32768 }, Figure { figure: BANDIT, plays: movement("stand") }, Native { room: here.room },
+    spawn(Pos { at: at }, Turn { yaw: 32768 }, Figure { figure: BANDIT, plays: movement("ready_stand"), glide: 8 }, Native { room: here.room },
         Body { life: BANDIT_LIFE, foe: true, face: 32768 }, Bandit { waits: 50 + random(40) as i16, mark: mark, guards: guards });
 }
 
 fn put_slime(at: vec, mark: u8, large: u8) -> Entity {
-    spawn(Pos { at: at }, Turn { yaw: 32768 }, Figure { figure: SLIME, plays: movement("stand") }, Native { room: here.room },
+    spawn(Pos { at: at }, Turn { yaw: 32768 }, Figure { figure: SLIME, plays: movement("stand"), glide: 5 }, Native { room: here.room },
         Body { life: SLIME_LIFE * large as i16, foe: true, face: 32768, size: size_of(large) },
         Slime { waits: 40 + random(50) as i16, mark: mark, large: large })
 }
@@ -50,7 +54,11 @@ fn guide_foes() {
         if body.burns > 0 && is_free(body.act) { run_about(who); } else { guide_bandit(who); }
     }
     for (who: Entity, Slime) { guide_slime(who); }
+    for (pos: Pos, figure: mut Figure, Bandit) { figure.figure = if is_far(pos.at) { BANDIT_FAR } else { BANDIT }; }
+    for (pos: Pos, figure: mut Figure, Slime) { figure.figure = if is_far(pos.at) { SLIME_FAR } else { SLIME }; }
 }
+
+fn is_far(at: vec) -> bool { (at - camera.at).length() > FAR_FROM_CAMERA }
 
 fn is_awake(who: Entity) -> bool { who[Body].life > 0 && on_feet(who[Body].act) }
 
@@ -85,6 +93,7 @@ fn guide_bandit(who: Entity) {
         approach(who, -off.normal(), BANDIT_WALK);
     } else {
         begin(who, Act::Stand);
+        who[Figure].plays = movement("ready_stand");
     }
     if own && far < NEAR + 1.0 && who[Bandit].waits <= 0 { choose(who); }
 }
@@ -155,7 +164,7 @@ fn guide_slime(who: Entity) {
     if waits == 0 {
         begin(who, Act::Walk);
         who[Figure].plays = movement("hop");
-        space.play(HOPS, heard(who[Pos].at), EARSHOT);
+        space.play(HOPS, who[Pos].at, EARSHOT);
     }
     let ahead = forward(who);
     if is_safe(who[Pos].at + ahead * 2.0) { who[Pos].at = stepped_inside(who[Pos].at, ahead * 0.32); }

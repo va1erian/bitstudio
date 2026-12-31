@@ -7,8 +7,10 @@ let SHADOW_WIDE = mesh("models/shadow_wide.mesh");
 
 struct Puff { t: u16, star: bool }
 
-fn puff(at: vec) { spawn(Pos { at: at }, Board { texture: PUFF, size: 4.5 }, Puff { }); }
-fn spark(at: vec) { spawn(Pos { at: at }, Board { texture: STAR, size: 5.5 }, Puff { star: true }); }
+fn puff(at: vec) { spawn(Pos { at: at }, Board { texture: PUFF, size: 3.4 }, Puff { }); }
+// What a foot leaves behind that is in a hurry.
+fn puff_small(at: vec) { spawn(Pos { at: at + vec(0.0, 0.4, 0.0) }, Board { texture: PUFF, size: 1.6 }, Puff { }); }
+fn spark(at: vec) { spawn(Pos { at: at }, Board { texture: STAR, size: 3.2 }, Puff { star: true }); }
 
 fn draw_effects() {
     for (e: Entity, puff: mut Puff, pos: mut Pos, board: mut Board) {
@@ -23,6 +25,8 @@ fn draw_effects() {
             board.frame = (puff.t / 6) as u8;
         }
     }
+    if !screen.shows { return; }
+    mark_watched();
     for (pos: Pos, body: Body) {
         if body.act != Act::Fall { shadow(pos.at, 1.7 * body.size); }
         if body.burns > 0 {

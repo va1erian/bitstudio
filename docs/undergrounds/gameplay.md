@@ -6,6 +6,10 @@ All numbers are first guesses, for [step 2](production.md#the-order-of-work) to 
 
 ## Hands
 
+**The slice is played with other buttons than this plan:** whoever played it wanted to look a foe in the eyes, as in the adventures in 3D of the time. So L watches, one
+button does what is at hand, and strike, guard and the stoked blow have one each. [Its table](../../examples/undergrounds/README.md) is the one that
+counts for what is built. Where the tools and the flask go is open again.
+
 | Button | Alone | With a direction |
 |---|---|---|
 | **A** | strike. Three in a row, the third pushes | a lunge |
@@ -17,7 +21,7 @@ All numbers are first guesses, for [step 2](production.md#the-order-of-work) to 
 | **R** | the other tool | |
 | **Select** | the map. The game waits | |
 
-One always faces the nearest foe within three cells, unless one runs. So a direction is towards or away, as in a fighting game, and nobody has to aim.
+One faces whoever one watches. So a direction is towards, away or around them, and nobody has to aim. Without watching, one faces where one goes.
 In a program A, B and X are `pad.a`, `pad.b` and `pad.c`, and the others `pad.y`, `pad.l`, `pad.r` and `pad.select`. Step 1 needs none of those four.
 
 ## The three

@@ -85,7 +85,10 @@ fn the_turn() {
     play(BELL);
     set_layer_volume(1, 0);
     shake(70);
-    wait(50);
+    wait(40);
+    let side = side_that_turns();
+    look_up_at(before_door(side), -way_of(side));
+    wait(20);
     turned = true;
     put_out_lamps();
     space.switch(here.handle, "early", false);
@@ -95,13 +98,27 @@ fn the_turn() {
     for side in 0..SIDES {
         if door_of(here.room, side) != Door::Wall { puff(before_door(side) + vec(0.0, 3.0, 0.0)); }
     }
-    wait(70);
+    shake(30);
+    wait(60);
+    shot.on = false;
     set_layer_volume(2, 15);
     say("The doors have changed their minds. And something has begun to walk.");
     send_warden(here.cell, WARDEN_FAR);
     begin(hero, Act::Stand);
     hero[Figure].plays = movement("hold");
     scene.on = false;
+}
+
+// A door of this room that is open now, and best of all one that is not any more after the Turn.
+fn side_that_turns() -> u16 {
+    let mut found: u16 = 0;
+    for side in 0..SIDES {
+        if door_of(here.room, side) == Door::Open {
+            if after[here.room] & bit(side) == 0 { return side; }
+            found = side;
+        }
+    }
+    found
 }
 
 // At the last given lamp of the floor, once for each. Without one the mission is over.
@@ -216,6 +233,7 @@ fn settle(done: bool) {
     hero.despawn();
     hero = none;
     warden.on = false;
+    watched = none;
     signs.ticks = 0;
     stop_music();
     scene.on = false;
@@ -225,5 +243,5 @@ fn settle(done: bool) {
 // Three times, and then a pause: from behind a wall that nobody can open.
 fn knock() {
     if turned || roles[here.room] != Role::Hearth || tally.ticks % 900 != 200 { return; }
-    space.play(KNOCKS, heard(here.at + vec(0.0, 0.0, 40.0)), EARSHOT);
+    space.play(KNOCKS, here.at + vec(0.0, 0.0, 40.0), EARSHOT);
 }

@@ -85,8 +85,9 @@ Each takes days, not weeks, and an answer that is no changes the plan.
 | **9. The end** | contract 12, free contracts, the mission of the day | | the story in one go, by somebody who has not seen it |
 
 **A slice of it is there:** [the first contract](../../examples/undergrounds), with steps 1 to 6 and 8 in small, for one region. It has 14 patterns and not 18, and
-four figures. It is ahead of the "done when" of this table: **nobody but tests has played it**, so all trials about people (1, 2, 6, 7 and 8) are as open as before.
-To give it to three people comes next, and all else hangs on what they say.
+four figures. It is ahead of the "done when" of this table: **one person has played it**, from start to finish. The rules, the light and the Warden worked. The look and the movements were
+too bare, too little was seen, and putting people into holes felt odd. [Camera, figures, movements and rooms](presentation.md#the-camera) were made anew for that. Whether throwing is better now (trial 1) is the next question, and
+trials 2, 6, 7 and 8 are as open as before.
 
 **The first three steps are the game.** If step 1 fails, the slice is to be thrown away, with its art.
 

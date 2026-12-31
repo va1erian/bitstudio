@@ -12,6 +12,7 @@ import shutil
 import subprocess
 
 import cellars
+import decor
 import figures
 import moves
 import pictures
@@ -34,6 +35,7 @@ if __name__ == "__main__":
         render()
     pictures.paint()
     cellars.build()
+    decor.build()
     figures.build()
     moves.build()
     shades.build()

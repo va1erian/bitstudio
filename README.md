@@ -62,10 +62,10 @@ in the evening and lights its lamps, and each brings another instrument into the
 *[Lawn Rally](examples/lawn), the sequel to Clay Rally in 3D: six toy cars race around a house, through an office,
 down a street and across an airport, with the camera behind yours. On the PC, the PlayStation and the Nintendo 64.*
 
-![Emberfall Undergrounds: its title on the PC, and a bandit that is thrown down a hole, on the PC and the PlayStation](docs/images/undergrounds.png)
+![Emberfall Undergrounds: eyes on a bandit, on the PC; the same one held up beside a hole, and a stove on legs at the door, on the PlayStation](docs/images/undergrounds.png)
 
 *[Emberfall Undergrounds](examples/undergrounds), the first contract of a [larger plan](docs/undergrounds/README.md): two floors of
-rooms from a number, throws into holes and walls, and a way out that is not the way in. On the PC and the PlayStation.*
+rooms from a number, seen from behind one's back, fights eye to eye, throws into holes and walls, and a way out that is not the way in. On the PC and the PlayStation.*
 
 ```rust
 let STAR = image("gfx/star.png", 8, 8);

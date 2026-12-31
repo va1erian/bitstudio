@@ -91,7 +91,7 @@ fn put_mark(letter: u8, at: vec, mark: u8, foe: u16) {
         36 => { put_thing(Kind::Coin, at, mark); }
         101 => { put_thing(Kind::Bread, at, mark); }
         107 => { put_thing(Kind::Key, at, mark); }
-        67 => { if !goal.found { put_thing(Kind::Clock, at + vec(0.0, 1.6, 0.0), NO_MARK); } }
+        67 => { if !goal.found { put_thing(Kind::Clock, at + vec(0.0, 2.4, 0.0), NO_MARK); } }
         76 => put_lamp(at, mark, false),
         70 => put_lamp(at, mark, true),
         49 => { spawn(Pos { at: at }, Turn { }, Model { mesh: PLATE, behind: 6.0 }, Plate { }, Native { room: here.room }); }
@@ -134,7 +134,8 @@ fn pass(side: u16) {
     came_in = passage.to;
     hero[Body].face = way_of(side).yaw();
     begin(hero, if runs { Act::Run } else { Act::Walk });
-    if hero[Body].holds != none { hero[Figure].plays = movement("carry"); }
+    hero[Figure].plays = if hero[Body].holds != none { movement("carry") } else if runs { movement("run") } else { movement("jog") };
+    watched = none;
 }
 
 fn pass_on() {
@@ -143,6 +144,8 @@ fn pass_on() {
     hero[Pos].at = passage.from + (passage.to - passage.from) * done;
     carry_along();
     if passage.ticks == SLIDES / 2 { fill_room(true); }
+    // By now the furniture of the old room is beside the camera or behind it, and there is no room for the faces of both.
+    if passage.ticks == SLIDES - 6 { space.switch(passage.old, "decor", false); }
     if passage.ticks > 0 { return; }
     space.remove(passage.old);
     clear_others(here.room);
@@ -158,6 +161,7 @@ fn leave_foes() { for (e: Entity, native: Native, Body) { if native.room != here
 
 // Everything anew: a floor, a room on it, and a place there.
 fn arrive(floor: u16, cell: u16, place: u16) {
+    unframed = NOWHERE;
     keep_only_clock();
     space.close();
     here.floor = floor;
