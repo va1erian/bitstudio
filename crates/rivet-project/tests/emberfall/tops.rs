@@ -143,3 +143,40 @@ fn a_burning_bowl_looks_the_same_to_whoever_comes_back() {
         }
     }
 }
+
+/// The rim of the bowl reaches one line into the tiles above it, and is behind the fire there too.
+#[test]
+fn nothing_of_the_bowl_is_in_front_of_its_fire() {
+    for target in MACHINES {
+        let [lit, cold] = ["", "flame.despawn();"].map(|end| {
+            let opening = format!(
+                "set(Flag::FlameBack); enter_area(Area::Village, 21, 17, Dir::Down);
+                things.clear(); light_brazier(336, 208);
+                for (e: Entity, Person) {{ e.remove(Sprite); }}
+                lights_on(); {end} wait(30000);"
+            );
+            let mut machine = opens_with(target, &opening, "");
+            run(machine.as_mut(), None, STARTING);
+            machine
+        });
+        let width = lit.size().0 as usize;
+        // The leader is in the middle of the screen, and that of the fire is half a cell beside it.
+        let middle = width / 2 + 6..width / 2 + 10;
+        let rows = lit.picture().chunks(width * 4);
+        let lines: Vec<usize> = rows
+            .zip(cold.picture().chunks(width * 4))
+            .enumerate()
+            .filter(|(_, (lit, cold))| {
+                let part = middle.start * 4..middle.end * 4;
+                lit[part.clone()] != cold[part]
+            })
+            .map(|(line, _)| line)
+            .collect();
+        let whole = lines.windows(2).all(|pair| pair[1] == pair[0] + 1);
+        assert!(
+            lines.len() > 16 && whole,
+            "{}: only lines {lines:?}",
+            target.title()
+        );
+    }
+}
