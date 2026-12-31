@@ -29,13 +29,13 @@ fn light_brazier(x: i16, y: i16) -> Entity {
 let mut flame: Entity = none;
 
 // The first tiles of the two bowls that a fire burns in, here and in Hearthrow, and how many
-// tiles each of them has.
+// tiles each of them has. The rim reaches one line into the uppermost of them.
 let BOWL_LEFT: i16 = 41;
-let BOWL_TOP: i16 = 24;
+let BOWL_TOP: i16 = 23;
 let NORTH_BOWL_LEFT: i16 = 39;
-let NORTH_BOWL_TOP: i16 = 46;
+let NORTH_BOWL_TOP: i16 = 45;
 let BOWL_WIDE: i16 = 6;
-let BOWL_HIGH: i16 = 2;
+let BOWL_HIGH: i16 = 3;
 
 fn bowl_left() -> i16 { if here == Area::Hearthrow { NORTH_BOWL_LEFT } else { BOWL_LEFT } }
 
