@@ -274,3 +274,15 @@ test "both halves of a slime are of one size" {
     expect(count_foes() == 2);
     for (half: Slime) { expect(half.large == 2); }
 }
+
+test "a blow that was asked for before one was hit does not come later" {
+    arena(Plan::Hearth);
+    press(b);
+    wait(5);
+    press(b);
+    wait(1);
+    hurt(hero, 1, Act::Hurt);
+    wait(60);
+    press(b);
+    for n in 0..40 { wait(1); expect(hero[Body].act != Act::Second); }
+}

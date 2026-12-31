@@ -16,6 +16,9 @@ pose 10
 move walk
 pose 2 arm=0,90,0
 pose 3 arm=0,-90,0
+move swing
+pose 20
+pose 20 arm=0,90,0
 move fall once
 pose 2 body=90,0,0
 pose 2 body=90,0,0 arm=off
@@ -123,6 +126,37 @@ fn a_figure_glides_between_poses_and_into_movements() {
     assert_eq!(down[down.len() - 1], 4096);
     let comes: Vec<i32> = down.into_iter().filter(|part| *part % 4096 != 0).collect();
     assert_eq!(comes, [1024, 2048, 3072]);
+}
+
+/// How far ahead the arm of a walker with a glide of 8 points, in each frame.
+fn arms_of(start: &str, frames: u32) -> Vec<i32> {
+    let source = format!(
+        "{HERO} on start {{ {start} hero[Figure].glide = 8; }}
+         system turns {{ if screen.ticks == 2 {{ hero[Figure].plays = movement(\"swing\"); }} }}"
+    );
+    let drawn = drawn(&ran(&source, frames));
+    drawn.chunks(2).map(|both| both[1].1[5]).collect()
+}
+
+#[test]
+fn a_figure_comes_over_into_a_movement_that_goes_on() {
+    let ahead = arms_of("figure_of(WALKER, movement(\"stand\"));", 24);
+    // It swings from 0 to 4096 in 20 ticks, and never by much more than that at once.
+    let most = ahead.windows(2).map(|two| (two[1] - two[0]).abs()).max();
+    assert!(most.is_some_and(|most| most < 400), "{ahead:?}");
+    assert!(ahead.iter().any(|part| *part > 3800), "{ahead:?}");
+}
+
+#[test]
+fn a_tick_that_the_movement_does_not_have_is_no_pose_of_its_own() {
+    for tick in [45, 400, 65535] {
+        let start = format!("figure_of(WALKER, movement(\"swing\")); hero[Figure].tick = {tick};");
+        let ahead = arms_of(&start, 2);
+        assert!(
+            ahead.iter().all(|part| (0..=4096).contains(part)),
+            "{tick}: {ahead:?}"
+        );
+    }
 }
 
 #[test]

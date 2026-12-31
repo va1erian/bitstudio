@@ -32,7 +32,7 @@ let mut woken: [bool; MOST_GIVEN] = [false; MOST_GIVEN];
 fn put_lamp(at: vec, mark: u8, brazier: bool) {
     let bit = mark_bit(mark);
     let burns = if brazier {
-        if gone[here.room] & bit != 0 { Burns::Empty } else { Burns::Brazier }
+        if turned || gone[here.room] & bit != 0 { Burns::Empty } else { Burns::Brazier }
     } else if given[here.room] & bit != 0 {
         Burns::Given
     } else if lent[here.room] & bit != 0 && !turned {

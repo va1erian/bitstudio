@@ -160,3 +160,32 @@ test "who was watched and is held now is thrown ahead, and not at the next one" 
     expect(!foe.alive());
     expect(other[Body].life == BANDIT_LIFE);
 }
+
+test "whoever comes to another floor watches nobody, and sees the room and not the wall" {
+    arena(Plan::Hearth);
+    dummy(8.0);
+    press(l);
+    expect(watched != none);
+    hero[Body].face = 0;
+    come_to(FROM_ABOVE);
+    come_to(FROM_BELOW);
+    come_to(DROPPED);
+}
+
+fn come_to(place: u16) {
+    arrive(1, entry[1] as u16, place);
+    expect(watched == none);
+    let inside = flat(here.at - hero[Pos].at).normal();
+    expect(inside.dot(forward(hero)) > 0.9);
+    expect(inside.dot(vec(0.0, 0.0, 1.0).turned(view.yaw)) > 0.9);
+}
+
+test "the picture offers to watch only whom the button finds" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    expect(offers_watch());
+    take_hold(foe);
+    expect(!offers_watch());
+    dummy(12.0);
+    expect(offers_watch());
+}

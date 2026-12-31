@@ -104,7 +104,7 @@ fn draw_offer() {
     if words != "" { draw_key(KEY_ACTS, 300 - wide(words), 212, words, WHITE); }
     if is_stuck_here() { draw_key(KEY_STRIKES, 14, 212, "Strike", WHITE); return; }
     if watched == none {
-        if nearest_foe(30.0) != none { draw_key(KEY_WATCHES, 14, 212, "Watch", WHITE); }
+        if offers_watch() { draw_key(KEY_WATCHES, 14, 212, "Watch", WHITE); }
         return;
     }
     // A guard is what one needs a word for, and only in the first contract.
@@ -114,6 +114,9 @@ fn draw_offer() {
     draw_key(KEY_GUARDS, 76, 212, "Guard", WHITE);
     draw_key(KEY_KINDLES, 136, 212, "Fire", if flames > 0 { WHITE } else { FAINT });
 }
+
+// Whether the button would find somebody, who may be the one overhead.
+fn offers_watch() -> bool { watched == none && next_to_watch(WATCHES) != none }
 
 let GUARD_HINT: text = "Both arms up stop a blow, but not a grab";
 

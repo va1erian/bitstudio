@@ -1076,7 +1076,7 @@ system walk {
 | `figure.plays` | what it does. Another one begins at its first pose; the same one goes on |
 | `figure.tick` | how far it is, in 60ths of a second. Set it to 0 to begin again, or give a new figure another number, so that a crowd does not walk in step |
 | `figure.still` | while it is true, the figure is held as it is |
-| `figure.glide` | 0 at first: poses follow each other without anything in between. With 8, each part goes on from one pose to the next, and takes 8/60 of a second from what it did last into another movement. Poses 4 to 6 ticks long are enough then |
+| `figure.glide` | 0 at first: poses follow each other without anything in between. With 8, each part goes on from one pose to the next, and takes 8/60 of a second from what it did last into another movement, which goes on meanwhile. Poses 4 to 6 ticks long are enough then |
 | `space.over(who)` | whether a movement that is `once` has come to its end. If the figure lacks it, that is as soon as it begins, so nobody waits for ever |
 | `space.part(who, "hand")` | where the middle of a part is, for what a hand holds or throws. Without such a part, it is the place of the figure |
 | `space.swap_part(who, "hand", HAMMER)` | gives a part of `who` another mesh, also one that is only a place |

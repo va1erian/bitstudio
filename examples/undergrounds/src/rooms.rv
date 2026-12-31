@@ -171,6 +171,10 @@ fn arrive(floor: u16, cell: u16, place: u16) {
     let at = place_of(place);
     hero[Pos].at = at;
     hero[Body].push = vec(0.0, 0.0, 0.0);
+    // Into the room, as the camera looks the same way, and at nobody who was in another one.
+    hero[Body].face = flat(here.at - at).yaw();
+    hero[Turn].yaw = hero[Body].face;
+    watched = none;
     came_in = at;
     safe_place = at;
     if hero[Body].holds != none { hero[Body].holds[Native].room = here.room; goal.room = here.room; }

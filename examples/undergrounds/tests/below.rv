@@ -251,3 +251,17 @@ test "nobody is taken while the Warden is shown for the first time" {
     expect(warden.told);
     expect(tally.caught == 0);
 }
+
+test "braziers burn on the way in, and in no room after the Turn" {
+    arena(Plan::FightFire);
+    expect(count_braziers() == 1);
+    turned = true;
+    arrive(0, here.cell, FROM_BELOW);
+    expect(count_braziers() == 0);
+}
+
+fn count_braziers() -> u16 {
+    let mut n: u16 = 0;
+    for (lamp: Lamp) { if lamp.burns == Burns::Brazier { n += 1; } }
+    n
+}

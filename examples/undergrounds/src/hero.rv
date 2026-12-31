@@ -79,7 +79,8 @@ fn act_freely() {
     if pad.pressed.a && use_action() { return; }
     let laden = hero[Body].holds != none;
     if !laden {
-        if strikes() { begin_blow(Act::Strike); return; }
+        // What was asked for in a row that somebody has cut short is forgotten.
+        if strikes() { again = false; begin_blow(Act::Strike); return; }
         if kindles() { kindle(); return; }
         if pad.r { begin(hero, Act::Guard); return; }
     }
