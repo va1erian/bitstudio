@@ -11,6 +11,7 @@ use xui_core::geometry::{Point, Rect};
 
 use super::ants;
 use super::state::CanvasState;
+use crate::model::tools::BrushOptions;
 use crate::model::{Rect as PixelRect, Tool};
 
 pub(super) fn paint(canvas: &mut dyn Canvas, state: &mut CanvasState, theme: &Theme) {
@@ -28,24 +29,28 @@ pub(super) fn paint(canvas: &mut dyn Canvas, state: &mut CanvasState, theme: &Th
         canvas.draw_image(image, Rect::new(left, top, left + width, top + height));
     }
     let zoom = state.viewport().zoom();
-    // The view position of the middle of picture pixel `point`.
-    let at = |point: (i32, i32)| {
-        let (x, y) = state.viewport().to_view(point.0, point.1);
-        let half = (zoom / 2.0).round() as i32;
-        Point::new(bounds.left + x + half, bounds.top + y + half)
-    };
     if let Some(cursor) = state.cursor
         && matches!(state.tool, Tool::Pencil | Tool::Brush | Tool::Eraser)
     {
         // xui gap: G4 — `Cursor` has no crosshair, so the canvas paints its own
         // brush ring.
-        let width = if state.tool == Tool::Pencil {
-            1
-        } else {
-            state.brush
+        let brush = match state.tool {
+            Tool::Pencil => BrushOptions {
+                width: 1,
+                ..state.brush
+            },
+            _ => state.brush,
         };
-        let radius = (width.max(1) as f32 * zoom as f32 / 2.0).max(1.0);
-        canvas.stroke_ellipse(at(cursor), radius, radius, theme.text, 1.0);
+        let radius = (brush.width.max(1) as f32 * zoom as f32 / 2.0).max(1.0);
+        // How far into the pixel under the pointer the brush has its centre.
+        let inside = brush.center(0, 0);
+        let screen = |pixels: f32| (f64::from(pixels) * zoom).round() as i32;
+        let (x, y) = state.viewport().to_view(cursor.0, cursor.1);
+        let center = Point::new(
+            bounds.left + x + screen(inside.0),
+            bounds.top + y + screen(inside.1),
+        );
+        canvas.stroke_ellipse(center, radius, radius, theme.text, 1.0);
     }
     if let Some((a, b)) = state.marquee {
         let rect = corner_box(state, bounds, PixelRect::from_points(a, b));

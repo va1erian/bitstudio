@@ -158,9 +158,9 @@ impl PaintCanvas {
     pub fn sync(&self, model: &Model) {
         let mut state = self.state.borrow_mut();
         let mut changed = state.update(model.document(), model.take_damage());
-        // The model may have been replaced wholesale (New, Open): keep the
-        // viewport's picture size in step.
-        let brush = model.size();
+        // The model may have been replaced wholesale (a file read, a paste):
+        // keep the viewport's picture size in step.
+        let brush = model.brush();
         let tool = model.tool();
         if state.brush != brush || state.tool != tool {
             state.brush = brush;

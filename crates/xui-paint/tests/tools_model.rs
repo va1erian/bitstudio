@@ -88,6 +88,23 @@ fn a_soft_paintbrush_draws_a_soft_edge_in_one_undo_step() {
 }
 
 #[test]
+fn a_tip_is_as_wide_as_its_size() {
+    for size in 1..=12 {
+        for tool in [Tool::Brush, Tool::Eraser, Tool::Line] {
+            let mut m = model();
+            m.set_size(size);
+            drag(&mut m, tool, (48, 48), (48, 48));
+            let ink = |x, y| !is_white(&m, x, y);
+            let columns = (0..96).filter(|&x| (0..96).any(|y| ink(x, y))).count();
+            let rows = (0..96).filter(|&y| (0..96).any(|x| ink(x, y))).count();
+            let size = size as usize;
+            assert_eq!((columns, rows), (size, size), "{tool:?} {size}");
+            assert!(ink(48, 48), "{tool:?} {size}: under the pointer");
+        }
+    }
+}
+
+#[test]
 fn only_antialiasing_gives_a_hard_brush_a_blended_rim() {
     let mut brush = model().brush();
     brush.width = 11;

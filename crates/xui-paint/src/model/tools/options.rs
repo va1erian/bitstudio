@@ -1,6 +1,8 @@
 //! Each drawing tool's options as plain data, so the options bar can bind to
 //! them without the model knowing about widgets.
 
+use super::brush::tip_center;
+
 /// The widest brush the stroke engine accepts, in pixels.
 pub const MAX_BRUSH_WIDTH: u32 = 500;
 
@@ -35,6 +37,11 @@ impl BrushOptions {
             hardness: self.hardness.min(100),
             antialias: self.antialias,
         }
+    }
+
+    /// Where the brush sits for the pointer on pixel `(x, y)`.
+    pub fn center(self, x: i32, y: i32) -> (f32, f32) {
+        tip_center(x, y, self.width as f32, self.antialias)
     }
 }
 

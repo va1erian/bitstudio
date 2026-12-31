@@ -25,7 +25,7 @@ pub mod shapes;
 #[cfg(test)]
 mod tests;
 
-pub use brush::pixel_center;
+pub use brush::{pixel_center, tip_center};
 pub use bucket::{bucket_mask, bucket_mask_in, within_tolerance};
 pub use coverage::{Clip, Coverage};
 pub use gradient::{Gradient, mix};

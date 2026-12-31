@@ -6,6 +6,7 @@ use xui_core::geometry::Rect;
 use xui_core::image::Image;
 
 use super::tweak::AdjustPreview;
+use crate::model::tools::BrushOptions;
 use crate::model::{Bitmap, Damage, Document, Edge, Rect as PixelRect, Tool};
 use crate::render::{self, FlatCache, Grids};
 use crate::viewport::Viewport;
@@ -25,8 +26,8 @@ pub struct CanvasState {
     pub(super) tool: Tool,
     /// The pointer in picture pixels, while it is over the canvas.
     pub(super) cursor: Option<(i32, i32)>,
-    /// The brush diameter, for the ring under the pointer.
-    pub(super) brush: u32,
+    /// The brush, for the ring under the pointer.
+    pub(super) brush: BrushOptions,
     /// Whether a canvas drag is in progress (Esc then cancels it).
     pub(super) dragging: bool,
     /// The Zoom tool's rubber band, corner to corner in picture pixels.
@@ -63,7 +64,7 @@ impl Default for CanvasState {
             screen_stale: true,
             tool: Tool::Pencil,
             cursor: None,
-            brush: 1,
+            brush: BrushOptions::default(),
             dragging: false,
             marquee: None,
             grids: Grids {
