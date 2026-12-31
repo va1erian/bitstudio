@@ -97,6 +97,21 @@ impl<'a> Context<'a> {
         Ok(fields.collect())
     }
 
+    /// Requires a struct with structs in it, that is at `name`, to have no more elements than an
+    /// array of structs: each that is in another doubles what a line of source asks for.
+    pub fn few_elements(&mut self, fields: &Fields, more: &Fields, name: &Name) -> Checked<()> {
+        let elements = |all: &Fields| -> usize {
+            let numbers = all.iter().flat_map(|field| field.as_ref().into_iter());
+            numbers.map(Vec::len).sum()
+        };
+        if elements(fields) + elements(more) > MAX_NUMBERS {
+            let message =
+                format!("with the structs in it, this begins with more than {MAX_NUMBERS} values");
+            return self.error(name.span, message);
+        }
+        Ok(())
+    }
+
     /// Requires a struct to have no array in it, as those that an array holds.
     fn without_arrays(&mut self, strct: usize, ty: &Name) -> Checked<()> {
         if self.has_array(strct) {

@@ -150,10 +150,28 @@ impl<'a> Lowerer<'_, 'a> {
         }
     }
 
+    /// Whether `value` is the name of a global array.
+    fn is_array(&mut self, value: &Expr) -> Checked<bool> {
+        let ExprKind::Name(name) = &value.kind else {
+            return Ok(false);
+        };
+        if self.find(name).is_some() {
+            return Ok(false);
+        }
+        Ok(match self.global_symbol(name)? {
+            Some(Symbol::Global(_, _, len)) => len.is_some(),
+            Some(Symbol::Instance(id)) => self.cx.instances[id].len.is_some(),
+            Some(Symbol::Table(..) | Symbol::StructTable(_)) => true,
+            _ => false,
+        })
+    }
+
     /// `array[index]` of an array of structs, or `entity[Component]`.
     pub(super) fn element(&mut self, value: &'a Expr, index: &'a Expr) -> Checked<Option<Whole>> {
         if let ExprKind::Name(name) = &index.kind
             && let Some(Symbol::Struct(id)) = self.cx.symbol(name)
+            // A variable may have the name of a struct, and an array has no components.
+            && (self.find(name).is_none() || !self.is_array(value)?)
         {
             let component = self.component_of(id, index.span)?;
             let entity = self.number(value, Type::Entity)?;

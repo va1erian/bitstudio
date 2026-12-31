@@ -66,12 +66,18 @@ fn declare_enum<'a>(cx: &mut Context<'a>, name: &'a Name, members: &'a [Name]) {
     cx.declare(name, symbol);
 }
 
-/// Declares everything that has a type: fields, variables, events and
-/// functions. `next` numbers the functions as `program::lower` will emit them.
-pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
-    // All names first, so that constants and defaults can name any function.
+/// Declares the functions and events, before all that evaluates constants, so that
+/// those can name any function. Returns the number of the next function, as
+/// `program::lower` will emit them.
+pub fn functions<'a>(cx: &mut Context<'a>, files: &'a [File]) -> u16 {
     let next = names(cx, files);
     signatures(cx, files);
+    next
+}
+
+/// Declares everything else that has a type: fields and variables. `next` is what
+/// [`functions`] gave.
+pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File], next: u16) {
     // One frame of the program, which `program::lower` adds after the others.
     cx.functions.push(FunctionInfo {
         params: Vec::new(),

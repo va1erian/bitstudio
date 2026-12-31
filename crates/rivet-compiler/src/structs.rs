@@ -328,6 +328,7 @@ impl<'a> Context<'a> {
             let message = format!("with the structs in it, this has more than {MAX_FIELDS} fields");
             return self.error(field.name.span, message);
         }
+        self.few_elements(&self.defaults(id), &init, &field.name)?;
         let of = self.structs[strct].fields.iter().zip(init);
         let fields: Vec<_> = of
             .map(|(field, init)| StructField {

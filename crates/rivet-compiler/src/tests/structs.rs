@@ -419,3 +419,40 @@ fn a_constant_finds_the_fields_of_structs() {
         let mut a = A {};";
     assert_eq!(logs(source, "log(a.a.len());"), [3]);
 }
+
+#[test]
+fn a_variable_may_have_the_name_of_a_struct() {
+    let declarations = "struct speed { x: i16 } struct Hp { n: i16 = 3 }
+        let mut t: [i16; 3] = [1, 2, 3]; let mut all: [Hp; 2] = [Hp {}; 2];
+        let T: [i16; 2] = [7, 8];";
+    let body = "let e = spawn(speed { x: 6 }); let speed = 1;
+        t[speed] = 4; all[speed].n += T[speed];
+        log(t[speed] as i32); log(all[speed].n as i32); log(e[speed].x as i32);";
+    assert_eq!(logs(declarations, body), [4, 11, 6]);
+}
+
+/// Each line that has two of the one before doubles what it begins with.
+#[test]
+fn structs_in_structs_do_not_begin_with_too_much() {
+    let doubled: String = (1..9)
+        .map(|n| format!("struct S{n} {{ a: S{0}, b: S{0} }}\n", n - 1))
+        .collect();
+    let source = format!("struct S0 {{ a: [i32; 16384] = [1; 16384] }} {doubled}");
+    let found = messages(&source);
+    let message = "with the structs in it, this begins with more than 65536 values";
+    assert!(
+        !found.is_empty() && found.iter().all(|m| m == message),
+        "{found:?}"
+    );
+}
+
+/// What a sound is made with is worked out before everything else.
+#[test]
+fn a_sound_may_read_structs_that_name_functions() {
+    let code = "struct Cue { loud: i16 = 14, then: script = go }
+        let CUES: [Cue; 1] = [Cue {}]; fn go() { log(1); } on start { play(BOOM); }";
+    let sound = "sound BOOM { instrument: noise, volume: CUES[0].loud, speed: 24, notes: \"C4\" }";
+    if let Err(problems) = super::try_sounds(sound, code, Target::Pc) {
+        panic!("{problems:#?}");
+    }
+}
