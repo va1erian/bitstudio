@@ -9,7 +9,7 @@ mod resample;
 mod transform;
 
 pub use adjust::{Adjustment, Coverage, map_rect_masked};
-pub use resample::{Resample, box_fit, resample};
+pub use resample::{Resample, resample};
 pub use transform::{
     Anchor, CanvasFill, Flip, Turn, flipped_h, flipped_v, placed, rotated_180, rotated_ccw,
     rotated_cw,

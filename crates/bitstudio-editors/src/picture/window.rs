@@ -1,6 +1,6 @@
-//! `PaintApp` was written to be a whole program: its Quit ends the event loop,
-//! and it can start new pictures. [`PictureWindow`] stands between it and the
-//! window so that Quit only closes the editor and Save always means this file.
+//! `PaintApp` was written to be a whole program: its Quit ends the event loop.
+//! [`PictureWindow`] stands between it and the window so that Quit only closes
+//! the editor.
 
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
@@ -10,8 +10,7 @@ use rivet_mir::Target;
 use xui_core::app::{App, Ui};
 use xui_core::backend::{Result, WidgetId};
 use xui_core::widget::{TaskDialog, TaskDialogAction, TaskDialogIcon};
-use xui_paint::model::{Format, Model};
-use xui_paint::view::{CanvasMsg, Command, Observer, PaintApp, Report, Setup};
+use xui_paint::view::{CanvasMsg, Command, Observer, PaintApp, Setup};
 use xui_paint::{Msg, Storage};
 
 use super::Picture;
@@ -22,18 +21,13 @@ use super::storage::FileStorage;
 use crate::EditorError;
 use crate::window::{Ask, Editor, EditorCommand, Placement, Spot};
 
-/// Menu rows that would turn the window to another picture.
-const NO_ROWS: [Msg; 3] = [Msg::New, Msg::NewTransparent, Msg::SaveAs];
-
-/// Keys and rows that mean something else in the host's window: Ctrl+O opens a
-/// project there.
-const WITHHELD: [Msg; 1] = [Msg::Open];
-
 /// What the window is asking.
 #[derive(Clone, Copy)]
 enum Question {
     /// What to do with unsaved changes before closing.
     Unsaved,
+    /// Whether to close a saved picture whose layers the file does not have.
+    Layers,
     /// What to do about a save that failed while closing.
     Failed,
     /// What to do about a file that changed on disk; `closing` closes the
@@ -55,6 +49,8 @@ pub struct PictureWindow {
     /// The open question about unsaved changes.
     prompt: Option<(Question, TaskDialog<Msg>)>,
     dirty: Rc<Cell<bool>>,
+    /// Set while the picture has layers, which the file cannot keep.
+    layered: Rc<Cell<bool>>,
     /// What it edits, for the editor that may take its place.
     picture: Picture,
     /// `None` in a window it cannot leave.
@@ -97,13 +93,9 @@ impl PictureWindow {
         let mut paint = PaintApp::build_with(ui, setup)?;
         let loaded = Rc::new(Cell::new(false));
         let flag = Rc::clone(&loaded);
-        paint.set_reporter(move |report| {
-            if matches!(report, Report::Opened { .. }) {
-                flag.set(true);
-            }
-        });
+        paint.on_opened(move || flag.set(true));
         if !moved {
-            ui.emit(Msg::OpenStartup);
+            ui.emit(Msg::Open);
             if placement.is_some() {
                 paint.set_system_clipboard(Rc::new(DesktopClipboard::default()));
             }
@@ -115,7 +107,8 @@ impl PictureWindow {
             loaded,
             unfitted: !moved,
             prompt: None,
-            dirty: Rc::new(Cell::new(false)),
+            dirty: Rc::default(),
+            layered: Rc::default(),
             picture: picture.clone(),
             placement: None,
             left: false,
@@ -140,21 +133,23 @@ impl PictureWindow {
 
     /// The picture as the file would hold it.
     fn encoded(&self) -> Option<Vec<u8>> {
-        self.paint.model().save_bytes(Format::Png).ok()
+        self.paint.model().save_bytes().ok()
     }
 
     fn refresh_dirty(&mut self) {
-        let model: &Model = self.paint.model();
-        let pending = model.is_floating() || model.is_editing_text();
+        let model = self.paint.model();
+        let pending = model.is_floating();
+        let layered = model.layers_note().is_some();
         let changed = self
             .encoded()
             .is_none_or(|bytes| self.storage.differs(&bytes));
-        self.set_dirty(pending || changed);
+        self.set_flags(pending || changed, layered);
     }
 
-    fn set_dirty(&self, dirty: bool) {
-        let before = self.dirty.replace(dirty);
-        if let Some(placement) = self.placement.as_ref().filter(|_| before != dirty) {
+    fn set_flags(&self, dirty: bool, layered: bool) {
+        let before = (self.dirty.replace(dirty), self.layered.replace(layered));
+        let changed = before != (dirty, layered);
+        if let Some(placement) = self.placement.as_ref().filter(|_| changed) {
             (placement.on_dirty)();
         }
     }
@@ -187,23 +182,31 @@ impl PictureWindow {
 
     fn close_requested(&mut self, ui: &mut Ui<Msg>) {
         self.refresh_dirty();
-        if !self.dirty.get() {
-            ui.close();
-            return;
+        let layers = self.paint.model().layers_note();
+        match (self.dirty.get(), layers) {
+            (true, layers) => {
+                let name = self.picture.name();
+                let message = format!("{name} has unsaved changes. {}", layers.unwrap_or_default());
+                self.ask(ui, Question::Unsaved, "Save changes?", message.trim_end());
+            }
+            (false, Some(layers)) => {
+                self.ask(ui, Question::Layers, "Drop the layers?", &layers);
+            }
+            (false, None) => ui.close(),
         }
-        let message = format!("{} has unsaved changes.", self.picture.name());
-        self.ask(ui, Question::Unsaved, "Save changes?", &message);
     }
 
     fn ask(&mut self, ui: &mut Ui<Msg>, question: Question, title: &str, message: &str) {
-        let commands = match question {
-            Question::Unsaved => ["Save", "Don't Save"],
-            Question::Failed => ["Try again", "Don't Save"],
-            Question::Changed { .. } => ["Overwrite", "Reload"],
+        let commands: &[&str] = match question {
+            Question::Unsaved => &["Save", "Don't Save"],
+            Question::Layers => &["Drop layers"],
+            Question::Failed => &["Try again", "Don't Save"],
+            Question::Changed { .. } => &["Overwrite", "Reload"],
         };
-        let dialog = TaskDialog::new(ui, title, message)
-            .and_then(|dialog| dialog.icon(TaskDialogIcon::Warning).command(commands[0]))
-            .and_then(|dialog| dialog.command(commands[1]));
+        let dialog = TaskDialog::new(ui, title, message).and_then(|dialog| {
+            let dialog = dialog.icon(TaskDialogIcon::Warning);
+            commands.iter().try_fold(dialog, |d, text| d.command(text))
+        });
         match dialog {
             Ok(dialog) => {
                 let dialog = dialog.on_action(|action| Some(Msg::Unsaved(action)));
@@ -237,8 +240,8 @@ impl PictureWindow {
             (Question::Unsaved | Question::Failed, TaskDialogAction::Command(0)) => {
                 self.save_and_close(ui)
             }
-            (Question::Unsaved | Question::Failed, _) => {
-                self.set_dirty(false);
+            (Question::Unsaved | Question::Layers | Question::Failed, _) => {
+                self.set_flags(false, false);
                 ui.close();
             }
             (Question::Changed { closing }, TaskDialogAction::Command(0)) => {
@@ -252,7 +255,7 @@ impl PictureWindow {
                 }
             }
             // The paint app reads the file again, as it did at start-up.
-            (Question::Changed { .. }, _) => self.forward(Msg::OpenStartup, ui),
+            (Question::Changed { .. }, _) => self.forward(Msg::Open, ui),
         }
     }
 
@@ -265,7 +268,7 @@ impl PictureWindow {
             .and_then(|bytes| self.storage.save(&bytes));
         match saved {
             Ok(()) => {
-                self.set_dirty(false);
+                self.set_flags(false, false);
                 ui.close();
             }
             Err(error) => {
@@ -321,9 +324,6 @@ impl App for PictureWindow {
             self.move_away(ui);
             return;
         }
-        if NO_ROWS.contains(&msg) {
-            return;
-        }
         self.forward(msg, ui);
     }
 }
@@ -332,16 +332,11 @@ impl App for PictureWindow {
 fn setup(picture: &Picture, placement: Option<&Placement>) -> Setup {
     let palettes = FolderPalettes::beside(picture.path(), picture.storage.on_saved());
     let storage: Rc<dyn Storage> = picture.storage.clone();
-    let mut withheld = NO_ROWS.to_vec();
     let spot = placement.map(|placement| placement.spot);
-    if spot == Some(Spot::Tab) {
-        withheld.extend(WITHHELD);
-    }
     let setup = Setup::new(storage)
         .with_palettes(Rc::new(palettes))
         .with_machines(machines(picture.target))
-        .with_session(Rc::clone(&picture.session))
-        .without(&withheld);
+        .with_session(Rc::clone(&picture.session));
     match spot {
         Some(Spot::Tab) => setup.with_move("&Detach to a Window"),
         Some(Spot::Window) => setup.with_move("Attac&h as a Tab"),
@@ -352,6 +347,10 @@ fn setup(picture: &Picture, placement: Option<&Placement>) -> Setup {
 impl Editor for PictureWindow {
     fn dirty_flag(&self) -> Rc<Cell<bool>> {
         Rc::clone(&self.dirty)
+    }
+
+    fn layered_flag(&self) -> Rc<Cell<bool>> {
+        Rc::clone(&self.layered)
     }
 
     fn canvas(&self) -> Option<WidgetId> {

@@ -6,6 +6,7 @@ use xui_core::geometry::Rect;
 use xui_core::image::Image;
 
 use super::tweak::AdjustPreview;
+use crate::model::tools::BrushOptions;
 use crate::model::{Bitmap, Damage, Document, Edge, Rect as PixelRect, Tool};
 use crate::render::{self, FlatCache, Grids};
 use crate::viewport::Viewport;
@@ -25,16 +26,10 @@ pub struct CanvasState {
     pub(super) tool: Tool,
     /// The pointer in picture pixels, while it is over the canvas.
     pub(super) cursor: Option<(i32, i32)>,
-    /// The brush diameter, for the ring under the pointer.
-    pub(super) brush: u32,
+    /// The brush, for the ring under the pointer.
+    pub(super) brush: BrushOptions,
     /// Whether a canvas drag is in progress (Esc then cancels it).
     pub(super) dragging: bool,
-    /// Whether a text block is being edited (keys and characters go to it).
-    pub(super) editing: bool,
-    /// The text caret as `(x, y, height)` in picture pixels.
-    pub(super) caret: Option<(f32, f32, f32)>,
-    /// The text block's box and its drag handle, in picture pixels.
-    pub(super) block: Option<(PixelRect, PixelRect)>,
     /// The Zoom tool's rubber band, corner to corner in picture pixels.
     pub(super) marquee: Option<((i32, i32), (i32, i32))>,
     grids: Grids,
@@ -53,7 +48,7 @@ pub struct CanvasState {
     pub(super) phase: u32,
     /// An adjustment shown on the screen image only (the adjustment dialogs).
     tweak: Option<AdjustPreview>,
-    /// The window's dpi, which the checkerboard, the ants and the caret scale by.
+    /// The window's dpi, which the checkerboard and the ants scale by.
     pub(super) dpi: u32,
 }
 
@@ -69,11 +64,8 @@ impl Default for CanvasState {
             screen_stale: true,
             tool: Tool::Pencil,
             cursor: None,
-            brush: 1,
+            brush: BrushOptions::default(),
             dragging: false,
-            editing: false,
-            caret: None,
-            block: None,
             marquee: None,
             grids: Grids {
                 pixels: true,

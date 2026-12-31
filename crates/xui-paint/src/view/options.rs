@@ -17,11 +17,10 @@ use xui_core::layout::Align;
 use xui_core::widget::{CheckBox, ComboBox, HasText, Label, NumberField};
 
 use super::Msg;
-use crate::model::text::TextAlign;
 use crate::model::tools::{
     Arrow, FillArea, FillMode, GradientKind, MAX_BRUSH_WIDTH, Sample, SampleSize,
 };
-use crate::model::{CombineMode, Model, SIZES, Tool};
+use crate::model::{CombineMode, Model, SIZES};
 
 mod msg;
 mod shown;
@@ -73,12 +72,6 @@ const GRADIENTS: [(GradientKind, &str); 4] = [
     (GradientKind::Radial, "Radial"),
     (GradientKind::Diamond, "Diamond"),
 ];
-const ALIGNS: [(TextAlign, &str); 3] = [
-    (TextAlign::Left, "Left"),
-    (TextAlign::Center, "Centre"),
-    (TextAlign::Right, "Right"),
-];
-
 /// The names of a table, for a combo box.
 fn names<T>(table: &[(T, &'static str)]) -> Vec<&'static str> {
     table.iter().map(|(_, name)| *name).collect()
@@ -140,19 +133,11 @@ pub(super) struct Options {
     pick_back: Handle<CheckBox<Msg>>,
     gradient_cap: Handle<Label<Msg>>,
     gradient: Handle<ComboBox<Msg>>,
-    family: Handle<ComboBox<Msg>>,
-    font_size: Handle<NumberField<Msg>>,
-    bold: Handle<CheckBox<Msg>>,
-    italic: Handle<CheckBox<Msg>>,
-    underline: Handle<CheckBox<Msg>>,
-    align: Handle<ComboBox<Msg>>,
-    /// The font names the family combo lists, in its order.
-    families: Vec<String>,
 }
 
 impl Options {
-    /// The bar for a text engine offering `families` (none for no fonts).
-    pub(super) fn new(families: Vec<String>) -> Options {
+    /// The bar's handles, before [`row`] builds the widgets.
+    pub(super) fn new() -> Options {
         Options {
             tool: Handle::new(),
             size_cap: Handle::new(),
@@ -180,19 +165,7 @@ impl Options {
             pick_back: Handle::new(),
             gradient_cap: Handle::new(),
             gradient: Handle::new(),
-            family: Handle::new(),
-            font_size: Handle::new(),
-            bold: Handle::new(),
-            italic: Handle::new(),
-            underline: Handle::new(),
-            align: Handle::new(),
-            families,
         }
-    }
-
-    /// The font names the family index of [`OptMsg::Family`] refers to.
-    pub(super) fn families(&self) -> &[String] {
-        &self.families
     }
 
     /// Shows `model`'s tool name, the controls its tool uses, and their values.
@@ -201,14 +174,13 @@ impl Options {
         let shown = Shown::of(model.tool());
         let show = |ids: &[WidgetId], on: bool| ids.iter().for_each(|id| ui.set_visible(*id, on));
         let (brush, shape) = (model.brush(), model.shape());
-        let tool = model.tool();
 
         number(&self.size.get(), f64::from(model.size()));
         number(&self.hard.get(), f64::from(brush.hardness));
-        let antialias = match tool {
-            Tool::Text => model.text_style().antialias,
-            tool if tool.is_shape() => shape.antialias,
-            _ => brush.antialias,
+        let antialias = if model.tool().is_shape() {
+            shape.antialias
+        } else {
+            brush.antialias
         };
         check(&self.aa.get(), antialias);
         select(&self.arrow.get(), &ARROWS, shape.arrow);
@@ -287,40 +259,12 @@ impl Options {
             &[self.gradient_cap.get().id(), self.gradient.get().id()],
             shown.gradient,
         );
-
-        let style = model.text_style();
-        if let Some(index) = self.families.iter().position(|f| *f == style.family)
-            && self.family.get().selected() != index
-        {
-            self.family.get().select(index);
-        }
-        number(&self.font_size.get(), f64::from(style.size));
-        check(&self.bold.get(), style.bold);
-        check(&self.italic.get(), style.italic);
-        check(&self.underline.get(), style.underline);
-        select(&self.align.get(), &ALIGNS, style.align);
-        show(
-            &[
-                self.family.get().id(),
-                self.font_size.get().id(),
-                self.bold.get().id(),
-                self.italic.get().id(),
-                self.underline.get().id(),
-                self.align.get().id(),
-            ],
-            shown.text,
-        );
     }
 }
 
 /// The bar's row, bound to `options`.
 pub(super) fn row(options: &Options) -> Layout<Msg> {
     let modes: Vec<&str> = CombineMode::ALL.iter().map(|m| m.label()).collect();
-    let families: Vec<&str> = if options.families.is_empty() {
-        vec!["(no fonts)"]
-    } else {
-        options.families.iter().map(String::as_str).collect()
-    };
     arrange_row()
         .gap(8)
         .padding(6)
@@ -338,7 +282,6 @@ pub(super) fn row(options: &Options) -> Layout<Msg> {
                 .bind(&options.hard)
                 .width(72),
             checkbox("Antialiasing")
-                .checked(true)
                 .on_toggle(|on| Msg::Opt(OptMsg::Antialias(on)))
                 .bind(&options.aa)
                 .width(112),
@@ -414,32 +357,6 @@ pub(super) fn row(options: &Options) -> Layout<Msg> {
                 .on_select(|index| Msg::Opt(OptMsg::GradientKind(pick(&GRADIENTS, index))))
                 .bind(&options.gradient)
                 .width(96),
-        ))
-        .children((
-            combo_box(&families)
-                .on_select(|index| Msg::Opt(OptMsg::Family(index)))
-                .bind(&options.family)
-                .width(150),
-            number_field(4.0, 500.0, 1.0)
-                .on_change(|value| Msg::Opt(OptMsg::FontSize(value.clamp(4.0, 500.0) as u32)))
-                .bind(&options.font_size)
-                .width(64),
-            checkbox("B")
-                .on_toggle(|on| Msg::Opt(OptMsg::Bold(on)))
-                .bind(&options.bold)
-                .width(40),
-            checkbox("I")
-                .on_toggle(|on| Msg::Opt(OptMsg::Italic(on)))
-                .bind(&options.italic)
-                .width(36),
-            checkbox("U")
-                .on_toggle(|on| Msg::Opt(OptMsg::Underline(on)))
-                .bind(&options.underline)
-                .width(40),
-            combo_box(&names(&ALIGNS))
-                .on_select(|index| Msg::Opt(OptMsg::Align(pick(&ALIGNS, index))))
-                .bind(&options.align)
-                .width(80),
         ))
 }
 

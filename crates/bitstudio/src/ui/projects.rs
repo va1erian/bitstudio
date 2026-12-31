@@ -16,10 +16,7 @@ impl Studio {
         if self.editors_hold_changes() {
             return;
         }
-        if self.any_dirty() {
-            let question = "Some files have unsaved changes.";
-            self.ask_unsaved(question, Pending::Open(path), ui);
-        } else {
+        if !self.asks_about_losses(None, Pending::Open(path.clone()), ui) {
             self.open_project(&path, ui);
         }
     }
@@ -37,10 +34,7 @@ impl Studio {
         if self.editors_hold_changes() {
             return;
         }
-        if self.any_dirty() {
-            let question = "Some files have unsaved changes.";
-            self.ask_unsaved(question, Pending::CloseProject, ui);
-        } else {
+        if !self.asks_about_losses(None, Pending::CloseProject, ui) {
             self.close_project();
         }
     }
@@ -49,10 +43,7 @@ impl Studio {
         if self.editors_hold_changes() {
             return;
         }
-        if self.any_dirty() {
-            let question = "Some files have unsaved changes.";
-            self.ask_unsaved(question, Pending::Exit, ui);
-        } else {
+        if !self.asks_about_losses(None, Pending::Exit, ui) {
             self.stop_game();
             ui.quit();
         }

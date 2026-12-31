@@ -1,7 +1,7 @@
 //! The picture editor of BitStudio, built on [`xui_core`].
 //!
-//! - [`model`] is pure logic: layers, selections, paint tools, file formats and
-//!   a byte-bounded undo history. It uses no widget or backend type, so it is
+//! - [`model`] is pure logic: layers, selections, paint tools, the PNG file
+//!   and a byte-bounded undo history. It uses no widget or backend type, so it is
 //!   tested with no `Ui`.
 //! - [`view`] is the xui glue: a [`view::PaintApp`] with a menu bar, a tool
 //!   options bar, a tool grid, the canvas and its panels, mapping input events

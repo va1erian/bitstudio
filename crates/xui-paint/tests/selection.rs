@@ -5,7 +5,7 @@
 
 #![allow(dead_code, unused_imports)]
 
-use xui_paint::model::{Bitmap, CombineMode, Model, Mods, Rect, Side, Tool, WHITE};
+use xui_paint::model::{Bitmap, CombineMode, Document, Model, Mods, Rect, Side, Tool, WHITE};
 
 const RED: [u8; 4] = [255, 0, 0, 255];
 const CLEAR: [u8; 4] = [0, 0, 0, 0];
@@ -292,7 +292,9 @@ fn ramp(model: &mut Model) {
     for i in 0..16 {
         strip.put(i, 0, [i as u8 * 10, 0, 0, 255]);
     }
-    model.load(strip).unwrap();
+    model
+        .load_document(Document::from_bitmap(strip).unwrap())
+        .unwrap();
 }
 
 #[test]
@@ -325,7 +327,8 @@ fn the_wand_compares_alpha_too() {
     let mut m = Model::new(2, 2);
     let mut strip = Bitmap::transparent(4, 1);
     strip.put(2, 0, [0, 0, 0, 255]);
-    m.load(strip).unwrap();
+    m.load_document(Document::from_bitmap(strip).unwrap())
+        .unwrap();
     m.set_tool(Tool::MagicWand);
     m.set_wand_tolerance(10);
     m.set_wand_contiguous(false);
@@ -339,7 +342,8 @@ fn the_wand_is_contiguous_or_global() {
     let mut m = Model::new(2, 2);
     let mut strip = Bitmap::white(5, 1);
     strip.put(2, 0, RED);
-    m.load(strip).unwrap();
+    m.load_document(Document::from_bitmap(strip).unwrap())
+        .unwrap();
     m.set_tool(Tool::MagicWand);
     m.set_wand_tolerance(0);
     m.begin_with(0, 0, Side::Primary, NONE);

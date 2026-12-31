@@ -158,29 +158,55 @@ impl Studio {
         let Some(tab) = self.tabs.get(index) else {
             return;
         };
-        tab.settle();
-        if tab.dirty() {
-            let question = format!("{} has unsaved changes.", tab.name());
-            let then = Pending::CloseTab(tab.id);
+        let then = Pending::CloseTab(tab.id);
+        if self.asks_about_losses(Some(index), then, ui) {
             // It is easier to decide about what one can see.
             self.select_tab(index);
-            self.ask_unsaved(&question, then, ui);
         } else {
             self.close_tab(index);
         }
     }
 
-    /// Whether something is lost if all tabs close.
-    pub(super) fn any_dirty(&self) -> bool {
-        self.tabs.iter().for_each(Tab::settle);
-        self.tabs.iter().any(Tab::dirty)
-    }
-
-    /// Asks what to do with unsaved changes before `then`.
-    pub(super) fn ask_unsaved(&mut self, question: &str, then: Pending, ui: &Ui<Msg>) {
-        let mut form = Form::new("Unsaved changes", "Save", Purpose::Unsaved(Box::new(then)));
-        form.buttons.insert(1, "Discard".to_owned());
-        self.open_form(form.note(question), ui);
+    /// Asks before `then` when closing the tab `only`, or else every tab, loses
+    /// something: unsaved changes, or the layers that a file cannot keep. False
+    /// when nothing is lost.
+    pub(super) fn asks_about_losses(
+        &mut self,
+        only: Option<usize>,
+        then: Pending,
+        ui: &Ui<Msg>,
+    ) -> bool {
+        let closing = match only {
+            Some(index) => &self.tabs[index..=index],
+            None => &self.tabs,
+        };
+        closing.iter().for_each(Tab::settle);
+        let dirty = closing.iter().any(Tab::dirty);
+        let mut lost = Vec::new();
+        if dirty {
+            lost.push(match only {
+                Some(_) => format!("{} has unsaved changes.", closing[0].name()),
+                None => "Some files have unsaved changes.".to_owned(),
+            });
+        }
+        let layered = closing.iter().filter(|tab| tab.layered());
+        lost.extend(
+            layered.map(|tab| format!("The file {} does not keep its layers.", tab.name())),
+        );
+        if lost.is_empty() {
+            return false;
+        }
+        let (title, accept) = if dirty {
+            ("Unsaved changes", "Save")
+        } else {
+            ("Drop the layers?", "Drop layers")
+        };
+        let mut form = Form::new(title, accept, Purpose::Unsaved(Box::new(then)));
+        if dirty {
+            form.buttons.insert(1, "Discard".to_owned());
+        }
+        self.open_form(form.note(&lost.join(" ")), ui);
+        true
     }
 
     /// Saves what `then` is about to drop: one file, or all of them.

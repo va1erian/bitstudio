@@ -15,6 +15,19 @@ pub fn pixel_center(x: i32, y: i32) -> (f32, f32) {
     (x as f32 + 0.5, y as f32 + 0.5)
 }
 
+/// Where a round tip `width` pixels wide sits for the pointer on pixel `(x, y)`.
+///
+/// An even width covers as many pixels on either side only around a pixel's
+/// corner. Around its centre the outermost pixels are covered by half, which a
+/// hard edge would round up to a tip one pixel too wide.
+pub fn tip_center(x: i32, y: i32, width: f32, antialias: bool) -> (f32, f32) {
+    if !antialias && width % 2.0 == 0.0 {
+        (x as f32, y as f32)
+    } else {
+        pixel_center(x, y)
+    }
+}
+
 /// Smooth 0..1 ramp, flat at both ends.
 fn smoothstep(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);

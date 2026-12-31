@@ -163,10 +163,7 @@ fn key_name(key: Key) -> String {
 /// Every binding. The first chord listed for a message is the one a menu shows.
 pub static BINDINGS: &[(Chord, Msg)] = &[
     // File.
-    (ctrl(Key::N), Msg::New),
-    (ctrl(Key::O), Msg::Open),
     (ctrl(Key::S), Msg::Save),
-    (ctrl_shift(Key::S), Msg::SaveAs),
     (ctrl(Key::Q), Msg::Quit),
     // Edit.
     (ctrl(Key::Z), Msg::Undo),
@@ -217,7 +214,6 @@ pub static BINDINGS: &[(Chord, Msg)] = &[
     (plain(Key::F), Msg::Tool(Tool::Fill)),
     (plain(Key::G), Msg::Tool(Tool::Gradient)),
     (plain(Key::K), Msg::Tool(Tool::Picker)),
-    (plain(Key::T), Msg::Tool(Tool::Text)),
     (plain(Key::O), Msg::CycleTool(ToolGroup::Shapes)),
     // Brush size and colours.
     (plain(OPEN_BRACKET), Msg::SizeStep(-1)),
@@ -236,17 +232,6 @@ pub fn shortcut(key: Key, modifiers: Modifiers, dialog_open: bool) -> Option<Msg
         .iter()
         .find(|(chord, _)| chord.matches(key, modifiers))
         .map(|(_, msg)| *msg)
-}
-
-/// The message a key press means while a text block is being edited: plain
-/// and Shift-modified keys belong to the text (a letter must not switch the
-/// tool), so only command chords (Ctrl, Alt) and the function keys count.
-pub fn typing_shortcut(key: Key, modifiers: Modifiers, dialog_open: bool) -> Option<Msg> {
-    let command = modifiers.ctrl || modifiers.alt || modifiers.win;
-    let function = matches!(key.code(), 0x70..=0x7B);
-    (command || function)
-        .then(|| shortcut(key, modifiers, dialog_open))
-        .flatten()
 }
 
 /// Whether a key press is plain: a letter, Delete, an arrow and the like, which

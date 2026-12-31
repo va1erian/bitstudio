@@ -69,10 +69,8 @@ fn every_command_has_a_row() {
         assert!(in_menu, "{} should have a row", command.label());
     }
     for msg in [
-        Msg::New,
-        Msg::Open,
+        Msg::Reload,
         Msg::Save,
-        Msg::SaveAs,
         Msg::Quit,
         Msg::Undo,
         Msg::Redo,
@@ -116,11 +114,6 @@ fn mnemonics_are_unique_within_a_menu() {
 #[test]
 fn a_row_prints_the_key_that_does_its_work() {
     assert_eq!(label(Msg::Save, "&Save"), "&Save    Ctrl+S");
-    assert_eq!(
-        label(Msg::SaveAs, "Save &As..."),
-        "Save &As...    Ctrl+Shift+S"
-    );
-    assert_eq!(label(Msg::New, "&New"), "&New    Ctrl+N");
     assert_eq!(label(Msg::Clear, "Clear Ima&ge"), "Clear Ima&ge");
     // Every chord in a menu is a real binding for that row's message.
     for (_, msg, _) in rows() {
@@ -193,8 +186,7 @@ fn rows_follow_what_they_act_on() {
     ));
     assert!(is_enabled(Msg::Command(Command::SelectAll), none));
     for msg in [
-        Msg::New,
-        Msg::Open,
+        Msg::Reload,
         Msg::Save,
         Msg::Quit,
         Msg::CanvasSizeAsk,

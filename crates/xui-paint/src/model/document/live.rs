@@ -1,5 +1,4 @@
-//! Painting that is redone on every frame: a shape or gradient being dragged,
-//! text being typed.
+//! Painting that is redone on every frame: a shape or gradient being dragged.
 //!
 //! The layer shows the preview as real pixels, so the flattened cache, the
 //! screen image and the damage path need no special case. Each frame first

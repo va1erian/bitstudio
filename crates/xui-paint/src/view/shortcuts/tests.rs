@@ -37,10 +37,7 @@ fn command(command: Command) -> Option<Msg> {
 
 #[test]
 fn file_and_edit_keys_map_to_their_messages() {
-    assert_eq!(press(Key::N, CTRL), Some(Msg::New));
-    assert_eq!(press(Key::O, CTRL), Some(Msg::Open));
     assert_eq!(press(Key::S, CTRL), Some(Msg::Save));
-    assert_eq!(press(Key::S, CTRL_SHIFT), Some(Msg::SaveAs));
     assert_eq!(press(Key::Q, CTRL), Some(Msg::Quit));
     assert_eq!(press(Key::Z, CTRL), Some(Msg::Undo));
     assert_eq!(press(Key::Y, CTRL), Some(Msg::Redo));
@@ -214,7 +211,6 @@ fn repeated_shape_key_cycles_the_group() {
 fn chord_labels_match_what_the_menus_print() {
     let label = |msg| chord_for(msg).map(Chord::label);
     assert_eq!(label(Msg::Save).as_deref(), Some("Ctrl+S"));
-    assert_eq!(label(Msg::SaveAs).as_deref(), Some("Ctrl+Shift+S"));
     assert_eq!(label(Msg::Redo).as_deref(), Some("Ctrl+Y"));
     assert_eq!(label(Msg::Undo).as_deref(), Some("Ctrl+Z"));
     assert_eq!(
@@ -252,7 +248,6 @@ fn the_p4_tool_keys_select_their_tools() {
         (Key::F, Tool::Fill),
         (Key::G, Tool::Gradient),
         (Key::K, Tool::Picker),
-        (Key::T, Tool::Text),
         (Key::Z, Tool::Zoom),
         (Key::H, Tool::Pan),
     ] {
@@ -260,28 +255,4 @@ fn the_p4_tool_keys_select_their_tools() {
     }
     assert_eq!(press(OPEN_BRACKET, NONE), Some(Msg::SizeStep(-1)));
     assert_eq!(press(CLOSE_BRACKET, NONE), Some(Msg::SizeStep(1)));
-}
-
-#[test]
-fn while_typing_letters_belong_to_the_text() {
-    for key in [
-        Key::B,
-        Key::T,
-        Key::X,
-        Key::D,
-        Key::BACK,
-        Key::DELETE,
-        OPEN_BRACKET,
-    ] {
-        assert_eq!(typing_shortcut(key, NONE, false), None, "{key:?}");
-        assert_eq!(typing_shortcut(key, SHIFT, false), None, "{key:?}");
-    }
-    // Command chords and function keys still work.
-    assert_eq!(typing_shortcut(Key::Z, CTRL, false), Some(Msg::Undo));
-    assert_eq!(typing_shortcut(Key::S, CTRL, false), Some(Msg::Save));
-    assert_eq!(
-        typing_shortcut(Key::F4, NONE, false),
-        command(Command::LayerProperties)
-    );
-    assert_eq!(typing_shortcut(Key::Z, CTRL, true), None, "a dialog wins");
 }

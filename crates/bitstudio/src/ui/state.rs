@@ -259,7 +259,7 @@ impl Studio {
         state.tabs = self
             .tabs
             .iter()
-            .map(|t| (t.name().to_owned(), t.dirty()))
+            .map(|t| (t.name().to_owned(), t.dirty() || t.layered()))
             .collect();
         state.current = self.current_tab().map(|t| t.name().to_owned());
         state.caret = self.current_editor().map(|editor| {

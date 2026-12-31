@@ -6,7 +6,7 @@
 
 use super::live::{ClipMask, clip_of};
 use super::{Drag, Model};
-use crate::model::tools::{BrushOptions, PaintMode, StrokeBuffer, pixel_center};
+use crate::model::tools::{BrushOptions, PaintMode, StrokeBuffer};
 use crate::model::{Mods, Pixel, Rect, Side, Tool};
 
 /// A freehand stroke in progress.
@@ -52,7 +52,7 @@ impl Model {
                 buffer.pixel_line(&target.pixels, from, (x, y));
             }
             Some(brush) => {
-                buffer.dab(&target.pixels, pixel_center(x, y), brush);
+                buffer.dab(&target.pixels, brush.center(x, y), brush);
             }
         }
         let changed = buffer.composite(&mut target.pixels, color, mode, clip_of(&clip));
@@ -82,8 +82,8 @@ impl Model {
                         .pixel_line(&target.pixels, stroke.last, (x, y));
                 }
                 Some(brush) => {
-                    let from = pixel_center(stroke.last.0, stroke.last.1);
-                    let to = pixel_center(x, y);
+                    let from = brush.center(stroke.last.0, stroke.last.1);
+                    let to = brush.center(x, y);
                     stroke.buffer.segment(&target.pixels, from, to, brush);
                 }
             }

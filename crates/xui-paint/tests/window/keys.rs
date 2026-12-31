@@ -132,22 +132,19 @@ fn shortcuts_keep_out_of_a_dialog() {
 }
 
 #[test]
-fn the_file_menu_runs_new_by_its_mnemonic() {
+fn the_file_menu_saves_by_its_mnemonic() {
     session(|stage, observer, parts| {
         let areas = &parts.areas;
         let (x, y) = areas.canvas_at(100, 40);
         drag(stage, (x, y), (x + 50, y), MouseButton::Left);
         assert!(observer.borrow().can_undo);
-        // Click "File" at the bar's left, then `N` for New.
+        // Click "File" at the bar's left, then `S` for Save.
         click(stage, (16, 12), MouseButton::Left);
         assert!(parts.menu.is_open(), "the click opened the File menu");
         // While a menu is open the shortcut table stays out of the way.
-        press(stage, Key::N);
-        stage.inject(Event::Char('n'));
-        // The stroke is unsaved, so New asks first; the answer is Dont Save.
-        assert!(observer.borrow().can_undo, "New waits for the answer");
-        dont_save(stage);
-        assert!(!observer.borrow().can_undo, "File > New reset the document");
+        press(stage, Key::S);
+        stage.inject(Event::Char('s'));
+        assert!(!observer.borrow().dirty, "File > Save wrote the picture");
         assert!(!parts.menu.is_open());
         assert!(stage.ui().is_visible(parts.canvas));
     });

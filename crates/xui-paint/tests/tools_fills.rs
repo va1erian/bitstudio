@@ -3,7 +3,7 @@
 //! the Gradient. No window, no `Ui`.
 
 use xui_paint::model::tools::{FillArea, GradientKind, GradientOptions, Sample, SampleSize};
-use xui_paint::model::{Bitmap, Model, Mods, Pixel, Side, Tool, WHITE};
+use xui_paint::model::{Bitmap, Document, Model, Mods, Pixel, Side, Tool, WHITE};
 
 const BLACK: Pixel = [0, 0, 0, 255];
 const RED: Pixel = [255, 0, 0, 255];
@@ -45,7 +45,8 @@ fn the_bucket_honours_tolerance_contiguity_and_the_sampled_layer() {
     // An off-white island on the left, the same colour as the right side.
     bitmap.put(3, 3, [240, 240, 240, 255]);
     let mut m = Model::new(2, 2);
-    m.load(bitmap).unwrap();
+    m.load_document(Document::from_bitmap(bitmap).unwrap())
+        .unwrap();
     m.set_primary(RED);
     m.set_tool(Tool::Fill);
     // Tolerance 0: only the exactly equal white to the left of the wall.
@@ -111,7 +112,8 @@ fn the_picker_averages_samples_the_image_and_can_switch_back() {
     let mut m = Model::new(2, 2);
     let mut bitmap = Bitmap::white(8, 8);
     bitmap.put(3, 3, BLACK);
-    m.load(bitmap).unwrap();
+    m.load_document(Document::from_bitmap(bitmap).unwrap())
+        .unwrap();
     m.set_tool(Tool::Brush);
     m.set_tool(Tool::Picker);
     m.begin(3, 3, Side::Primary);

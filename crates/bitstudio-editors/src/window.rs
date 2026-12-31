@@ -17,7 +17,7 @@ use crate::EditorError;
 /// them.
 pub struct EditorWindow {
     path: PathBuf,
-    dirty: Rc<Cell<bool>>,
+    flags: Flags,
     is_open: Rc<dyn Fn() -> bool>,
     ask: Box<dyn Fn(Ask)>,
 }
@@ -25,19 +25,21 @@ pub struct EditorWindow {
 impl EditorWindow {
     fn new(
         path: PathBuf,
-        dirty: Rc<Cell<bool>>,
+        flags: Flags,
         is_open: impl Fn() -> bool + 'static,
         ask: impl Fn(Ask) + 'static,
     ) -> EditorWindow {
         let is_open: Rc<dyn Fn() -> bool> = Rc::new(is_open);
         #[cfg(target_arch = "wasm32")]
         {
-            let (dirty, is_open) = (dirty.clone(), is_open.clone());
-            bitstudio_page::guard(move || is_open().then(|| dirty.get()));
+            let (flags, is_open) = (flags.clone(), is_open.clone());
+            bitstudio_page::guard(move || {
+                is_open().then(|| flags.dirty.get() || flags.layered.get())
+            });
         }
         EditorWindow {
             path,
-            dirty,
+            flags,
             is_open,
             ask: Box::new(ask),
         }
@@ -55,7 +57,13 @@ impl EditorWindow {
 
     /// Whether the window is open with changes the file does not have.
     pub fn has_unsaved_changes(&self) -> bool {
-        self.is_open() && self.dirty.get()
+        self.is_open() && self.flags.dirty.get()
+    }
+
+    /// Whether the window is open with a picture that has layers, which its
+    /// file cannot keep.
+    pub fn has_layers(&self) -> bool {
+        self.is_open() && self.flags.layered.get()
     }
 
     /// Tells the editor that other files of the project were written, so that it reads the
@@ -71,7 +79,7 @@ impl EditorWindow {
     }
 
     /// Does what the window's close button does: it closes, first asking about
-    /// unsaved changes.
+    /// unsaved changes and about layers.
     pub fn request_close(&self) {
         self.ask(Ask::Close);
     }
@@ -133,14 +141,35 @@ pub(crate) struct Placement {
     pub spot: Spot,
     /// Told that the editor gave its file up, to be shown in the other place.
     pub on_move: Box<dyn Fn()>,
-    /// Told when the file gets or loses unsaved changes.
+    /// Told when the file gets or loses unsaved changes, or layers.
     pub on_dirty: Box<dyn Fn()>,
+}
+
+/// What closing an editor would lose, as of the last message.
+#[derive(Clone)]
+pub(crate) struct Flags {
+    pub dirty: Rc<Cell<bool>>,
+    pub layered: Rc<Cell<bool>>,
+}
+
+impl Flags {
+    pub(crate) fn of(editor: &impl Editor) -> Flags {
+        Flags {
+            dirty: editor.dirty_flag(),
+            layered: editor.layered_flag(),
+        }
+    }
 }
 
 /// An editor app that can run in a window of its own or in a widget.
 pub(crate) trait Editor: App + 'static {
     /// Set while there are changes the file does not have.
     fn dirty_flag(&self) -> Rc<Cell<bool>>;
+
+    /// Set while there are layers, which the file cannot keep.
+    fn layered_flag(&self) -> Rc<Cell<bool>> {
+        Rc::default()
+    }
 
     /// The node that has the keyboard while nothing else of the editor needs it.
     fn canvas(&self) -> Option<WidgetId>;
@@ -198,18 +227,18 @@ where
     let mut outcome = Err(EditorError::other("the window was not built"));
     let handle = ui
         .open_window(spec, |child| {
-            Slot::new(build(child), &mut outcome, A::dirty_flag)
+            Slot::new(build(child), &mut outcome, Flags::of)
         })
         .map_err(EditorError::other)?;
     match outcome {
-        Ok(dirty) => {
+        Ok(flags) => {
             let open = handle.clone();
             let ask = move |ask| {
                 A::messages(ask)
                     .into_iter()
                     .for_each(|msg| handle.send(msg))
             };
-            Ok(EditorWindow::new(path, dirty, move || open.is_open(), ask))
+            Ok(EditorWindow::new(path, flags, move || open.is_open(), ask))
         }
         Err(error) => {
             handle.close();

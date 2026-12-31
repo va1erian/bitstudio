@@ -1,9 +1,9 @@
 //! What canvas input means: the model's tools for most, the view's own for
-//! Zoom, and text typing.
+//! Zoom.
 
 use super::PaintApp;
 use crate::model::{Side, Tool};
-use crate::view::{CanvasMsg, Msg};
+use crate::view::CanvasMsg;
 
 /// A Zoom drag shorter than this many screen pixels (at 96 dpi) is a click.
 const CLICK_SLOP_PX: f64 = 4.0;
@@ -68,8 +68,6 @@ impl PaintApp {
                 self.abort_drag();
                 self.end_zoom_drag();
             }
-            CanvasMsg::Char(c) => self.model.type_char(c),
-            CanvasMsg::Text(key) => self.model.text_key(key),
             // The canvas zoomed or scrolled itself; the sync after every
             // message refreshes the zoom part of the status bar.
             CanvasMsg::View => {}
@@ -108,38 +106,5 @@ impl PaintApp {
             (_, Side::Primary) => self.canvas.zoom_in_at(drag.start),
             (_, Side::Secondary) => self.canvas.zoom_out_at(drag.start),
         }
-    }
-}
-
-/// Whether a message leaves a text block being edited: the canvas input and
-/// the controls that style it or colour it, as opposed to everything that
-/// acts on the picture.
-pub(super) fn keeps_text(msg: &Msg) -> bool {
-    matches!(
-        msg,
-        Msg::Canvas(_)
-            | Msg::Opt(_)
-            | Msg::Size(_)
-            | Msg::Palette { .. }
-            | Msg::SwapColors
-            | Msg::ResetColors
-            | Msg::Hint(_)
-            | Msg::EditColor(_)
-            | Msg::ColorEditing(_)
-            | Msg::ColorAlpha(_)
-            | Msg::ColorDone
-            | Msg::ColorCancel
-            | Msg::DialogClosed
-    )
-}
-
-/// Whether a message comes from a control that should hand the keyboard back
-/// to the canvas while text is being edited: swatches, swap and reset, and the
-/// options bar's combo boxes and check boxes (not its number fields).
-pub(super) fn returns_focus(msg: &Msg) -> bool {
-    match msg {
-        Msg::Palette { .. } | Msg::SwapColors | Msg::ResetColors => true,
-        Msg::Opt(opt) => !opt.from_number_field(),
-        _ => false,
     }
 }

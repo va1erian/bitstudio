@@ -204,7 +204,6 @@ impl PaintApp {
             PasteKind::NewImage => {
                 let result = self.model.paste_new_image();
                 if result.is_ok() {
-                    self.current_path = None;
                     self.cursor = None;
                     // A picture that came from the clipboard has no file.
                     self.saved.forget();

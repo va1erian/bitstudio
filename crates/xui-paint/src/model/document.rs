@@ -1,9 +1,7 @@
 //! The document: tools, colours, the bitmap and the undo history.
 
 use std::cell::Cell;
-use std::rc::Rc;
 
-use super::text::{TextRasterizer, TextStyle};
 use super::tools::{BrushOptions, FillOptions, GradientOptions, PickerOptions, ShapeOptions};
 use super::{
     Bitmap, CombineMode, DEFAULT_CAP, Damage, Document, History, Pixel, Rect, Reserved, Selection,
@@ -28,11 +26,9 @@ mod recolor;
 mod select;
 mod shape_drag;
 mod strokes;
-mod text;
 mod tool_options;
 
 pub use clip::Clipboard;
-pub use text::TextKey;
 
 /// An in-progress drag.
 enum Drag {
@@ -43,8 +39,6 @@ enum Drag {
     Shape(shape_drag::ShapeDrag),
     /// A gradient being dragged out; the layer shows it, live.
     Gradient(fills::GradientDrag),
-    /// The text block being dragged by its handle.
-    MoveText { start: (i32, i32), from: (i32, i32) },
     /// A rectangle or ellipse selection being dragged out; the document's
     /// selection already shows the result.
     Select {
@@ -86,16 +80,9 @@ pub struct Model {
     fill: FillOptions,
     gradient: GradientOptions,
     picker: PickerOptions,
-    text_style: TextStyle,
     /// Where the last Pencil stroke ended, for Shift-click lines.
     pencil_last: Option<(i32, i32)>,
     drag: Option<Drag>,
-    /// The Text tool's rasterizer, if the host supplied fonts.
-    rasterizer: Option<Rc<dyn TextRasterizer>>,
-    /// The text block being edited.
-    text: Option<text::TextSession>,
-    text_geom: Option<text::TextGeom>,
-    text_handle_px: u32,
     revision: u64,
     /// What changed since the view last called [`Model::take_damage`].
     damage: Cell<Damage>,
@@ -153,13 +140,8 @@ impl Model {
             fill: FillOptions::default(),
             gradient: GradientOptions::default(),
             picker: PickerOptions::default(),
-            text_style: TextStyle::default(),
             pencil_last: None,
             drag: None,
-            rasterizer: None,
-            text: None,
-            text_geom: None,
-            text_handle_px: 8,
             revision: 1,
             damage: Cell::new(Damage::All),
             floating_bytes: 0,
@@ -208,7 +190,7 @@ impl Model {
 
     /// Checks that a `width` x `height` document of `layers` layers fits the
     /// memory budget with its flattened cache, the floating selection, the
-    /// clipboard bitmap and the history cap. New, open, resize, canvas size and
+    /// clipboard bitmap and the history cap. Open, resize, canvas size and
     /// add or duplicate layer call it first.
     pub fn check_fits(&self, width: u32, height: u32, layers: usize) -> Result<(), String> {
         check_budget(width, height, layers, self.reserved()).map_err(|e| e.to_string())

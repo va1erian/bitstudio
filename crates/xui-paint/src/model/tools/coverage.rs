@@ -65,17 +65,6 @@ impl Coverage {
         &self.data[at..at + (x1 - x0) as usize]
     }
 
-    /// The same mask moved by `(dx, dy)`.
-    pub fn translated(mut self, dx: i32, dy: i32) -> Coverage {
-        self.rect = Rect {
-            x0: self.rect.x0.saturating_add(dx),
-            y0: self.rect.y0.saturating_add(dy),
-            x1: self.rect.x1.saturating_add(dx),
-            y1: self.rect.y1.saturating_add(dy),
-        };
-        self
-    }
-
     /// The part of the mask inside `window`: the same pixels, a smaller
     /// buffer. Returns `self` untouched when nothing is cut.
     pub fn cropped(self, window: Rect) -> Coverage {

@@ -138,11 +138,10 @@ fn painting_a_gradient_gives_every_pixel_its_own_colour() {
 
 /// A document of `bottom` and `top`, the top layer active.
 fn two_layers(bottom: Bitmap, top: Bitmap) -> Document {
-    Document::from_layers(
-        vec![Layer::new("bottom", bottom), Layer::new("top", top)],
-        1,
-    )
-    .unwrap()
+    let mut doc = Document::from_bitmap(bottom).unwrap();
+    doc.insert_layer(1, Layer::new("top", top));
+    doc.set_active(1);
+    doc
 }
 
 fn striped() -> Bitmap {

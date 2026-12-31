@@ -11,16 +11,12 @@ use crate::view::CanvasMsg;
 pub(super) fn passes(msg: &Msg) -> bool {
     matches!(
         msg,
-        Msg::OpenChosen
-            | Msg::SaveChosen
-            | Msg::Resize(_)
+        Msg::Resize(_)
             | Msg::CanvasSize(_)
             | Msg::Adjust(..)
             | Msg::Palettes(_)
             | Msg::Unsaved(_)
-            | Msg::Flatten(_)
-            | Msg::DialogClosed
-            | Msg::OpenStartup
+            | Msg::Open
             | Msg::ColorEditing(_)
             | Msg::ColorDone
             | Msg::ColorCancel
@@ -39,6 +35,15 @@ pub(super) fn passes(msg: &Msg) -> bool {
 }
 
 impl PaintApp {
+    /// Whether a modal dialog, a prompt or the colour editor has the window.
+    pub(super) fn modal_open(&self, ui: &Ui<Msg>) -> bool {
+        self.paste_size.is_open()
+            || self.unsaved.is_open()
+            || self.editor.is_open(ui)
+            || self.props.is_open(ui)
+            || self.frames.is_open(ui)
+    }
+
     /// The OK and Cancel messages of the frame that is open, if one is: an
     /// Image or Adjustments dialog, the colour editor or Layer Properties.
     pub(super) fn frame_msgs(&self, ui: &Ui<Msg>) -> Option<(Msg, Msg)> {
@@ -56,20 +61,15 @@ impl PaintApp {
             })
     }
 
-    /// Cancels whatever modal is open, as its own Cancel would: a card or
-    /// picker is closed with what it was for dropped, a frame is cancelled.
+    /// Cancels whatever modal is open, as its own Cancel would: a card
+    /// is closed with what it was for dropped, a frame is cancelled.
     pub(super) fn dismiss_modal(&mut self, ui: &mut Ui<Msg>) {
         if self.paste_size.is_open() {
             self.paste_size.close();
             self.pending_paste = None;
         }
         self.unsaved.close();
-        self.flatten_prompt.close();
-        self.pending_save = None;
-        if let Some(files) = &self.files {
-            files.close();
-        }
-        // A card or picker that is dropped cancels what it was holding back.
+        // A card that is dropped cancels what it was holding back.
         self.after = None;
         if let Some((_, cancel)) = self.frame_msgs(ui) {
             // Sent through `update`, it closes the frame the way its button does.

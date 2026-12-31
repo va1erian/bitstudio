@@ -44,7 +44,6 @@ impl PaintApp {
         observer.dragging = self.model.is_dragging();
         observer.selection = selection.map(|b| (b.x0, b.y0, b.width(), b.height()));
         observer.floating = self.model.is_floating();
-        observer.text_editing = self.model.is_editing_text();
         observer.zoom_percent = zoom_percent;
         observer.view_origin = self.canvas.offset();
         observer.editing = self.editing.as_ref().and_then(|editing| editing.side());

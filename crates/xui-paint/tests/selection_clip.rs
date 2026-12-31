@@ -3,7 +3,7 @@
 
 #![allow(dead_code, unused_imports)]
 
-use xui_paint::model::{Bitmap, CombineMode, Model, Mods, Rect, Side, Tool, WHITE};
+use xui_paint::model::{Bitmap, CombineMode, Document, Model, Mods, Rect, Side, Tool, WHITE};
 
 const RED: [u8; 4] = [255, 0, 0, 255];
 const CLEAR: [u8; 4] = [0, 0, 0, 0];
@@ -50,7 +50,8 @@ fn with_block() -> Model {
             bitmap.put(x, y, RED);
         }
     }
-    m.load(bitmap).unwrap();
+    m.load_document(Document::from_bitmap(bitmap).unwrap())
+        .unwrap();
     select(&mut m, Tool::RectSelect, (5, 5), (14, 14));
     m
 }

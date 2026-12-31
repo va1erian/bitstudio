@@ -47,12 +47,8 @@ static MENUS: &[Top] = &[
     Top {
         title: "&File",
         rows: &[
-            Row::Item(Msg::New, "&New"),
-            Row::Item(Msg::NewTransparent, "New &Transparent"),
-            Row::Item(Msg::Open, "&Open..."),
-            Row::Separator,
             Row::Item(Msg::Save, "&Save"),
-            Row::Item(Msg::SaveAs, "Save &As..."),
+            Row::Item(Msg::Reload, "&Reload"),
             Row::Separator,
             Row::Item(Msg::Quit, "&Quit"),
         ],
@@ -310,11 +306,10 @@ pub(super) fn command_enabled(command: Command, model: &crate::model::Model) -> 
     )
 }
 
-/// Sets every row's enabled state, once the menu is built. The rows of
-/// `withheld` are off for good.
-pub(super) fn init(menu: &Menu<Msg>, state: Enabled, withheld: &[Msg]) {
+/// Sets every row's enabled state, once the menu is built.
+pub(super) fn init(menu: &Menu<Msg>, state: Enabled) {
     for (id, msg) in items() {
-        menu.set_enabled(id, is_enabled(msg, state) && !withheld.contains(&msg));
+        menu.set_enabled(id, is_enabled(msg, state));
     }
 }
 

@@ -80,6 +80,27 @@ fn the_picture_closes_its_tab_from_its_own_menu() {
 }
 
 #[test]
+fn layers_that_a_file_cannot_keep_are_asked_about() {
+    let fixture = Fixture::new("picture-layers");
+    let root = fixture.starter();
+    drive(Theme::light(), fixture.config(Some(&root)), |d| {
+        draw(d);
+        d.shortcut(Key::N, true, true); // Add New Layer
+        d.shortcut(Key::S, true, false);
+        d.shortcut(Key::W, true, false);
+        assert_eq!(d.state().form.as_deref(), Some("Drop the layers?"));
+        d.key(Key::ESCAPE, true);
+        assert!(ship(d).is_some());
+        d.send(Msg::Do(Cmd::CloseProject));
+        assert_eq!(d.state().form.as_deref(), Some("Drop the layers?"));
+        d.key(Key::ESCAPE, true);
+        d.shortcut(Key::W, true, false);
+        d.send(Msg::FormButton(0));
+        assert_eq!(ship(d), None);
+    });
+}
+
+#[test]
 fn leaving_the_project_asks_about_the_picture() {
     let fixture = Fixture::new("picture-leave");
     let root = fixture.starter();

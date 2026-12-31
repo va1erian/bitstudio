@@ -1,9 +1,8 @@
-//! The two questions Paint asks in modal cards: "Save changes?" (Save /
-//! Don't Save / Cancel) and "Flatten image?".
+//! The question Paint asks in a modal card before a picture is lost.
 //!
-//! Both are plain `TaskDialog`s, which hold exactly what these need (text and
-//! command buttons), so unlike the Image dialogs they are real dialogs. They
-//! are built when first shown, since a `TaskDialog` needs the `Ui`.
+//! It is a plain `TaskDialog`, which holds exactly what this needs (text and
+//! command buttons), so unlike the Image dialogs it is a real dialog. It is
+//! built when shown, since its text names what is lost.
 
 use xui_core::app::Ui;
 use xui_core::backend::Result;
@@ -11,8 +10,7 @@ use xui_core::widget::{TaskDialog, TaskDialogIcon};
 
 use crate::view::Msg;
 
-/// "This picture has unsaved changes": Save (command 0), Don't Save
-/// (command 1) or Cancel.
+/// The card about unsaved changes or layers. Its answer is [`Msg::Unsaved`].
 #[derive(Default)]
 pub(in crate::view) struct UnsavedPrompt {
     dialog: Option<TaskDialog<Msg>>,
@@ -32,59 +30,32 @@ impl UnsavedPrompt {
         }
     }
 
-    pub(in crate::view) fn show(&mut self, ui: &Ui<Msg>, name: &str) -> Result<()> {
-        // The message names the picture, so the card is built per open.
-        let dialog = TaskDialog::new(
-            ui,
-            "Save changes?",
-            &format!("{name} has unsaved changes. Save them before you go on?"),
-        )?
-        .icon(TaskDialogIcon::Warning)
-        .command("Save")?
-        .command("Don't Save")?
-        .on_action(|action| Some(Msg::Unsaved(action)));
-        dialog.open();
-        self.dialog = Some(dialog);
-        Ok(())
-    }
-}
-
-/// "Flatten image?": saving a picture with layers in a format that has none.
-/// Flatten (command 0) or Cancel.
-#[derive(Default)]
-pub(in crate::view) struct FlattenPrompt {
-    dialog: Option<TaskDialog<Msg>>,
-}
-
-impl FlattenPrompt {
-    pub(in crate::view) fn is_open(&self) -> bool {
-        self.dialog.as_ref().is_some_and(TaskDialog::is_open)
-    }
-
-    /// Closes the card after its answer was handled (see [`UnsavedPrompt::close`]).
-    pub(in crate::view) fn close(&self) {
-        if let Some(dialog) = &self.dialog {
-            dialog.close();
-        }
-    }
-
-    pub(in crate::view) fn show(
+    /// Asks about the changes of the picture `name`: Save (command 0), Don't
+    /// Save (command 1) or Cancel. `layers` says what a save does not keep.
+    pub(in crate::view) fn ask_save(
         &mut self,
         ui: &Ui<Msg>,
-        format: &str,
-        layers: usize,
+        name: &str,
+        layers: Option<String>,
     ) -> Result<()> {
-        let dialog = TaskDialog::new(
-            ui,
-            "Flatten image?",
-            &format!(
-                "{format} files have no layers. The saved file will be flattened from the \
-                 picture's {layers} layers; the picture in Paint keeps them."
-            ),
-        )?
-        .icon(TaskDialogIcon::Warning)
-        .command("Flatten")?
-        .on_action(|action| Some(Msg::Flatten(action)));
+        let mut text = format!("{name} has unsaved changes. Save them before you go on?");
+        if let Some(layers) = layers {
+            text = format!("{text} {layers}");
+        }
+        self.show(ui, "Save changes?", &text, &["Save", "Don't Save"])
+    }
+
+    /// Asks about a saved picture's `layers`: Drop layers (command 0) or Cancel.
+    pub(in crate::view) fn ask_drop(&mut self, ui: &Ui<Msg>, layers: &str) -> Result<()> {
+        self.show(ui, "Drop the layers?", layers, &["Drop layers"])
+    }
+
+    fn show(&mut self, ui: &Ui<Msg>, title: &str, text: &str, commands: &[&str]) -> Result<()> {
+        let mut dialog = TaskDialog::new(ui, title, text)?.icon(TaskDialogIcon::Warning);
+        for command in commands {
+            dialog = dialog.command(command)?;
+        }
+        let dialog = dialog.on_action(|action| Some(Msg::Unsaved(action)));
         dialog.open();
         self.dialog = Some(dialog);
         Ok(())

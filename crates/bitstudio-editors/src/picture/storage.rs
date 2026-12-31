@@ -108,7 +108,7 @@ impl Storage for FileStorage {
         Some(bytes)
     }
 
-    fn default_path(&self) -> Option<PathBuf> {
+    fn path(&self) -> Option<PathBuf> {
         Some(self.path.clone())
     }
 }

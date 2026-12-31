@@ -1,35 +1,11 @@
-//! Building a document from layers, and deriving a new one from an old one
-//! (the image operations). The caller checks the budget before the
-//! derived forms; [`Document::from_layers`] checks it itself, since it takes
-//! untrusted layers from a file.
+//! Deriving a new document from an old one (the image operations). The caller
+//! checks the budget first.
 
-use super::{DEFAULT_RESERVE, Document, Layer, check_budget};
+use super::{Document, Layer};
 use crate::model::bitmap::Bitmap;
 use crate::model::blend::source_over;
 
 impl Document {
-    /// A document of `layers` (bottom first) with `active` selected (clamped).
-    /// Fails when there are none, when they differ in size, or when they would
-    /// not fit the memory budget.
-    pub fn from_layers(layers: Vec<Layer>, active: usize) -> Result<Document, String> {
-        let Some(first) = layers.first() else {
-            return Err("an image needs at least one layer".to_string());
-        };
-        let (width, height) = first.pixels.size();
-        if layers.iter().any(|l| l.pixels.size() != (width, height)) {
-            return Err("the layers differ in size".to_string());
-        }
-        check_budget(width, height, layers.len(), DEFAULT_RESERVE).map_err(|e| e.to_string())?;
-        let active = active.min(layers.len() - 1);
-        Ok(Document {
-            width,
-            height,
-            layers,
-            active,
-            selection: None,
-        })
-    }
-
     /// The same layers (names, visibility, opacity, active) with each pixel
     /// buffer replaced by `f(index, old)`, which must all be `width` x
     /// `height`. Used by resize, canvas size, crop and the turns.

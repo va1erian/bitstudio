@@ -28,7 +28,6 @@ fn the_grid_fits_its_design_width() {
 #[test]
 fn a_hit_finds_the_tool_under_the_point() {
     let state = State {
-        items: Tool::ALL.to_vec(),
         bounds: Cell::new(Rect::new(0, 0, 72, 300)),
         dpi: Cell::new(96),
         active: Cell::new(Tool::Pencil),

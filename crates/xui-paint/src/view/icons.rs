@@ -125,7 +125,6 @@ pub(crate) fn draw(canvas: &mut dyn Canvas, tool: Tool, rect: Rect, color: Color
         Tool::MoveSelection => move_cross(canvas, box_rect, color, stroke, false),
         Tool::RoundedRectangle => rounded_box(canvas, box_rect, color, stroke),
         Tool::Gradient => gradient_box(canvas, box_rect, color, stroke),
-        Tool::Text => text_glyph(canvas, box_rect, color, stroke),
         Tool::Zoom => magnifier(canvas, box_rect, color, stroke),
         Tool::Pan => open_hand(canvas, box_rect, color, stroke),
         Tool::Fill => {
@@ -183,31 +182,6 @@ fn gradient_box(canvas: &mut dyn Canvas, rect: Rect, color: Color, stroke: f32) 
             thickness,
         );
     }
-}
-
-/// A capital T: the Text tool, drawn so that it needs no font.
-fn text_glyph(canvas: &mut dyn Canvas, rect: Rect, color: Color, stroke: f32) {
-    let mid = (rect.left + rect.right) / 2;
-    let heavy = stroke * 1.6;
-    canvas.draw_line(
-        Point::new(rect.left, rect.top + 1),
-        Point::new(rect.right, rect.top + 1),
-        color,
-        heavy,
-    );
-    canvas.draw_line(
-        Point::new(mid, rect.top + 1),
-        Point::new(mid, rect.bottom),
-        color,
-        heavy,
-    );
-    let serif = (rect.width() / 5).max(2);
-    canvas.draw_line(
-        Point::new(mid - serif, rect.bottom),
-        Point::new(mid + serif, rect.bottom),
-        color,
-        stroke,
-    );
 }
 
 /// A magnifying glass with a plus: Zoom.

@@ -5,7 +5,7 @@
 
 use super::live::{ClipMask, Live, clip_of};
 use super::{Drag, Model};
-use crate::model::tools::{ShapeCoverage, ShapeOptions, constrain, pixel_center, shapes};
+use crate::model::tools::{ShapeCoverage, ShapeOptions, constrain, shapes, tip_center};
 use crate::model::{Mods, Rect, Side, Tool};
 
 /// A shape being rubber-banded.
@@ -35,15 +35,11 @@ fn coverage(
     options: &ShapeOptions,
     area: Rect,
 ) -> ShapeCoverage {
+    let tip = |(x, y)| tip_center(x, y, options.width, options.antialias);
     match tool {
         Tool::Line => ShapeCoverage {
             fill: None,
-            outline: shapes::line(
-                pixel_center(a.0, a.1),
-                pixel_center(b.0, b.1),
-                options,
-                area,
-            ),
+            outline: shapes::line(tip(a), tip(b), options, area),
         },
         Tool::Ellipse => shapes::ellipse(a, b, options, area),
         _ => shapes::rectangle(a, b, options, area),

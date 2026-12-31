@@ -1,6 +1,5 @@
 //! An editor as a widget of the host's window.
 
-use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -12,14 +11,14 @@ use xui_core::widget::Placeable;
 
 use crate::EditorError;
 use crate::asset::OnMove;
-use crate::window::{Ask, Editor, EditorCommand, Slot};
+use crate::window::{Ask, Editor, EditorCommand, Flags, Slot};
 
 /// What the host wants to hear from an [`EditorTab`].
 pub struct TabHooks<M> {
     /// The user wants the file in a window of its own. The editor has given it up, and the
     /// host drops the widget.
     pub on_move: OnMove,
-    /// The message for the file getting or losing unsaved changes.
+    /// The message for the file getting or losing unsaved changes, or layers.
     pub on_dirty: Box<dyn Fn() -> M>,
     /// The message for the editor having closed itself, asked by its user.
     pub on_close: Box<dyn Fn() -> M>,
@@ -30,7 +29,7 @@ pub struct EditorTab<M: 'static> {
     app: Rc<dyn Placeable<M>>,
     ask: Box<dyn Fn(Ask)>,
     canvas: Option<WidgetId>,
-    dirty: Rc<Cell<bool>>,
+    flags: Flags,
     path: PathBuf,
 }
 
@@ -46,11 +45,11 @@ impl<M: 'static> EditorTab<M> {
         let app = ui
             .embed(|child| {
                 Slot::new(build(child), &mut outcome, |app| {
-                    (app.canvas(), app.dirty_flag())
+                    (app.canvas(), Flags::of(app))
                 })
             })
             .map_err(EditorError::other)?;
-        let (canvas, dirty) = outcome?;
+        let (canvas, flags) = outcome?;
         let app = Rc::new(app.on_close(move || Some(on_close())));
         let asked = Rc::clone(&app);
         let ask = move |ask| {
@@ -62,7 +61,7 @@ impl<M: 'static> EditorTab<M> {
             app,
             ask: Box::new(ask),
             canvas,
-            dirty,
+            flags,
             path,
         })
     }
@@ -74,7 +73,12 @@ impl<M: 'static> EditorTab<M> {
 
     /// Whether there are changes the file does not have.
     pub fn has_unsaved_changes(&self) -> bool {
-        self.dirty.get()
+        self.flags.dirty.get()
+    }
+
+    /// Whether it is a picture with layers, which its file cannot keep.
+    pub fn has_layers(&self) -> bool {
+        self.flags.layered.get()
     }
 
     /// Takes up what is half done, such as a number being typed, as a change. Ask for it
@@ -87,7 +91,7 @@ impl<M: 'static> EditorTab<M> {
     /// says why, or asks its user what to do.
     pub fn save(&self) -> bool {
         (self.ask)(Ask::Save);
-        !self.dirty.get()
+        !self.flags.dirty.get()
     }
 
     /// Does `command` at once.

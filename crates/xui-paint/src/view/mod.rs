@@ -21,7 +21,7 @@ mod sidebar;
 mod sysclip;
 mod toolbar;
 
-pub use app::{PaintApp, Report, Session, Setup};
+pub use app::{PaintApp, Session, Setup};
 pub use canvas::{AdjustPreview, LayerStack};
 pub use canvas::{CanvasMsg, PaintCanvas};
 pub use command::Command;
@@ -112,12 +112,8 @@ pub enum Msg {
     Redo,
     /// Clear the canvas.
     Clear,
-    /// Start a new document.
-    New,
     /// Save through the storage.
     Save,
-    /// Save under a new name (the Save As picker).
-    SaveAs,
     /// Quit the application.
     Quit,
     /// Move the editor to another window; the host does it.
@@ -168,14 +164,14 @@ pub enum Msg {
     HistoryJump(usize),
     /// The colour editor's alpha slider moved (0-255).
     ColorAlpha(u8),
-    /// Start a new document with a transparent background.
-    NewTransparent,
     /// A menu command; see [`Command`].
     Command(Command),
     /// A button of the Map Preview panel.
     Preview(PreviewMsg),
-    /// Load through the storage.
+    /// Read the storage's picture without a question, as a host does at first.
     Open,
+    /// Read the storage's picture again, asking about what is lost.
+    Reload,
     /// Open the Canvas Size dialog.
     CanvasSizeAsk,
     /// The Resize dialog raised something.
@@ -185,19 +181,9 @@ pub enum Msg {
     /// An adjustment dialog (Brightness/Contrast or Hue/Saturation) raised
     /// something.
     Adjust(AdjustKind, AdjustMsg),
-    /// The "Save changes?" card was dismissed (command 0 is Save, 1 is Don't
-    /// Save).
+    /// The card about unsaved changes or layers was dismissed. Command 0 is
+    /// Save if there are changes, and any other goes on without.
     Unsaved(xui_core::widget::TaskDialogAction),
-    /// The "Flatten image?" card was dismissed (command 0 is Flatten).
-    Flatten(xui_core::widget::TaskDialogAction),
-    /// Load the start-up file through the storage, without a dialog.
-    OpenStartup,
-    /// The Open picker returned a path (held in the app's slot).
-    OpenChosen,
-    /// The Save As picker returned a path (held in the app's slot).
-    SaveChosen,
-    /// A dialog was dismissed without a choice; the canvas takes the focus back.
-    DialogClosed,
     /// A canvas interaction.
     Canvas(CanvasMsg),
 }
