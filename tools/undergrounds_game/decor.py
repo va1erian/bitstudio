@@ -339,12 +339,24 @@ def books() -> Mesh:
 # ---- Flat on the floor, and from the ceiling ----
 
 def rug() -> Mesh:
-    mesh = Mesh()
-    for half_x, half_z, y, colour in ((5.0, 3.4, 0.03, WINE), (4.4, 2.8, 0.05, BRASS), (4.1, 2.5, 0.07, WINE)):
-        for x0, x1 in ((-half_x, 0), (0, half_x)):
-            for z0, z1 in ((-half_z, 0), (0, half_z)):
-                mesh.face([(x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z0)], colour, 0.95)
-    mesh.face([(0, 0.09, 1.5), (1.7, 0.09, 0), (0, 0.09, -1.5), (-1.7, 0.09, 0)], BRASS, 0.9)
+    """Pieces beside each other, as a console does not know which of two that lie on each other is on top."""
+    mesh, y = Mesh(), 0.05
+
+    def piece(colour: tuple, *corners: tuple) -> None:
+        """Corners (x, z), whichever way around."""
+        around = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(corners, corners[1:] + corners[:1]))
+        mesh.face([(x, y, z) for x, z in (corners if around < 0 else corners[::-1])], colour, 0.95)
+
+    for (out_x, out_z), (in_x, in_z), colour in (((5.0, 3.4), (4.4, 2.8), WINE), ((4.4, 2.8), (4.1, 2.5), BRASS)):
+        for sign in (-1, 1):
+            piece(colour, (-out_x, sign * out_z), (out_x, sign * out_z), (in_x, sign * in_z), (-in_x, sign * in_z))
+            piece(colour, (sign * out_x, -out_z), (sign * out_x, out_z), (sign * in_x, in_z), (sign * in_x, -in_z))
+    # A sign in the middle, and what is around it.
+    piece(BRASS, (0, 1.5), (1.7, 0), (0, -1.5), (-1.7, 0))
+    for x in (-1, 1):
+        for z in (-1, 1):
+            piece(WINE, (0, z * 1.5), (0, z * 2.5), (x * 4.1, z * 2.5), (x * 1.7, 0))
+            piece(WINE, (x * 1.7, 0), (x * 4.1, z * 2.5), (x * 4.1, 0))
     return mesh
 
 
