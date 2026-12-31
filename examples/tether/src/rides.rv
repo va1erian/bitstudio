@@ -143,8 +143,8 @@ fn carry(i: u8) {
         RideKind::Kite => cable.dy = ride_speed[i],
         RideKind::Ring => cable.dx = moon.dx,
         RideKind::Block => {
-            cable.dx = block_dx[touched.hook];
-            cable.dy = block_dy[touched.hook];
+            cable.dx = block[touched.hook].dx;
+            cable.dy = block[touched.hook].dy;
         }
         RideKind::Lamp | RideKind::Buoy | RideKind::Wheel => {}
     }
