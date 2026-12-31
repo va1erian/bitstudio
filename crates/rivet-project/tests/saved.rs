@@ -130,6 +130,35 @@ const DATA: usize = 8;
 /// The mark of the layout.
 const MARK: usize = 4;
 
+/// So do the marked fields of an array of structs, and of structs in it.
+#[test]
+fn arrays_of_structs_come_back_on_every_machine() {
+    let source = "
+        enum Fruit { Fig, Pear }
+        struct Place { @saved(-9..=300) x: i16, y: i16 = 4 }
+        struct Tree { at: Place, @saved ripe: Fruit, seen: bool }
+        let mut trees: [Tree; 3] = [Tree { at: Place { x: 1 } }; 3];
+        fn set() { for i in 0..3 { trees[i] = Tree { at: Place { x: 298 + i, y: 9 }, ripe: Fruit::Pear, seen: true }; } }
+        fn reset() { for i in 0..3 { trees[i] = Tree { }; } }
+        fn are() -> bool {
+            for i in 0..3 {
+                let t = trees[i];
+                if t.at.x != 298 + i || t.ripe != Fruit::Pear || t.at.y != 4 || t.seen { return false; }
+            }
+            true
+        }
+        on start {
+            set(); let kept = save.keep(0);
+            reset(); let mut found = save.kept(0);
+            for i in 0..3 { found = found && save.peek(trees[i].at.x) == 298 + i && trees[i].at.x == 0; }
+            found = save.load(0) && found;
+            front.text(0, 1, if kept && found && are() { \"Y\" } else { \"N\" });
+            log((kept && found && are()) as i32);
+        }";
+    assert_eq!(told(source, None).0, [1]);
+    holds_everywhere(source, 1, None);
+}
+
 /// Makes every value of slot 0 be read from these bytes, over and over, with a right
 /// checksum, as someone could do on purpose.
 fn forged(mut memory: Vec<u8>, bytes: &[u8]) -> Vec<u8> {

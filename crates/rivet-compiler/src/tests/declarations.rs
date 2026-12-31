@@ -55,26 +55,18 @@ fn only_structs_that_entities_use_count_as_components() {
 }
 
 #[test]
-fn a_struct_is_only_a_component_or_a_global() {
+fn a_struct_is_not_a_single_value() {
     let with = |rest: &str| format!("struct G {{ a: u8 }} {rest}");
     for rest in [
-        "fn f() { let g = G { a: 1 }; }",
-        "fn f() { let g: G = 0; }",
         "fn f(g: G) { }",
         "fn f() -> G { }",
-        "struct H { g: G }",
-        "let mut all: [G; 2] = [0; 2];",
         "fn ping(g: G);",
         "fn f() { let a = 1 as G; }",
     ] {
-        one(&with(rest), "can only be a component or a global");
+        one(&with(rest), "`G` is a struct, not a single value");
     }
-    let found = messages(&with("let mut g = G {}; fn f() { let a = g; }"));
+    let found = messages(&with("let mut g = G {}; fn f() { log(g); }"));
     assert!(found[0].contains("use one of its fields"), "{found:?}");
-    one(
-        &with("let mut g = G {}; fn f() { g = 1; }"),
-        "fields instead",
-    );
 }
 
 #[test]

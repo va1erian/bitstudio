@@ -29,12 +29,7 @@ pub fn types<'a>(cx: &mut Context<'a>, files: &'a [File]) {
             Item::Enum(name, members) => declare_enum(cx, name, members),
             Item::Struct(name, fields) => {
                 let symbol = Symbol::Struct(cx.structs.len());
-                cx.structs.push(StructInfo {
-                    name,
-                    written: fields,
-                    fields: Vec::new(),
-                    component: None,
-                });
+                cx.structs.push(StructInfo::new(name, fields));
                 cx.declare(name, symbol);
             }
             // Assets are loaded in the order they are written, which decides

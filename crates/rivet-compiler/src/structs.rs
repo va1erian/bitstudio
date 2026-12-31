@@ -1,12 +1,15 @@
 //! Structs and global variables. A struct is only a list of fields until it is
 //! used: by entities, which makes it a component, or as the value of a global,
-//! which makes a global of each of its fields.
+//! which makes a global of each of its fields. An array of structs is an array for
+//! each field, so that the machines know nothing of structs.
 
+use rivet_mir::TableId;
 use rivet_syntax::Span;
-use rivet_syntax::ast::{Expr, ExprKind, Field, Name, StructInit, Variable};
+use rivet_syntax::ast::{Expr, ExprKind, Field, Name, Saved, Variable};
 
-use crate::context::{Checked, ComponentInfo, Context, FieldInfo, Reported, Symbol};
-use crate::nearest::Wanted;
+use crate::context::{
+    Checked, ComponentInfo, Context, FieldInfo, MAX_CONSTANT_CHAIN, Reported, Symbol,
+};
 use crate::parts::Parts;
 use crate::tables::Size;
 use crate::types::{NO_ENTITY, Type};
@@ -14,59 +17,112 @@ use crate::types::{NO_ENTITY, Type};
 /// Component masks have 32 bits, one of which means "alive".
 const MAX_COMPONENTS: usize = 31;
 
+/// The most fields of a struct that has others in it, theirs included. Few lines could
+/// otherwise make any number of them.
+const MAX_FIELDS: usize = 256;
+
 /// A declared struct.
 pub struct StructInfo<'a> {
     pub name: &'a Name,
     /// The fields as they are written.
     pub written: &'a [Field],
-    /// Filled by [`resolve`].
+    /// Filled by [`Context::resolve_struct`]. A field that is a struct is not among them, but
+    /// has its own here, one after the other.
     pub fields: Vec<StructField<'a>>,
+    /// Those that are structs.
+    inner: Vec<Inner<'a>>,
+    state: State,
     /// Its number as a component, once entities use it; or that it cannot
     /// be one, which has then been reported.
     pub component: Option<Checked<usize>>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum State {
+    Waiting,
+    Resolving,
+    Done,
+}
+
 pub struct StructField<'a> {
-    pub name: &'a str,
+    /// `x`, or `home.x` for the `x` of a field `home` that is a struct.
+    pub name: String,
     pub ty: Type,
     /// The length of an array.
     pub len: Option<Size>,
     /// The default: one value, or an array's elements; empty means zeros.
     /// Never empty for an `Entity`, as 0 is one.
     pub init: Parts<Vec<i32>>,
+    /// Whether a saved game keeps it, where the struct is a variable.
+    pub saved: Option<&'a Saved>,
+}
+
+/// A field that is a struct.
+struct Inner<'a> {
+    name: &'a str,
+    member: Member,
+}
+
+/// What the name of a field stands for.
+#[derive(Clone, Copy)]
+pub enum Member {
+    /// The field at this place among [`StructInfo::fields`].
+    Field(usize),
+    /// A struct, and where its fields begin.
+    Struct { strct: usize, at: usize },
+}
+
+/// A variable that is a struct or an array of them: a global for each field.
+pub struct Instance {
+    pub strct: usize,
+    /// How many structs an array has.
+    pub len: Option<Size>,
+    pub fields: Vec<FieldInfo>,
+}
+
+/// A constant array of structs: a table for each field.
+pub struct StructTable {
+    pub strct: usize,
+    pub len: Size,
+    pub fields: Vec<Parts<TableId>>,
 }
 
 /// The type, the length and the elements that a variable begins with.
 type Initial = (Type, Option<Size>, Parts<Vec<i32>>);
 
+/// The elements that each field of a struct begins with, in their order.
+pub type Fields = Vec<Parts<Vec<i32>>>;
+
+impl<'a> StructInfo<'a> {
+    pub fn new(name: &'a Name, written: &'a [Field]) -> StructInfo<'a> {
+        StructInfo {
+            name,
+            written,
+            fields: Vec::new(),
+            inner: Vec::new(),
+            state: State::Waiting,
+            component: None,
+        }
+    }
+
+    /// The names of its own fields.
+    pub fn names(&self) -> impl Iterator<Item = &'a str> + use<'a> {
+        self.written.iter().map(|field| field.name.text.as_str())
+    }
+
+    pub fn member(&self, name: &str) -> Option<Member> {
+        if let Some(inner) = self.inner.iter().find(|inner| inner.name == name) {
+            return Some(inner.member);
+        }
+        let at = self.fields.iter().position(|field| field.name == name)?;
+        Some(Member::Field(at))
+    }
+}
+
 /// Works out the fields of every struct, used or not, so that each is checked.
 pub fn resolve(cx: &mut Context<'_>) {
     for id in 0..cx.structs.len() {
-        let written = cx.structs[id].written;
-        let mut fields: Vec<StructField> = Vec::new();
-        for field in written {
-            let Ok((ty, len)) = cx.type_ref(&field.ty) else {
-                continue;
-            };
-            let name = field.name.text.as_str();
-            if fields.iter().any(|f| f.name == name) {
-                let message = format!("the field `{name}` is there twice");
-                let _ = cx.error::<()>(field.name.span, message);
-            }
-            let init = match &field.value {
-                Some(value) => cx
-                    .within(field.name.span.file, |cx| values(cx, name, value, ty, len))
-                    .unwrap_or(Parts::of(ty, Vec::new)),
-                None => unwritten(ty, len),
-            };
-            fields.push(StructField {
-                name,
-                ty,
-                len,
-                init,
-            });
-        }
-        cx.structs[id].fields = fields;
+        let _ = cx.resolve_struct(id, cx.structs[id].name.span);
     }
 }
 
@@ -79,7 +135,7 @@ fn unwritten(ty: Type, len: Option<Size>) -> Parts<Vec<i32>> {
 }
 
 /// The initial elements of `name`, a field or a variable whose type is known.
-fn values<'a>(
+pub fn values<'a>(
     cx: &mut Context<'a>,
     name: &str,
     value: &'a Expr,
@@ -94,74 +150,208 @@ fn values<'a>(
 
 /// Declares `let mut name = value;`.
 pub fn variable<'a>(cx: &mut Context<'a>, variable: &'a Variable) {
-    if let ExprKind::Struct(init) = &variable.value.kind {
-        instance(cx, variable, init);
-        return;
-    }
-    if let Some(ty) = &variable.ty
-        && matches!(cx.symbol(&ty.name.text), Some(Symbol::Struct(_)))
-        && ty.len.is_none()
-    {
-        let message = format!("a `{}` is written `{0} {{ .. }}`", ty.name.text);
-        let _ = cx.error::<()>(variable.value.span, message);
-        return;
-    }
-    let Ok((ty, len, init)) = cx.initial(variable) else {
-        cx.declare(&variable.name, Symbol::Unknown);
-        return;
+    let before = cx.stored();
+    let symbol = match structs_of(cx, variable) {
+        Ok(Some((strct, len, init))) => Ok(instance(cx, &variable.name.text, strct, len, init)),
+        Ok(None) => cx.initial(variable).map(|(ty, len, init)| {
+            let global = cx.add_globals(&variable.name.text, ty, len, init);
+            Symbol::Global(ty, global, len)
+        }),
+        Err(reported) => Err(reported),
     };
-    let global = cx.add_globals(&variable.name.text, ty, len, init);
-    cx.declare(&variable.name, Symbol::Global(ty, global, len));
+    cx.counted(before, variable.name.span);
+    cx.declare(&variable.name, symbol.unwrap_or(Symbol::Unknown));
 }
 
-/// A global whose value is a struct: one global for each field.
-fn instance<'a>(cx: &mut Context<'a>, variable: &'a Variable, init: &'a StructInit) {
-    let Some(Symbol::Struct(id)) = cx.symbol(&init.name.text) else {
-        let message = format!("there is no struct `{}`", init.name.text);
-        let _ = cx.unknown::<()>(&init.name.text, init.name.span, Wanted::Struct, message);
-        return;
-    };
-    if let Some(ty) = &variable.ty
-        && (ty.name.text != init.name.text || ty.len.is_some())
-    {
-        let message = format!("the value is a `{}`, not what is written", init.name.text);
-        let _ = cx.error::<()>(ty.name.span, message);
+/// The struct that a variable is or has an array of, the length of that and what it begins
+/// with; `None` for one that has nothing to do with structs.
+fn structs_of<'a>(
+    cx: &mut Context<'a>,
+    variable: &'a Variable,
+) -> Checked<Option<(usize, Option<Size>, Fields)>> {
+    let value = &variable.value;
+    if let ExprKind::Struct(init) = &value.kind {
+        let strct = cx.struct_called(&init.name)?;
+        if let Some(ty) = &variable.ty
+            && (ty.name.text != init.name.text || ty.len.is_some())
+        {
+            let message = format!("the value is a `{}`, not what is written", init.name.text);
+            let _ = cx.error::<()>(ty.name.span, message);
+        }
+        return Ok(Some((strct, None, cx.known_struct(strct, value)?)));
     }
-    let _ = cx.check_given(id, &init.fields);
+    let Some(ty) = &variable.ty else {
+        return Ok(None);
+    };
+    let Some(strct) = cx.struct_named(&ty.name) else {
+        return Ok(None);
+    };
+    let Some(len) = &ty.len else {
+        return Ok(Some((strct, None, cx.known_struct(strct, value)?)));
+    };
+    let len = cx.size(len)?;
+    let init = cx.known_structs(variable, &ty.name, strct, len)?;
+    Ok(Some((strct, Some(len), init)))
+}
+
+/// Adds the globals of a variable that is a struct or, with `len`, an array of them.
+fn instance(
+    cx: &mut Context<'_>,
+    variable: &str,
+    strct: usize,
+    len: Option<Size>,
+    init: Fields,
+) -> Symbol {
     let mut fields = Vec::new();
-    for index in 0..cx.structs[id].fields.len() {
-        let field = &cx.structs[id].fields[index];
-        let (name, ty, len) = (field.name, field.ty, field.len);
-        let default = field.init.clone();
-        let given = init.fields.iter().find(|(given, _)| given.text == name);
-        let start = match given {
-            Some((_, value)) => values(cx, name, value, ty, len).unwrap_or(Parts::of(ty, Vec::new)),
-            None => default,
-        };
-        let path = format!("{}.{name}", variable.name.text);
-        let global = cx.add_globals(&path, ty, len, start);
+    for (index, start) in init.into_iter().enumerate() {
+        let field = &cx.structs[strct].fields[index];
+        let (name, ty, len) = (field.name.clone(), field.ty, len.or(field.len));
+        let global = cx.add_globals(&format!("{variable}.{name}"), ty, len, start);
         fields.push(FieldInfo {
             name,
             ty,
             len,
-            default: Parts::of(ty, || 0),
             global,
         });
     }
-    cx.instances.push(fields);
-    let symbol = Symbol::Instance(cx.instances.len() - 1);
-    cx.declare(&variable.name, symbol);
+    cx.instances.push(Instance { strct, len, fields });
+    Symbol::Instance(cx.instances.len() - 1)
+}
+
+/// A constant whose type is an array of structs, if `variable` is one.
+pub fn constant<'a>(cx: &mut Context<'a>, variable: &'a Variable) -> Checked<Option<Symbol>> {
+    let Some((strct, len, init)) = structs_of(cx, variable)? else {
+        return Ok(None);
+    };
+    let name = &variable.name.text;
+    let Some(len) = len else {
+        let written = &cx.structs[strct].name.text;
+        let help = format!("write `let mut {name} = {written} {{}};`");
+        let message = "a global that is a struct must be `let mut`";
+        return cx.error_help(variable.name.span, message, help);
+    };
+    let mut fields = Vec::new();
+    let before = cx.stored();
+    for (index, data) in init.into_iter().enumerate() {
+        let field = &cx.structs[strct].fields[index];
+        let ty = field.ty;
+        let named = Parts::named(ty, &format!("{name}.{}", field.name)).zip(data);
+        let tables = named.map(|(name, data)| cx.table(name, ty.mir(), data));
+        for table in tables {
+            cx.filled(table, variable.name.span);
+        }
+        fields.push(tables);
+    }
+    cx.counted(before, variable.name.span);
+    cx.struct_tables.push(StructTable { strct, len, fields });
+    Ok(Some(Symbol::StructTable(cx.struct_tables.len() - 1)))
 }
 
 impl<'a> Context<'a> {
+    /// Fills in the fields of a struct, which something at `span` needs. A value may need
+    /// one before all are known, as constants are evaluated when they are used.
+    pub fn resolve_struct(&mut self, id: usize, span: Span) -> Checked<()> {
+        let info = &self.structs[id];
+        match info.state {
+            State::Done => return Ok(()),
+            State::Resolving => {
+                let message = format!("`{}` is defined by itself", info.name.text);
+                return self.error(span, message);
+            }
+            State::Waiting => {}
+        }
+        if self.evaluating == MAX_CONSTANT_CHAIN {
+            return self.error(span, "too many structs are in one another");
+        }
+        self.structs[id].state = State::Resolving;
+        self.evaluating += 1;
+        for field in self.structs[id].written {
+            let _ = self.resolve_field(id, field);
+        }
+        self.evaluating -= 1;
+        self.structs[id].state = State::Done;
+        Ok(())
+    }
+
+    fn resolve_field(&mut self, id: usize, field: &'a Field) -> Checked<()> {
+        let name = field.name.text.as_str();
+        let strct = self.struct_named(&field.ty.name);
+        let one = match strct {
+            Some(_) => None,
+            None => Some(self.type_ref(&field.ty)?),
+        };
+        if self.structs[id].member(name).is_some() {
+            let message = format!("the field `{name}` is there twice");
+            return self.error(field.name.span, message);
+        }
+        let Some((ty, len)) = one else {
+            let strct = strct.expect("it is one or the other");
+            return self.inner_struct(id, field, strct);
+        };
+        let init = match &field.value {
+            Some(value) => self
+                .within(field.name.span.file, |cx| values(cx, name, value, ty, len))
+                .unwrap_or(Parts::of(ty, Vec::new)),
+            None => unwritten(ty, len),
+        };
+        self.structs[id].fields.push(StructField {
+            name: name.into(),
+            ty,
+            len,
+            init,
+            saved: field.saved.as_ref(),
+        });
+        Ok(())
+    }
+
+    /// Adds the fields of `strct`, which the field `field` of the struct `id` is.
+    fn inner_struct(&mut self, id: usize, field: &'a Field, strct: usize) -> Checked<()> {
+        let (name, ty) = (field.name.text.as_str(), &field.ty.name);
+        if field.ty.len.is_some() {
+            let message = "a field cannot be an array of structs";
+            let help = format!(
+                "declare it by itself: `let mut {name}: [{}; ..] = ..`",
+                ty.text
+            );
+            return self.error_help(ty.span, message, help);
+        }
+        self.resolve_struct(strct, ty.span)?;
+        let init = match &field.value {
+            Some(value) => self.within(field.name.span.file, |cx| cx.known_struct(strct, value))?,
+            None => self.defaults(strct),
+        };
+        let at = self.structs[id].fields.len();
+        if at + init.len() > MAX_FIELDS {
+            let message = format!("with the structs in it, this has more than {MAX_FIELDS} fields");
+            return self.error(field.name.span, message);
+        }
+        let of = self.structs[strct].fields.iter().zip(init);
+        let fields: Vec<_> = of
+            .map(|(field, init)| StructField {
+                name: format!("{name}.{}", field.name),
+                ty: field.ty,
+                len: field.len,
+                init,
+                saved: field.saved,
+            })
+            .collect();
+        let info = &mut self.structs[id];
+        info.fields.extend(fields);
+        info.inner.push(Inner {
+            name,
+            member: Member::Struct { strct, at },
+        });
+        Ok(())
+    }
+
     /// Requires every given field to be one of the struct's, and given once.
     pub fn check_given(&mut self, id: usize, given: &[(Name, Expr)]) -> Checked<()> {
         let mut result = Ok(());
         for (index, (name, _)) in given.iter().enumerate() {
             let info = &self.structs[id];
             let mut help = None;
-            let message = if !info.fields.iter().any(|f| f.name == name.text) {
-                help = self.meant(&name.text, info.fields.iter().map(|f| f.name));
+            let message = if !info.names().any(|field| field == name.text) {
+                help = self.meant(&name.text, info.names());
                 format!("`{}` has no field `{}`", info.name.text, name.text)
             } else if given[..index].iter().any(|(o, _)| o.text == name.text) {
                 format!("`{}` is given twice", name.text)
@@ -179,6 +369,8 @@ impl<'a> Context<'a> {
         if let Some(component) = self.structs[id].component {
             return component;
         }
+        // Only a mistake asks for one that is not known yet.
+        self.resolve_struct(id, span)?;
         let component = self.new_component(id, span);
         self.structs[id].component = Some(component);
         component
@@ -200,9 +392,7 @@ impl<'a> Context<'a> {
         let mut fields = Vec::new();
         for index in 0..self.structs[id].fields.len() {
             let field = &self.structs[id].fields[index];
-            let (field_name, ty) = (field.name, field.ty);
-            let default = field.init.as_ref();
-            let default = default.map(|init| init.first().copied().unwrap_or(0));
+            let (field_name, ty) = (field.name.clone(), field.ty);
             let path = format!("{name}.{field_name}");
             let nothing = Parts::of(ty, Vec::new);
             let global = self.add_globals(&path, ty, Some(Size::Count(self.entities)), nothing);
@@ -210,7 +400,6 @@ impl<'a> Context<'a> {
                 name: field_name,
                 ty,
                 len: None,
-                default,
                 global,
             });
         }

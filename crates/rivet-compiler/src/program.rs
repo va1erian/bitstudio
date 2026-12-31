@@ -182,6 +182,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         enums: Vec::new(),
         structs: Vec::new(),
         instances: Vec::new(),
+        struct_tables: Vec::new(),
         components: Vec::new(),
         events: Vec::new(),
         functions: Vec::new(),

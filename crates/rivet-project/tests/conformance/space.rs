@@ -67,7 +67,7 @@ fn interpreted(source: &str, target: Target, frames: u32) -> Vec<i32> {
 
 /// Compares every machine of 3D projects with the interpreter. The program has to be
 /// done after so many frames.
-fn as_interpreted(source: &str, frames: u32) {
+pub(super) fn as_interpreted(source: &str, frames: u32) {
     for &target in Kind::Space.targets() {
         let wanted = interpreted(source, target, frames);
         assert!(wanted.len() > 3, "it logs only {wanted:?}");

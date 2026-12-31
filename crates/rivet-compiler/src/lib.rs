@@ -47,6 +47,7 @@ pub mod settings;
 mod sound;
 mod space;
 mod spill;
+mod struct_values;
 mod structs;
 mod tables;
 mod testing;

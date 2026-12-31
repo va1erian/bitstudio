@@ -32,6 +32,18 @@ impl Size {
     }
 }
 
+/// The elements of an array of `ty`, with each part of them apart.
+pub fn gathered(ty: Type, elements: impl IntoIterator<Item = Parts<i32>>) -> Parts<Vec<i32>> {
+    let mut all = Parts::of(ty, Vec::new);
+    for element in elements {
+        all = all.zip(element).map(|(mut all, part)| {
+            all.push(part);
+            all
+        });
+    }
+    all
+}
+
 impl<'a> Context<'a> {
     /// What the length in an array's type stands for.
     pub fn size(&mut self, len: &'a Expr) -> Checked<Size> {
@@ -87,10 +99,22 @@ impl<'a> Context<'a> {
         ty: Type,
         size: Size,
     ) -> Checked<Parts<Vec<i32>>> {
+        let all = self.elements(name, value, size, &mut |cx, item| cx.eval_parts(item, ty))?;
+        Ok(gathered(ty, all))
+    }
+
+    /// The elements of `name`, an array each of whose values `item` evaluates.
+    pub fn elements<T: Clone>(
+        &mut self,
+        name: &str,
+        value: &'a Expr,
+        size: Size,
+        item: &mut impl FnMut(&mut Self, &'a Expr) -> Checked<T>,
+    ) -> Checked<Vec<T>> {
         let len = size.count();
         match (&value.kind, size) {
             (ExprKind::Table(entries), Size::Each(id, _)) => {
-                self.eval_table(name, value, entries, ty, id)
+                self.eval_table(name, value, entries, id, item)
             }
             (ExprKind::Table(_), Size::Count(_)) => self.error_help(
                 value.span,
@@ -105,24 +129,15 @@ impl<'a> Context<'a> {
                 self.error_help(value.span, message, help)
             }
             (ExprKind::Array(items), _) if items.len() == usize::from(len) => {
-                let mut found = Parts::of(ty, Vec::new);
-                for item in items {
-                    let parts = self.eval_parts(item, ty)?;
-                    found = found.zip(parts).map(|(mut all, part)| {
-                        all.push(part);
-                        all
-                    });
-                }
-                Ok(found)
+                items.iter().map(|value| item(self, value)).collect()
             }
             (ExprKind::Array(items), _) => self.error(
                 value.span,
                 format!("expected {len} elements, found {}", items.len()),
             ),
-            (ExprKind::Repeat(item, count), _) => {
+            (ExprKind::Repeat(value, count), _) => {
                 self.check_count(count, size)?;
-                let item = self.eval_parts(item, ty)?;
-                Ok(item.map(|part| vec![part; usize::from(len)]))
+                Ok(vec![item(self, value)?; usize::from(len)])
             }
             _ => self.error(value.span, "expected the array's elements in `[ ]`"),
         }
@@ -144,23 +159,23 @@ impl<'a> Context<'a> {
 
     /// Evaluates `[Name: value, ..]` to the values in the order of the enum. All
     /// that is wrong with the names is reported at once.
-    fn eval_table(
+    fn eval_table<T: Clone>(
         &mut self,
         name: &str,
         value: &Expr,
         entries: &'a [Entry],
-        ty: Type,
         id: u16,
-    ) -> Checked<Parts<Vec<i32>>> {
+        item: &mut impl FnMut(&mut Self, &'a Expr) -> Checked<T>,
+    ) -> Checked<Vec<T>> {
         let of = self.enums[usize::from(id)].name;
         let count = self.enums[usize::from(id)].members.len();
-        let mut places: Vec<Option<Parts<i32>>> = Vec::new();
+        let mut places: Vec<Option<T>> = Vec::new();
         places.resize_with(count, || None);
         let mut result = Ok(());
         // The names of a value that is wrong, which are not missing.
         let mut given = vec![false; count];
         for (index, entry) in entries.iter().enumerate() {
-            let parts = self.eval_parts(&entry.value, ty);
+            let found = item(self, &entry.value);
             let mut wanted = Vec::new();
             for name in &entry.names {
                 match self.member(id, name) {
@@ -186,22 +201,17 @@ impl<'a> Context<'a> {
                 }
                 given.fill(true);
             }
-            match parts {
-                Ok(parts) => wanted.iter().for_each(|at| places[*at] = Some(parts)),
+            match found {
+                Ok(found) => wanted
+                    .iter()
+                    .for_each(|at| places[*at] = Some(found.clone())),
                 Err(reported) => result = Err(reported),
             }
         }
         // An unknown name is likely the missing one, misspelt.
         result?;
         self.check_given_names(name, value, id, &given)?;
-        let mut found = Parts::of(ty, Vec::new);
-        for parts in places.into_iter().flatten() {
-            found = found.zip(parts).map(|(mut all, part)| {
-                all.push(part);
-                all
-            });
-        }
-        Ok(found)
+        Ok(places.into_iter().flatten().collect())
     }
 
     /// Reports the names of an enum that a table has no value for.

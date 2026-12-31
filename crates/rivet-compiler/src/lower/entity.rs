@@ -294,24 +294,14 @@ impl<'a> Lowerer<'_, 'a> {
         &mut self,
         inits: &[(usize, &'a [(Name, Expr)])],
     ) -> Checked<Vec<(Parts<GlobalId>, Value)>> {
-        let mut given = Vec::new();
-        let mut defaults = Vec::new();
-        for &(id, written) in inits {
-            self.cx.check_given(self.cx.components[id].strct, written)?;
-            let fields = &self.cx.components[id].fields;
-            for (name, value) in written {
-                let field = fields.iter().find(|f| f.name == name.text);
-                let field = field.expect("`check_given` found it");
-                given.push((field.global, field.ty, value));
-            }
-            let missing = fields
-                .iter()
-                .filter(|f| !written.iter().any(|(name, _)| name.text == f.name));
-            defaults.extend(missing.map(|f| (f.global, Value::known_parts(f.ty, f.default))));
+        let mut globals = Vec::new();
+        for (id, _) in inits {
+            globals.extend(self.cx.components[*id].fields.iter().map(|f| f.global));
         }
-        let globals: Vec<_> = given.iter().map(|(global, ..)| *global).collect();
-        let values = self.operands(given, |l, (_, ty, value)| l.typed(value, ty))?;
-        let all: Vec<_> = globals.into_iter().zip(values).chain(defaults).collect();
+        let values = self.operand_lists(inits.iter().copied(), |l, (id, written)| {
+            l.literal(l.cx.components[id].strct, written)
+        })?;
+        let all: Vec<_> = globals.into_iter().zip(values).collect();
         for &(id, written) in inits {
             self.check_movement(id, written, &all);
         }

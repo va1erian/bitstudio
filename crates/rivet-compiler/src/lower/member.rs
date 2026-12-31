@@ -11,15 +11,20 @@ use crate::tables::Size;
 use crate::types::Type;
 
 impl<'a> Lowerer<'_, 'a> {
-    pub(super) fn field(&mut self, value: &'a Expr, name: &Name) -> Checked<Value> {
-        if let Some((place, _)) = self.field_place(value, name)? {
-            self.require_component(&place);
-            return Ok(place.read());
+    /// `expr`, which is `value.name`.
+    pub(super) fn field(&mut self, expr: &'a Expr, value: &'a Expr, name: &Name) -> Checked<Value> {
+        if let Some(found) = self.stored(expr)? {
+            return self.one_stored(expr.span, found);
         }
         if let Some(found) = self.object_field(value, name)? {
             return Ok(found);
         }
         let owner = self.expr(value, None)?;
+        self.value_field(owner, name)
+    }
+
+    /// The field `name` of a value that is not a struct.
+    pub(super) fn value_field(&mut self, owner: Value, name: &Name) -> Checked<Value> {
         match owner.ty {
             Type::Map => self.map_size(owner.one(), name),
             Type::Gradient if name.text == "height" => {
@@ -262,12 +267,11 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Name(name) if self.find(name).is_none() => match self.global_symbol(name)? {
                 Some(Symbol::Table(_, _, len)) => Some(len),
                 Some(Symbol::Global(_, _, len)) => len,
+                Some(Symbol::Instance(id)) => self.cx.instances[id].len,
+                Some(Symbol::StructTable(id)) => Some(self.cx.struct_tables[id].len),
                 _ => None,
             },
-            ExprKind::Field(global, field) => {
-                self.instance_array(global, field).map(|(_, _, len)| len)
-            }
-            _ => None,
+            _ => self.array_field(value).map(|(_, _, len)| len),
         };
         Ok(size.map(Size::count))
     }

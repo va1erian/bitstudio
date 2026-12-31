@@ -34,8 +34,8 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Call(name, args) => self.call(name, args),
             ExprKind::PathCall(owner, name, args) => self.hal(owner, name, args),
             ExprKind::Method(value, name, args) => self.method(value, name, args, want),
-            ExprKind::Field(value, name) => self.field(value, name),
-            ExprKind::Index(value, index) => self.index(value, index),
+            ExprKind::Field(value, name) => self.field(expr, value, name),
+            ExprKind::Index(value, index) => self.index(span, value, index),
             ExprKind::If(condition, then, other) => {
                 self.if_expr(condition, then, other.as_deref(), Goal::Want(want))
             }
@@ -45,27 +45,15 @@ impl<'a> Lowerer<'_, 'a> {
                 span,
                 "an array can only be the value of a constant or a global",
             ),
-            ExprKind::Struct(init) => self.struct_value(span, &init.name),
+            ExprKind::Struct(init) => {
+                let strct = self.cx.struct_called(&init.name)?;
+                self.not_one(span, strct)
+            }
             ExprKind::Broken => {
                 self.refused += 1;
                 Err(Reported)
             }
         }
-    }
-
-    /// `Name { .. }` where a value is wanted, which a struct is not.
-    fn struct_value(&mut self, span: Span, name: &Name) -> Checked<Value> {
-        let Some(Symbol::Struct(_)) = self.cx.symbol(&name.text) else {
-            let message = format!("there is no struct `{}`", name.text);
-            return self
-                .cx
-                .unknown(&name.text, name.span, Wanted::Struct, message);
-        };
-        self.cx.error_help(
-            span,
-            format!("`{}` can only be a component or a global", name.text),
-            "give it to `spawn` or `entity.add`, or write `let mut name = ..` at the top",
-        )
     }
 
     pub(super) fn int(&mut self, span: Span, value: i64, want: Option<Type>) -> Checked<Value> {
@@ -98,6 +86,10 @@ impl<'a> Lowerer<'_, 'a> {
                 let message = format!("`{name}` is a component; use one of its fields");
                 return self.cx.error(span, message);
             }
+            Some(Local::Struct { .. }) => {
+                let message = format!("`{name}` is a struct; use one of its fields");
+                return self.cx.error(span, message);
+            }
             Some(Local::Broken) => return Err(Reported),
             None => {}
         }
@@ -111,13 +103,19 @@ impl<'a> Lowerer<'_, 'a> {
                 let parts = id.map(Mir::Global);
                 Ok(Value { ty, parts })
             }
-            Some(Symbol::Instance(_)) => {
+            Some(Symbol::Instance(id)) if self.cx.instances[id].len.is_none() => {
                 let message = format!("`{name}` is a struct; use one of its fields");
                 self.cx.error(span, message)
             }
-            Some(Symbol::Table(..) | Symbol::Global(..)) => self
-                .cx
-                .error(span, format!("`{name}` is an array; use `{name}[index]`")),
+            Some(
+                Symbol::Table(..)
+                | Symbol::Global(..)
+                | Symbol::Instance(_)
+                | Symbol::StructTable(_),
+            ) => {
+                let message = format!("`{name}` is an array; use `{name}[index]`");
+                self.cx.error(span, message)
+            }
             Some(_) => self.cx.error(span, format!("`{name}` is not a value")),
             None if name == "blank" => Ok(Value::constant(Type::Tile, 0)),
             None if builtins::is_object(self.cx.target.kind(), name) => {
@@ -288,7 +286,10 @@ impl<'a> Lowerer<'_, 'a> {
         }
     }
 
-    fn index(&mut self, value: &'a Expr, index: &'a Expr) -> Checked<Value> {
+    fn index(&mut self, span: Span, value: &'a Expr, index: &'a Expr) -> Checked<Value> {
+        if let Some(whole) = self.element(value, index)? {
+            return self.not_one(span, whole.strct);
+        }
         if let ExprKind::Name(name) = &value.kind
             && self.find(name).is_none()
             && let Some(Symbol::Table(ty, id, len)) = self.global_symbol(name)?

@@ -5,6 +5,8 @@
 //! of a layout is made of all that a reader has to know. A saved game with another mark is
 //! not read, so no change can be forgotten.
 
+use std::collections::{HashMap, HashSet};
+
 use rivet_mir::{BinOp, CmpOp, Expr as Mir, Func, FuncId, GlobalId, Kind, LocalId, Stmt, Ty};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{ExprKind, Field, File, Item, Name, Saved, Variable};
@@ -18,6 +20,9 @@ use crate::types::Type;
 
 /// The function that writes or reads every value.
 pub const ALL: &str = "__saved_all";
+
+const NOT_WHOLE: &str = "a struct is not saved as a whole";
+const MARK_ITS_FIELDS: &str = "write `@saved` before its fields";
 
 /// What a slot has room for, without the mark: `__SAVE_COPY - __SAVE_HEAD` of the prelude,
 /// less the four bytes of the mark.
@@ -170,8 +175,8 @@ fn marked<'a>(cx: &mut Context<'a>, variable: &'a Variable, values: &mut Vec<Kep
     if let Some(saved) = &variable.saved {
         let _ = alone(cx, &variable.name, variable.mutable, saved, values);
     }
-    if let ExprKind::Struct(init) = &variable.value.kind {
-        fields(cx, &variable.name, &init.name, values);
+    if let Some(Symbol::Instance(instance)) = cx.symbol(&variable.name.text) {
+        fields(cx, &variable.name, instance, values);
     }
 }
 
@@ -195,33 +200,22 @@ fn alone<'a>(
             values.push(kept);
             Ok(())
         }
-        Some(Symbol::Instance(_)) => {
-            let message = "a struct is not saved as a whole";
-            cx.error_help(saved.span, message, "write `@saved` before its fields")
-        }
+        Some(Symbol::Instance(_)) => cx.error_help(saved.span, NOT_WHOLE, MARK_ITS_FIELDS),
         // What is wrong with it was reported.
         _ => Ok(()),
     }
 }
 
-/// The marked fields of a variable that is a struct.
-fn fields<'a>(cx: &mut Context<'a>, name: &Name, strct: &Name, values: &mut Vec<Kept>) {
-    let (Some(Symbol::Instance(instance)), Some(Symbol::Struct(id))) =
-        (cx.symbol(&name.text), cx.symbol(&strct.text))
-    else {
-        return;
-    };
-    let written: &'a [Field] = cx.structs[id].written;
-    for field in written {
-        let Some(saved) = &field.saved else {
+/// The marked fields of a variable that is a struct or an array of them.
+fn fields(cx: &mut Context<'_>, name: &Name, instance: usize, values: &mut Vec<Kept>) {
+    let strct = cx.instances[instance].strct;
+    for at in 0..cx.instances[instance].fields.len() {
+        let Some(saved) = cx.structs[strct].fields[at].saved else {
             continue;
         };
         cx.saving.is_used = true;
-        let mut all = cx.instances[instance].iter();
-        let Some(info) = all.find(|info| info.name == field.name.text) else {
-            continue;
-        };
-        let path = format!("{}.{}", name.text, field.name.text);
+        let info = &cx.instances[instance].fields[at];
+        let path = format!("{}.{}", name.text, info.name);
         if let Ok(kept) = kept(cx, path, saved, (info.ty, info.global, info.len)) {
             values.push(kept);
         }
@@ -232,15 +226,7 @@ fn fields<'a>(cx: &mut Context<'a>, name: &Name, strct: &Name, values: &mut Vec<
 /// a mistake.
 fn without_variable<'a>(cx: &mut Context<'a>, files: &'a [File]) -> Checked<()> {
     let items = || files.iter().flat_map(|f| &f.items);
-    let is_variable = |strct: &Name| {
-        items().any(|item| match item {
-            Item::Let(variable) => match &variable.value.kind {
-                ExprKind::Struct(init) => init.name.text == strct.text,
-                _ => false,
-            },
-            _ => false,
-        })
-    };
+    let variables = in_variables(files);
     for item in items() {
         let Item::Struct(name, fields) = item else {
             continue;
@@ -248,14 +234,50 @@ fn without_variable<'a>(cx: &mut Context<'a>, files: &'a [File]) -> Checked<()> 
         let Some(saved) = fields.iter().find_map(|field| field.saved.as_ref()) else {
             continue;
         };
-        if !is_variable(name) {
-            cx.saving.is_used = true;
+        cx.saving.is_used = true;
+        for field in fields {
+            if let Some(saved) = &field.saved
+                && cx.struct_named(&field.ty.name).is_some()
+            {
+                return cx.error_help(saved.span, NOT_WHOLE, MARK_ITS_FIELDS);
+            }
+        }
+        if !variables.contains(name.text.as_str()) {
             let message = format!("no variable is a `{}`, so this is not saved", name.text);
             let help = "only variables are saved, and not what entities have";
             return cx.error_help(saved.span, message, help);
         }
     }
     Ok(())
+}
+
+/// The names of the types of all variables, and of the fields of those that are structs.
+fn in_variables(files: &[File]) -> HashSet<&str> {
+    let items = || files.iter().flat_map(|f| &f.items);
+    let mut left: Vec<&str> = Vec::new();
+    for item in items() {
+        if let Item::Let(variable) = item
+            && variable.mutable
+        {
+            left.extend(variable.ty.as_ref().map(|ty| ty.name.text.as_str()));
+            if let ExprKind::Struct(init) = &variable.value.kind {
+                left.push(&init.name.text);
+            }
+        }
+    }
+    let structs = items().filter_map(|item| match item {
+        Item::Struct(name, fields) => Some((name.text.as_str(), fields)),
+        _ => None,
+    });
+    let structs: HashMap<&str, &Vec<Field>> = structs.collect();
+    let mut found = HashSet::new();
+    while let Some(name) = left.pop() {
+        if found.insert(name) {
+            let fields = structs.get(name).into_iter().copied().flatten();
+            left.extend(fields.map(|field| field.ty.name.text.as_str()));
+        }
+    }
+    found
 }
 
 /// Checks a mark.

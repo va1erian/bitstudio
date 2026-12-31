@@ -45,6 +45,8 @@ mod space;
 mod spotlight;
 #[path = "conformance/staged.rs"]
 mod staged;
+#[path = "conformance/structs.rs"]
+mod structs;
 
 use common::machine;
 use rivet_machine::{Button, Machine, Pad};

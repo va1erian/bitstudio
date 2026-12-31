@@ -123,7 +123,7 @@ fn globals(cx: &Context<'_>, files: &[File], numbers: &Renumbering) -> Vec<Globa
         match cx.symbol(name) {
             Some(Symbol::Global(ty, id, _)) => add(name, id, ty),
             Some(Symbol::Instance(id)) => {
-                for field in &cx.instances[id] {
+                for field in &cx.instances[id].fields {
                     add(&format!("{name}.{}", field.name), field.global, field.ty);
                 }
             }
@@ -136,7 +136,7 @@ fn globals(cx: &Context<'_>, files: &[File], numbers: &Renumbering) -> Vec<Globa
 fn components(cx: &Context<'_>, numbers: &Renumbering) -> Vec<ComponentInfo> {
     let component = |info: &crate::context::ComponentInfo<'_>| {
         let fields = info.fields.iter().flat_map(|field| {
-            let parts = Parts::named(field.ty, field.name).zip(field.global);
+            let parts = Parts::named(field.ty, &field.name).zip(field.global);
             parts.map(|(name, global)| FieldInfo {
                 name,
                 global: numbers.global(global),

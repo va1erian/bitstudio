@@ -10,7 +10,40 @@ use crate::context::Context;
 use crate::program::{MAX_ENTRIES, table_entries};
 use crate::spill::{TABLE_ENTRIES, TABLES};
 
+/// How many variables and tables a program can have, each field of a struct being one. It is
+/// more than fits any machine, and leaves some of the 16-bit numbers to the library.
+const MAX_VARIABLES: usize = 32768;
+
+/// The same for the variables of a function, whose numbers have 16 bits too.
+const MAX_LOCALS: usize = 65535;
+
 impl Context<'_> {
+    /// Reports the declaration at `span` if the variables it added, for which there were
+    /// `before` variables and tables, are the first that are too many.
+    pub fn counted(&mut self, before: usize, span: Span) {
+        if before <= MAX_VARIABLES && self.stored() > MAX_VARIABLES {
+            let message = format!(
+                "a program has at most {MAX_VARIABLES} variables, the fields of structs included"
+            );
+            let _ = self.error::<()>(span, message);
+        }
+    }
+
+    /// How many variables and tables there are.
+    pub fn stored(&self) -> usize {
+        self.globals.len() + self.tables.len()
+    }
+
+    /// Reports the function at `span` if it has too many variables.
+    pub fn count_locals(&mut self, count: usize, span: Span) {
+        if count > MAX_LOCALS {
+            let message = format!(
+                "a function has at most {MAX_LOCALS} variables, the fields of structs included"
+            );
+            let _ = self.error::<()>(span, message);
+        }
+    }
+
     /// Notes that the declaration at `span` added to a table, in case it is the
     /// one with which the table no longer fits. A pool that goes over several
     /// tables is all in its first one until it is split.

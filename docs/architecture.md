@@ -118,6 +118,11 @@ a sharp edge is there more than once (`rivet-space/src/smooth.rs`). Both machine
 **A size is hidden from the light.** A machine takes the way of light back into a mesh with the turn that it draws it with.
 For a mesh of another size that would be too much light, so the prelude changes the way beforehand (`__take_size`).
 
+**A struct is its fields.** Each field of a component, of a variable that is a struct and of an array of structs is a
+global or an array of its own from the start, with those of a struct inside named by their way (`blocks.home.x`,
+`rivet-compiler/src/structs.rs`). What is done with a whole struct is done with each of them (`lower/whole.rs`), so MIR and
+the backends know no structs.
+
 **Everything in space is a mesh.** A frame of a `texture` is one too, of a single face, that the prelude turns to the
 camera (`__board`). A `vec` is three numbers from the moment it is lowered (`rivet-compiler/src/parts.rs`), so
 backends know neither. The prelude also decides which meshes are out of the picture or behind the fog, and a machine

@@ -82,6 +82,16 @@ impl<'c, 'a> Lowerer<'c, 'a> {
                 entity,
                 component: component as u16,
             },
+            Local::Struct { strct, at, .. } => {
+                let fields = self.cx.structs[strct].fields.iter();
+                for (field, ids) in fields.zip(&self.structs[at]) {
+                    let path = format!("{name}.{}", field.name);
+                    for (name, id) in Parts::named(field.ty, &path).zip(*ids) {
+                        debug.declare(&name, LocalKind::Value(id, kind(field.ty)));
+                    }
+                }
+                return;
+            }
             Local::Broken => return,
         };
         debug.declare(name, what);
