@@ -376,6 +376,8 @@ time on entry 0 of the palette, or the x of `Scroll`, no longer shows. `Fade`
 applies. A program uses lines exactly when it has this operation and `Assets::lines` is not empty, and
 others pay for none of this in ROM, RAM or time. The pool begins with 224 zeros:
 raised by a number they fill lines with it, which the consoles do faster.
+The prelude (`raster.rv`) keeps the bars and bands of the frame before and writes a channel only
+when they, the gradient or the scroll have changed.
 
 - **Super Nintendo:** HDMA channels 1 to 4, and 5 for the letters' layer, send the values from bank `$7F`, two
   tables for each kind, of which one is shown. Channel 0 stays with the uploads,

@@ -641,7 +641,9 @@ of a frame, and a Mega Drive 0.16% for each change of colour. That console has o
 8 steps of each of red, green and blue, so a sky shows stripes, some 10 to 30. When
 bars move, or the gradient does, the colours are made again: at least another 6% on
 a Super Nintendo and 12% on a Mega Drive. A wave over the whole screen is about 9%
-and 4%. A period that is a power of two is faster.
+and 4%. A period that is a power of two is faster. Bars, bands and waves that are as in the
+frame before are not made again and cost next to nothing, so a wave that need not move at
+every frame can take its `phase` from `screen.ticks / 2`.
 
 On a **Mega Drive**, nothing may take long just before a change of colour, or the
 first pixels of that line keep the old one. In a program with gradients or waves,
