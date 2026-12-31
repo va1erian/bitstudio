@@ -93,6 +93,11 @@ fn shifts_and_products_are_as_interpreted() {
 }
 
 #[test]
+fn sines_and_short_functions_are_the_same() {
+    as_interpreted(&programs::sines_and_short_functions(LOG), 5);
+}
+
+#[test]
 fn scripts_are_as_interpreted() {
     let source = "struct Talk { what: script }
         let mut frames: i16 = 0;

@@ -1,6 +1,6 @@
 //! Builds MIR expressions, computing what is already known.
 
-use rivet_mir::{BinOp, CmpOp, Expr, LogicOp, Target, Ty, UnOp, interp};
+use rivet_mir::{BinOp, CmpOp, Expr, LocalId, LogicOp, Target, Ty, UnOp, interp};
 
 use crate::types::ONE;
 
@@ -148,10 +148,51 @@ pub fn any(expr: &Expr, test: &mut impl FnMut(&Expr) -> bool) -> bool {
         }
 }
 
+/// The number of nodes of `expr`.
+pub fn nodes(expr: &Expr) -> usize {
+    let mut nodes = 0;
+    any(expr, &mut |_| {
+        nodes += 1;
+        false
+    });
+    nodes
+}
+
+/// Adds how often `expr` reads each local.
+pub fn count_reads(expr: &Expr, reads: &mut [usize]) {
+    any(expr, &mut |e| {
+        if let Expr::Local(id) = e {
+            reads[id.index()] += 1;
+        }
+        false
+    });
+}
+
+/// `expr` with `value` of each local in its place, and what is known then computed.
+pub fn with_locals(expr: &Expr, value: &impl Fn(LocalId) -> Expr) -> Expr {
+    let again = |a: &Expr| with_locals(a, value);
+    match expr {
+        Expr::Local(id) => value(*id),
+        Expr::Const(..) | Expr::Global(_) => expr.clone(),
+        Expr::Elem(id, a) => Expr::Elem(*id, Box::new(again(a))),
+        Expr::Table(id, a) => Expr::Table(*id, Box::new(again(a))),
+        Expr::Unary(op, a) => match again(a) {
+            Expr::Const(value, ty) => unary(*op, ty, Expr::Const(value, ty)),
+            a => Expr::Unary(*op, Box::new(a)),
+        },
+        Expr::Cast(to, a) => match again(a) {
+            Expr::Const(value, from) => cast(from, *to, Expr::Const(value, from)),
+            a => Expr::Cast(*to, Box::new(a)),
+        },
+        Expr::Binary(op, ty, a, b) => binary(*op, *ty, again(a), again(b)),
+        Expr::Compare(op, ty, a, b) => compare(*op, *ty, again(a), again(b)),
+        Expr::Logic(op, a, b) => logic(*op, again(a), again(b)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rivet_mir::LocalId;
 
     /// Every shortcut must agree with the operation it replaces.
     #[test]

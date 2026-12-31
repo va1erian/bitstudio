@@ -81,6 +81,6 @@ fn throw_sparks(x: i16, y: i16) {
     let since = casting.since;
     for i in 0..6 {
         let angle = (i * 42 + 10) as u8;
-        screen.draw(EFFECTS, SPARK, x + (cos(angle) * (since * 3 / 2) as fix) as i16, y + (sin(angle) * since as fix) as i16, 0);
+        screen.draw(EFFECTS, SPARK, x + cos_times(angle, since * 3 / 2), y + sin_times(angle, since), 0);
     }
 }

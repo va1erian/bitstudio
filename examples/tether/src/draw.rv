@@ -47,7 +47,7 @@ fn shows_level() -> bool {
 
 // The robot swings from the top of the title.
 system show_title if game.mode == Mode::Title {
-    let sway = (sin(screen.ticks as u8) * 40.0) as i16;
+    let sway = sin_times(screen.ticks as u8, 40);
     let x = screen.width / 2;
     screen.draw(ROBOT, (15 + sway / 16) as u8, x + sway - 16, 30, 0);
     screen.draw(HOOK, 0, x - 8, 0, 0);

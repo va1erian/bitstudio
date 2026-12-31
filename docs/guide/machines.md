@@ -65,7 +65,9 @@ what helps:
   letter by letter in a script.
 - **Drawing on the canvas.** Spread one picture over several frames.
 
-`random(n)`, `sin` and `cos` need no division.
+`random(n)`, `sin` and `cos` need no division. For pixels, `sin_times(angle, 40)` is much faster
+than `(sin(angle) * 40.0) as i16`. A short function that only gives a value, such as
+`fn solid(kind: u8) -> bool { kind > 2 }`, costs a console no call.
 
 ## Mistakes that only a PC reports
 

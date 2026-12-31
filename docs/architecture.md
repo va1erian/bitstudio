@@ -58,6 +58,10 @@ an IDE around them.
   prelude function that is just one hardware operation costs no call. The one
   exception is the sequencer on the Super Nintendo: its sound processor has one of
   its own, and a test compares them.
+- **A short function costs a console nothing.** The compiler puts a function that is a single
+  expression, of the prelude or of a game, in place of its calls (`inline.rs`), and a value that only
+  the next statement reads into that statement (`forward.rs`). It does neither for a PC, which reports
+  mistakes with their lines, nor for a debugger, which stops in every function.
 - **Data that an editor draws is not code.** `sound`, `music` and `instrument`
   declarations are a small language of their own, in `.snd` files, with a parser
   of their own (`rivet_syntax::parse_sounds`). The name of a source says which

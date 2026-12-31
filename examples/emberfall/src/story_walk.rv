@@ -252,7 +252,7 @@ system draw_dawn if view == View::Nothing && camping && scenery == Scene::Dawn {
     screen.draw(EFFECTS, SPARKLES + (time >> 1 & 1) as u8, LEFT * 8 + 40, 84, 0);
     for i in 0..3 {
         let up = ((screen.ticks >> 1) as i16 + i * 32) % 96;
-        screen.draw(EFFECTS, SPARK, LEFT * 8 + 120 + (sin((up * 3 + i * 80) as u8) * 5.0) as i16, 164 - up, 0);
+        screen.draw(EFFECTS, SPARK, LEFT * 8 + 120 + sin_times((up * 3 + i * 80) as u8, 5), 164 - up, 0);
     }
 }
 

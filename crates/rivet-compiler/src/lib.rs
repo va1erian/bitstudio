@@ -17,6 +17,7 @@ mod debug;
 mod declared;
 mod figures;
 mod fold;
+mod forward;
 mod functions;
 mod growing;
 mod inline;

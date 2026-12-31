@@ -78,3 +78,27 @@ pub fn shifts_and_products(shown: &str) -> String {
         }}"
     )
 }
+
+pub fn sines_and_short_functions(shown: &str) -> String {
+    // The consoles have no call for these functions, and do what is in them on the spot.
+    format!(
+        "{shown}
+        let T: [i16; 4] = [5, -6, 700, -8000];
+        let mut way: [i16; 4] = [3, -40, 500, -32768]; let mut n: u8 = 0;
+        fn at(i: u16) -> i16 {{ way[i] }}
+        fn near(i: u16, far: i16) -> bool {{ i < 4 && (at(i) - T[i]).abs() < far }}
+        fn mixed(a: i32, b: fix, c: u8) -> i32 {{ (b * a as fix) as i32 + (c / 3) as i32 - (a >> 3) }}
+        fn next(a: u8) -> u8 {{ a + 100 }}
+        on start {{
+            let mut sum: i32 = 0;
+            for i in 0..256 {{
+                n = next(n);
+                sum = sum * 3 + sin_times(i as u8, 3) as i32 + cos_times(n, at(i as u16 & 3)) as i32;
+                if near(i as u16 & 7, 200) {{ sum += mixed(sum, sin(n), n); }}
+                way[i & 3] += sin_times(n, i * 90);
+                if i & 31 == 31 {{ show(sum); }}
+            }}
+            show(mixed(-1000, cos(77), next(200)));
+        }}"
+    )
+}

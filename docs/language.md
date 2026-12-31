@@ -607,7 +607,7 @@ let RIPPLE: wave = wave(3, 32);
 
 system coast {
     screen.gradient(DUSK, 0);
-    screen.bar(COPPER, 40 + (sin(screen.ticks as u8) * 20.0) as i16);
+    screen.bar(COPPER, 40 + sin_times(screen.ticks as u8, 20));
     back.scroll_lines(0, 48, (screen.ticks / 4) as i16);    // far clouds
     back.wave(150, 74, RIPPLE, screen.ticks);               // water
 }
@@ -1806,7 +1806,9 @@ frames as it takes. Numbers beside each other give series that have nothing in c
 is fine. There is one series at a time, so what is made from a number is made before anything else asks.
 
 `sin(angle)` and `cos(angle)` take a `u8` angle
-(256 is a full turn) and give a `fix`; `log(value)` prints to BitStudio's console
+(256 is a full turn) and give a `fix`. `sin_times(angle, size)` and `cos_times(angle, size)` give `size` times as
+much as an `i16`, to the nearest whole number: `40 + sin_times(screen.ticks as u8, 3)` sways by 3 pixels each way. They are
+much faster on the consoles than a product with a `fix`. `log(value)` prints to BitStudio's console
 on PC and does nothing on the consoles.
 
 ## Tests

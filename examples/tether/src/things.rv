@@ -72,7 +72,7 @@ fn show_things() {
     let y = robot.y as i16;
     let turning = ((screen.ticks >> 3) & 3) as u8;
     let flap = ((screen.ticks >> 2) & 1) as u8;
-    let bob = sway((game.clock as u16 * 3) as u8, 3);
+    let bob = sin_times((game.clock as u16 * 3) as u8, 3);
     let flies = cable.hook == Hook::Flies;
     let hook_x = cable.x as i16;
     let hook_y = cable.y as i16;
@@ -88,7 +88,7 @@ fn show_things() {
                 }
             },
             Kind::Drone => {
-                let its_x = item.x + sway(game.clock as u8 + item.number, item.reach);
+                let its_x = item.x + sin_times(game.clock as u8 + item.number, item.reach);
                 let its_y = item.y + bob;
                 screen.draw(DRONE, flap, its_x - 12 - view.x, its_y - 12 - view.y, 0);
                 if flies && (its_x - hook_x).abs() < 14 && (its_y - hook_y).abs() < 14 {
@@ -140,11 +140,8 @@ let mut blown: [i16; 4] = [0; 4];
 
 fn blow_washing() {
     let which = screen.ticks & 3;
-    blown[which] = sway((screen.ticks * 2 + which * 60) as u8, 2);
+    blown[which] = sin_times((screen.ticks * 2 + which * 60) as u8, 2);
 }
-
-// A wave of up to 64 pixels each way. Its product is one of 16 bits, which is quick.
-fn sway(angle: u8, high: i16) -> i16 { ((sin(angle) * 256.0) as i16 * high) >> 8 }
 
 // How far the two upper sparks of a burst have come up or down after so many frames, and
 // the two lower ones. All of them go aside by one and a half pixels in a frame.
@@ -163,7 +160,7 @@ system fall_rags {
             one.despawn();
         } else {
             let y = rag.y + (rag.age as i16 << 1);
-            let aside = sway(rag.age * 6, 10);
+            let aside = sin_times(rag.age * 6, 10);
             screen.draw(WASH, rag.look, rag.x - 8 + aside - view.x, y - view.y, if rag.age & 16 == 0 { 0 } else { 1 });
         }
     }
