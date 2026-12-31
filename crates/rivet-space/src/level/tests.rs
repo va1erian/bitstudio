@@ -84,6 +84,18 @@ fn a_mesh_with_another_name_has_it_wherever_it_is() {
 }
 
 #[test]
+fn a_mesh_can_be_another_one_far_away() {
+    let text = "mesh a models/a.mesh beyond 26.5 models/far.mesh  # plain\nput a 0 0 0\n";
+    let mut level = Level::parse(text).expect("it is right");
+    assert_eq!(level.to_text(), text);
+    let far = level.meshes[0].what.far.as_mut().expect("it has one");
+    assert_eq!((far.from, far.path.as_str()), (26_500, "models/far.mesh"));
+    far.from = 9 * PARTS;
+    let wanted = "mesh a models/a.mesh beyond 9 models/far.mesh";
+    assert!(level.to_text().starts_with(wanted), "{}", level.to_text());
+}
+
+#[test]
 fn a_level_that_says_nothing_is_as_dark_and_clear_as_space() {
     let level = Level::parse("").expect("nothing is wrong");
     assert_eq!(level, Level::default());
@@ -106,6 +118,8 @@ fn mistakes_have_a_line() {
         ("backdrop red", "`#rrggbb`"),
         ("near 1\nnear 2", "twice"),
         ("mesh a", "a mesh is written"),
+        ("mesh a b beyond 9", "a mesh is written"),
+        ("mesh a b beyond 257 c", "no distance"),
         ("mesh a-b c", "no name"),
         ("mesh a b\nmesh a c", "two meshes `a`"),
         ("put a 0 0 0", "no mesh `a` above"),

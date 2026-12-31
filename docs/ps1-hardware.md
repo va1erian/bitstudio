@@ -103,6 +103,8 @@ All from spx `geometrytransformationenginegte.md`.
 - **What is too near.** A point at half the distance to the screen or nearer (`SZ3 <= H/2`), or behind the
   camera, does not fail. Its place on the screen becomes wrong, and bit 17 of `FLAG` says so. A
   face with such a point has to be cut or dropped.
+- **What is beside the picture is found out first,** if something is odd about a face (`runtime/beside.s`): fog, or a corner near by or far to the side. With the
+  camera inside of a room most faces are like that, and cutting one costs a hundred times as much. `rivet-raster` leaves out the same ones, so that both need the same room in the list.
 - Places on the screen are held within -1024 and 1023, with bits 13 and 14 of `FLAG` to tell.
 
 ## The picture

@@ -80,6 +80,7 @@ impl<'a> Lowerer<'_, 'a> {
                 Value::constant(Type::I16, i32::from(side))
             }
             ("screen", "ticks") => self.prelude_global("__ticks", name)?,
+            ("screen", "shows") => self.prelude_global("__shows", name)?,
             ("save", "slots") => self.prelude_constant("__SAVE_SLOTS", name)?,
             ("script", "running") => self.prelude_global("__scripted", name)?,
             ("target", "pc" | "megadrive" | "snes" | "ps1" | "n64") => {

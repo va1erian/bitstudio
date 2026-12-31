@@ -793,6 +793,7 @@ and says so where one is used. Its screen is 320x240 on all three machines. It h
 | `words.width()`, `letter_width(code)` | the pixels that `screen.write` takes, to centre a text or to wrap it |
 | `screen.draw(TEXTURE, frame, x, y, tint)` | a frame of a [`texture`](#textures-and-boards) as large as it is, with its corner at a pixel, for this frame only. White leaves its colours as they are |
 | `screen.ticks` | frames of the display since the start, wrapping (`u16`) |
+| `screen.shows` | whether what this round of the systems draws is shown. With a `rate` of 30, a console [leaves every second one out](#3d-projects), and a game need not measure texts for it |
 
 Letters and pictures lie over all meshes, and what is drawn later lies over what came before. A picture has at most 256x256
 pixels, so one that fills the screen is two: 256x240 and 64x240.
@@ -826,7 +827,7 @@ down.
 | `Pos { at: vec }` | where an entity is |
 | `Turn { yaw: u16, pitch: u16, roll: u16 }` | how its model is turned: rolled, then pitched, then yawed |
 | `Model { mesh, tint, behind: fix, size: vec }` | a [mesh](#meshes) with its middle at the `Pos`. White, which is the `tint` at first, leaves its colours as they are. `size` is how many times as large it is along each of its own axes, from 0.25 to 4 |
-| `Figure { figure, plays, tick: u16, still: bool, tint, size: vec }` | a [model in parts](#figures) that moves, standing on the `Pos` |
+| `Figure { figure, plays, tick: u16, still: bool, tint, size: vec, glide: u8 }` | a [model in parts](#figures) that moves, standing on the `Pos` |
 | `Board { texture, frame: u8, size: fix, tint }` | a [flat picture](#textures-and-boards) that stands on the `Pos` and faces the camera |
 
 Whatever has a `Pos` and one of the others is drawn after the systems.
@@ -1047,7 +1048,7 @@ moves models/people.figure
   file is the one that a figure begins with.
 - `pose TICKS` holds the parts for so many 60ths of a second, 1 to 255. `arm=yaw,pitch,roll` turns a part, and all that is on it, in
   **degrees**, in the order of a `Turn`; three more numbers move it. `arm=off` leaves it out, with what is on it. All others are as they were
-  put. Nothing glides from one pose to the next: write as many as it should have. 15 in a second look like the games of the time.
+  put. A figure jumps from one pose to the next unless its `glide` is set. 15 in a second look like the games of the time.
 - `moves FILE` takes the movements of another figure that this one has none of the same name for, for the parts
   with the same names. So all people can share a walk. Those that the other one takes itself are not among them.
 - A figure has at most 16 parts and 64 movements, and a movement 128 poses. No part is more than 63 units from the place of
@@ -1075,6 +1076,7 @@ system walk {
 | `figure.plays` | what it does. Another one begins at its first pose; the same one goes on |
 | `figure.tick` | how far it is, in 60ths of a second. Set it to 0 to begin again, or give a new figure another number, so that a crowd does not walk in step |
 | `figure.still` | while it is true, the figure is held as it is |
+| `figure.glide` | 0 at first: poses follow each other without anything in between. With 8, each part goes on from one pose to the next, and takes 8/60 of a second from what it did last into another movement. Poses 4 to 6 ticks long are enough then |
 | `space.over(who)` | whether a movement that is `once` has come to its end. If the figure lacks it, that is as soon as it begins, so nobody waits for ever |
 | `space.part(who, "hand")` | where the middle of a part is, for what a hand holds or throws. Without such a part, it is the place of the figure |
 | `space.swap_part(who, "hand", HAMMER)` | gives a part of `who` another mesh, also one that is only a place |
@@ -1085,6 +1087,8 @@ system walk {
 - A part stays changed until it is changed again, whatever the figure plays, and all of them can be. Another `figure`, or a new
   `Figure`, has none of it. What a pose leaves out with `off` stays out.
 - What tells the game that a blow lands is `tick`: `if figure.tick == 12 { .. }`.
+- With a `glide`, a point goes straight from where it is in one pose to where it is in the next, so a limb that turns by more than about 60 degrees
+  is a little shorter on the way. `space.part` is where the part is seen. A part that is `off` in one of the two does not glide.
 - A `movement` is a value: it can be in a component, an array or a constant.
 - A figure is lit as models are, with one amount from [lamps](#lamps) for all of its parts. It costs about as much as
   its parts would as models, whatever they are on.
@@ -1127,6 +1131,8 @@ thing gem 3 0.8 4 phase=9000
   a new program: as bright as it is, clear, and black.
   The three numbers for the way of light go from -500 to 500.
 - `mesh NAME FILE` names a mesh for the lines below.
+  `mesh NAME FILE beyond 26 OTHER` draws the mesh in the other file where its place is farther ahead of the camera than that:
+  one with fewer faces, for what is small in the picture. What one walks into is always the first.
 - `put NAME x y z` puts one there. `yaw`, `pitch` and `roll` turn it, and `tint` and `behind` are those of a `Model`.
   Whoever walks into it is [stopped](#floors-and-walls), but not by a `ghost`. One that is `hidden` stops and is not seen.
   A `name` is for [switching it](#rooms) on and off; several may have the same.

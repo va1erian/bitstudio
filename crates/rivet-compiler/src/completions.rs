@@ -162,6 +162,7 @@ pub const COMPLETIONS: &[Completion] = &[
         "draw",
         "(texture, frame: u8, x, y, tint: color), for this frame",
     ),
+    space("screen", "shows", "bool"),
     space("screen", "text", "(x, y, text), for this frame"),
     space(
         "screen",

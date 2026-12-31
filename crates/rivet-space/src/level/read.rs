@@ -3,7 +3,7 @@
 use rivet_assets::{ThingSpec, words};
 
 use super::{
-    Level, Light, Line, MAX_BEHIND, MAX_PLACE, MAX_PLACED, MAX_SIGHT, MeshFile, PARTS, Piece,
+    Far, Level, Light, Line, MAX_BEHIND, MAX_PLACE, MAX_PLACED, MAX_SIGHT, MeshFile, PARTS, Piece,
     Placed, Presence, Setting, What,
 };
 use crate::Error;
@@ -147,12 +147,26 @@ fn near(words: &[&str]) -> Read<Setting> {
 }
 
 fn mesh(words: &[&str]) -> Read<MeshFile> {
-    let [name, path] = words else {
-        return Err("a mesh is written `mesh crate models/crate.mesh`".into());
+    let (name, path, far) = match words {
+        [name, path] => (name, path, None),
+        [name, path, "beyond", from, other] => {
+            let far = Far {
+                from: sight(from)?,
+                path: (*other).to_owned(),
+            };
+            (name, path, Some(far))
+        }
+        _ => {
+            return Err(
+                "a mesh is written `mesh crate models/crate.mesh`, or with `beyond 20 \
+                 models/crate_far.mesh` after it for one that is far away"
+                    .into(),
+            );
+        }
     };
     let name = self::name(name)?;
     let path = (*path).to_owned();
-    Ok(MeshFile { name, path })
+    Ok(MeshFile { name, path, far })
 }
 
 fn put(words: &[&str], meshes: &[Line<MeshFile>]) -> Read<Placed> {

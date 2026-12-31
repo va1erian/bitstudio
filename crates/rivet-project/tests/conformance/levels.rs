@@ -16,7 +16,7 @@ backdrop #585070
 near 9
 mesh ground models/ground.mesh
 mesh walls models/walls.mesh
-mesh crate models/crate.mesh
+mesh crate models/crate.mesh beyond 6 models/ramp.mesh
 mesh terrace models/terrace.mesh
 mesh ramp models/ramp.mesh
 put ground 0 0 0 behind=3

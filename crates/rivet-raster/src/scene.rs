@@ -400,6 +400,18 @@ mod tests {
     }
 
     #[test]
+    fn what_is_beside_the_picture_takes_no_room_in_the_fog() {
+        let mut scene = Scene::new(320, 240);
+        scene.fog(0, 60 * 256);
+        for [x, y, words] in [[0, 0, 9], [6, 0, 0], [-6, 0, 0], [0, 5, 0], [0, -5, 0]] {
+            scene.transform(UPRIGHT, [x << 16, y << 16, 4 << 16]);
+            scene.mesh(&square([255; 3]), WHITE, 0, false);
+            assert_eq!(scene.words(), words as usize, "{x}, {y}");
+            scene.clear();
+        }
+    }
+
+    #[test]
     fn a_frame_holds_so_much_and_no_more() {
         let mut scene = Scene::new(320, 240);
         scene.transform(UPRIGHT, at(4));

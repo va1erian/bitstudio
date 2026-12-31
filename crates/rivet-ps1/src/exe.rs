@@ -43,6 +43,7 @@ const RUNTIME: [&str; 9] = [
 /// processor keeps only one (psx-spx `memorymap.md`, "i-Cache"). So what runs in turns is
 /// side by side, in this order.
 const ODD: &str = include_str!("../runtime/odd.s");
+const BESIDE: &str = include_str!("../runtime/beside.s");
 const LAMPS: &str = include_str!("../runtime/lamps.s");
 const SMOOTH: &str = include_str!("../runtime/smooth.s");
 const NEAR: &str = include_str!("../runtime/near.s");
@@ -144,6 +145,7 @@ fn runtime(program: &Program, stages: &Stages<'_>) -> String {
         + &RUNTIME.concat()
         + &plain
         + ODD
+        + BESIDE
         + &odd::source()
         + NEAR
         + CUT

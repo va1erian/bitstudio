@@ -44,17 +44,30 @@ fn __draw_room(room: u16) {
     let at = (__room_level[room] - 1) * 6;
     let way = __room_way[room];
     let switches = room * __SWITCHES;
+    // The turn that `__seen` has. Most of what stands together in the file of a level is turned alike.
+    let mut known = __NONE;
     for i in __LEVEL_PARTS[at]..__LEVEL_PARTS[at + 1] {
+        // Before anything is worked out: half of a room may be off.
+        if __SWITCHES > 1 && __off[switches + __PIECE_SWITCH[i] as u16] { continue; }
         let what = __PIECE_MESH[i];
         let at = __out_of(room, vec(__PIECE_X[i], __PIECE_Y[i], __PIECE_Z[i]));
         let place = __seen_place(at);
-        if !__is_out(place, __REACHES[what as u16])
-            && !(__SWITCHES > 1 && __off[switches + __PIECE_SWITCH[i] as u16]) {
-            __turn_piece(i * 9, way);
+        if !__is_out(place, __REACHES[what as u16]) {
+            let what = if __HAS_FAR && place.z > __PIECE_BEYOND[i] { __PIECE_FAR[i] } else { what };
+            let turn = __PIECE_TURN[i];
+            if turn != known {
+                __turn_piece(turn, way);
+                __see_figure();
+                known = turn;
+            }
             if __lamps != 0 { __lamps_on(what, at); }
-            __show_turned(
-                what, place, __PIECE_TINT[i], __PIECE_BEHIND[i], way & __MIRRORED != 0,
+            hal::transform(
+                __seen.xx as i16, __seen.xy as i16, __seen.xz as i16,
+                __seen.yx as i16, __seen.yy as i16, __seen.yz as i16,
+                __seen.zx as i16, __seen.zy as i16, __seen.zz as i16,
+                place.x, place.y, place.z,
             );
+            hal::mesh(what, __PIECE_TINT[i], __PIECE_BEHIND[i], (way & __MIRRORED != 0) as u8);
         }
     }
 }
@@ -62,7 +75,7 @@ fn __draw_room(room: u16) {
 // Turns what is drawn next like a mesh in a room, whose own turn is in the table from `turn`
 // on. The rows for `x` and `z` are as `__turned_by` has it.
 fn __turn_piece(turn: u16, way: u8) {
-    for n in 0..(9 as u16) { __turned[n] = __PIECE_TURN[turn + n] as i32; }
+    for n in 0..(9 as u16) { __turned[n] = __TURNS[turn + n] as i32; }
     if way == 0 { return; }
     let quarters = way & 3;
     for n in 0..(3 as u16) {

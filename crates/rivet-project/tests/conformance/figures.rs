@@ -128,6 +128,30 @@ fn sizes_are_alike_on_both_machines() {
     compared(&game(&start, lamp), 200);
 }
 
+#[test]
+fn a_figure_glides_alike_on_both_machines() {
+    // Held where it is on its way, as a console shows each picture later.
+    let halfway = |glide: u8| {
+        let start = format!(
+            "spawn(Pos {{ at: vec(-1.0, 0.0, 0.0) }}, Figure {{ {DANCING}, tick: 4, still: true, glide: {glide} }});
+             spawn(Pos {{ at: vec(1.0, 0.0, 0.0) }}, Figure {{ figure: DANCER, glide: {glide} }}, Later);"
+        );
+        let each = "for (figure: mut Figure, Later) {
+            if screen.ticks == 2 { figure.plays = movement(\"dance\"); }
+            if screen.ticks == 6 { figure.still = true; }
+        }";
+        let source = format!("struct Later;\n{}", game(&start, each));
+        let [_, later] = compared(&source, 200);
+        later
+    };
+    let (snaps, glides) = (halfway(0), halfway(9));
+    for half in [0..160, 160..320] {
+        let moved = difference(&snaps, &glides);
+        let moved = moved.iter().filter(|at| half.contains(&(*at % 320)));
+        assert!(moved.count() > 500, "nothing glides in {half:?}");
+    }
+}
+
 /// The colours in a picture that are not the backdrop, brightest channel first.
 fn colors(picture: &Picture) -> Vec<[u8; 4]> {
     let mut colors: Vec<[u8; 4]> = picture

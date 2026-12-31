@@ -4,9 +4,11 @@
 //! The things of a level are lowered with those of maps, in `things`. What the library makes
 //! of the tables is in `prelude/space/levels.rv` and `prelude/space/touch.rv`.
 
+use std::collections::HashMap;
+
 use rivet_mir::Kind;
 use rivet_mir::space::MAX_COUNT;
-use rivet_space::level::{Light, PARTS, Piece, Presence};
+use rivet_space::level::{Light, MAX_SIGHT, PARTS, Piece, Presence};
 use rivet_space::touch::{Floor, Grid, Solid, Wall};
 use rivet_space::{Level, Touch, Turn};
 
@@ -21,17 +23,22 @@ use crate::types::{ONE, Type};
 use crate::{Files, PRELUDE_FILE, assets};
 
 /// The tables of the library. The first three have as many entries for each level as their
-/// functions below fill in; `__PIECE_TURN` has nine for each mesh that is put somewhere, and
+/// functions below fill in; `__TURNS` has nine for each way that a mesh is turned, and
 /// `__FLOOR_CORNER_X` and `_Z` have four for each floor.
-const TABLES: [(&str, Type); 27] = [
+const TABLES: [(&str, Type); 30] = [
     ("__LEVEL_PARTS", Type::U16),
     ("__LEVEL_SIZES", Type::Fix),
     ("__LEVEL_COLORS", Type::Color),
     ("__PIECE_MESH", Type::Mesh),
+    // What it is from `__PIECE_BEYOND` on, ahead of the camera.
+    ("__PIECE_FAR", Type::Mesh),
+    ("__PIECE_BEYOND", Type::Fix),
     ("__PIECE_X", Type::Fix),
     ("__PIECE_Y", Type::Fix),
     ("__PIECE_Z", Type::Fix),
-    ("__PIECE_TURN", Type::I16),
+    // Where its turn is in the next table, which has those that are alike once.
+    ("__PIECE_TURN", Type::U16),
+    ("__TURNS", Type::I16),
     ("__PIECE_TINT", Type::Color),
     ("__PIECE_BEHIND", Type::U16),
     // Which of `Context::switches` it is of, counted from 1, or 0.
@@ -67,6 +74,8 @@ const MOST_SWITCHES: usize = 255;
 pub struct Levels {
     count: usize,
     tables: Growing,
+    /// Where each turn is in `__TURNS`.
+    turns: HashMap<[u16; 3], i32>,
 }
 
 impl Levels {
@@ -74,6 +83,7 @@ impl Levels {
         Levels {
             count: 0,
             tables: Growing::new(Kind::Space, &TABLES),
+            turns: HashMap::new(),
         }
     }
 
@@ -128,13 +138,19 @@ impl Levels {
         meshes: &mut Meshes,
         lines: &Lines,
     ) -> Vec<usize> {
+        // Each with the one that it is far away, if it is another.
         let mut numbers = Vec::new();
         for line in &level.meshes {
-            let number = meshes.load(files, &line.what.path);
-            numbers.push(number.unwrap_or_else(|message| {
-                cx.error_at(lines.at(line.number().unwrap_or_default()), message);
-                None
-            }));
+            let mut load = |path: &str| {
+                meshes.load(files, path).unwrap_or_else(|message| {
+                    cx.error_at(lines.at(line.number().unwrap_or_default()), message);
+                    None
+                })
+            };
+            let near = load(&line.what.path);
+            let far = line.what.far.as_ref();
+            let far = far.and_then(|far| Some((load(&far.path)?, fix(far.from))));
+            numbers.push((near, far));
         }
         let first = self.tables.len("__PIECE_MESH");
         let mut touch = Touch::default();
@@ -145,13 +161,16 @@ impl Levels {
                 0
             });
             // A mesh with a problem was reported already.
-            let Some(number) = numbers.get(piece.mesh).copied().flatten() else {
+            let Some(&(Some(number), far)) = numbers.get(piece.mesh) else {
                 continue;
             };
             let at = line.what.at;
             if piece.presence != Presence::Hidden {
                 self.piece(cx, piece, number, at.map(fix));
                 self.tables.push("__PIECE_SWITCH", switch);
+                let (far, beyond) = far.unwrap_or((number, fix(MAX_SIGHT)));
+                self.tables.push("__PIECE_FAR", far as i32);
+                self.tables.push("__PIECE_BEYOND", beyond);
             }
             let solid = Solid {
                 mesh: &meshes.shapes.meshes[number],
@@ -183,7 +202,9 @@ impl Levels {
         let [across, along] = size;
         let parts = [first, end, squares, shift as i32, across, along];
         self.tables.extend("__LEVEL_PARTS", parts);
-        numbers.into_iter().flatten().collect()
+        let numbers = numbers.into_iter();
+        let numbers = numbers.flat_map(|(near, far)| [near, far.map(|(far, _)| far)]);
+        numbers.flatten().collect()
     }
 
     /// Adds the floors and walls of a mesh, which keep their order, and whose name they have.
@@ -219,9 +240,7 @@ impl Levels {
     fn piece(&mut self, cx: &Context<'_>, piece: &Piece, mesh: usize, [x, y, z]: [i32; 3]) {
         // In quarters of a unit, as machines sort.
         let behind = piece.behind * 4 / PARTS;
-        let turn = Turn::new(piece.turn).rows();
-        let turn = turn.into_iter().flatten().map(i32::from);
-        self.tables.extend("__PIECE_TURN", turn);
+        let turn = self.turn(piece.turn);
         for (table, value) in [
             ("__PIECE_MESH", mesh as i32),
             ("__PIECE_X", x),
@@ -229,9 +248,21 @@ impl Levels {
             ("__PIECE_Z", z),
             ("__PIECE_TINT", cx.target.color(piece.tint).into()),
             ("__PIECE_BEHIND", behind),
+            ("__PIECE_TURN", turn),
         ] {
             self.tables.push(table, value);
         }
+    }
+
+    /// Where a turn is in the table of all.
+    fn turn(&mut self, turn: [u16; 3]) -> i32 {
+        *self.turns.entry(turn).or_insert_with(|| {
+            let first = self.tables.len("__TURNS");
+            let rows = Turn::new(turn).rows();
+            let parts = rows.into_iter().flatten().map(i32::from);
+            self.tables.extend("__TURNS", parts);
+            first
+        })
     }
 
     fn touch(&mut self, touch: &Touch) {
@@ -290,9 +321,12 @@ impl Levels {
         let switches = Symbol::number(Type::U16, cx.switches.len() as i32 + 1);
         cx.symbols.insert("__SWITCHES", (switches, PRELUDE_FILE));
         let mut is_put = vec![0; meshes.max(1)];
-        for mesh in self.tables.of("__PIECE_MESH") {
+        let [near, far] = ["__PIECE_MESH", "__PIECE_FAR"].map(|table| self.tables.of(table));
+        for mesh in near.iter().chain(far) {
             is_put[*mesh as usize] = 1;
         }
+        let has_far = Symbol::number(Type::Bool, (near != far).into());
+        cx.symbols.insert("__HAS_FAR", (has_far, PRELUDE_FILE));
         let len = is_put.len() as u16;
         let table = cx.table("__IS_PUT".into(), Type::Bool.mir(), is_put);
         let entry = (Symbol::table(Type::Bool, table, len), PRELUDE_FILE);

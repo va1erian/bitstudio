@@ -336,6 +336,24 @@ fn the_pc_shows_every_picture_and_the_console_every_second() {
 }
 
 #[test]
+fn a_game_can_tell_which_rounds_are_shown() {
+    let source = "system tell { log(screen.shows as i32); }";
+    for target in Target::SPACE {
+        let mut machine = machine(source, &files(), target);
+        let mut lines: Vec<String> = Vec::new();
+        for _ in 0..60 {
+            machine.step([Pad(0); 2]).expect("it runs");
+            lines.extend(machine.take_log());
+        }
+        let half = target != Target::Pc3d;
+        // The round before the first picture is not shown either.
+        let wanted = (0..lines.len()).map(|n| if half && n % 2 == 0 { "0" } else { "1" });
+        assert!(lines.len() > 40);
+        assert!(lines.iter().eq(wanted), "{}: {lines:?}", target.title());
+    }
+}
+
+#[test]
 fn a_mesh_with_a_high_number_is_the_right_one() {
     let draw = "space.draw(LAST, vec(0.0, 0.0, 3.0), 9000, 3000, 0, WHITE);";
     let last = "let LAST = mesh(\"models/gem.obj\");";

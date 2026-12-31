@@ -108,6 +108,41 @@ fn parts_are_drawn_as_the_pose_has_them() {
 }
 
 #[test]
+fn a_figure_glides_between_poses_and_into_movements() {
+    let source = format!(
+        "{HERO} on start {{ figure_of(WALKER, movement(\"walk\")); hero[Figure].glide = 3; }}
+         system turns {{ if screen.ticks == 5 {{ hero[Figure].plays = movement(\"stand\"); }} }}"
+    );
+    let recorder = ran(&source, 10);
+    let drawn = drawn(&recorder);
+    // How far ahead the arm points: from there to behind and back, and then down.
+    let ahead: Vec<i32> = drawn.chunks(2).map(|both| both[1].1[5]).collect();
+    assert_eq!(ahead[..4], [4096, 0, -4096, -1366]);
+    let down: Vec<i32> = drawn.chunks(2).map(|both| -both[1].1[4]).collect();
+    assert_eq!(down[..4], [0; 4]);
+    assert_eq!(down[down.len() - 1], 4096);
+    let comes: Vec<i32> = down.into_iter().filter(|part| *part % 4096 != 0).collect();
+    assert_eq!(comes, [1024, 2048, 3072]);
+}
+
+#[test]
+fn nothing_glides_from_one_figure_to_another() {
+    // The walker has two parts and the guard more, which has none of the stances of the walker.
+    let change = |glide: u8| {
+        let source = format!(
+            "{HERO} on start {{ figure_of(WALKER, movement(\"walk\")); hero[Figure].glide = {glide}; }}
+             system change {{
+                 if screen.ticks == 2 {{ hero[Figure].plays = movement(\"stand\"); }}
+                 if screen.ticks == 3 {{ hero[Figure].figure = GUARD; }}
+             }}"
+        );
+        drawn(&ran(&source, 4))
+    };
+    let [glides, jumps] = [200, 0].map(change);
+    assert_eq!(glides.last(), jumps.last());
+}
+
+#[test]
 fn a_figure_is_turned_as_a_whole() {
     let source = format!(
         "{HERO}

@@ -335,8 +335,8 @@ of poses. What was decided on the way:
 
 - *Turns are worked out by the compiler.* For each pose it follows a hand up to the shoulder and the body and writes down the
   finished turn, so that a game does not. Poses and turns that are alike are kept once. A figure of 11 parts with 15 poses takes some 3 KiB.
-- *Poses do not glide.* That would need such work for each part and frame, and the games of the time did without. With 15 poses a second,
-  as the design asks for, it looks right.
+- *Poses did not glide* at first: that needs work for each part and frame, and the games of the time did without. From close by it looked like
+  a list of pictures, so a `Figure` can have a `glide` since then. It mixes the finished turns of two poses, which is cheap, and makes a limb a little short in a wide swing.
 - *A part costs 2,650 cycles* before its points and faces, 1,250 of them as any mesh (*measured*). For a figure of seven parts that is 19,000 of the
   1.14 million that a picture has at 30 a second; its 300 faces take more.
 - *Movements can be shared:* `moves models/people.figure` takes those of another figure, for the parts with the same names.
