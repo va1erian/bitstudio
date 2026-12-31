@@ -7,9 +7,9 @@ use xui_canvas::snapshot::{Snapshot, render_with};
 use xui_core::Dip;
 use xui_core::app::{App, Ui};
 use xui_core::message::{Key, MouseButton};
+use xui_paint::Msg;
 use xui_paint::model::Tool;
-use xui_paint::view::{Command, PaintApp, PreviewMsg, Session, Setup, menu_item};
-use xui_paint::{Msg, Storage};
+use xui_paint::view::{Command, PaintApp, PreviewMsg, Session, Setup};
 
 use super::driver::*;
 
@@ -127,38 +127,6 @@ fn an_open_dialog_is_cancelled_before_the_move() {
             stage.emit(Msg::Hint(None));
             assert_eq!(seen.borrow().primary, BLACK, "the edit was not kept");
             assert_eq!(seen.borrow().editing, None);
-        },
-    );
-}
-
-/// A store that counts its saves.
-#[derive(Default)]
-struct Counting(std::cell::Cell<u32>);
-
-impl Storage for Counting {
-    fn save(&self, _: &[u8]) -> Result<(), String> {
-        self.0.set(self.0.get() + 1);
-        Ok(())
-    }
-
-    fn load(&self) -> Option<Vec<u8>> {
-        None
-    }
-}
-
-#[test]
-fn withheld_messages_have_no_row_and_no_key() {
-    let store = Rc::new(Counting::default());
-    let count = Rc::clone(&store);
-    let setup = Setup::new(store).without(&[Msg::Save]);
-    session_of(
-        setup,
-        |_| {},
-        move |stage, _, parts| {
-            ctrl(stage, Key::S);
-            assert_eq!(count.0.get(), 0);
-            let row = |msg| parts.menu.is_enabled(menu_item(msg).unwrap());
-            assert!(!row(Msg::Save) && row(Msg::Open));
         },
     );
 }

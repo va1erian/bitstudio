@@ -5,7 +5,6 @@
 //! builds it again in another. Everything the user would miss goes along: the
 //! picture with its history, the colours, the clipboard and the view.
 
-use std::path::PathBuf;
 use std::rc::Rc;
 
 use xui_core::app::{App, Ui};
@@ -23,7 +22,6 @@ pub struct Session {
     pub(super) saved: Saved,
     pub(super) swatches: Swatches,
     pub(super) machine: usize,
-    pub(super) current_path: Option<PathBuf>,
     pub(super) system: Option<Rc<dyn SystemClipboard>>,
     pub(super) outdated: Option<Bitmap>,
     pub(super) view: View,
@@ -43,7 +41,6 @@ impl PaintApp {
             saved: std::mem::take(&mut self.saved),
             swatches: std::mem::take(&mut self.colors.swatches),
             machine: self.colors.machine(),
-            current_path: self.current_path.take(),
             system: self.system.take(),
             outdated: self.outdated.take(),
         }
@@ -56,7 +53,6 @@ impl PaintApp {
         self.colors.swatches = session.swatches;
         self.set_machine(session.machine);
         self.sidebar.choose_machine(session.machine);
-        self.current_path = session.current_path;
         self.system = session.system;
         self.outdated = session.outdated;
         self.canvas.resume(session.view, &self.model);

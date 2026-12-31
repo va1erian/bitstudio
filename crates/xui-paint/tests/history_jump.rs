@@ -121,16 +121,6 @@ fn cancelling_a_preview_restores_the_layer_and_the_steps_are_named() {
 }
 
 #[test]
-fn a_transparent_new_image_starts_clear() {
-    let mut model = Model::new(8, 8);
-    model.reset_with(10, 6, [0, 0, 0, 0]).unwrap();
-    assert_eq!(model.document().size(), (10, 6));
-    assert_eq!(model.bitmap().get(3, 3), Some([0, 0, 0, 0]));
-    model.reset(4, 4).unwrap();
-    assert_eq!(model.bitmap().get(1, 1), Some(WHITE));
-}
-
-#[test]
 fn layer_opacity_and_visibility_composite_in_the_flattened_picture() {
     let mut model = Model::new(8, 8);
     model.add_layer().unwrap();

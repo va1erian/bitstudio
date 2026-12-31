@@ -1,14 +1,9 @@
 //! The tool grid, the Colors panel, canvas drags and the drag lifecycle.
 
-use std::rc::Rc;
-
 use xui_core::backend::Event;
 use xui_core::message::{Key, MouseButton};
 use xui_paint::Msg;
-use xui_paint::model::text::{TextCoverage, TextRasterizer, TextStyle};
-use xui_paint::model::tools::Coverage;
-use xui_paint::model::{Rect, Tool};
-use xui_paint::view::Setup;
+use xui_paint::model::Tool;
 
 use super::driver::*;
 
@@ -75,43 +70,10 @@ fn assert_grid_holds(stage: &Stg<'_>, observer: &Seen, areas: &Areas, tools: &[T
 }
 
 #[test]
-fn the_text_tool_is_left_out_without_a_rasterizer() {
+fn the_grid_has_a_cell_for_every_tool() {
     session(|stage, observer, parts| {
-        press(stage, Key::T);
-        assert_eq!(observer.borrow().tool, Tool::Pencil, "T does nothing");
-        let tools: Vec<Tool> = Tool::ALL
-            .into_iter()
-            .filter(|tool| *tool != Tool::Text)
-            .collect();
-        assert_grid_holds(stage, observer, &parts.areas, &tools);
+        assert_grid_holds(stage, observer, &parts.areas, &Tool::ALL);
     });
-}
-
-/// A rasterizer that draws nothing: enough for the tool to be offered.
-struct Blank;
-
-impl TextRasterizer for Blank {
-    fn layout_in(&self, _text: &str, _style: &TextStyle, _window: Rect) -> TextCoverage {
-        TextCoverage {
-            extent: Rect::EMPTY,
-            mask: Coverage::new(Rect::EMPTY),
-            lines: Vec::new(),
-        }
-    }
-}
-
-#[test]
-fn the_text_tool_is_offered_with_a_rasterizer() {
-    let setup = Setup::new(Rc::new(OnePicture::default())).with_text(Rc::new(Blank));
-    session_of(
-        setup,
-        |_| {},
-        |stage, observer, parts| {
-            press(stage, Key::T);
-            assert_eq!(observer.borrow().tool, Tool::Text);
-            assert_grid_holds(stage, observer, &parts.areas, &Tool::ALL);
-        },
-    );
 }
 
 #[test]
@@ -200,7 +162,7 @@ fn the_right_button_paints_the_secondary_colour() {
 }
 
 #[test]
-fn fill_then_clear_then_new() {
+fn fill_then_clear() {
     let image = session(|stage, observer, parts| {
         let areas = &parts.areas;
         press(stage, Key::F); // Fill
@@ -211,15 +173,6 @@ fn fill_then_clear_then_new() {
 
         stage.emit(Msg::Clear);
         assert!(observer.borrow().can_undo);
-
-        ctrl(stage, Key::N);
-        assert!(
-            observer.borrow().can_undo,
-            "New asks about the unsaved fill"
-        );
-        dont_save(stage);
-        assert!(!observer.borrow().can_undo, "New empties the history");
-        assert_eq!(observer.borrow().status[1], "320 x 240");
     });
     let areas = session_areas();
     let (x, y) = areas.canvas_at(100, 100);

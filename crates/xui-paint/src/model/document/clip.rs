@@ -2,8 +2,8 @@
 //! Selection.
 //!
 //! The slot holds one bitmap and where it was copied from. It is a field of
-//! the model, which lives as long as the app, so it survives New and Paste into
-//! New Image. Its bytes count against the memory budget like the floating
+//! the model, which lives as long as the app, so it survives Paste into New
+//! Image. Its bytes count against the memory budget like the floating
 //! selection's do, and a copy that would not fit is refused with the old
 //! clipboard intact.
 

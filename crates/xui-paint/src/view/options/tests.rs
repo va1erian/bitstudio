@@ -1,6 +1,7 @@
 //! Width stepping and which controls each tool shows.
 
 use super::*;
+use crate::model::Tool;
 
 #[test]
 fn stepping_walks_the_size_list_and_clamps_at_the_ends() {
@@ -41,7 +42,6 @@ fn each_tool_shows_its_own_groups_and_no_others() {
     assert!(shown(Tool::Fill).bucket && !shown(Tool::Fill).size);
     assert!(shown(Tool::Picker).picker);
     assert!(shown(Tool::Gradient).gradient);
-    assert!(shown(Tool::Text).text && shown(Tool::Text).antialias);
     assert!(shown(Tool::MagicWand).wand && shown(Tool::MagicWand).select_mode);
     for tool in [Tool::Pencil, Tool::Zoom, Tool::Pan, Tool::MovePixels] {
         assert_eq!(shown(tool), Shown::default(), "{tool:?} has no options");
@@ -60,14 +60,13 @@ fn every_tool_is_covered_by_the_table() {
 #[test]
 fn option_messages_reach_the_model() {
     let mut model = Model::new(8, 8);
-    let families = vec!["Alpha".to_string(), "Beta".to_string()];
-    let apply = |msg: OptMsg, model: &mut Model| msg.apply(model, &families);
+    let apply = |msg: OptMsg, model: &mut Model| msg.apply(model);
     apply(OptMsg::Hardness(30), &mut model);
     assert_eq!(model.brush().hardness, 30);
     model.set_tool(Tool::Rectangle);
-    apply(OptMsg::Antialias(false), &mut model);
-    assert!(!model.shape().antialias);
-    assert!(model.brush().antialias, "the brush keeps its own");
+    apply(OptMsg::Antialias(true), &mut model);
+    assert!(model.shape().antialias);
+    assert!(!model.brush().antialias, "the brush keeps its own");
     apply(OptMsg::ShapeMode(FillMode::Both), &mut model);
     apply(OptMsg::Radius(9), &mut model);
     apply(OptMsg::Arrow(Arrow::Both), &mut model);
@@ -87,22 +86,6 @@ fn option_messages_reach_the_model() {
     assert!(model.picker().switch_back);
     apply(OptMsg::GradientKind(GradientKind::Diamond), &mut model);
     assert_eq!(model.gradient().kind, GradientKind::Diamond);
-    model.set_tool(Tool::Text);
-    apply(OptMsg::Family(1), &mut model);
-    apply(OptMsg::FontSize(33), &mut model);
-    apply(OptMsg::Bold(true), &mut model);
-    apply(OptMsg::Italic(true), &mut model);
-    apply(OptMsg::Underline(true), &mut model);
-    apply(OptMsg::Align(TextAlign::Right), &mut model);
-    apply(OptMsg::Antialias(false), &mut model);
-    let style = model.text_style();
-    assert_eq!(style.family, "Beta");
-    assert_eq!(style.size, 33.0);
-    assert!(style.bold && style.italic && style.underline && !style.antialias);
-    assert_eq!(style.align, TextAlign::Right);
-    // An index past the list changes nothing.
-    apply(OptMsg::Family(9), &mut model);
-    assert_eq!(model.text_style().family, "Beta");
 }
 
 #[test]

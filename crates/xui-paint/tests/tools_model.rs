@@ -64,11 +64,12 @@ const DRAWING: [Tool; 8] = [
 ];
 
 #[test]
-fn the_paintbrush_is_antialiased_with_a_soft_edge_in_one_undo_step() {
+fn a_soft_paintbrush_draws_a_soft_edge_in_one_undo_step() {
     let mut m = model();
     let mut brush = m.brush();
     brush.width = 24;
     brush.hardness = 0;
+    brush.antialias = true;
     m.set_brush(brush);
     drag(&mut m, Tool::Brush, (20, 48), (70, 48));
     assert_eq!(px(&m, 45, 48), BLACK, "the middle of a soft brush is solid");
@@ -87,19 +88,17 @@ fn the_paintbrush_is_antialiased_with_a_soft_edge_in_one_undo_step() {
 }
 
 #[test]
-fn a_hard_brush_has_a_one_pixel_antialiased_rim_and_aa_off_has_none() {
-    let mut m = model();
-    drag(&mut m, Tool::Brush, (48, 48), (48, 48));
-    let mut brush = m.brush();
+fn only_antialiasing_gives_a_hard_brush_a_blended_rim() {
+    let mut brush = model().brush();
     brush.width = 11;
-    m.set_brush(brush);
+    brush.antialias = true;
     let mut hard = Model::new(96, 96);
     hard.set_brush(brush);
     drag(&mut hard, Tool::Brush, (48, 48), (48, 48));
     let mut aliased = Model::new(96, 96);
-    let mut off = brush;
-    off.antialias = false;
-    aliased.set_brush(off);
+    let mut plain = aliased.brush();
+    plain.width = 11;
+    aliased.set_brush(plain);
     drag(&mut aliased, Tool::Brush, (48, 48), (48, 48));
     let grey = |m: &Model| {
         (0..96)
@@ -111,7 +110,7 @@ fn a_hard_brush_has_a_one_pixel_antialiased_rim_and_aa_off_has_none() {
             .count()
     };
     assert!(grey(&hard) > 0, "antialiasing blends the rim");
-    assert_eq!(grey(&aliased), 0, "AA off writes only the colour");
+    assert_eq!(grey(&aliased), 0, "by default only the colour");
 }
 
 #[test]
@@ -150,6 +149,7 @@ fn the_eraser_lowers_alpha_by_its_coverage_and_the_other_button_paints() {
     let mut brush = m.brush();
     brush.width = 20;
     brush.hardness = 0;
+    brush.antialias = true;
     m.set_brush(brush);
     drag(&mut m, Tool::Eraser, (48, 48), (48, 48));
     assert_eq!(px(&m, 48, 48), [0, 0, 0, 0], "the centre is gone");
@@ -298,10 +298,9 @@ fn shift_makes_a_square_or_a_circle() {
 }
 
 #[test]
-fn without_antialiasing_a_shape_writes_only_its_colour() {
+fn a_shape_writes_only_its_colours_by_default() {
     let mut m = model();
     let mut shape = m.shape();
-    shape.antialias = false;
     shape.mode = FillMode::Both;
     shape.width = 3.0;
     m.set_shape(shape);
@@ -401,10 +400,7 @@ fn a_soft_selection_mask_scales_the_stroke() {
 #[test]
 fn hostile_coordinates_never_panic() {
     let extremes = [i32::MIN, -1_000_000, -1, 0, 95, 1_000_000, i32::MAX];
-    for tool in DRAWING
-        .into_iter()
-        .chain([Tool::Fill, Tool::Picker, Tool::Text])
-    {
+    for tool in DRAWING.into_iter().chain([Tool::Fill, Tool::Picker]) {
         let mut m = model();
         m.set_tool(tool);
         for &a in &extremes {

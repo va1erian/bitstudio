@@ -12,7 +12,8 @@ pub struct BrushOptions {
     /// Edge hardness in percent: 100 is a crisp disc, 0 a falloff from the
     /// centre to the rim.
     pub hardness: u8,
-    /// Antialiasing; off gives hard 0/255 coverage.
+    /// Antialiasing; off, the default, gives hard 0/255 coverage. The colours
+    /// it blends are ones that a console's palette has no room for.
     pub antialias: bool,
 }
 
@@ -21,7 +22,7 @@ impl Default for BrushOptions {
         BrushOptions {
             width: 10,
             hardness: 100,
-            antialias: true,
+            antialias: false,
         }
     }
 }
@@ -86,7 +87,8 @@ pub struct ShapeOptions {
     pub radius: f32,
     /// Arrow heads (lines only).
     pub arrow: Arrow,
-    /// Antialiasing; off gives hard 0/255 coverage.
+    /// Antialiasing; off, the default, gives hard 0/255 coverage. The colours
+    /// it blends are ones that a console's palette has no room for.
     pub antialias: bool,
 }
 
@@ -97,7 +99,7 @@ impl Default for ShapeOptions {
             mode: FillMode::Outline,
             radius: 0.0,
             arrow: Arrow::None,
-            antialias: true,
+            antialias: false,
         }
     }
 }

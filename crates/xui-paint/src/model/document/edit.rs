@@ -2,20 +2,17 @@
 //! document's private fields. Every drawing tool paints into the active layer
 //! through the selection and records one history entry per action; the tools
 //! themselves are in [`strokes`](super::strokes),
-//! [`shape_drag`](super::shape_drag), [`fills`](super::fills) and
-//! [`text`](super::text).
+//! [`shape_drag`](super::shape_drag) and [`fills`](super::fills).
 
 use super::{Drag, Model, Pixel, Side, Tool};
 use crate::model::history::UndoCapture;
 use crate::model::{Edit, Mods};
 
 impl Model {
-    /// Selects a tool. A text block is kept as pixels and pixels being placed
-    /// (a lift or a paste) land first, unless the new tool is Move Selected
+    /// Selects a tool. Pixels being placed (a lift or a paste) land first, unless the new tool is Move Selected
     /// Pixels, which keeps placing them.
     pub fn set_tool(&mut self, tool: Tool) {
         self.end();
-        self.commit_text();
         if tool != Tool::MovePixels {
             self.commit_float();
         }
@@ -29,7 +26,6 @@ impl Model {
     /// Sets the primary colour.
     pub fn set_primary(&mut self, color: Pixel) {
         self.primary = color;
-        self.refresh_text();
     }
 
     /// Sets the secondary colour.
@@ -40,7 +36,6 @@ impl Model {
     /// Exchanges the primary and secondary colours.
     pub fn swap_colors(&mut self) {
         std::mem::swap(&mut self.primary, &mut self.secondary);
-        self.refresh_text();
     }
 
     /// The paint colour for a side: the primary (usually the left button) or
@@ -75,7 +70,6 @@ impl Model {
             Tool::Gradient => self.begin_gradient(x, y, side),
             Tool::Fill => self.fill_at(x, y, side),
             Tool::Picker => self.pick_at(x, y, side),
-            Tool::Text => self.begin_text(x, y),
             // The view's tools: the canvas zooms and pans, the picture stays.
             Tool::Zoom | Tool::Pan => {}
         }
@@ -95,10 +89,6 @@ impl Model {
             Drag::Stroke(stroke) => Drag::Stroke(self.extend_stroke(stroke, x, y)),
             Drag::Shape(shape) => Drag::Shape(self.extend_shape(shape, x, y, mods)),
             Drag::Gradient(gradient) => Drag::Gradient(self.extend_gradient(gradient, x, y)),
-            Drag::MoveText { start, from } => {
-                self.drag_text(start, from, x, y);
-                Drag::MoveText { start, from }
-            }
             drag @ (Drag::Select { .. } | Drag::Lasso { .. }) => {
                 self.extend_select(drag, x, y, mods)
             }
@@ -125,9 +115,8 @@ impl Model {
                 rastered,
             } => self.end_lasso(base, mode, &points, rastered),
             Drag::MoveOutline { base, .. } => self.end_move_outline(base),
-            // The lifted pixels stay in the air until committed, and a moved
-            // text block stays editable.
-            Drag::MoveFloat { .. } | Drag::MoveText { .. } => {}
+            // The lifted pixels stay in the air until committed.
+            Drag::MoveFloat { .. } => {}
         }
     }
 
@@ -142,7 +131,6 @@ impl Model {
             Drag::Stroke(stroke) => self.cancel_stroke(stroke),
             Drag::Shape(shape) => self.cancel_shape(shape),
             Drag::Gradient(gradient) => self.cancel_gradient(gradient),
-            Drag::MoveText { start, from } => self.drag_text(start, from, start.0, start.1),
             other => {
                 self.drag = Some(other);
                 self.end();

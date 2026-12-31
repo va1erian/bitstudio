@@ -15,7 +15,12 @@ use xui_core::backend::BackendError;
 use xui_core::{Dip, Theme};
 use xui_paint::Msg;
 use xui_paint::model::{Mods, Side};
-use xui_paint::view::CanvasMsg;
+use xui_paint::view::{CanvasMsg, Command};
+
+/// A white pixel in a 24-bit BMP file.
+const ONE_PIXEL_BMP: &[u8] = b"BM\x3a\0\0\0\0\0\0\0\x36\0\0\0\
+    \x28\0\0\0\x01\0\0\0\x01\0\0\0\x01\0\x18\0\0\0\0\0\x04\0\0\0\
+    \0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\xff\xff\xff\0";
 
 type Saves = Rc<RefCell<Vec<PathBuf>>>;
 
@@ -44,9 +49,17 @@ fn dot(x: i32, y: i32) -> [Msg; 4] {
     ]
 }
 
-/// Runs `messages` through a picture window on `path`, returning whether it
-/// then had unsaved changes and the paths reported saved.
-fn drive(path: PathBuf, messages: Vec<Msg>) -> (bool, Vec<PathBuf>) {
+/// What came of a picture window.
+struct Outcome {
+    /// Whether anything was drawn.
+    drawn: bool,
+    /// The paths reported saved.
+    saves: Vec<PathBuf>,
+    closed: bool,
+}
+
+/// Runs `messages` through a picture window on `path`.
+fn drive(path: PathBuf, messages: Vec<Msg>) -> Outcome {
     let saves = Saves::default();
     let dirty = Rc::new(RefCell::new(None));
     let (report, flag) = (Rc::clone(&saves), Rc::clone(&dirty));
@@ -77,7 +90,11 @@ fn drive(path: PathBuf, messages: Vec<Msg>) -> (bool, Vec<PathBuf>) {
     );
     let drawn = *seen.borrow();
     let saves = saves.borrow().clone();
-    (drawn, saves)
+    Outcome {
+        drawn,
+        saves,
+        closed: outcome.is_err(),
+    }
 }
 
 #[test]
@@ -88,7 +105,7 @@ fn saving_writes_the_same_file_and_keeps_alpha() {
 
     let mut messages = dot(0, 0).to_vec();
     messages.push(Msg::Save);
-    let (drawn, saves) = drive(path.clone(), messages);
+    let Outcome { drawn, saves, .. } = drive(path.clone(), messages);
 
     assert!(drawn);
     assert_eq!(saves, std::slice::from_ref(&path));
@@ -132,9 +149,7 @@ fn a_file_that_is_not_a_picture_is_not_opened() {
         );
         // A readable picture that Save would turn into a PNG under its name.
         let bmp = path.with_file_name("old.bmp");
-        let model = xui_paint::Model::new(2, 2);
-        let bytes = model.save_bytes(xui_paint::model::Format::Bmp).unwrap();
-        fs::write(&bmp, bytes).unwrap();
+        fs::write(&bmp, ONE_PIXEL_BMP).unwrap();
         assert!(open_picture(ui, &bmp, Target::MegaDrive, |_| {}).is_err());
         assert_eq!(backend.window_count(), 1);
         assert_eq!(fs::read(&path).unwrap(), b"not a picture");
@@ -165,15 +180,34 @@ fn closing_a_changed_picture_asks_first() {
     messages.push(Msg::Quit);
     // Cancel keeps the window; the file is not touched until Save is chosen.
     messages.push(Msg::Unsaved(xui_core::widget::TaskDialogAction::Cancel));
-    let (_, saves) = drive(path.clone(), messages.clone());
-    assert!(saves.is_empty());
+    let cancelled = drive(path.clone(), messages.clone());
+    assert!(cancelled.saves.is_empty() && !cancelled.closed);
     assert_eq!(fs::read(&path).unwrap(), original);
 
     messages.pop();
     messages.push(Msg::Unsaved(xui_core::widget::TaskDialogAction::Command(0)));
-    let (_, saves) = drive(path.clone(), messages);
-    assert_eq!(saves, std::slice::from_ref(&path));
+    let saved = drive(path.clone(), messages);
+    assert_eq!(saved.saves, std::slice::from_ref(&path));
+    assert!(saved.closed);
     assert_eq!(read_picture(&path).pixels[0], [0, 0, 0, 255]);
+}
+
+#[test]
+fn closing_a_saved_picture_with_layers_asks_first() {
+    use xui_core::widget::TaskDialogAction::{Cancel, Command as Button};
+    let scratch = Scratch::new("layers");
+    let path = sprite(&scratch);
+    let saved = [Msg::Command(Command::AddLayer), Msg::Save, Msg::Quit];
+    let closes = |answers: &[Msg]| {
+        let messages = [saved.as_slice(), answers].concat();
+        drive(path.clone(), messages).closed
+    };
+    assert!(!closes(&[]), "it asks");
+    assert!(!closes(&[Msg::Unsaved(Cancel)]), "the layers are kept");
+    assert!(closes(&[Msg::Unsaved(Button(0))]));
+    // One layer is what the file has.
+    let plain = drive(path.clone(), vec![Msg::Save, Msg::Quit]);
+    assert!(plain.closed);
 }
 
 #[test]

@@ -8,10 +8,10 @@ and a byte-bounded undo history, on [xui](https://github.com/va1erian/xui).
 
 | Path | Holds |
 |---|---|
-| `src/model/` | Pure logic, with no widget or backend type: the document and its layers, selections, tools, file formats, history |
+| `src/model/` | Pure logic, with no widget or backend type: the document and its layers, selections, tools, the PNG file, history |
 | `src/view/` | The xui glue: `PaintApp`, menus, shortcuts, options bar, panels, canvas, dialogs |
 | `src/render.rs`, `src/viewport.rs` | The nearest-neighbour screen image; zoom and scroll arithmetic |
-| `src/storage.rs` | The `Storage` trait: where the host puts a picture |
+| `src/storage.rs` | The `Storage` trait: the file a picture is read from and saved to |
 
 The menu is one table (`view/menu.rs`) and so are the keys
 (`view/shortcuts.rs`, `BINDINGS`); a menu row prints the chord it finds there.
@@ -23,8 +23,7 @@ and at the window's on others.
 ## Embedding
 
 `PaintApp::build_with(ui, Setup::new(storage))` builds the app in a window;
-`Setup` also takes an `Observer`, a file system for the Open and Save dialogs,
-and a rasterizer for the Text tool, which the editor leaves out without one. The
-`text` feature has one, `CosmicRasterizer`.
+`Setup` also takes an `Observer`, the palettes and the machines whose colours are
+shown.
 
 [GAPS.md](GAPS.md) lists the xui limitations worked around here.

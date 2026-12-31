@@ -6,7 +6,6 @@ mod dialogs;
 mod driver;
 mod files;
 mod focus;
-mod formats;
 mod keys;
 mod layers;
 mod palette;

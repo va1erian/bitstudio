@@ -67,8 +67,8 @@ pub trait AssetEditors {
     fn show_line(&self, path: &Path, line: usize);
 
     /// Asked before the project or the program is closed: every editor with
-    /// unsaved changes is told to close, which lets it ask its user. True when
-    /// there was one, and the IDE then stays as it is.
+    /// unsaved changes or layers is told to close, which lets it ask its user.
+    /// True when there was one, and the IDE then stays as it is.
     fn close_unsaved(&mut self) -> bool;
 
     /// Whether a window shows the file at `path`, or one in that folder.
@@ -99,7 +99,8 @@ impl AssetEditors for EditorWindows {
     }
 
     fn close_unsaved(&mut self) -> bool {
-        let unsaved = self.windows.iter().filter(|w| w.has_unsaved_changes());
+        let loses = |w: &&EditorWindow| w.has_unsaved_changes() || w.has_layers();
+        let unsaved = self.windows.iter().filter(loses);
         unsaved.inspect(|window| window.request_close()).count() > 0
     }
 

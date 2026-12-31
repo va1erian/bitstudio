@@ -28,8 +28,6 @@ pub struct Shown {
     pub picker: bool,
     /// The gradient's shape.
     pub gradient: bool,
-    /// The font, size, styles and alignment.
-    pub text: bool,
 }
 
 impl Shown {
@@ -72,11 +70,6 @@ impl Shown {
             },
             Tool::Gradient => Shown {
                 gradient: true,
-                ..none
-            },
-            Tool::Text => Shown {
-                text: true,
-                antialias: true,
                 ..none
             },
             Tool::MagicWand => Shown {

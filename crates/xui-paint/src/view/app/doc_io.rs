@@ -1,54 +1,80 @@
-//! The storage-backed Save and Open, for a store with no paths (one file the
-//! host chose). A host with file dialogs goes through [`files`](super::files)
-//! and [`save_flow`](super::save_flow) instead.
+//! Save and Open: always the one file the host's storage stands for.
 
-use super::PaintApp;
-use crate::model::Format;
-use crate::view::Report;
+use std::path::Path;
+
+use xui_core::app::Ui;
+
+use super::{Msg, PaintApp};
 
 impl PaintApp {
-    /// Saves the flattened picture as PNG through the storage, reporting the
-    /// outcome. A path-less store has no file name to pick a format from, so
-    /// it is always PNG.
-    pub(super) fn save(&mut self) -> bool {
+    /// The document's file name, or `untitled`.
+    pub(super) fn doc_name(&self) -> String {
+        let path = self.storage.path();
+        let name = path.as_deref().and_then(Path::file_name);
+        name.map_or_else(
+            || "untitled".to_string(),
+            |name| name.to_string_lossy().into_owned(),
+        )
+    }
+
+    /// The window title for the current document: `name.ext* - Paint`, the
+    /// star while there are unsaved changes.
+    pub(super) fn title(&self) -> String {
+        let star = if self.dirty() { "*" } else { "" };
+        format!("{}{star} - Paint", self.doc_name())
+    }
+
+    /// Saves, then does what waited for that. A failed save drops it.
+    pub(super) fn save_requested(&mut self, ui: &Ui<Msg>) {
+        if self.save() {
+            self.finish_after(ui);
+        } else {
+            self.after = None;
+        }
+    }
+
+    /// Saves the picture through the storage, reporting the outcome.
+    fn save(&mut self) -> bool {
         let result = self
             .model
-            .save_bytes(Format::Png)
+            .save_bytes()
             .and_then(|bytes| self.storage.save(&bytes));
         let saved = result.is_ok();
         self.message = Some(match result {
-            Ok(()) => "Saved".to_string(),
+            Ok(()) => match self.model.layers_note() {
+                Some(note) => format!("Saved. {note}"),
+                None => "Saved".to_string(),
+            },
             Err(error) => format!("Save failed: {error}"),
         });
         if saved {
             self.mark_clean();
-            self.announce(Report::Saved {
-                path: self.storage.default_path(),
-                format: Format::Png,
-            });
         }
         saved
     }
 
-    /// Opens whatever the storage holds, in any format Paint reads. Decodes
-    /// first, then swaps, so a failed load leaves the canvas intact.
-    pub(super) fn open(&mut self) -> bool {
+    /// Opens what the storage holds. Decodes first, then swaps, so a failed
+    /// load leaves the canvas intact.
+    pub(super) fn open(&mut self) {
         let Some(bytes) = self.storage.load() else {
             self.message = Some("Open failed: nothing stored".to_string());
-            return false;
+            return;
         };
-        match self.model.open_bytes(&bytes) {
-            Ok(_) => {
+        self.message = Some(match self.model.open_bytes(&bytes) {
+            Ok(()) => {
                 self.cursor = None;
                 self.mark_clean();
-                self.message = Some("Opened".to_string());
-                self.announce_open(self.storage.default_path());
-                true
+                if let Some(opened) = &self.opened {
+                    opened();
+                }
+                "Opened".to_string()
             }
-            Err(error) => {
-                self.message = Some(format!("Open failed: {error}"));
-                false
-            }
-        }
+            Err(error) => format!("Open failed: {error}"),
+        });
+    }
+
+    /// Has `opened` told of each picture read from the storage.
+    pub fn on_opened(&mut self, opened: impl Fn() + 'static) {
+        self.opened = Some(Box::new(opened));
     }
 }

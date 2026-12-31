@@ -11,7 +11,7 @@ pub struct State {
     pub project: Option<String>,
     /// The explorer's files and folders.
     pub files: Vec<String>,
-    /// The open tabs: name and whether unsaved.
+    /// The open tabs: name and whether closing it loses something.
     pub tabs: Vec<(String, bool)>,
     /// The selected tab's name.
     pub current: Option<String>,

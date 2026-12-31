@@ -17,8 +17,6 @@ pub enum Side {
     Secondary,
 }
 
-impl Side {}
-
 /// The modifier keys held during a pointer event. Selection tools read them
 /// (Ctrl adds, Alt intersects, Shift keeps a square or circle).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -75,8 +73,6 @@ pub enum Tool {
     RoundedRectangle,
     /// A blend from the primary to the secondary colour.
     Gradient,
-    /// Typed text, editable until it is committed.
-    Text,
     /// Zooms the view: a click in, a right click out, a drag to a rectangle.
     Zoom,
     /// Pans the view by dragging.
@@ -85,7 +81,7 @@ pub enum Tool {
 
 impl Tool {
     /// Every tool, in toolbar order.
-    pub const ALL: [Tool; 19] = [
+    pub const ALL: [Tool; 18] = [
         Tool::Pencil,
         Tool::Brush,
         Tool::Eraser,
@@ -102,7 +98,6 @@ impl Tool {
         Tool::MoveSelection,
         Tool::RoundedRectangle,
         Tool::Gradient,
-        Tool::Text,
         Tool::Zoom,
         Tool::Pan,
     ];
@@ -139,7 +134,6 @@ impl Tool {
             Tool::MoveSelection => "Move Selection",
             Tool::RoundedRectangle => "Rounded Rectangle",
             Tool::Gradient => "Gradient",
-            Tool::Text => "Text",
             Tool::Zoom => "Zoom",
             Tool::Pan => "Pan",
         }

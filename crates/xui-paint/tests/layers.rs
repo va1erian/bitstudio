@@ -204,8 +204,6 @@ fn the_budget_refuses_documents_and_says_why() {
     assert!(error.contains("not enough memory"), "{error}");
     assert_eq!(model.document().size(), (64, 64), "nothing changed");
     assert!(!model.history().can_undo());
-    assert!(model.reset(MAX_SIDE, MAX_SIDE).is_err());
-    assert_eq!(model.document().size(), (64, 64));
 }
 
 #[test]

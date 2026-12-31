@@ -1,5 +1,5 @@
 //! The window's key hook: Paint.NET's shortcuts ahead of the focused widget,
-//! kept out of the way of dialogs, menus and text or number fields.
+//! kept out of the way of dialogs, menus and number fields.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -8,8 +8,7 @@ use xui_core::app::Ui;
 use xui_core::message::Key;
 use xui_core::widget::Menu;
 
-use crate::view::shortcuts::{float_key, is_plain, shortcut, typing_shortcut};
-use crate::view::toolbar::offered;
+use crate::view::shortcuts::{float_key, is_plain, shortcut};
 use crate::view::{KeyOwner, Msg};
 
 /// What the hook reads; the app rewrites it after every message.
@@ -18,14 +17,8 @@ pub(super) struct Flags {
     pub modal: Rc<Cell<bool>>,
     /// Whether the arrow keys, Enter and Esc belong to a move tool or a float.
     pub float_keys: Rc<Cell<bool>>,
-    /// Whether a text block is being edited, so letters are text, not tools.
-    pub typing: Rc<Cell<bool>>,
     /// The OK and Cancel messages of the open frame.
     pub frame_keys: Rc<Cell<Option<(Msg, Msg)>>>,
-    /// Whether the Text tool has a rasterizer; without one its key does nothing.
-    pub has_text: bool,
-    /// The messages whose keys are the host's.
-    pub withheld: Vec<Msg>,
 }
 
 /// Installs the hook on `ui`. `owners` are the controls that leave plain keys
@@ -50,16 +43,7 @@ pub(super) fn install(ui: &Ui<Msg>, menu: &Rc<Menu<Msg>>, owners: [KeyOwner; 4],
         if is_plain(key, modifiers) && !owners.iter().any(KeyOwner::get) {
             return None;
         }
-        let chosen = if flags.typing.get() {
-            typing_shortcut(key, modifiers, blocked)
-        } else {
-            shortcut(key, modifiers, blocked)
-        };
-        let chosen = chosen.filter(|msg| match msg {
-            Msg::Tool(tool) => offered(*tool, flags.has_text),
-            _ => !flags.withheld.contains(msg),
-        });
-        chosen.or_else(|| {
+        shortcut(key, modifiers, blocked).or_else(|| {
             (flags.float_keys.get() && !blocked)
                 .then(|| float_key(key, modifiers))
                 .flatten()

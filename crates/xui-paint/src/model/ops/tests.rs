@@ -154,26 +154,6 @@ fn bilinear_blends_and_keeps_flat_colours_and_alpha() {
 }
 
 #[test]
-fn box_fit_makes_a_thumbnail() {
-    let wide = Bitmap::new(512, 256, [10, 20, 30, 255]);
-    let t = box_fit(&wide, 256);
-    assert_eq!(t.size(), (256, 128));
-    assert_eq!(t.get(10, 10), Some([10, 20, 30, 255]));
-    let tall = Bitmap::new(100, 1000, [1, 1, 1, 255]);
-    assert_eq!(box_fit(&tall, 256).size(), (25, 256));
-    let thin = Bitmap::new(1, 5000, [1, 1, 1, 255]);
-    assert_eq!(box_fit(&thin, 256).size(), (1, 256));
-    let small = Bitmap::new(20, 10, [1, 1, 1, 255]);
-    assert_eq!(box_fit(&small, 256), small);
-    // Averages: a black and a white column become grey.
-    let mut stripes = Bitmap::new(2, 1, [0, 0, 0, 255]);
-    stripes.put(1, 0, [255, 255, 255, 255]);
-    let one = box_fit(&stripes, 1);
-    assert_eq!(one.size(), (1, 1));
-    assert_eq!(one.get(0, 0), Some([128, 128, 128, 255]));
-}
-
-#[test]
 fn invert_keeps_alpha() {
     let f = |p| adjusted(p, Adjustment::Invert);
     assert_eq!(f([10, 20, 30, 255]), [245, 235, 225, 255]);

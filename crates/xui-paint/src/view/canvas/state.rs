@@ -29,12 +29,6 @@ pub struct CanvasState {
     pub(super) brush: u32,
     /// Whether a canvas drag is in progress (Esc then cancels it).
     pub(super) dragging: bool,
-    /// Whether a text block is being edited (keys and characters go to it).
-    pub(super) editing: bool,
-    /// The text caret as `(x, y, height)` in picture pixels.
-    pub(super) caret: Option<(f32, f32, f32)>,
-    /// The text block's box and its drag handle, in picture pixels.
-    pub(super) block: Option<(PixelRect, PixelRect)>,
     /// The Zoom tool's rubber band, corner to corner in picture pixels.
     pub(super) marquee: Option<((i32, i32), (i32, i32))>,
     grids: Grids,
@@ -53,7 +47,7 @@ pub struct CanvasState {
     pub(super) phase: u32,
     /// An adjustment shown on the screen image only (the adjustment dialogs).
     tweak: Option<AdjustPreview>,
-    /// The window's dpi, which the checkerboard, the ants and the caret scale by.
+    /// The window's dpi, which the checkerboard and the ants scale by.
     pub(super) dpi: u32,
 }
 
@@ -71,9 +65,6 @@ impl Default for CanvasState {
             cursor: None,
             brush: 1,
             dragging: false,
-            editing: false,
-            caret: None,
-            block: None,
             marquee: None,
             grids: Grids {
                 pixels: true,

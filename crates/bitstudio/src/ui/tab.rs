@@ -76,6 +76,12 @@ impl Tab {
         }
     }
 
+    /// Whether it is a picture with layers, which its file cannot keep.
+    pub(super) fn layered(&self) -> bool {
+        self.asset()
+            .is_some_and(|asset| asset.editor.get().has_layers())
+    }
+
     /// Takes up what is half done in the editor, so that [`dirty`](Tab::dirty) knows of it.
     pub(super) fn settle(&self) {
         if let Page::Asset(asset) = &self.page {

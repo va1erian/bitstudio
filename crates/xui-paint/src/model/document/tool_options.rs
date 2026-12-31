@@ -4,7 +4,6 @@
 //! (Paint.NET shares it too), so a thin line stays thin when the tool changes.
 
 use super::Model;
-use crate::model::text::TextStyle;
 use crate::model::tools::{
     BrushOptions, FillOptions, GradientOptions, MAX_BRUSH_WIDTH, PickerOptions, ShapeOptions,
 };
@@ -74,19 +73,5 @@ impl Model {
     /// Replaces the Color Picker options.
     pub fn set_picker(&mut self, picker: PickerOptions) {
         self.picker = picker;
-    }
-
-    /// The Text tool's style.
-    pub fn text_style(&self) -> &TextStyle {
-        &self.text_style
-    }
-
-    /// Replaces the Text style; a block being edited takes it at once.
-    pub fn set_text_style(&mut self, style: TextStyle) {
-        self.text_style = style.clone();
-        if let Some(session) = &mut self.text {
-            session.edit.style = style;
-        }
-        self.refresh_text();
     }
 }

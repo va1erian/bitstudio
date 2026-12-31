@@ -1,10 +1,8 @@
-//! Opening and saving documents as bytes. The caller moves the bytes
-//! through a [`Storage`](crate::storage::Storage) (`load_from` / `save_to`),
-//! which are the same for every format.
+//! Opening and saving documents as the bytes of a PNG file. The caller moves
+//! the bytes through a [`Storage`](crate::storage::Storage).
 
 use super::Model;
-use crate::model::Document;
-use crate::model::format::{self, Format};
+use crate::model::{Document, png};
 
 impl Model {
     /// Replaces the document with `doc` (a decoded file) and empties the
@@ -15,31 +13,28 @@ impl Model {
         Ok(())
     }
 
-    /// Opens a file's bytes, whatever its format (PNG, JPEG, BMP or
-    /// OpenRaster, found from the bytes). On success the document is replaced
-    /// and the history emptied; on failure nothing changes and the message is
-    /// fit for the status bar.
-    pub fn open_bytes(&mut self, bytes: &[u8]) -> Result<Format, String> {
-        let (format, doc) = format::open(bytes)?;
-        self.load_document(doc)?;
-        Ok(format)
+    /// Opens a PNG file's bytes. On success the document is replaced and the
+    /// history emptied; on failure nothing changes and the message is fit for
+    /// the status bar.
+    pub fn open_bytes(&mut self, bytes: &[u8]) -> Result<(), String> {
+        self.load_document(png::open(bytes)?)
     }
 
-    /// The document encoded as `format`. A format without layers gets a
-    /// flattened copy; the document is not changed. Ask
-    /// [`Model::needs_flatten`] first to offer "Flatten image?".
+    /// The document as a PNG file, which has no layers: it gets the picture
+    /// that they make, and the document keeps them.
     ///
-    /// Every format builds a flattened copy (the file itself, or OpenRaster's
-    /// merged image), so that copy is checked against the budget first.
-    pub fn save_bytes(&self, format: Format) -> Result<Vec<u8>, String> {
+    /// That picture is one more in memory, so it is checked against the budget
+    /// first.
+    pub fn save_bytes(&self) -> Result<Vec<u8>, String> {
         let (width, height) = self.doc.size();
         self.check_extra_fits(u64::from(width) * u64::from(height) * 4)?;
-        format::save(format, &self.doc)
+        png::save(&self.doc)
     }
 
-    /// Whether saving as `format` would drop layers (more than one layer in a
-    /// format that has none).
-    pub fn needs_flatten(&self, format: Format) -> bool {
-        format::needs_flatten(format, &self.doc)
+    /// What a file cannot keep of the document, for a question to say; `None`
+    /// when it keeps everything.
+    pub fn layers_note(&self) -> Option<String> {
+        let layers = self.doc.layers().len();
+        (layers > 1).then(|| format!("The file is one picture, without the {layers} layers."))
     }
 }

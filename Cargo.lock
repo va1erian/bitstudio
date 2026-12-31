@@ -4726,9 +4726,6 @@ dependencies = [
 name = "xui-paint"
 version = "0.1.0"
 dependencies = [
- "cosmic-text",
- "crc32fast",
- "flate2",
  "tiny-skia",
  "xui-canvas",
  "xui-core",

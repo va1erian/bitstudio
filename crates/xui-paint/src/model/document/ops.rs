@@ -1,7 +1,7 @@
-//! Whole-document actions: undo/redo, clear, resize, new and load.
+//! Whole-document actions: undo/redo, clear and resize.
 
 use super::Model;
-use crate::model::{Bitmap, Document, Edit, MAX_SIDE, MIN_SIDE, Pixel, WHITE};
+use crate::model::{Document, Edit, MAX_SIDE, MIN_SIDE, WHITE};
 
 impl Model {
     /// Undoes the last committed action.
@@ -124,39 +124,11 @@ impl Model {
         Ok(())
     }
 
-    /// Replaces the document with a fresh white one-layer document and an
-    /// empty history.
-    pub fn reset(&mut self, width: u32, height: u32) -> Result<(), String> {
-        self.reset_with(width, height, WHITE)
-    }
-
-    /// Like [`Model::reset`], with the single layer filled with `fill`
-    /// (`[0, 0, 0, 0]` is a transparent background).
-    pub fn reset_with(&mut self, width: u32, height: u32, fill: Pixel) -> Result<(), String> {
-        let width = width.clamp(MIN_SIDE, MAX_SIDE);
-        let height = height.clamp(MIN_SIDE, MAX_SIDE);
-        self.check_fits(width, height, 1)?;
-        let doc = Document::new(width, height, fill).map_err(|e| e.to_string())?;
-        self.replace(doc);
-        Ok(())
-    }
-
-    /// Replaces the document with a decoded bitmap (one layer) and empties the
-    /// history; refused, with the document untouched, over the memory budget.
-    pub fn load(&mut self, bitmap: Bitmap) -> Result<(), String> {
-        self.check_fits(bitmap.width(), bitmap.height(), 1)?;
-        let doc = Document::from_bitmap(bitmap).map_err(|e| e.to_string())?;
-        self.replace(doc);
-        Ok(())
-    }
-
     pub(super) fn replace(&mut self, doc: Document) {
         self.forget_float();
         self.doc = doc;
         self.history.clear();
         self.drag = None;
-        self.text = None;
-        self.text_geom = None;
         self.pencil_last = None;
         self.damage_all();
         self.selection_changed();

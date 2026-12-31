@@ -18,7 +18,7 @@ use xui_core::layout::Constraints;
 use xui_core::widget::{Control, Placeable};
 
 use super::{KeyOwner, Msg};
-use crate::model::{Damage, Model, Mods, Side, TextKey};
+use crate::model::{Damage, Model, Mods, Side};
 use crate::render::Grids;
 use crate::viewport::Viewport;
 
@@ -64,10 +64,6 @@ pub enum CanvasMsg {
     View,
     /// Esc during a drag: take the stroke back instead of keeping it.
     Abort,
-    /// A character typed while a text block is being edited.
-    Char(char),
-    /// An editing key pressed while a text block is being edited.
-    Text(TextKey),
 }
 
 /// A zoomable, scrollable view over the model's document.
@@ -166,20 +162,9 @@ impl PaintCanvas {
         // viewport's picture size in step.
         let brush = model.size();
         let tool = model.tool();
-        let caret = model.text_caret();
-        let block = model.text_block().zip(model.text_handle());
-        let editing = model.is_editing_text();
-        if state.brush != brush
-            || state.tool != tool
-            || state.caret != caret
-            || state.block != block
-            || state.editing != editing
-        {
+        if state.brush != brush || state.tool != tool {
             state.brush = brush;
             state.tool = tool;
-            state.caret = caret;
-            state.block = block;
-            state.editing = editing;
             changed = true;
         }
         if state.sel_rev != model.selection_rev() {
@@ -193,7 +178,7 @@ impl PaintCanvas {
             state.lasso = lasso.to_vec();
             changed = true;
         }
-        let animate = !state.edges.is_empty() || !state.lasso.is_empty() || state.editing;
+        let animate = !state.edges.is_empty() || !state.lasso.is_empty();
         drop(state);
         self.animate_ants(animate);
         if changed {

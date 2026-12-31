@@ -10,7 +10,7 @@ use xui_core::message::{Key, Modifiers, MouseButton};
 
 use super::state::CanvasState;
 use super::{CanvasMsg, Msg};
-use crate::model::{Mods, Side, TextKey, Tool};
+use crate::model::{Mods, Side, Tool};
 use crate::viewport::scaled_px;
 
 /// Maps which side a button paints.
@@ -140,13 +140,7 @@ pub(super) fn handle(
             ui.invalidate(id);
             Some(Msg::Canvas(CanvasMsg::Cancel))
         }
-        Event::KeyDown { key, modifiers, .. } => {
-            key_down(ui, id, state, releasing, *key, *modifiers)
-        }
-        Event::Char(c) => {
-            let typing = state.borrow().editing && !c.is_control();
-            typing.then_some(Msg::Canvas(CanvasMsg::Char(*c)))
-        }
+        Event::KeyDown { key, .. } => key_down(ui, id, state, releasing, *key),
         Event::KeyUp { key, .. } if *key == Key::SPACE => {
             state.borrow_mut().space = false;
             None
@@ -165,44 +159,20 @@ pub(super) fn handle(
     }
 }
 
-/// The text-editing key a press means.
-fn text_key(key: Key, modifiers: Modifiers) -> Option<TextKey> {
-    let plain = !modifiers.ctrl && !modifiers.alt && !modifiers.win;
-    match key {
-        Key::RETURN if modifiers.ctrl => Some(TextKey::Commit),
-        Key::RETURN if plain => Some(TextKey::Enter),
-        Key::ESCAPE => Some(TextKey::Cancel),
-        Key::LEFT if plain => Some(TextKey::Left),
-        Key::RIGHT if plain => Some(TextKey::Right),
-        Key::UP if plain => Some(TextKey::Up),
-        Key::DOWN if plain => Some(TextKey::Down),
-        Key::HOME if plain => Some(TextKey::Home),
-        Key::END if plain => Some(TextKey::End),
-        Key::BACK if plain => Some(TextKey::Backspace),
-        Key::DELETE if plain => Some(TextKey::Delete),
-        _ => None,
-    }
-}
-
-/// A key press on the canvas: Space starts a pan, a text block takes its
-/// editing keys, and Esc during a drag takes the stroke back.
+/// A key press on the canvas: Space starts a pan, and Esc during a drag takes the
+/// stroke back.
 fn key_down(
     ui: &Ui<Msg>,
     id: WidgetId,
     state: &Rc<RefCell<CanvasState>>,
     releasing: &Rc<Cell<bool>>,
     key: Key,
-    modifiers: Modifiers,
 ) -> Option<Msg> {
-    if key == Key::SPACE && !state.borrow().editing {
+    if key == Key::SPACE {
         state.borrow_mut().space = true;
         return None;
     }
-    let (editing, dragging) = {
-        let state = state.borrow();
-        (state.editing, state.dragging)
-    };
-    if dragging && key == Key::ESCAPE {
+    if state.borrow().dragging && key == Key::ESCAPE {
         {
             let mut state = state.borrow_mut();
             state.dragging = false;
@@ -214,9 +184,6 @@ fn key_down(
         releasing.set(false);
         ui.invalidate(id);
         return Some(Msg::Canvas(CanvasMsg::Abort));
-    }
-    if editing {
-        return text_key(key, modifiers).map(|key| Msg::Canvas(CanvasMsg::Text(key)));
     }
     None
 }

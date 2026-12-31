@@ -23,7 +23,7 @@ pub(super) use canvas_size::CanvasSizeDialog;
 pub use canvas_size::CanvasSizeMsg;
 pub(super) use palettes::PalettesDialog;
 pub use palettes::PalettesMsg;
-pub(super) use prompts::{FlattenPrompt, UnsavedPrompt};
+pub(super) use prompts::UnsavedPrompt;
 pub(super) use resize::ResizeDialog;
 pub use resize::ResizeMsg;
 

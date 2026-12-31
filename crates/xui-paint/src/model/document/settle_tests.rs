@@ -1,4 +1,4 @@
-//! Image-wide operations land a floating selection (or a text block) first,
+//! Image-wide operations land a floating selection first,
 //! so the history stays in order and undo restores the picture.
 
 use crate::model::{

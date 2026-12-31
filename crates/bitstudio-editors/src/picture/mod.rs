@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use rivet_mir::Target;
-use xui_paint::model::{Format, Model};
+use xui_paint::model::Model;
 use xui_paint::view::Session;
 
 use self::storage::FileStorage;
@@ -38,7 +38,7 @@ impl Picture {
     ///
     /// # Errors
     ///
-    /// When the file is not a picture the editor can read, so that it never
+    /// When the file is not a PNG file the editor can read, so that it never
     /// opens a blank picture that Save would write over it.
     pub(crate) fn open(
         path: impl Into<PathBuf>,
@@ -48,12 +48,9 @@ impl Picture {
         let path = path.into();
         let bytes =
             rivet_files::fs::read(&path).map_err(|error| EditorError::file(&path, error))?;
-        match Model::new(1, 1).open_bytes(&bytes) {
-            Ok(Format::Png) => {}
-            // Save writes PNG, which must not replace a file of another kind.
-            Ok(_) => return Err(EditorError::file(&path, "this is not a PNG file")),
-            Err(error) => return Err(EditorError::file(&path, error)),
-        }
+        Model::new(1, 1)
+            .open_bytes(&bytes)
+            .map_err(|error| EditorError::file(&path, error))?;
         Ok(Picture {
             storage: Rc::new(FileStorage::new(path, Rc::new(on_saved))),
             target,

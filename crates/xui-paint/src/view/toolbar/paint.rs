@@ -7,6 +7,7 @@ use xui_core::theme::look;
 
 use super::super::icons;
 use super::{State, item_rect};
+use crate::model::Tool;
 
 /// Draws the grid: surface, a right-hand divider, active/hover fills and glyphs.
 pub(super) fn paint(canvas: &mut dyn Canvas, state: &State, theme: &Theme) {
@@ -19,7 +20,7 @@ pub(super) fn paint(canvas: &mut dyn Canvas, state: &State, theme: &Theme) {
         theme.border,
         1.0,
     );
-    for (index, tool) in state.items.iter().enumerate() {
+    for (index, tool) in Tool::ALL.iter().enumerate() {
         let rect = item_rect(bounds, dpi, index);
         if rect.top >= bounds.bottom {
             break;
