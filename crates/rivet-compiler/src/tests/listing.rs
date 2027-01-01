@@ -108,3 +108,18 @@ fn the_tables_say_what_is_accepted() {
         format!("music M {{ {s} track {{ notes: \"C4\" }} }}")
     });
 }
+
+/// A struct in a constant may name what is only known when the program is compiled.
+#[test]
+fn a_setting_may_read_structs_that_name_functions_and_assets() {
+    let (sounds, found) = listed(
+        "struct Cue { loud: i16 = 14, then: script = go, shows: image = STAR }
+        let STAR = image(\"star.png\", 8, 8);
+        let CUES: [Cue; 2] = [Cue {}, Cue { loud: 3, then: go, shows: STAR }];
+        fn go() { nothing_like_this(); } fn broken(a: Missing) { }",
+        "sound S { volume: CUES[0].loud, slide: CUES[1].loud, notes: \"C4\" }",
+    );
+    assert!(sounds.problems.is_empty(), "{:?}", sounds.problems);
+    let numbers: Vec<_> = found.into_iter().map(|(_, literal)| literal).collect();
+    assert_eq!(numbers, [Literal::Number(14), Literal::Number(3)]);
+}

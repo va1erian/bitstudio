@@ -150,8 +150,11 @@ impl<'a> Lowerer<'_, 'a> {
         }
     }
 
-    /// Whether `value` is the name of a global array.
+    /// Whether `value` is a global array, or one in a global that is a struct.
     fn is_array(&mut self, value: &Expr) -> Checked<bool> {
+        if self.array_field(value).is_some() {
+            return Ok(true);
+        }
         let ExprKind::Name(name) = &value.kind else {
             return Ok(false);
         };

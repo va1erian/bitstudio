@@ -75,6 +75,22 @@ pub fn functions<'a>(cx: &mut Context<'a>, files: &'a [File]) -> u16 {
     next
 }
 
+/// Declares the functions and the assets for who reads constants without compiling the
+/// program: a struct that one of them holds may name any. No file is read, so of the assets
+/// nothing is known, and what is wrong with either is not told.
+pub fn mentioned<'a>(cx: &mut Context<'a>, files: &'a [File]) {
+    let told = cx.problems.len();
+    functions(cx, files);
+    for asset in files
+        .iter()
+        .flat_map(|f| &f.items)
+        .filter_map(declared::asset)
+    {
+        cx.declare(&asset.variable.name, Symbol::Unknown);
+    }
+    cx.problems.truncate(told);
+}
+
 /// Declares everything else that has a type: fields and variables. `next` is what
 /// [`functions`] gave.
 pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File], next: u16) {

@@ -424,11 +424,14 @@ fn a_constant_finds_the_fields_of_structs() {
 fn a_variable_may_have_the_name_of_a_struct() {
     let declarations = "struct speed { x: i16 } struct Hp { n: i16 = 3 }
         let mut t: [i16; 3] = [1, 2, 3]; let mut all: [Hp; 2] = [Hp {}; 2];
-        let T: [i16; 2] = [7, 8];";
+        let T: [i16; 2] = [7, 8];
+        struct In { list: [i16; 2] = [1, 2] } struct Game { all: [i16; 2] = [5, 6], of: In }
+        let mut game = Game {};";
     let body = "let e = spawn(speed { x: 6 }); let speed = 1;
         t[speed] = 4; all[speed].n += T[speed];
-        log(t[speed] as i32); log(all[speed].n as i32); log(e[speed].x as i32);";
-    assert_eq!(logs(declarations, body), [4, 11, 6]);
+        log(t[speed] as i32); log(all[speed].n as i32); log(e[speed].x as i32);
+        log(game.all[speed] as i32); game.of.list[speed] = 9; log(game.of.list[speed] as i32);";
+    assert_eq!(logs(declarations, body), [4, 11, 6, 6, 9]);
 }
 
 /// Each line that has two of the one before doubles what it begins with.
