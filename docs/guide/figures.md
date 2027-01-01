@@ -31,7 +31,7 @@ make it with `python -m zipfile -c rivet_figure.zip tools/blender/rivet_figure`.
 
 Other modifiers are applied, so half a figure with a **Mirror** is enough. What is hidden is left out.
 
-- **Let a part end where the next one begins.** If one reaches into the other, faces flicker there, as there is no depth buffer. And close both ends, as a joint opens when
+- **Let a part end where the next one begins.** If one reaches into the other, faces flicker there on a PlayStation, which has no depth buffer. And close both ends, as a joint opens when
   it turns.
 - [`rivet models`](checking.md#models) finds edges that are open and faces that go through each other, and tells how much of the figure is drawn in the
   wrong order.

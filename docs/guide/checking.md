@@ -29,7 +29,7 @@ src/main.rv:7:4: warning: nothing uses the function `greet`
 
 ## Models
 
-A console has no depth buffer: it draws [whole faces from far to near](../language.md#components-in-space). `rivet models` looks at how
+A PlayStation has no depth buffer: it draws [whole faces from far to near](../language.md#components-in-space). `rivet models` looks at how
 that comes out for the meshes and figures in the folder of a 3D project, also for those that the game does not use yet:
 
 ```text

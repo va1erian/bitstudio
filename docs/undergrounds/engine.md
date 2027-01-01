@@ -195,7 +195,8 @@ still not measured** ([trial 3](production.md#to-be-tried-first)). A little more
 
 ### Faces in the right order
 
-The first figures flickered: skin through hair, hats through heads. It looks like z-fighting, but there is no depth buffer to fight in. **Whole faces are drawn from far to
+The first figures flickered: skin through hair, hats through heads. It looks like z-fighting, but on a PlayStation there is no depth buffer to fight in (the PC has one since the
+playtest of the first contract). **Whole faces are drawn from far to
 near, by the mean of their corners, and there were two reasons for a wrong order:**
 
 1. **Solids were pushed into each other.** If two faces go through each other, neither is in front, and any order is wrong somewhere.

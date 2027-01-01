@@ -263,9 +263,9 @@ fn around(face: &Placed) -> [std::ops::Range<usize>; 2] {
 fn draw(face: &Placed, picture: &mut Picture) {
     let [a, b, c, d] = face.corners;
     if face.is_quad {
-        triangle::draw(picture, [b, d, c], face.style, None, None);
+        triangle::draw(picture, [b, d, c], face.style.into(), None);
     }
-    triangle::draw(picture, [a, b, c], face.style, None, None);
+    triangle::draw(picture, [a, b, c], face.style.into(), None);
 }
 
 fn compare(picture: &Picture, nearest: &[Option<(f64, usize)>], known: &[Known]) -> Order {

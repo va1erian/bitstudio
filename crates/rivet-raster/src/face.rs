@@ -3,6 +3,7 @@
 use rivet_mir::space::{DEPTH, DEPTHS, Face, Mix};
 
 use crate::cut::{Vertex, cut};
+use crate::depth::Slope;
 use crate::fog::{Fog, faded};
 use crate::light::Shine;
 use crate::look::Look;
@@ -21,9 +22,21 @@ pub(crate) struct Placed {
     /// Which sheet of the scene says how that lies on it, if it is not spread evenly.
     pub sheet: Option<usize>,
     pub mix: Option<Mix>,
+    /// Whether the face that it is of is mixed with what is behind it. The light that the fog
+    /// adds to a solid one is not.
+    pub is_see_through: bool,
+    /// How far away it is at each pixel, of the first three corners and of the last three, if
+    /// pixels have a depth.
+    pub slopes: Option<[Slope; 2]>,
 }
 
 impl Placed {
+    /// The same, sorted so many parts of a unit behind where it is.
+    pub fn behind(self, parts: i32) -> Placed {
+        let slopes = self.slopes.map(|both| both.map(|one| one.behind(parts)));
+        Placed { slopes, ..self }
+    }
+
     /// A part of a face, which may be mixed with what is behind it in another way.
     fn new(corners: &[Corner], style: Style, face: &Face, mix: Option<Mix>) -> Placed {
         let last = corners[corners.len() - 1];
@@ -34,6 +47,8 @@ impl Placed {
             texture: face.texture,
             sheet: None,
             mix,
+            is_see_through: face.mix.is_some(),
+            slopes: None,
         }
     }
 
@@ -180,6 +195,10 @@ impl Around<'_> {
             return fan
                 .map(|(vertices, corners)| {
                     let mut layers = self.drawn(&corners, face, any);
+                    self.slope(
+                        &mut layers,
+                        &vertices.map(|vertex| vertex.at.map(f64::from)),
+                    );
                     if let Some(sheets) = sheets.as_deref_mut() {
                         let pins = vertices.map(|vertex| Pin {
                             at: vertex.at.map(f64::from),
@@ -206,6 +225,8 @@ impl Around<'_> {
         } else {
             self.drawn(&corners, face, any)
         };
+        let places = corners.iter().map(|at| self.view.place_finely(at.point));
+        self.slope(&mut layers, &places.collect::<Vec<_>>());
         if let Some(sheets) = sheets {
             let pin = |at: &At| Pin {
                 at: self.view.place_finely(at.point),
@@ -215,6 +236,22 @@ impl Around<'_> {
             layers.iter_mut().for_each(|layer| layer.sheet = number);
         }
         vec![(depth, layers)]
+    }
+
+    /// Says how far away layers are at each pixel, if that counts. Their corners are in the
+    /// order that they are drawn in.
+    fn slope(&self, layers: &mut [Placed], corners: &[[f64; 3]]) {
+        if self.look == Look::Console {
+            return;
+        }
+        let &[a, b, c, ref rest @ ..] = corners else {
+            return;
+        };
+        let first = Slope::new([a, b, c], self.view);
+        let last = rest.first().map(|d| Slope::new([b, *d, c], self.view));
+        for layer in layers {
+            layer.slopes = Some([first, last.unwrap_or(first)]);
+        }
     }
 
     /// A part of a face about which something is odd.
