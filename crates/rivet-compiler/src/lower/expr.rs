@@ -128,6 +128,11 @@ impl<'a> Lowerer<'_, 'a> {
 
     /// Reports a name that means nothing here.
     pub(super) fn not_here<T>(&mut self, span: Span, name: &str) -> Checked<T> {
+        if self.cx.sounds.contains(name) {
+            let message = format!("`{name}` is not known yet where a sound or song needs this");
+            let help = "their settings can only read constants and structs that name neither";
+            return self.cx.error_help(span, message, help);
+        }
         let message = format!("there is no `{name}` here");
         let locals = self.scopes.iter().flat_map(|scope| scope.names.keys());
         self.cx

@@ -459,3 +459,22 @@ fn a_sound_may_read_structs_that_name_functions() {
         panic!("{problems:#?}");
     }
 }
+
+/// Its number depends on the sounds before it, whose settings are being read.
+#[test]
+fn a_setting_of_a_sound_cannot_read_structs_that_name_one() {
+    let code = "struct Cue { loud: i16 = 14, plays: sound = BOOM }
+        let CUES: [Cue; 2] = [Cue {}, Cue { plays: BAM }];
+        on start { play(CUES[1].plays); }";
+    let sound = |name, volume| {
+        format!("sound {name} {{ instrument: noise, volume: {volume}, notes: \"C4\" }}\n")
+    };
+    let sounds = sound("BOOM", "CUES[0].loud") + &sound("BAM", "9");
+    let unknown = |name| format!("`{name}` is not known yet where a sound or song needs this");
+    let told = super::sound_messages(&sounds, code);
+    assert_eq!(told, [unknown("BOOM"), unknown("BAM")]);
+    let sounds = sound("BOOM", "14") + &sound("BAM", "9");
+    if let Err(problems) = super::try_sounds(&sounds, code, Target::Pc) {
+        panic!("{problems:#?}");
+    }
+}

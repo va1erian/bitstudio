@@ -183,6 +183,9 @@ pub struct Context<'a> {
     /// The prelude's functions and variables, which are declared after the
     /// program's types and constants have their names.
     pub library: HashSet<&'a str>,
+    /// The sounds and songs. While they are made, one that is not declared yet can be told
+    /// from a name that means nothing.
+    pub sounds: HashSet<&'a str>,
     pub constants: Vec<Constant<'a>>,
     pub enums: Vec<EnumInfo<'a>>,
     pub structs: Vec<StructInfo<'a>>,

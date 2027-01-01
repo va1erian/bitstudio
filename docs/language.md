@@ -1631,8 +1631,8 @@ music THEME {
 Code names them: `play(HIT)` plays an effect, `play_music(THEME)` loops a song of up
 to four tracks, or eight in a 3D project, and `stop_music()` ends it. The names are shared with the whole program,
 so none can be used twice, and the values of a sound's settings may be constant
-expressions that name constants of the code, such as `volume: LOUD + 1`. Instruments
-have names of their own.
+expressions that name constants of the code, such as `volume: LOUD + 1`, but none that
+need a sound or a song themselves. Instruments have names of their own.
 
 `set_music_volume(v)` and `set_effect_volume(v)` take a `u8` and are how loud the song and
 the effects are: 15, which both are at first, is as the sound file says, each step below
