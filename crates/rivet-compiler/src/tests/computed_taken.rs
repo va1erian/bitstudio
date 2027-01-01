@@ -198,6 +198,7 @@ fn a_branch_that_is_only_a_number_takes_the_type_that_a_function_gives_it() {
         ("u8", "let x = if i == 0 { 4 } else { S[i].x }; x + 1"),
         ("fix", "let x = if i == 0 { 4 } else { F[i] * 2.0 }; x / 3"),
         ("i32", "let x = if i == 0 { 0 } else { -70000 }; x"),
+        ("i16", "let x = if i == 0 { 3 } else { -32768 }; x"),
         (
             "u8",
             "let x = if i == 0 { 0 } else { let q: u8 = 7; { let r = q; r } }; x + 1",
@@ -221,4 +222,16 @@ fn branches_that_differ_are_told_to_name_their_type() {
     let problems = try_compile(source, Target::Pc).expect_err("they differ");
     let help = problems[0].help.clone().unwrap_or_default();
     assert!(help.contains("let p: u8 = .."), "{problems:#?}");
+}
+
+/// The type of a constant is written at it, so none is worked out to find a type.
+#[test]
+fn a_branch_that_is_not_taken_may_name_what_needs_the_array() {
+    let declarations = "struct P { x: u8 }
+        let A: [u8; 2] = [for i in 0..2 { let p = if target.pc { 5 } else { B[i] }; p }];
+        let B: [u8; 2] = [for i in 0..2 { A[i] + 1 }];
+        let C: [u8; 2] = [for i in 0..2 { let p = if target.pc { 7 } else { S[i].x }; p }];
+        let S: [P; 2] = [for i in 0..2 { P { x: C[i] + 1 } }];";
+    let body = "log(A[1] as i32); log(B[1] as i32); log(C[1] as i32); log(S[1].x as i32);";
+    assert_eq!(logs(declarations, body), [5, 6, 7, 8]);
 }

@@ -4,13 +4,14 @@
 
 use rivet_mir::BinOp;
 use rivet_syntax::Span;
-use rivet_syntax::ast::{Arm, Block, Computed, Expr, ExprKind, Name, Query, Stmt, StmtKind};
+use rivet_syntax::ast::{
+    Arm, Block, Computed, Expr, ExprKind, Name, Query, Stmt, StmtKind, TypeRef, Unary,
+};
 
 use super::operator::{Kind, kind};
 use super::vector::axis;
 use super::{Local, Lowerer};
 use crate::context::{Context, Symbol};
-use crate::structs::Member;
 use crate::types::Type;
 
 impl<'a> Context<'a> {
@@ -228,7 +229,7 @@ impl<'a> Lowerer<'_, 'a> {
             } = &stmt.kind
             {
                 let ty = match ty {
-                    Some(written) => self.cx.plain_type(written).ok(),
+                    Some(written) => self.written_type(&written.name),
                     None => self.tells(value, given),
                 };
                 given.push((&name.text, ty));
@@ -246,6 +247,8 @@ impl<'a> Lowerer<'_, 'a> {
             ExprKind::Fix(_) => Some(Type::Fix),
             ExprKind::Bool(_) => Some(Type::Bool),
             ExprKind::Name(name) => self.name_tells(name, given),
+            // -32768 is an `i16` although 32768 is not.
+            ExprKind::Unary(Unary::Neg, a) if matches!(a.kind, ExprKind::Int(32768)) => None,
             ExprKind::Unary(_, a) => self.tells(a, given),
             ExprKind::Binary(op, a, b) => match kind(*op) {
                 Kind::Arithmetic(BinOp::Shl | BinOp::Shr) => self.tells(a, given),
@@ -259,7 +262,7 @@ impl<'a> Lowerer<'_, 'a> {
                 }
                 Kind::Logic(_) | Kind::Compare(_) => Some(Type::Bool),
             },
-            ExprKind::Cast(_, ty) => self.cx.plain_type(ty).ok(),
+            ExprKind::Cast(_, ty) => self.written_type(&ty.name),
             ExprKind::Method(value, name, _) => match name.text.as_str() {
                 "abs" | "min" | "max" | "clamp" => self.tells(value, given),
                 _ => None,
@@ -273,6 +276,27 @@ impl<'a> Lowerer<'_, 'a> {
         }
     }
 
+    /// The type that is written at the constant `name`. It is enough: to work the constant out
+    /// may need the array that is being computed.
+    fn constant_type(&self, name: &str) -> Option<&'a TypeRef> {
+        match self.cx.symbol(name)? {
+            Symbol::Const(id) => self.cx.constants[id].variable.ty.as_ref(),
+            _ => None,
+        }
+    }
+
+    /// The type called `name`, if it is one of a single value. Nothing is told of a mistake:
+    /// it is when the type is needed.
+    fn written_type(&mut self, name: &Name) -> Option<Type> {
+        Type::named(self.cx.target.kind(), &name.text).or_else(|| {
+            let symbol = self.cx.within(name.span.file, |cx| cx.symbol(&name.text));
+            match symbol? {
+                Symbol::Enum(id) => Some(Type::Enum(id)),
+                _ => None,
+            }
+        })
+    }
+
     /// The type of a value, or of the elements of an array.
     fn name_tells(&mut self, name: &str, given: &Given<'a>) -> Option<Type> {
         if let Some((_, ty)) = given.iter().rev().find(|(given, _)| *given == name) {
@@ -281,10 +305,24 @@ impl<'a> Lowerer<'_, 'a> {
         match self.find(name) {
             Some(Local::Known(ty, _) | Local::Variable { ty, .. }) => Some(ty),
             Some(_) => None,
+            None if let Some(written) = self.constant_type(name) => {
+                self.written_type(&written.name)
+            }
             None => match self.global_symbol(name).ok()?? {
                 Symbol::Value(ty, _) | Symbol::Table(ty, ..) | Symbol::Global(ty, ..) => Some(ty),
                 _ => None,
             },
+        }
+    }
+
+    /// The struct that the global or constant `name` is or has an array of.
+    fn struct_of(&mut self, name: &str) -> Option<usize> {
+        if let Some(written) = self.constant_type(name) {
+            return self.cx.struct_named(&written.name);
+        }
+        match self.cx.symbol(name)? {
+            Symbol::Instance(id) => Some(self.cx.instances[id].strct),
+            _ => None,
         }
     }
 
@@ -301,20 +339,11 @@ impl<'a> Lowerer<'_, 'a> {
         };
         if let ExprKind::Name(name) = &root.kind
             && self.find(name).is_none()
-            && let Some(symbol) = self.global_symbol(name).ok()?
+            && let Some(strct) = self.struct_of(name)
         {
-            let strct = match symbol {
-                Symbol::Instance(id) => Some(self.cx.instances[id].strct),
-                Symbol::StructTable(id) => Some(self.cx.struct_tables[id].strct),
-                _ => None,
-            };
-            if let Some(strct) = strct {
-                let info = &self.cx.structs[strct];
-                let Member::Field(at) = info.member(&field.text)? else {
-                    return None;
-                };
-                return Some(info.fields[at].ty);
-            }
+            let written = self.cx.structs[strct].written;
+            let field = written.iter().find(|f| f.name.text == field.text)?;
+            return self.written_type(&field.ty.name);
         }
         let vec = self.tells(value, given) == Some(Type::Vec);
         (vec && axis(field).is_some()).then_some(Type::Fix)
