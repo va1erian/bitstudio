@@ -1,0 +1,166 @@
+// Somebody who plays by themselves, with the buttons that a player has: finds the way through rooms and floors.
+
+let mut far_off: [u8; ON_PLAN] = [0; ON_PLAN];
+let mut waiting: [u8; ON_PLAN] = [0; ON_PLAN];
+let mut in_way: [bool; ON_PLAN] = [false; ON_PLAN];
+let UNSEEN: u8 = 255;
+
+// Whether one can walk over a letter of the plan as it is now.
+fn is_walkable(letter: u8, cell: u16) -> bool {
+    match letter {
+        // # : W x P T p
+        35 | 58 | 87 | 120 | 80 | 84 | 112 => false,
+        // L F stand there, and one goes around them, and C is on the table.
+        76 | 70 | 67 => false,
+        CRACKED => cracks[cell] < 20,
+        CRACKED_WALL | 71 => solved[here.room],
+        // h, which falls, and what comes down then
+        WEAK => !turned,
+        37 => !turned,
+        STAIR_DOWN => false,
+        _ => true,
+    }
+}
+
+// How far each cell of the room is from one of them. The cell itself may be anything.
+fn measure(goal_cell: u16) {
+    for n in 0..ON_PLAN { far_off[n] = UNSEEN; in_way[n] = false; }
+    // Barrels are not always where the plan has them.
+    for (pos: Pos, thing: Thing) {
+        if is_solid(thing.kind) && thing.state == State::Rests { in_way[cell_at(pos.at)] = true; }
+    }
+    far_off[goal_cell] = 0;
+    waiting[0] = goal_cell as u8;
+    let mut count: u16 = 1;
+    let mut next: u16 = 0;
+    while next < count {
+        let at = waiting[next] as u16;
+        next += 1;
+        for side in 0..SIDES {
+            let other = neighbour(at, side);
+            if other != ON_PLAN && far_off[other] == UNSEEN && !in_way[other] && is_walkable(LETTERS[here.plan].at(other as i16), other) {
+                far_off[other] = far_off[at] + 1;
+                waiting[count] = other as u8;
+                count += 1;
+            }
+        }
+    }
+}
+
+fn neighbour(cell: u16, side: u16) -> u16 {
+    let wide = WIDE as u16;
+    match side {
+        0 => if cell >= wide { cell - wide } else { ON_PLAN },
+        1 => if cell % wide + 1 < wide { cell + 1 } else { ON_PLAN },
+        2 => if cell + wide < ON_PLAN { cell + wide } else { ON_PLAN },
+        _ => if cell % wide > 0 { cell - 1 } else { ON_PLAN },
+    }
+}
+
+fn let_all_go() { release(up, down, left, right); }
+
+// Towards a place in the world, whichever way the camera looks.
+fn steer(to: vec) {
+    let_all_go();
+    let off = to.turned(0 - up_is());
+    if off.x > 0.35 { hold(right); }
+    if off.x < -0.35 { hold(left); }
+    if off.z > 0.35 { hold(up); }
+    if off.z < -0.35 { hold(down); }
+}
+
+// Walks to a cell of the room, around everything. Says whether that worked before the time was over, or the room was left.
+fn go_to(cell: u16, within: fix) -> bool {
+    let room = here.room;
+    for tries in 0..1500 {
+        if here.room != room || game.mode != Mode::Below { let_all_go(); return true; }
+        let at = hero[Pos].at;
+        if flat(place_of(cell) - at).length() < within { let_all_go(); return true; }
+        if tries % 10 == 0 { measure(cell); }
+        let own = cell_at(at);
+        let mut to = place_of(cell);
+        if own != ON_PLAN && own != cell {
+            let mut least = far_off[own];
+            for side in 0..SIDES {
+                let other = neighbour(own, side);
+                if other != ON_PLAN && far_off[other] < least { least = far_off[other]; to = place_of(other); }
+            }
+        }
+        steer(to - at);
+        wait(1);
+    }
+    let_all_go();
+    false
+}
+
+// The cell in front of a door of the room one is in.
+fn door_cell(side: u16) -> u16 { cell_at(before_door(side) - way_of(side) * 2.0) }
+
+fn go_through(side: u16) -> bool {
+    let room = here.room;
+    if !go_to(door_cell(side), 1.2) { return false; }
+    for n in 0..200 {
+        if here.room != room { let_all_go(); wait(SLIDES + 5); return true; }
+        // Two of them are in the middle of a side: straight ahead.
+        steer(before_door(side) + way_of(side) * 6.0 - hero[Pos].at);
+        wait(1);
+    }
+    let_all_go();
+    false
+}
+
+// Which side leads on the shortest way to a room of this floor, by the doors that are open now or that one can open.
+fn side_towards(cell: u16) -> u16 {
+    for n in 0..CELLS {
+        maze[n] = 0;
+        for side in 0..SIDES {
+            let door = door_of(here.floor * CELLS + n, side);
+            if door == Door::Open || door == Door::Stuck || (door == Door::Locked && has_key[here.floor]) { maze[n] |= bit(side); }
+        }
+    }
+    if !search(here.cell, cell) || trail_len < 2 { return NOWHERE; }
+    side_to(here.cell, trail[1] as u16)
+}
+
+fn send_foes_away() { for (e: Entity, body: Body) { if body.foe { e.despawn(); } } }
+
+// Goes to a room of this floor, alone.
+fn travel(cell: u16) -> bool {
+    for n in 0..20 {
+        send_foes_away();
+        if here.cell == cell { return true; }
+        let side = side_towards(cell);
+        if side == NOWHERE { return false; }
+        if door_of(here.room, side) == Door::Stuck {
+            if !go_to(door_cell(side), 1.2) { return false; }
+            steer(way_of(side));
+            wait(6);
+            let_all_go();
+            press(b);
+            wait(30);
+        }
+        if !go_through(side) { return false; }
+    }
+    false
+}
+
+// The first cell with a letter, or one after it.
+fn find_letter(letter: u8, skip: u16) -> u16 {
+    let mut left = skip;
+    for n in 0..ON_PLAN {
+        if LETTERS[here.plan].at(n as i16) == letter {
+            if left == 0 { return n; }
+            left -= 1;
+        }
+    }
+    ON_PLAN
+}
+
+fn begin_mission(number: i32) {
+    start();
+    signs.ticks = 0;
+    start_mission(number);
+    enter(Mode::Below);
+    wait(40);
+    send_foes_away();
+}

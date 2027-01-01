@@ -15,8 +15,7 @@ impl Level {
             self.line(&mut text, &line.note, Said::Setting(line.what), new);
         }
         for line in &self.meshes {
-            let MeshFile { name, path } = &line.what;
-            let new = || format!("mesh {name} {path}");
+            let new = || mesh(&line.what);
             self.line(&mut text, &line.note, Said::Mesh(line.what.clone()), new);
         }
         for line in &self.placed {
@@ -42,6 +41,17 @@ impl Level {
                 format!("put {name} {x} {y} {z}{}", surface(piece))
             }
         }
+    }
+}
+
+fn mesh(MeshFile { name, path, far }: &MeshFile) -> String {
+    match far {
+        None => format!("mesh {name} {path}"),
+        Some(far) => format!(
+            "mesh {name} {path} beyond {} {}",
+            number(far.from),
+            far.path
+        ),
     }
 }
 

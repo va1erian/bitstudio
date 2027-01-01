@@ -15,7 +15,7 @@ let mut __lamp_color: [color; __LAMPS] = [color(0, 0, 0); __LAMPS];
 
 // `space.lamp`: light around a place, for this frame.
 fn __space_lamp(at: vec, reach: fix, light: color) {
-    if __SHOWS_HALF && __unseen { return; }
+    if __SHOWS_HALF && !__shows { return; }
     if reach <= 0.0 { return; }
     if __lamps == __LAMPS {
         if __TELLS_LACKS { hal::lack(__LACKS_LAMP); }

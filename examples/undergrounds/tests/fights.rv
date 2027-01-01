@@ -1,0 +1,288 @@
+// Who beats whom, and what a throw ends in. Numbers are those of docs/undergrounds/gameplay.md.
+
+// A room of this plan with nobody in it but the mercenary, who stands in its south and looks north.
+fn arena(plan: Plan) {
+    begin_mission(2);
+    let room = entry[0] as u16;
+    plans[room] = plan;
+    mirrored[room] = false;
+    arrive(0, room, FROM_BELOW);
+    for (e: Entity, native: Native) { if e.has(Body) { e.despawn(); } }
+    signs.ticks = 0;
+    // Its entrance has a test of its own.
+    warden.told = true;
+    hero[Body].face = 0;
+    look_from_here();
+    wait(2);
+}
+
+// A bandit so far north of the mercenary, who does nothing by himself.
+fn dummy(far: fix) -> Entity {
+    put_bandit(hero[Pos].at + vec(0.0, 0.0, far), NO_MARK, false);
+    let who = newest_foe();
+    who[Bandit].waits = 30000;
+    who
+}
+
+fn newest_foe() -> Entity {
+    let mut found: Entity = none;
+    for (e: Entity, body: Body) { if body.foe && body.act == Act::Stand && body.t == 0 { found = e; } }
+    found
+}
+
+test "a blow hurts who only stands there" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    press(b);
+    wait(14);
+    expect(foe[Body].life == BANDIT_LIFE - 4);
+    expect(foe[Body].act == Act::Hurt);
+}
+
+test "three blows in a row are the way to push" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    mash(b);
+    wait(70);
+    release(b);
+    expect(foe[Body].life == BANDIT_LIFE - 16);
+    expect((foe[Pos].at - hero[Pos].at).length() > 8.0);
+}
+
+test "a guard stops a blow, and then one stands open" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    begin(foe, Act::Guard);
+    press(b);
+    wait(14);
+    expect(foe[Body].life == BANDIT_LIFE);
+    expect(hero[Body].late == 20);
+    expect(foe[Body].twice);
+}
+
+test "a grab beats a guard, and a wall ends the throw" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    begin(foe, Act::Guard);
+    press(a);
+    wait(14);
+    expect(foe[Body].act == Act::Held);
+    expect(hero[Body].act == Act::Keep);
+    foe[Pos].at = here.at;
+    hero[Pos].at = here.at + vec(-20.0, 0.0, 0.0);
+    wait(HEAVES as u16 + 2);
+    hold(left);
+    press(a);
+    wait(30);
+    release(left);
+    expect(foe[Body].life == BANDIT_LIFE - 14);
+    expect(foe[Body].act == Act::Sit);
+}
+
+test "a blow beats a grab" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    foe[Body].face = 32768;
+    begin(foe, Act::Strike);
+    foe[Body].t = -4;
+    press(a);
+    wait(18);
+    expect(foe[Body].act != Act::Held);
+    expect(hero[Body].life == HEALTH - 8);
+}
+
+test "two grabs let go, and two blows push both back" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    begin(foe, Act::Grab);
+    foe[Body].t = 0;
+    press(a);
+    wait(16);
+    expect(hero[Body].act != Act::Keep && hero[Body].act != Act::Held);
+    expect(hero[Body].life == HEALTH && foe[Body].life == BANDIT_LIFE);
+    arena(Plan::Hearth);
+    let other = dummy(4.5);
+    other[Body].face = 32768;
+    begin(other, Act::Strike);
+    other[Body].t = -2;
+    press(b);
+    wait(16);
+    expect(hero[Body].life == HEALTH && other[Body].life == BANDIT_LIFE);
+    expect((other[Pos].at - hero[Pos].at).length() > 6.0);
+}
+
+test "a stoked blow breaks a guard, and costs a flame" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    begin(foe, Act::Guard);
+    press(c);
+    wait(34);
+    expect(flames == FIRST_FLAMES - 1);
+    expect(foe[Body].life <= BANDIT_LIFE - 20);
+}
+
+test "who steps aside in time is not hit" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    foe[Body].face = 32768;
+    begin(foe, Act::Strike);
+    foe[Body].t = 3;
+    hold(right);
+    press(a);
+    wait(20);
+    release(right);
+    expect(hero[Body].life == HEALTH);
+}
+
+test "a foe that is thrown into another one hurts both" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    take_hold(foe);
+    let other = dummy(14.0);
+    hold(up);
+    press(a);
+    wait(40);
+    release(up);
+    expect(foe[Body].life == BANDIT_LIFE - 14);
+    expect(other[Body].life == BANDIT_LIFE - 8);
+}
+
+fn take_hold(foe: Entity) {
+    begin(hero, Act::Keep);
+    begin(foe, Act::Held);
+    hero[Body].holds = foe;
+    foe[Body].held_by = hero;
+    // Until they are over the head.
+    wait(HEAVES as u16 + 2);
+}
+
+test "a hole takes who is thrown over it, and it is not there again" {
+    arena(Plan::FightPit);
+    put_bandit(here.at + vec(0.0, 0.0, -8.0), 5, false);
+    let foe = newest_foe();
+    hero[Pos].at = here.at + vec(0.0, 0.0, -10.0);
+    take_hold(foe);
+    hold(up);
+    press(a);
+    wait(90);
+    release(up);
+    expect(!foe.alive());
+    expect(tally.pits == 1);
+    expect(is_gone(5));
+}
+
+test "blows make a slime larger until it is two, and a wall is too much for it" {
+    arena(Plan::Hearth);
+    let slime = put_slime(hero[Pos].at + vec(0.0, 0.0, 4.0), NO_MARK, 1);
+    for n in 0..3 {
+        slime[Pos].at = hero[Pos].at + vec(0.0, 0.0, 4.0);
+        slime[Slime].waits = 1000;
+        press(b);
+        wait(40);
+    }
+    expect(count_foes() == 2);
+    expect(slime[Slime].large == 2);
+    for (e: Entity, Slime) { if e != slime { e.despawn(); } }
+    slime[Body].life = SLIME_LIFE;
+    hero[Pos].at = here.at + vec(-20.0, 0.0, 0.0);
+    slime[Pos].at = here.at + vec(-23.0, 0.0, 0.0);
+    take_hold(slime);
+    hold(left);
+    press(a);
+    wait(120);
+    release(left);
+    expect(count_foes() == 0);
+}
+
+test "a brazier sets fire to who is thrown in, and is out then" {
+    arena(Plan::FightFire);
+    let mut fire = vec(0.0, 0.0, 0.0);
+    let mut mark: u8 = 0;
+    for (pos: Pos, lamp: Lamp) { fire = pos.at; mark = lamp.mark; }
+    hero[Pos].at = fire + vec(12.0, 0.0, 0.0);
+    let foe = dummy(3.0);
+    take_hold(foe);
+    hold(left);
+    press(a);
+    wait(40);
+    release(left);
+    expect(foe[Body].burns > 0);
+    expect(is_gone(mark));
+    wait(200);
+    expect(!foe.alive());
+}
+
+test "a bandit looks what the mercenary does, and holds who only guards" {
+    arena(Plan::Hearth);
+    let foe = dummy(5.0);
+    foe[Bandit].waits = 10;
+    hold(r);
+    let mut was_held = false;
+    for n in 0..400 { wait(1); if hero[Body].act == Act::Held { was_held = true; } }
+    release(r);
+    expect(was_held);
+    expect(hero[Body].life < HEALTH);
+}
+
+test "who only strikes meets a guard" {
+    arena(Plan::Hearth);
+    let foe = dummy(6.0);
+    foe[Body].life = 1000;
+    foe[Bandit].waits = 60;
+    mash(b);
+    let mut stopped = false;
+    for n in 0..900 { wait(1); if foe[Body].twice { stopped = true; } }
+    release(b);
+    expect(stopped);
+}
+
+test "a fire ends, and does not light itself again" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    foe[Body].burns = 40;
+    let other = dummy(12.0);
+    wait(90);
+    expect(foe[Body].burns == 0);
+    expect(foe[Body].life >= BANDIT_LIFE - 6);
+    // Two who stand close cannot keep each other burning either.
+    foe[Body].burns = 40;
+    for n in 0..120 { wait(1); other[Pos].at = foe[Pos].at + vec(2.7, 0.0, 0.0); }
+    expect(foe[Body].burns == 0 && other[Body].burns == 0);
+}
+
+test "whoever burns out in somebody's arms is not there for ever" {
+    arena(Plan::Hearth);
+    let foe = dummy(4.5);
+    hero[Body].life = 2;
+    hero[Body].burns = 30;
+    begin(foe, Act::Keep);
+    begin(hero, Act::Held);
+    foe[Body].holds = hero;
+    hero[Body].held_by = foe;
+    wait(32);
+    let_go(foe);
+    wait(200);
+    expect(game.mode == Mode::Receipt);
+}
+
+test "both halves of a slime are of one size" {
+    arena(Plan::Hearth);
+    let slime = put_slime(hero[Pos].at + vec(0.0, 0.0, 4.0), NO_MARK, 3);
+    slime[Slime].waits = 1000;
+    press(b);
+    wait(20);
+    expect(count_foes() == 2);
+    for (half: Slime) { expect(half.large == 2); }
+}
+
+test "a blow that was asked for before one was hit does not come later" {
+    arena(Plan::Hearth);
+    press(b);
+    wait(5);
+    press(b);
+    wait(1);
+    hurt(hero, 1, Act::Hurt);
+    wait(60);
+    press(b);
+    for n in 0..40 { wait(1); expect(hero[Body].act != Act::Second); }
+}

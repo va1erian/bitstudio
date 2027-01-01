@@ -1,0 +1,137 @@
+// The camera walks behind the mercenary, stays in the room, and looks over a shoulder at whoever is watched.
+
+struct View {
+    // Where it looks to, and the place on the floor that it looks at.
+    yaw: u16,
+    focus: vec,
+    // How far behind that it is, which is less with a wall there.
+    far: fix = 17.0,
+    // It turns behind the back of the mercenary until it is there.
+    centres: bool,
+}
+let mut view = View {};
+
+// A picture that somebody has set up, in place of all this.
+struct Shot { on: bool, from: vec, to: vec }
+let mut shot = Shot {};
+
+let FAR: fix = 17.0;
+// 65 degrees from the left of the picture to its right.
+let LENS: u16 = 256;
+let HIGH_UP: fix = 9.6;
+// What it looks at is this far above the floor.
+let EYES: fix = 5.2;
+// Lower than a door, for as long as it is in one.
+let IN_DOOR: fix = 6.6;
+// How fast walking to a side turns it.
+let DRAGS: fix = 230.0;
+// How far to the side it looks at whoever is watched, so that nobody hides them.
+let SHOULDER: u16 = 2600;
+// How far sounds are heard.
+let EARSHOT: fix = 90.0;
+
+let mut shaken: u16 = 0;
+
+fn back_of(yaw: u16) -> vec { vec(0.0, 0.0, -1.0).turned(yaw) }
+
+fn eased(from: u16, to: u16, part: i16) -> u16 { from + ((to - from) as i16 / part) as u16 }
+
+fn look_from_here() {
+    view.yaw = hero[Body].face;
+    view.focus = flat(hero[Pos].at);
+    view.far = room_behind(FAR);
+    view.centres = false;
+}
+
+fn follow() {
+    if shot.on {
+        camera.at = shot.from;
+        camera.look(shot.to);
+        tremble();
+        return;
+    }
+    let at = flat(hero[Pos].at);
+    let mut wants = FAR;
+    if passage.ticks > 0 {
+        view.yaw = eased(view.yaw, way_of(passage.side).yaw(), 4);
+        view.focus += (at - view.focus) * 0.4;
+        view.far += (8.0 - view.far) * 0.25;
+        place_camera(IN_DOOR);
+        return;
+    }
+    if watched != none {
+        let off = flat(watched[Pos].at - at);
+        view.yaw = eased(view.yaw, off.yaw() - SHOULDER, 7);
+        view.focus += (at + off * 0.3 - view.focus) * 0.16;
+        wants = 14.0 + off.length() * 0.35;
+    } else {
+        turn_view();
+        view.focus += (at - view.focus) * 0.24;
+    }
+    let far = room_behind(wants);
+    view.far += (far - view.far) * if far < view.far { 0.35 } else { 0.07 };
+    let in_door = !is_between_walls(view.focus + back_of(view.yaw) * view.far, 0.6);
+    // With a wall behind it, it looks from higher up.
+    place_camera(if in_door { IN_DOOR } else { HIGH_UP + (FAR - view.far).clamp(0.0, 13.0) * 0.32 });
+}
+
+// Along with whoever walks to a side, and behind them when they ask for it.
+fn turn_view() {
+    if view.centres {
+        let face = hero[Body].face;
+        view.yaw = eased(view.yaw, face, 5);
+        if ((face - view.yaw) as i16).abs() < 300 { view.centres = false; }
+    } else if way != vec(0.0, 0.0, 0.0) && !scene.on {
+        view.yaw += (pad.stick.x * DRAGS) as i16 as u16;
+    }
+}
+
+fn place_camera(high: fix) {
+    let to = view.focus + back_of(view.yaw) * view.far + vec(0.0, high, 0.0);
+    let y = camera.at.y + (high - camera.at.y) * 0.15;
+    camera.at = vec(to.x, y, to.z);
+    camera.look(view.focus + vec(0.0, EYES, 0.0));
+    tremble();
+}
+
+fn tremble() {
+    if shaken == 0 { return; }
+    shaken -= 1;
+    let much = if shaken > 30 { 0.4 } else { 0.18 };
+    if shaken & 2 == 0 { camera.at.y += much; } else { camera.at.y -= much; }
+}
+
+fn shake(ticks: u16) { if ticks > shaken { shaken = ticks; } }
+
+// How far behind what it looks at there is nothing in the way, up to a distance.
+fn room_behind(wants: fix) -> fix {
+    let back = back_of(view.yaw);
+    let mut far: fix = 3.0;
+    while far < wants {
+        if !is_open(view.focus + back * (far + 1.2)) { return far; }
+        far += 1.4;
+    }
+    wants
+}
+
+// Whether a camera can be there: between the walls or in a door, and not in a pillar.
+fn is_open(at: vec) -> bool {
+    if !is_between_walls(at, 0.8) { return is_in_door(at); }
+    let cell = cell_at(at);
+    LETTERS[here.plan].at(cell as i16) != PILLAR || !are_near(at, place_of(cell), 1.9)
+}
+
+fn is_between_walls(at: vec, spare: fix) -> bool {
+    let off = at - here.at;
+    off.x.abs() < IN_X - spare && off.z.abs() < IN_Z - spare
+}
+
+fn is_in_door(at: vec) -> bool {
+    let off = at - here.at;
+    for side in 0..SIDES {
+        let way = way_of(side);
+        let out = off.dot(way) - if side & 1 == 1 { IN_X } else { IN_Z };
+        if out > -1.0 && out < 7.0 && (off - way * off.dot(way)).length() < 3.0 { return door_of(here.room, side) == Door::Open; }
+    }
+    false
+}

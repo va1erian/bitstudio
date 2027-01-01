@@ -1,0 +1,57 @@
+texture cellar_floor gfx/cellar_floor.png
+point p0 -10 0 10
+point p1 -6 0 10
+point p2 -6 0 6
+point p3 -10 0 6
+point p4 -2 0 10
+point p5 -2 0 6
+point p6 2 0 10
+point p7 2 0 6
+point p8 6 0 10
+point p9 6 0 6
+point p10 10 0 10
+point p11 10 0 6
+point p12 -6 0 2
+point p13 -10 0 2
+point p14 6 0 2
+point p15 2 0 2
+point p16 10 0 2
+point p17 -6 0 -2
+point p18 -10 0 -2
+point p19 6 0 -2
+point p20 2 0 -2
+point p21 10 0 -2
+point p22 -6 0 -6
+point p23 -10 0 -6
+point p24 -2 0 -2
+point p25 -2 0 -6
+point p26 2 0 -6
+point p27 6 0 -6
+point p28 10 0 -6
+point p29 -6 0 -10
+point p30 -10 0 -10
+point p31 -2 0 -10
+point p32 2 0 -10
+point p33 6 0 -10
+point p34 10 0 -10
+face p0:12,9:#858585 p1:35,9:#ebebeb p2:35,26:#ebebeb p3:12,26:#858585 texture=cellar_floor
+face p1:36,9:#ebebeb p4:47,9:#ebebeb p5:47,26:#ebebeb p2:36,26:#ebebeb texture=cellar_floor
+face p4:12,9:#ebebeb p6:35,9:#ebebeb p7:35,26:#ebebeb p5:12,26:#ebebeb texture=cellar_floor
+face p6:36,9:#ebebeb p8:47,9:#ebebeb p9:47,26:#ebebeb p7:36,26:#ebebeb texture=cellar_floor
+face p8:12,9:#ebebeb p10:35,9:#ebebeb p11:35,26:#ebebeb p9:12,26:#ebebeb texture=cellar_floor
+face p3:12,27:#858585 p2:35,27:#ebebeb p12:35,35:#ebebeb p13:12,35:#858585 texture=cellar_floor
+face p7:36,27:#ebebeb p9:47,27:#ebebeb p14:47,35:#ebebeb p15:36,35:#ebebeb texture=cellar_floor
+face p9:12,27:#ebebeb p11:35,27:#ebebeb p16:35,35:#ebebeb p14:12,35:#ebebeb texture=cellar_floor
+face p13:12,9:#858585 p12:35,9:#ebebeb p17:35,26:#ebebeb p18:12,26:#858585 texture=cellar_floor
+face p15:36,9:#ebebeb p14:47,9:#ebebeb p19:47,26:#ebebeb p20:36,26:#ebebeb texture=cellar_floor
+face p14:12,9:#ebebeb p16:35,9:#ebebeb p21:35,26:#ebebeb p19:12,26:#ebebeb texture=cellar_floor
+face p18:12,27:#858585 p17:35,27:#ebebeb p22:35,35:#ebebeb p23:12,35:#858585 texture=cellar_floor
+face p17:36,27:#ebebeb p24:47,27:#ebebeb p25:47,35:#ebebeb p22:36,35:#ebebeb texture=cellar_floor
+face p24:12,27:#ebebeb p20:35,27:#ebebeb p26:35,35:#ebebeb p25:12,35:#ebebeb texture=cellar_floor
+face p20:36,27:#ebebeb p19:47,27:#ebebeb p27:47,35:#ebebeb p26:36,35:#ebebeb texture=cellar_floor
+face p19:12,27:#ebebeb p21:35,27:#ebebeb p28:35,35:#ebebeb p27:12,35:#ebebeb texture=cellar_floor
+face p23:12,9:#858585 p22:35,9:#ebebeb p29:35,26:#858585 p30:12,26:#707070 texture=cellar_floor
+face p22:36,9:#ebebeb p25:47,9:#ebebeb p31:47,26:#858585 p29:36,26:#858585 texture=cellar_floor
+face p25:12,9:#ebebeb p26:35,9:#ebebeb p32:35,26:#858585 p31:12,26:#858585 texture=cellar_floor
+face p26:36,9:#ebebeb p27:47,9:#ebebeb p33:47,26:#858585 p32:36,26:#858585 texture=cellar_floor
+face p27:12,9:#ebebeb p28:35,9:#ebebeb p34:35,26:#858585 p33:12,26:#858585 texture=cellar_floor

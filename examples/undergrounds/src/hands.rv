@@ -1,0 +1,144 @@
+// What the action button would do now. It says so on the picture, and does what is most pressing.
+
+enum Offer { Nothing, Throw, Put, Lift, Eat, Give, Take, Open, Unlit, Grab, Roll, Hop, Flip }
+struct Hands { offer: Offer, at: Entity, side: u16 }
+let mut hands = Hands {};
+
+fn find_offer() {
+    hands.offer = Offer::Nothing;
+    hands.at = none;
+    let act = hero[Body].act;
+    if act == Act::Keep { hands.offer = Offer::Throw; return; }
+    if !is_free(act) && act != Act::Guard { return; }
+    if hero[Body].holds != none { hands.offer = if way == vec(0.0, 0.0, 0.0) { Offer::Put } else { Offer::Throw }; return; }
+    let dodges = dodge_offer();
+    // With the eyes on somebody, a side is a hop to that side, whatever stands there.
+    if dodges == Offer::Hop || dodges == Offer::Flip { hands.offer = dodges; return; }
+    if act == Act::Guard { hands.offer = dodges; return; }
+    let foe = foe_at_hand();
+    if foe != none { hands.offer = Offer::Grab; hands.at = foe; return; }
+    find_thing();
+    find_lamp();
+    let side = side_of(hero[Pos].at);
+    if side != NOWHERE && door_of(here.room, side) == Door::Bolt { hands.offer = Offer::Open; hands.side = side; }
+    if hands.offer == Offer::Nothing || (hands.offer == Offer::Unlit && dodges != Offer::Nothing) { hands.offer = dodges; }
+}
+
+fn dodge_offer() -> Offer {
+    if way == vec(0.0, 0.0, 0.0) { return Offer::Nothing; }
+    if watched == none && !pad.r { return Offer::Roll; }
+    let ahead = way.normal().dot(forward(hero));
+    if ahead > 0.6 { Offer::Roll } else if ahead < -0.6 { Offer::Flip } else { Offer::Hop }
+}
+
+// Somebody within both arms.
+fn foe_at_hand() -> Entity {
+    let foe = nearest_foe(ARMS + 1.0);
+    if foe == none || is_out_of_reach(foe) || !is_before(hero, foe[Pos].at, ARMS + 1.0) { return none; }
+    // Whoever goes another way wants to get out of there.
+    if way != vec(0.0, 0.0, 0.0) && way.normal().dot(flat(foe[Pos].at - hero[Pos].at).normal()) < 0.4 { return none; }
+    foe
+}
+
+// Only what one has at least half in front of oneself.
+fn hand_distance(at: vec) -> fix {
+    let off = flat(at - hero[Pos].at);
+    let far = off.length();
+    if far > 2.8 && off.dot(forward(hero)) < 0.0 { 100.0 } else { far }
+}
+
+fn find_thing() {
+    let mut nearest = AT_HAND;
+    for (e: Entity, pos: Pos, thing: Thing) {
+        let far = hand_distance(pos.at);
+        if far < nearest && thing.state == State::Rests && thing.kind != Kind::Coin && thing.kind != Kind::Key {
+            hands.offer = if thing.kind == Kind::Bread || thing.kind == Kind::Soup { Offer::Eat } else { Offer::Lift };
+            hands.at = e;
+            nearest = far;
+        }
+    }
+}
+
+fn find_lamp() {
+    let mut nearest = if hands.at == none { AT_HAND } else { hand_distance(hands.at[Pos].at) };
+    for (e: Entity, pos: Pos, lamp: Lamp) {
+        let far = hand_distance(pos.at);
+        if far < nearest {
+            let offer = match lamp.burns {
+                Burns::Brazier => if flames < MOST_FLAMES { Offer::Take } else { Offer::Nothing },
+                Burns::Cold | Burns::Lent => if flames > 0 { Offer::Give } else { Offer::Unlit },
+                _ => Offer::Nothing,
+            };
+            if offer != Offer::Nothing { hands.offer = offer; hands.at = e; nearest = far; }
+        }
+    }
+}
+
+// Says whether there was something to do.
+fn use_action() -> bool {
+    match hands.offer {
+        Offer::Throw => {
+            begin(hero, Act::Throw);
+            hero[Body].face = aim();
+        }
+        Offer::Put => { let_go(hero); play(PUTS_DOWN); }
+        Offer::Lift => lift(hands.at),
+        Offer::Eat => eat(hands.at),
+        Offer::Take => { face_to(hands.at[Pos].at); take_flame(hands.at); }
+        Offer::Give => { face_to(hands.at[Pos].at); begin(hero, Act::Give); }
+        Offer::Open => open_bolt(hands.side),
+        Offer::Grab => { begin(hero, Act::Grab); face_to(hands.at[Pos].at); }
+        Offer::Roll | Offer::Hop | Offer::Flip => dodge(),
+        Offer::Unlit | Offer::Nothing => return false,
+    }
+    true
+}
+
+// The button was held for as long as it takes.
+fn hero_gives() {
+    for (e: Entity, pos: Pos, lamp: Lamp) {
+        if (lamp.burns == Burns::Cold || lamp.burns == Burns::Lent) && flames > 0 && are_near(pos.at, hero[Pos].at, AT_HAND + 0.5) {
+            give_flame(e);
+            return;
+        }
+    }
+}
+
+// ---- Throwing ----
+
+// How far one can throw, and how much to a side one is helped.
+let THROWS: fix = 17.0;
+let HELPS: fix = 0.82;
+// In how many directions one looks for a hole.
+let LOOKS: u16 = 7;
+
+// Whoever is watched is what one throws at, unless the stick says otherwise. Without them it is the hole or the other foe
+// that is most nearly ahead, so that nobody has to stand in line with a hole to the inch.
+fn aim() -> u16 {
+    let own = hero[Pos].at;
+    let ahead = if way == vec(0.0, 0.0, 0.0) { forward(hero) } else { way.normal() };
+    if watched != none && way == vec(0.0, 0.0, 0.0) { return flat(watched[Pos].at - own).yaw(); }
+    if hero[Body].holds.has(Body) {
+        // Straight on, and then further and further to both sides.
+        for n in 0..LOOKS {
+            let turned_by = (n + 1) / 2 * 1100;
+            let one = ahead.yaw() + if n & 1 == 0 { turned_by } else { 0 - turned_by };
+            if is_hole_ahead(own, one) { return one; }
+        }
+    }
+    let mut best = HELPS;
+    let mut face = ahead.yaw();
+    for (who: Entity, pos: Pos, body: Body) {
+        let off = flat(pos.at - own);
+        if who != hero && who != hero[Body].holds && body.life > 0 && off.length() < THROWS && off.normal().dot(ahead) > best {
+            best = off.normal().dot(ahead);
+            face = off.yaw();
+        }
+    }
+    face
+}
+
+fn is_hole_ahead(from: vec, face: u16) -> bool {
+    for n in 2..6 { if is_pit(from + vec(0.0, 0.0, n as fix * 3.0).turned(face)) { return true; } }
+    false
+}

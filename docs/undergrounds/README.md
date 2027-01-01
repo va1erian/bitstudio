@@ -1,6 +1,7 @@
 # Emberfall Undergrounds: the design of the whole game
 
-Status: a proposal. No part of the game is built. The pictures come from Rivet3D, unless they say otherwise.
+Status: a proposal, of which [the first contract can be played](../../examples/undergrounds). Everything else on these pages is not built. The pictures
+come from Rivet3D, unless they say otherwise, and from before that game.
 
 ![Somebody with a lantern in front of a stair into the cold](way_down.png)
 
@@ -84,7 +85,7 @@ These choices would be costly to change later.
 
 | Choice | Decided | Not taken |
 |---|---|---|
-| Camera | fixed: from the south, 50 degrees down, always as far away | one that turns. All textures are drawn for this distance, a texel for a pixel |
+| Camera | behind the mercenary, over a shoulder at whoever is watched | the fixed one from above, which was planned and built first: [too little was seen of the figures and the rooms](presentation.md#the-camera) |
 | Size of things | **a cell is 4 units**, and a person about 8 | a cell of one unit. Faces are sorted in steps of a quarter of a unit, which is [too coarse for faces of that size](engine.md#faces-in-the-right-order) |
 | Models | one closed skin for each part | solids pushed into each other. They flicker, and no order of drawing helps |
 | Rooms | drawn by hand, put together by rules | rooms made by rules. They are all fair and all the same |

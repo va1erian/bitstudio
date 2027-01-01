@@ -1,0 +1,134 @@
+# down: made by tools/undergrounds_game from its plan.
+light 0.25 -0.8 0.55 #7c7084 #585068
+backdrop #000000
+near 200
+
+mesh edges models/rooms/edges.mesh
+mesh beam models/rooms/beam.mesh
+mesh way models/rooms/way.mesh
+mesh way_floor models/rooms/way_floor.mesh
+mesh plug models/rooms/plug.mesh
+mesh lock models/rooms/lock.mesh
+mesh bolt models/rooms/bolt.mesh
+mesh bars models/rooms/bars.mesh
+mesh stuck models/rooms/stuck.mesh
+mesh slab models/rooms/slab.mesh
+mesh wall_long_l models/rooms/wall_long_l.mesh
+mesh trim_long_l models/rooms/trim_long_l.mesh
+mesh wall_long_r models/rooms/wall_long_r.mesh
+mesh trim_long_r models/rooms/trim_long_r.mesh
+mesh wall_short_l models/rooms/wall_short_l.mesh
+mesh trim_short_l models/rooms/trim_short_l.mesh
+mesh wall_short_r models/rooms/wall_short_r.mesh
+mesh trim_short_r models/rooms/trim_short_r.mesh
+mesh down_floor_0 models/rooms/down_floor_0.mesh
+mesh down_floor_1 models/rooms/down_floor_1.mesh
+mesh down_floor_2 models/rooms/down_floor_2.mesh
+mesh down_floor_3 models/rooms/down_floor_3.mesh
+mesh down_floor_4 models/rooms/down_floor_4.mesh
+mesh down_floor_5 models/rooms/down_floor_5.mesh
+mesh down_fallen models/rooms/down_fallen.mesh
+mesh banner_blue models/decor/banner_blue.mesh beyond 19 models/decor/banner_blue_far.mesh
+mesh block models/rooms/block.mesh
+mesh bones models/decor/bones.mesh
+mesh cage models/decor/cage.mesh beyond 19 models/decor/cage_far.mesh
+mesh column models/rooms/column.mesh
+mesh niche_b models/decor/niche_b.mesh beyond 19 models/decor/niche_b_far.mesh
+mesh pillar models/rooms/pillar.mesh beyond 19 models/rooms/pillar_far.mesh
+mesh pipes models/decor/pipes.mesh beyond 19 models/decor/pipes_far.mesh
+mesh puddle models/decor/puddle.mesh
+mesh roots models/decor/roots.mesh beyond 19 models/decor/roots_far.mesh
+mesh shackles models/decor/shackles.mesh beyond 19 models/decor/shackles_far.mesh
+mesh statue models/decor/statue.mesh beyond 19 models/decor/statue_far.mesh
+mesh web models/decor/web.mesh beyond 19 models/decor/web_far.mesh
+
+put edges 0 0 0 hidden
+put beam -13 13.3 20.7 yaw=0 ghost
+put beam 13 13.3 20.7 yaw=0 ghost
+put beam 28.7 13.3 13 yaw=16384 ghost
+put beam 28.7 13.3 -13 yaw=16384 ghost
+put beam 13 13.3 -20.7 yaw=32768 ghost
+put beam -13 13.3 -20.7 yaw=32768 ghost
+put beam -28.7 13.3 -13 yaw=49152 ghost
+put beam -28.7 13.3 13 yaw=49152 ghost
+put wall_long_l -15 8 22 yaw=0 ghost behind=2
+put trim_long_l -17.55 6.4 21.45 yaw=0 ghost
+put wall_long_r 15 8 22 yaw=0 ghost behind=2
+put trim_long_r 17.55 6.4 21.45 yaw=0 ghost
+put way 0 0 22 yaw=0 ghost name=frame_n
+put way_floor 0 0 22 yaw=0 ghost behind=14 name=way_n
+put plug 0 0 22 yaw=0 name=plug_n
+put lock 0 0 22.9 yaw=0 name=lock_n
+put bolt 0 0 22.9 yaw=0 name=bolt_n
+put bars 0 0 22.9 yaw=0 name=bars_n
+put stuck 0 0 22.9 yaw=0 name=stuck_n
+put slab 0 0 22.9 yaw=0 name=slab_n
+put wall_short_l 30 8 11 yaw=16384 ghost behind=2
+put trim_short_l 29.45 6.4 13.55 yaw=16384 ghost
+put wall_short_r 30 8 -11 yaw=16384 ghost behind=2
+put trim_short_r 29.45 6.4 -13.55 yaw=16384 ghost
+put way 30 0 0 yaw=16384 ghost name=frame_e
+put way_floor 30 0 0 yaw=16384 ghost behind=14 name=way_e
+put plug 30 0 0 yaw=16384 name=plug_e
+put lock 30.9 0 0 yaw=16384 name=lock_e
+put bolt 30.9 0 0 yaw=16384 name=bolt_e
+put bars 30.9 0 0 yaw=16384 name=bars_e
+put stuck 30.9 0 0 yaw=16384 name=stuck_e
+put slab 30.9 0 0 yaw=16384 name=slab_e
+put wall_long_l 15 8 -22 yaw=32768 ghost behind=2
+put trim_long_l 17.55 6.4 -21.45 yaw=32768 ghost
+put wall_long_r -15 8 -22 yaw=32768 ghost behind=2
+put trim_long_r -17.55 6.4 -21.45 yaw=32768 ghost
+put way 0 0 -22 yaw=32768 ghost name=frame_s
+put way_floor 0 0 -22 yaw=32768 ghost behind=14 name=way_s
+put plug 0 0 -22 yaw=32768 name=plug_s
+put lock 0 0 -22.9 yaw=32768 name=lock_s
+put bolt 0 0 -22.9 yaw=32768 name=bolt_s
+put bars 0 0 -22.9 yaw=32768 name=bars_s
+put stuck 0 0 -22.9 yaw=32768 name=stuck_s
+put slab 0 0 -22.9 yaw=32768 name=slab_s
+put wall_short_l -30 8 -11 yaw=49152 ghost behind=2
+put trim_short_l -29.45 6.4 -13.55 yaw=49152 ghost
+put wall_short_r -30 8 11 yaw=49152 ghost behind=2
+put trim_short_r -29.45 6.4 13.55 yaw=49152 ghost
+put way -30 0 0 yaw=49152 ghost name=frame_w
+put way_floor -30 0 0 yaw=49152 ghost behind=14 name=way_w
+put plug -30 0 0 yaw=49152 name=plug_w
+put lock -30.9 0 0 yaw=49152 name=lock_w
+put bolt -30.9 0 0 yaw=49152 name=bolt_w
+put bars -30.9 0 0 yaw=49152 name=bars_w
+put stuck -30.9 0 0 yaw=49152 name=stuck_w
+put slab -30.9 0 0 yaw=49152 name=slab_w
+
+put down_floor_0 -20 0 10 ghost behind=14
+put down_floor_1 0 -4.5 10 ghost behind=14
+put down_floor_2 20 0 10 ghost behind=14
+put down_floor_3 -20 0 -12 ghost behind=14
+put down_floor_4 0 0 -12 ghost behind=14
+put down_floor_5 20 0 -12 ghost behind=14
+put down_fallen -4.75 1.12 -12.81 name=late
+put pipes -17 0 -22 yaw=32768 ghost name=decor
+put niche_b 30 0 17.5 yaw=16384 ghost name=decor
+put banner_blue 30 0 -17.5 yaw=16384 ghost name=decor
+put shackles 30 0 -8.8 yaw=16384 ghost name=decor
+put roots -8.8 0 22 yaw=0 ghost name=decor
+put pipes 17 0 22 yaw=0 ghost name=decor
+put niche_b 30 0 8.8 yaw=16384 ghost name=decor
+put banner_blue 23 0 -22 yaw=32768 ghost name=decor
+put statue -28 0 20 yaw=49152 ghost name=decor
+put block -28 0 20 hidden
+put pillar -20 0 12 ghost name=decor
+put column -20 0 12 hidden
+put pillar 20 0 12 ghost name=decor
+put column 20 0 12 hidden
+put pillar -20 0 -12 ghost name=decor
+put column -20 0 -12 hidden
+put pillar 20 0 -12 ghost name=decor
+put column 20 0 -12 hidden
+put statue -28 0 -20 yaw=49152 ghost name=decor
+put block -28 0 -20 hidden
+put puddle -20 0 -12 yaw=32768 ghost behind=8 name=decor
+put bones 24 0 12 yaw=0 ghost behind=8 name=decor
+put cage 13 0 -9 yaw=18953 ghost name=decor
+put web -30 0 22 yaw=49152 ghost name=decor
+put web 30 0 -22 yaw=16384 ghost name=decor

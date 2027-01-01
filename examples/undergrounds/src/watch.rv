@@ -1,0 +1,61 @@
+// Whom the mercenary watches: one button takes the nearest foe, the next one after that, and then nobody.
+
+// The foe that is watched, or none, and how long nobody was.
+let mut watched: Entity = none;
+let WATCHES: fix = 34.0;
+let LOSES_SIGHT: fix = 46.0;
+
+let CHEVRON = texture("gfx/chevron.png", 16, 16);
+
+fn can_watch(who: Entity) -> bool {
+    who != none && who.alive() && who[Body].foe && who[Body].life > 0 && who[Body].act != Act::Fall && who != hero[Body].holds
+}
+
+fn keep_watch() {
+    if watched != none && watched == hero[Body].holds {
+        // Whoever is overhead needs no watching, and a throw is to go ahead and not to the next one.
+        watched = none;
+    } else if watched != none && !can_watch(watched) {
+        // Whoever is next, but not from the other end of the room.
+        watched = next_to_watch(20.0);
+    } else if watched != none && !are_near(watched[Pos].at, hero[Pos].at, LOSES_SIGHT) {
+        watched = none;
+    }
+    if !pad.pressed.l { return; }
+    let next = next_to_watch(WATCHES);
+    if next == none {
+        view.centres = watched == none;
+        watched = none;
+    } else {
+        watched = next;
+        play(WATCHES_FOE);
+    }
+}
+
+// The foe that is farther away than the watched one, and the least so. Those in front count as nearer.
+fn next_to_watch(within: fix) -> Entity {
+    let mut found: Entity = none;
+    let mut nearest = within;
+    let after = if watched != none && watched.alive() { oddness(watched) } else { -1.0 };
+    for (who: Entity, body: Body) {
+        if who != watched && can_watch(who) {
+            let far = oddness(who);
+            if far > after && far < nearest { found = who; nearest = far; }
+        }
+    }
+    found
+}
+
+fn oddness(who: Entity) -> fix {
+    let off = flat(who[Pos].at - hero[Pos].at);
+    let far = off.length();
+    if off.dot(vec(0.0, 0.0, 1.0).turned(view.yaw)) < 0.0 { far * 1.4 } else { far }
+}
+
+// Bounces over whoever is watched.
+fn mark_watched() {
+    if watched == none || !can_watch(watched) { return; }
+    let high = if watched.has(Slime) { 5.6 * watched[Body].size } else { 9.4 };
+    let bounce = (screen.ticks / 6 % 4) as fix * 0.16;
+    space.board(CHEVRON, 0, watched[Pos].at + vec(0.0, high + bounce, 0.0), 1.9, GREYS[game.light]);
+}

@@ -89,7 +89,8 @@ impl Level {
             let is_free = |name: &str| self.meshes.iter().all(|line| line.what.name != name);
             let name = free_name(path, "mesh", is_free);
             let path = path.to_owned();
-            self.meshes.push(Line::new(MeshFile { name, path }));
+            let far = None;
+            self.meshes.push(Line::new(MeshFile { name, path, far }));
             self.meshes.len() - 1
         })
     }

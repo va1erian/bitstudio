@@ -16,6 +16,9 @@ pose 10
 move walk
 pose 2 arm=0,90,0
 pose 3 arm=0,-90,0
+move swing
+pose 20
+pose 20 arm=0,90,0
 move fall once
 pose 2 body=90,0,0
 pose 2 body=90,0,0 arm=off
@@ -105,6 +108,72 @@ fn parts_are_drawn_as_the_pose_has_them() {
         let way = if (2..5).contains(&tick) { -one } else { one };
         assert_eq!(both[1], arm(way), "{tick}");
     }
+}
+
+#[test]
+fn a_figure_glides_between_poses_and_into_movements() {
+    let source = format!(
+        "{HERO} on start {{ figure_of(WALKER, movement(\"walk\")); hero[Figure].glide = 3; }}
+         system turns {{ if screen.ticks == 5 {{ hero[Figure].plays = movement(\"stand\"); }} }}"
+    );
+    let recorder = ran(&source, 10);
+    let drawn = drawn(&recorder);
+    // How far ahead the arm points: from there to behind and back, and then down.
+    let ahead: Vec<i32> = drawn.chunks(2).map(|both| both[1].1[5]).collect();
+    assert_eq!(ahead[..4], [4096, 0, -4096, -1366]);
+    let down: Vec<i32> = drawn.chunks(2).map(|both| -both[1].1[4]).collect();
+    assert_eq!(down[..4], [0; 4]);
+    assert_eq!(down[down.len() - 1], 4096);
+    let comes: Vec<i32> = down.into_iter().filter(|part| *part % 4096 != 0).collect();
+    assert_eq!(comes, [1024, 2048, 3072]);
+}
+
+/// How far ahead the arm of a walker with a glide of 8 points, in each frame.
+fn arms_of(start: &str, frames: u32) -> Vec<i32> {
+    let source = format!(
+        "{HERO} on start {{ {start} hero[Figure].glide = 8; }}
+         system turns {{ if screen.ticks == 2 {{ hero[Figure].plays = movement(\"swing\"); }} }}"
+    );
+    let drawn = drawn(&ran(&source, frames));
+    drawn.chunks(2).map(|both| both[1].1[5]).collect()
+}
+
+#[test]
+fn a_figure_comes_over_into_a_movement_that_goes_on() {
+    let ahead = arms_of("figure_of(WALKER, movement(\"stand\"));", 24);
+    // It swings from 0 to 4096 in 20 ticks, and never by much more than that at once.
+    let most = ahead.windows(2).map(|two| (two[1] - two[0]).abs()).max();
+    assert!(most.is_some_and(|most| most < 400), "{ahead:?}");
+    assert!(ahead.iter().any(|part| *part > 3800), "{ahead:?}");
+}
+
+#[test]
+fn a_tick_that_the_movement_does_not_have_is_no_pose_of_its_own() {
+    for tick in [45, 400, 65535] {
+        let start = format!("figure_of(WALKER, movement(\"swing\")); hero[Figure].tick = {tick};");
+        let ahead = arms_of(&start, 2);
+        assert!(
+            ahead.iter().all(|part| (0..=4096).contains(part)),
+            "{tick}: {ahead:?}"
+        );
+    }
+}
+
+#[test]
+fn nothing_glides_from_one_figure_to_another() {
+    // The walker has two parts and the guard more, which has none of the stances of the walker.
+    let change = |glide: u8| {
+        let source = format!(
+            "{HERO} on start {{ figure_of(WALKER, movement(\"walk\")); hero[Figure].glide = {glide}; }}
+             system change {{
+                 if screen.ticks == 2 {{ hero[Figure].plays = movement(\"stand\"); }}
+                 if screen.ticks == 3 {{ hero[Figure].figure = GUARD; }}
+             }}"
+        );
+        drawn(&ran(&source, 4))
+    };
+    let [glides, jumps] = [200, 0].map(change);
+    assert_eq!(glides.last(), jumps.last());
 }
 
 #[test]

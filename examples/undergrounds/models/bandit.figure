@@ -1,0 +1,18 @@
+# Made by tools/undergrounds_game/moves.py.
+part hips models/bandit/hips.mesh 0 3.74 0
+part chest models/bandit/chest.mesh 0 0.44 -0.02 on=hips
+part head models/bandit/head.mesh 0 1.74 0.04 on=chest
+part arm_l models/bandit/arm_l.mesh -1 1.34 0 on=chest
+part fore_l models/bandit/fore_l.mesh 0 -1.22 0 on=arm_l
+part thigh_l models/bandit/thigh.mesh -0.46 -0.1 0 on=hips
+part shin_l models/bandit/shin.mesh 0 -1.7 0 on=thigh_l
+part foot_l models/bandit/foot.mesh 0 -1.56 0 on=shin_l
+part arm_r models/bandit/arm_r.mesh 1 1.34 0 on=chest
+part fore_r models/bandit/fore_r.mesh 0 -1.22 0 on=arm_r
+part thigh_r models/bandit/thigh.mesh 0.46 -0.1 0 on=hips
+part shin_r models/bandit/shin.mesh 0 -1.7 0 on=thigh_r
+part foot_r models/bandit/foot.mesh 0 -1.56 0 on=shin_r
+part tail models/bandit/tail.mesh 0 0.05 -0.52 on=hips
+part scarf models/bandit/scarf.mesh 0.25 1.52 -0.5 on=chest
+
+moves models/hero.figure

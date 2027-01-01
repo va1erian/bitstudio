@@ -20,6 +20,7 @@ fn __play_figures() {
         for (figure: mut Figure) {
             // One that was not drawn yet begins with its first tick.
             if !figure.still && figure.plays as u16 == figure.__played {
+                if figure.__since < 255 { figure.__since += 1; }
                 let moves = __movement_of(figure.figure, figure.plays);
                 let length = __POSE_ENDS[__MOVE_LAST[moves]];
                 figure.tick += 1;
@@ -36,6 +37,20 @@ fn __begin_movements() {
     if __HAS_FIGURES {
         for (figure: mut Figure) {
             figure.tick = __tick_of(figure.plays, figure.__played, figure.tick);
+            // Another figure has other parts, so nothing comes over from those of the last one.
+            let is_new = figure.__played == __NONE || figure.__left_of != figure.figure;
+            if is_new { figure.__left = __NONE; }
+            figure.__left_of = figure.figure;
+            if figure.glide > 0 && figure.plays as u16 != figure.__played {
+                figure.__left = if is_new { __NONE } else {
+                    __shown_near(
+                        figure.figure, figure.__played as movement, figure.__was_at,
+                        figure.glide, figure.__left, figure.__since,
+                    )
+                };
+                figure.__since = 0;
+            }
+            figure.__was_at = figure.tick;
             figure.__played = figure.plays as u16;
             // What was changed was of the figure that it had.
             if figure.__changed_of != figure.figure { figure.__changed = 0; }
@@ -63,29 +78,97 @@ fn __lacks(what: figure, plays: movement) -> bool {
     __FIGURE_MOVES[(what as u16) * __MOVEMENTS + plays as u16] == __NONE
 }
 
-// Where the stances are of what a figure shows at a tick of its movement.
-fn __stances_of(what: figure, plays: movement, tick: u16) -> u16 {
-    let moves = __movement_of(what, plays);
+// The pose that a movement has come to at a tick.
+fn __pose_of(moves: u16, tick: u16) -> u16 {
     let last = __MOVE_LAST[moves];
     let mut pose = __MOVE_FIRST[moves];
     while pose < last && tick >= __POSE_ENDS[pose] { pose += 1; }
-    __POSE_STANCES[pose]
+    pose
 }
+
+// The stances that the figure at hand is on its way to, and how far it is, of 4096. While it
+// comes over from another movement, that one goes on: from `to` it is `more` on its way to `on`.
+//
+// Turns are mixed number by number, which moves each point in a straight line. So what meets
+// at a joint still does halfway, and no root has to be drawn.
+struct __Glide { to: u16, by: i32, on: u16, more: i32 }
+let mut __glide = __Glide {};
+
+// The stances that a figure comes from, and sets `__glide` to where it goes.
+fn __glide_from(
+    what: figure, plays: movement, tick: u16, glide: u8, left: u16, since: u8,
+) -> u16 {
+    __glide.by = 0;
+    __glide.more = 0;
+    let moves = __movement_of(what, plays);
+    let pose = __pose_of(moves, tick);
+    let own = __POSE_STANCES[pose];
+    // Nowhere else, so that who asks finds a stance there in any case.
+    __glide.to = own;
+    __glide.on = own;
+    if glide == 0 { return own; }
+    let first = __MOVE_FIRST[moves];
+    let last = pose == __MOVE_LAST[moves];
+    if !(last && __MOVE_ONCE[moves]) {
+        let begins = if pose == first { 0 } else { __POSE_ENDS[pose - 1] };
+        __glide.to = __POSE_STANCES[if last { first } else { pose + 1 }];
+        __glide.on = __glide.to;
+        // A program may have set a tick that the movement does not have.
+        let gone = (tick - begins) as i32 * 4096 / (__POSE_ENDS[pose] - begins) as i32;
+        __glide.by = gone.min(4096);
+    }
+    if left == __NONE || since >= glide { return own; }
+    let by = (since as i32 + 1) * 4096 / (glide as i32 + 1);
+    __glide.to = own;
+    __glide.more = __glide.by * by >> 12;
+    __glide.by = by;
+    left
+}
+
+// The stances that are nearest to what a figure showed, which may have been between some.
+fn __shown_near(
+    what: figure, plays: movement, tick: u16, glide: u8, left: u16, since: u8,
+) -> u16 {
+    let from = __glide_from(what, plays, tick, glide, left, since);
+    let to = __glide.by - __glide.more;
+    if __glide.more > to && __glide.more > 4096 - __glide.by { return __glide.on; }
+    if to > 4096 - __glide.by { __glide.to } else { from }
+}
+
+// Where a part is that has the first of these places and goes to the second one, and on.
+fn __place_between(from: u16, to: u16, on: u16) -> vec {
+    let mut at = __part_place(from);
+    if __glide.by != 0 && from != to {
+        at += (__part_place(to) - at) * (__glide.by as fix * 0.000244140625);
+    }
+    if __glide.more != 0 && to != on {
+        at += (__part_place(on) - __part_place(to)) * (__glide.more as fix * 0.000244140625);
+    }
+    at
+}
+
+fn __part_place(at: u16) -> vec { vec(__PLACE_X[at], __PLACE_Y[at], __PLACE_Z[at]) }
 
 fn __draw_figures() {
     if __HAS_FIGURES {
         for (who: Entity, pos: Pos, turn: Turn, figure: Figure) {
             __draw_figure(
                 figure.figure, pos.at, turn.yaw, turn.pitch, turn.roll, figure.size, figure.tint,
-                __stances_of(figure.figure, figure.plays, figure.tick), who, figure.__changed,
-                figure.__farther,
+                __glide_from(
+                    figure.figure, figure.plays, figure.tick, figure.glide, figure.__left,
+                    figure.__since,
+                ),
+                who, figure.__changed, figure.__farther,
             );
         }
         for (who: Entity, pos: Pos, figure: Figure, !Turn) {
             __draw_figure(
                 figure.figure, pos.at, 0, 0, 0, figure.size, figure.tint,
-                __stances_of(figure.figure, figure.plays, figure.tick), who, figure.__changed,
-                figure.__farther,
+                __glide_from(
+                    figure.figure, figure.plays, figure.tick, figure.glide, figure.__left,
+                    figure.__since,
+                ),
+                who, figure.__changed, figure.__farther,
             );
         }
     }
@@ -116,14 +199,22 @@ fn __draw_figure(
             light = __both_tints(tint, __worn_tint[at]);
         }
         if turn != __NONE && shown != __NONE {
-            let from = __STANCE_PLACE[stances + part - first];
-            let way = vec(__PLACE_X[from], __PLACE_Y[from], __PLACE_Z[from]);
+            let from = stances + part - first;
+            let to = __kept_stance(from, __glide.to + part - first);
+            let on = __kept_stance(to, __glide.on + part - first);
+            let way = __place_between(__STANCE_PLACE[from], __STANCE_PLACE[to], __STANCE_PLACE[on]);
             if glows { __send_glow(); }
-            __draw_part(shown as mesh, turn, place + __along_figure(way), light);
+            __draw_part(
+                shown as mesh, turn, __STANCE_TURN[to], __STANCE_TURN[on],
+                place + __along_figure(way), light,
+            );
         }
     }
     if is_sized { __shine(); }
 }
+
+// A part that is left out at the end of the way stays as it is until then.
+fn __kept_stance(from: u16, to: u16) -> u16 { if __STANCE_TURN[to] == __NONE { from } else { to } }
 
 fn __see_figure() {
     __seen.xx = __seen_part(0, 0);
@@ -143,17 +234,42 @@ fn __seen_part(row: u16, column: u16) -> i32 {
     seen
 }
 
-// What the camera sees of the figure times the turn of a part, which has this number.
-fn __draw_part(what: mesh, turn: u16, place: vec, tint: color) {
-    let xx = __TURN_XX[turn] as i32;
-    let xy = __TURN_XY[turn] as i32;
-    let xz = __TURN_XZ[turn] as i32;
-    let yx = __TURN_YX[turn] as i32;
-    let yy = __TURN_YY[turn] as i32;
-    let yz = __TURN_YZ[turn] as i32;
-    let zx = __TURN_ZX[turn] as i32;
-    let zy = __TURN_ZY[turn] as i32;
-    let zz = __TURN_ZZ[turn] as i32;
+// What the camera sees of the figure times the turn of a part, which has this number, or is
+// on its way to the others.
+fn __draw_part(what: mesh, turn: u16, to: u16, on: u16, place: vec, tint: color) {
+    let mut xx = __TURN_XX[turn] as i32;
+    let mut xy = __TURN_XY[turn] as i32;
+    let mut xz = __TURN_XZ[turn] as i32;
+    let mut yx = __TURN_YX[turn] as i32;
+    let mut yy = __TURN_YY[turn] as i32;
+    let mut yz = __TURN_YZ[turn] as i32;
+    let mut zx = __TURN_ZX[turn] as i32;
+    let mut zy = __TURN_ZY[turn] as i32;
+    let mut zz = __TURN_ZZ[turn] as i32;
+    if to != turn {
+        let by = __glide.by;
+        xx += (__TURN_XX[to] as i32 - xx) * by >> 12;
+        xy += (__TURN_XY[to] as i32 - xy) * by >> 12;
+        xz += (__TURN_XZ[to] as i32 - xz) * by >> 12;
+        yx += (__TURN_YX[to] as i32 - yx) * by >> 12;
+        yy += (__TURN_YY[to] as i32 - yy) * by >> 12;
+        yz += (__TURN_YZ[to] as i32 - yz) * by >> 12;
+        zx += (__TURN_ZX[to] as i32 - zx) * by >> 12;
+        zy += (__TURN_ZY[to] as i32 - zy) * by >> 12;
+        zz += (__TURN_ZZ[to] as i32 - zz) * by >> 12;
+    }
+    if __glide.more != 0 && on != to {
+        let more = __glide.more;
+        xx += (__TURN_XX[on] as i32 - __TURN_XX[to] as i32) * more >> 12;
+        xy += (__TURN_XY[on] as i32 - __TURN_XY[to] as i32) * more >> 12;
+        xz += (__TURN_XZ[on] as i32 - __TURN_XZ[to] as i32) * more >> 12;
+        yx += (__TURN_YX[on] as i32 - __TURN_YX[to] as i32) * more >> 12;
+        yy += (__TURN_YY[on] as i32 - __TURN_YY[to] as i32) * more >> 12;
+        yz += (__TURN_YZ[on] as i32 - __TURN_YZ[to] as i32) * more >> 12;
+        zx += (__TURN_ZX[on] as i32 - __TURN_ZX[to] as i32) * more >> 12;
+        zy += (__TURN_ZY[on] as i32 - __TURN_ZY[to] as i32) * more >> 12;
+        zz += (__TURN_ZZ[on] as i32 - __TURN_ZZ[to] as i32) * more >> 12;
+    }
     hal::transform(
         ((__seen.xx * xx + __seen.xy * yx + __seen.xz * zx) >> 12) as i16,
         ((__seen.xx * xy + __seen.xy * yy + __seen.xz * zy) >> 12) as i16,
@@ -200,13 +316,15 @@ fn __space_part(who: Entity, name: u8) -> vec {
     let part = __part_named(what, name);
     if part == __NONE { return at; }
     let tick = __tick_of(who[Figure].plays, who[Figure].__played, who[Figure].tick);
-    let stance = __stances_of(what, who[Figure].plays, tick) + part;
-    if __STANCE_TURN[stance] == __NONE { return at; }
-    let from = __STANCE_PLACE[stance];
-    let size = __held_size(who[Figure].size);
-    let way = vec(
-        __PLACE_X[from] * size.x, __PLACE_Y[from] * size.y, __PLACE_Z[from] * size.z,
+    let stance = part + __glide_from(
+        what, who[Figure].plays, tick, who[Figure].glide, who[Figure].__left, who[Figure].__since,
     );
+    if __STANCE_TURN[stance] == __NONE { return at; }
+    let to = __kept_stance(stance, __glide.to + part);
+    let on = __kept_stance(to, __glide.on + part);
+    let place = __place_between(__STANCE_PLACE[stance], __STANCE_PLACE[to], __STANCE_PLACE[on]);
+    let size = __held_size(who[Figure].size);
+    let way = vec(place.x * size.x, place.y * size.y, place.z * size.z);
     if !who.has(Turn) { return at + way; }
     __turn_by(who[Turn].yaw, who[Turn].pitch, who[Turn].roll);
     at + vec(__turned_row(0, way), __turned_row(3, way), __turned_row(6, way))

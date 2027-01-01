@@ -1,0 +1,389 @@
+// A mission from a number: two floors of eight rooms, put together as docs/undergrounds/missions.md
+// says. The study of the rules is tools/undergrounds_art/missions.py, and this does the same.
+//
+// The rooms of a floor lie on a grid of 4 by 3. Sides are counted from the north to the right, and
+// a set of them is a byte with a bit for each.
+
+let ACROSS: u16 = 4;
+let CELLS: u16 = 12;
+let FLOORS: u16 = 2;
+let ROOMS: u16 = 24;
+let SIDES: u16 = 4;
+let NOWHERE: u16 = 99;
+
+enum Role { Nothing, Up, Down, Job, Fight, Crossing, Riddle, Store, Hearth }
+
+struct Mission {
+    number: i32,
+    // How many floors were tried until two were good.
+    tries: u16,
+}
+let mut mission = Mission {};
+
+// The first room of each floor, the last, and the one with its key.
+let mut entry: [u8; FLOORS] = [0; FLOORS];
+let mut end: [u8; FLOORS] = [0; FLOORS];
+let mut key_at: [u8; FLOORS] = [0; FLOORS];
+let mut roles: [Role; ROOMS] = [Role::Nothing; ROOMS];
+// The sides of a room with a way, before the Turn (with that through the lock) and after.
+let mut before: [u8; ROOMS] = [0; ROOMS];
+let mut after: [u8; ROOMS] = [0; ROOMS];
+// The side of a room that has the lock, and those with a shutter: opened from here, or from beyond.
+let mut locked: [u8; ROOMS] = [0; ROOMS];
+let mut bolted: [u8; ROOMS] = [0; ROOMS];
+let mut barred: [u8; ROOMS] = [0; ROOMS];
+
+// ---- The floor that is being made ----
+
+let mut path: [u8; 6] = [0; 6];
+let mut path_len: u16 = 0;
+// How deep a room is, twice, as those beside the way are half a step deeper; or none.
+let mut depth: [u8; CELLS] = [0; CELLS];
+let NO_ROOM: u8 = 255;
+
+// The ways that `search` walks, and the way that it has found.
+let mut maze: [u8; CELLS] = [0; CELLS];
+let mut came: [u8; CELLS] = [0; CELLS];
+let mut line: [u8; CELLS] = [0; CELLS];
+let mut trail: [u8; CELLS] = [0; CELLS];
+let mut trail_len: u16 = 0;
+
+// The rooms from the entry to the key and on to the end, of both floors: by their place in `roles`.
+let MOST_INWARD: u16 = 48;
+let mut inward: [u8; MOST_INWARD] = [0; MOST_INWARD];
+let mut inward_len: u16 = 0;
+
+fn beside(cell: u16, side: u16) -> u16 {
+    let x = cell % ACROSS;
+    match side {
+        0 => if cell + ACROSS < CELLS { cell + ACROSS } else { NOWHERE },
+        1 => if x + 1 < ACROSS { cell + 1 } else { NOWHERE },
+        2 => if cell >= ACROSS { cell - ACROSS } else { NOWHERE },
+        _ => if x > 0 { cell - 1 } else { NOWHERE },
+    }
+}
+
+fn bit(side: u16) -> u8 { 1 << (side as u8) }
+
+fn opposite(side: u16) -> u16 { (side + 2) & 3 }
+
+// The side of a room on which another one beside it is.
+fn side_to(cell: u16, other: u16) -> u16 {
+    for side in 0..SIDES { if beside(cell, side) == other { return side; } }
+    0
+}
+
+// A new mission, always the same for the same number.
+fn make_mission(number: i32) {
+    mission.number = number;
+    mission.tries = 0;
+    seed_random(number);
+    loop {
+        inward_len = 0;
+        let start = seeded_random(ACROSS);
+        if make_floor(0, start) && make_floor(1, end[0] as u16) { break; }
+    }
+    furnish();
+    deal_rooms();
+}
+
+fn make_floor(floor: u16, start: u16) -> bool {
+    let kept = inward_len;
+    for try in 0..200 {
+        mission.tries += 1;
+        inward_len = kept;
+        if walk_in(start) && add_rooms(floor) && lock_way(floor) && add_shutters(floor) && plan_turn(floor) { return true; }
+    }
+    false
+}
+
+// A way of five or six rooms that crosses none of its own.
+fn walk_in(start: u16) -> bool {
+    for cell in 0..CELLS { depth[cell] = NO_ROOM; }
+    let wanted = 5 + seeded_random(2);
+    path[0] = start as u8;
+    depth[start] = 0;
+    path_len = 1;
+    while path_len < wanted {
+        let at = path[path_len - 1] as u16;
+        let next = free_beside(at);
+        if next == NOWHERE { return false; }
+        depth[next] = (path_len * 2) as u8;
+        path[path_len] = next as u8;
+        path_len += 1;
+    }
+    true
+}
+
+// One of the places around a room that are free.
+fn free_beside(at: u16) -> u16 {
+    let mut free: u16 = 0;
+    for side in 0..SIDES { if has_room(beside(at, side)) { free += 1; } }
+    if free == 0 { return NOWHERE; }
+    let mut n = seeded_random(free);
+    for side in 0..SIDES {
+        let other = beside(at, side);
+        if has_room(other) {
+            if n == 0 { return other; }
+            n -= 1;
+        }
+    }
+    NOWHERE
+}
+
+fn has_room(cell: u16) -> bool { cell != NOWHERE && depth[cell] == NO_ROOM }
+
+// Rooms beside the way until there are eight, none behind the last one.
+fn add_rooms(floor: u16) -> bool {
+    let first = floor * CELLS;
+    for cell in 0..CELLS {
+        before[first + cell] = 0;
+        after[first + cell] = 0;
+        locked[first + cell] = 0;
+        bolted[first + cell] = 0;
+        barred[first + cell] = 0;
+        roles[first + cell] = Role::Nothing;
+    }
+    for n in 1..path_len { join(first, path[n - 1] as u16, path[n] as u16); }
+    let last = path[path_len - 1] as u16;
+    let mut rooms = path_len;
+    while rooms < 8 {
+        let mut chances: u16 = 0;
+        for at in 0..CELLS { chances += free_sides(at, last); }
+        if chances == 0 { return false; }
+        let mut n = seeded_random(chances);
+        for at in 0..CELLS {
+            let sides = free_sides(at, last);
+            if n < sides {
+                let new = free_beside(at);
+                depth[new] = depth[at] + 1;
+                join(first, at, new);
+                break;
+            }
+            n -= sides;
+        }
+        rooms += 1;
+    }
+    entry[floor] = path[0];
+    end[floor] = last as u8;
+    for cell in 0..CELLS { if depth[cell] != NO_ROOM { roles[first + cell] = Role::Store; } }
+    true
+}
+
+// How many places are free around a room, or none if nothing may be added to it.
+fn free_sides(at: u16, last: u16) -> u16 {
+    if depth[at] == NO_ROOM || at == last { return 0; }
+    let mut free: u16 = 0;
+    for side in 0..SIDES { if has_room(beside(at, side)) { free += 1; } }
+    free
+}
+
+fn join(first: u16, one: u16, other: u16) {
+    let side = side_to(one, other);
+    before[first + one] |= bit(side);
+    before[first + other] |= bit(opposite(side));
+}
+
+// A lock on the way, and its key in a room beside it that one gets to before.
+fn lock_way(floor: u16) -> bool {
+    let first = floor * CELLS;
+    let mut chances: u16 = 0;
+    for n in 2..path_len { for at in 0..CELLS { if holds_key(at, n) { chances += 1; } } }
+    if chances == 0 { return false; }
+    let mut chosen = seeded_random(chances);
+    for n in 2..path_len {
+        for at in 0..CELLS {
+            if holds_key(at, n) {
+                if chosen == 0 {
+                    let one = path[n - 1] as u16;
+                    let side = side_to(one, path[n] as u16);
+                    key_at[floor] = at as u8;
+                    locked[first + one] = bit(side);
+                    locked[first + path[n] as u16] = bit(opposite(side));
+                    return true;
+                }
+                chosen -= 1;
+            }
+        }
+    }
+    false
+}
+
+// Whether a room is beside the way, and before the place `n` on it.
+fn holds_key(at: u16, n: u16) -> bool {
+    depth[at] != NO_ROOM && depth[at] & 1 == 1 && (depth[at] as u16) < n * 2
+}
+
+// Up to two shutters, from a deeper room back to an earlier one beside it.
+fn add_shutters(floor: u16) -> bool {
+    let first = floor * CELLS;
+    let mut made: u16 = 0;
+    for turn in 0..2 {
+        let mut chances: u16 = 0;
+        for at in 0..CELLS { for side in 0..SIDES { if shuts(first, at, side) { chances += 1; } } }
+        if chances == 0 { break; }
+        let mut chosen = seeded_random(chances);
+        for at in 0..CELLS {
+            for side in 0..SIDES {
+                if shuts(first, at, side) {
+                    if chosen == 0 {
+                        bolted[first + at] |= bit(side);
+                        barred[first + beside(at, side)] |= bit(opposite(side));
+                        made += 1;
+                    }
+                    // Goes on below 0 to a number that is never reached.
+                    chosen -= 1;
+                }
+            }
+        }
+    }
+    made > 0
+}
+
+fn shuts(first: u16, at: u16, side: u16) -> bool {
+    let other = beside(at, side);
+    other != NOWHERE && depth[at] != NO_ROOM && depth[other] != NO_ROOM && depth[at] >= depth[other] + 3
+        && (before[first + at] | bolted[first + at]) & bit(side) == 0
+}
+
+// ---- Finding a way ----
+
+// The shortest way through `maze` between two rooms, into `trail`.
+fn search(from: u16, to: u16) -> bool {
+    for cell in 0..CELLS { came[cell] = NO_ROOM; }
+    came[from] = from as u8;
+    line[0] = from as u8;
+    let mut waiting: u16 = 1;
+    let mut next: u16 = 0;
+    while next < waiting {
+        let at = line[next] as u16;
+        next += 1;
+        if at == to { break; }
+        for side in 0..SIDES {
+            if maze[at] & bit(side) != 0 {
+                let other = beside(at, side);
+                if came[other] == NO_ROOM {
+                    came[other] = at as u8;
+                    line[waiting] = other as u8;
+                    waiting += 1;
+                }
+            }
+        }
+    }
+    trail_len = 0;
+    if came[to] == NO_ROOM { return false; }
+    // Backwards first, to know how long it is.
+    let mut at = to;
+    trail_len = 1;
+    while at != from { at = came[at] as u16; trail_len += 1; }
+    at = to;
+    for n in 0..trail_len {
+        trail[trail_len - 1 - n] = at as u8;
+        at = came[at] as u16;
+    }
+    true
+}
+
+// Whether one gets from a room to all others.
+fn joined(from: u16) -> bool {
+    // A search for a place without a room walks everywhere.
+    let mut empty: u16 = 0;
+    while depth[empty] != NO_ROOM { empty += 1; }
+    search(from, empty);
+    for cell in 0..CELLS { if depth[cell] != NO_ROOM && came[cell] == NO_ROOM { return false; } }
+    true
+}
+
+fn note_inward(first: u16, from: u16) {
+    for n in from..trail_len {
+        if inward_len < MOST_INWARD { inward[inward_len] = first as u8 + trail[n]; inward_len += 1; }
+    }
+}
+
+// ---- The Turn, which is worked out at once ----
+
+// Two of the ways that one came by fall shut, shutters and lock open, and up to two walls. Of all pairs that cut
+// off no room, the one is taken that makes the most new doors on the way out.
+fn plan_turn(floor: u16) -> bool {
+    let first = floor * CELLS;
+    let start = path[0] as u16;
+    let last = path[path_len - 1] as u16;
+    for cell in 0..CELLS { maze[cell] = before[first + cell] & !locked[first + cell]; }
+    if !search(start, key_at[floor] as u16) { return false; }
+    note_inward(first, 0);
+    for cell in 0..CELLS { maze[cell] = before[first + cell]; }
+    if !search(key_at[floor] as u16, last) { return false; }
+    note_inward(first, 1);
+    for cell in 0..CELLS { after[first + cell] = before[first + cell] | bolted[first + cell] | barred[first + cell]; }
+    open_walls(first);
+    let mut most: u16 = 0;
+    let mut best_one: u16 = 0;
+    let mut best_other: u16 = 0;
+    for one in 1..path_len - 1 {
+        for other in one + 1..path_len {
+            let fresh = new_doors(first, one, other, start, last);
+            if fresh > most { most = fresh; best_one = one; best_other = other; }
+        }
+    }
+    if most == 0 { return false; }
+    shut(first, best_one);
+    shut(first, best_other);
+    true
+}
+
+// Up to two walls between rooms that are there become doors.
+fn open_walls(first: u16) {
+    for turn in 0..2 {
+        let mut chances: u16 = 0;
+        // Each wall once, from its south or its west.
+        for at in 0..CELLS { for side in 0..SIDES / 2 { if is_wall(first, at, side) { chances += 1; } } }
+        if chances == 0 { return; }
+        let mut chosen = seeded_random(chances);
+        for at in 0..CELLS {
+            for side in 0..SIDES / 2 {
+                if is_wall(first, at, side) {
+                    if chosen == 0 {
+                        after[first + at] |= bit(side);
+                        after[first + beside(at, side)] |= bit(opposite(side));
+                    }
+                    chosen -= 1;
+                }
+            }
+        }
+    }
+}
+
+fn is_wall(first: u16, at: u16, side: u16) -> bool {
+    let other = beside(at, side);
+    other != NOWHERE && depth[at] != NO_ROOM && depth[other] != NO_ROOM && after[first + at] & bit(side) == 0
+}
+
+// How many doors of the way out are new if two ways of the path fall shut; 0 if they may not.
+fn new_doors(first: u16, one: u16, other: u16, start: u16, last: u16) -> u16 {
+    for cell in 0..CELLS { maze[cell] = after[first + cell]; }
+    cut(one);
+    cut(other);
+    if !search(last, start) || trail_len < 3 || trail_len > 7 { return 0; }
+    let mut fresh: u16 = 0;
+    for n in 1..trail_len {
+        let at = trail[n - 1] as u16;
+        if before[first + at] & bit(side_to(at, trail[n] as u16)) == 0 { fresh += 1; }
+    }
+    if fresh > 0 && joined(start) { fresh } else { 0 }
+}
+
+fn cut(n: u16) {
+    let from = path[n - 1] as u16;
+    let to = path[n] as u16;
+    let side = side_to(from, to);
+    maze[from] &= !bit(side);
+    maze[to] &= !bit(opposite(side));
+}
+
+fn shut(first: u16, n: u16) {
+    let from = path[n - 1] as u16;
+    let to = path[n] as u16;
+    let side = side_to(from, to);
+    after[first + from] &= !bit(side);
+    after[first + to] &= !bit(opposite(side));
+}

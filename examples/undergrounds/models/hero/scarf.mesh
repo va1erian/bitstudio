@@ -1,0 +1,32 @@
+smooth 40
+point p0 0.27 -1.4 0
+point p1 0.17 0.05 0
+point p2 -0.17 0.05 0
+point p3 0.17 0.05 -0.08
+point p4 0.27 -1.4 -0.08
+point p5 -0.17 0.05 -0.08
+point p6 0.12 -1.72 0
+point p7 0.12 -1.72 -0.08
+point p8 0 -1.46 0
+point p9 0 -1.46 -0.08
+point p10 -0.14 -1.78 0
+point p11 -0.14 -1.78 -0.08
+point p12 -0.27 -1.42 0
+point p13 -0.27 -1.42 -0.08
+face p0:#1a8286 p1:#1a8286 p2:#1f999e
+face p3:#1a8286 p4:#1a8286 p5:#1f999e
+face p6:#1a8286 p0:#1a8286 p2:#1f999e
+face p4:#1a8286 p7:#1a8286 p5:#1f999e
+face p8:#1a8286 p6:#1a8286 p2:#1f999e
+face p7:#1a8286 p9:#1a8286 p5:#1f999e
+face p10:#1a8286 p8:#1a8286 p2:#1f999e
+face p9:#1a8286 p11:#1a8286 p5:#1f999e
+face p12:#1f999e p10:#1a8286 p2:#1f999e
+face p11:#1a8286 p13:#1f999e p5:#1f999e
+face p1:#156b6f p3:#156b6f p5:#156b6f p2:#156b6f
+face p0:#156b6f p4:#156b6f p3:#156b6f p1:#156b6f
+face p6:#156b6f p7:#156b6f p4:#156b6f p0:#156b6f
+face p8:#156b6f p9:#156b6f p7:#156b6f p6:#156b6f
+face p10:#156b6f p11:#156b6f p9:#156b6f p8:#156b6f
+face p12:#156b6f p13:#156b6f p11:#156b6f p10:#156b6f
+face p2:#156b6f p5:#156b6f p13:#156b6f p12:#156b6f

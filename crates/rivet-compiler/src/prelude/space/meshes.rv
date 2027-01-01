@@ -159,14 +159,14 @@ fn __space_draw(what: mesh, at: vec, yaw: u16, pitch: u16, roll: u16, tint: colo
 fn __draw_mesh(
     what: mesh, at: vec, yaw: u16, pitch: u16, roll: u16, tint: color, behind: fix,
 ) {
-    if __SHOWS_HALF && __unseen { return; }
+    if __SHOWS_HALF && !__shows { return; }
     __open_eyes();
     let place = __seen_place(at);
     if __is_out(place, __REACHES[what as u16]) { return; }
     __turn_by(yaw, pitch, roll);
     if __lamps != 0 { __lamps_on(what, at); }
     // In quarters of a unit.
-    __show_turned(what, place, tint, (behind.clamp(0.0, 15.0) * 4.0) as u16, false);
+    __show_turned(what, place, tint, (behind.clamp(0.0, 15.0) * 4.0) as u16);
 }
 
 // The same for one that may have another size.
@@ -185,19 +185,19 @@ fn __draw_model(
     let glows = __lamps != 0 && __find_glow(at);
     __take_size(held, glows);
     if glows { __send_glow(); }
-    __show_turned(what, place, tint, (behind.clamp(0.0, 15.0) * 4.0) as u16, false);
+    __show_turned(what, place, tint, (behind.clamp(0.0, 15.0) * 4.0) as u16);
     __shine();
 }
 
 // Draws a mesh with the turn in `__turned`, where the camera sees its place.
-fn __show_turned(what: mesh, place: vec, tint: color, behind: u16, mirrored: bool) {
+fn __show_turned(what: mesh, place: vec, tint: color, behind: u16) {
     hal::transform(
         __seen_turn(0, 0), __seen_turn(0, 1), __seen_turn(0, 2),
         __seen_turn(3, 0), __seen_turn(3, 1), __seen_turn(3, 2),
         __seen_turn(6, 0), __seen_turn(6, 1), __seen_turn(6, 2),
         place.x, place.y, place.z,
     );
-    hal::mesh(what, tint, behind, mirrored as u8);
+    hal::mesh(what, tint, behind, 0 as u8);
 }
 
 // `space.board`: a picture that stands on a place and faces the camera.
@@ -215,7 +215,7 @@ fn __dim() {
 
 // Its mesh is 4 units high, which are `size` then.
 fn __board(what: texture, frame: u8, at: vec, size: fix, tint: color) {
-    if __SHOWS_HALF && __unseen { return; }
+    if __SHOWS_HALF && !__shows { return; }
     let first = what as u16;
     let count = __FRAMES[first];
     if count == 0 { return; }

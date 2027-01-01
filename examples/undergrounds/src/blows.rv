@@ -1,0 +1,182 @@
+// Strike beats grab, grab beats guard, guard beats strike. The table is in docs/undergrounds/gameplay.md.
+
+let HURTS: [i16; Act] = [Strike | Second: 4, Push: 8, Stoke: 20, Throw: 6, _: 0];
+let WALL_HURTS: i16 = 8;
+// How far a blow and two arms reach, from middle to middle.
+let REACH: fix = 6.0;
+let ARMS: fix = 5.2;
+// How high over the floor somebody is held, and how long it takes to heave them up there from where they stood.
+let HELD_HIGH: fix = 6.7;
+let HELD_AT: fix = 2.9;
+let HEAVES: i16 = 16;
+// How long somebody can be held who does not struggle.
+let HOLD_LASTS: i16 = 170;
+// How often one has to struggle to get loose.
+let STRUGGLES: u8 = 5;
+let mut struggled: u8 = 0;
+
+// Nobody can be hit who steps aside, lies down or flies.
+fn is_out_of_reach(who: Entity) -> bool {
+    match who[Body].act {
+        Act::Step => who[Body].t <= STEP_SAFE,
+        Act::Fly | Act::Down | Act::Fall | Act::Rise => true,
+        _ => who[Body].life <= 0,
+    }
+}
+
+// Whether something is in front of somebody, and near.
+fn is_before(who: Entity, at: vec, reach: fix) -> bool {
+    let off = flat(at - who[Pos].at);
+    let far = off.length();
+    far < reach && (far < 1.0 || off.normal().dot(forward(who)) > 0.35)
+}
+
+fn faces(who: Entity, other: Entity) -> bool { flat(other[Pos].at - who[Pos].at).dot(forward(who)) > 0.0 }
+
+fn is_striking(act: Act) -> bool { act == Act::Strike || act == Act::Second || act == Act::Push }
+
+fn blow(by: Entity) {
+    let mut met = false;
+    for (other: Entity, pos: Pos, body: Body) {
+        if body.foe != by[Body].foe && !is_out_of_reach(other) && is_before(by, pos.at, REACH + body.size - 1.0) {
+            strike(by, other);
+            met = true;
+        }
+    }
+    if by == hero && !strike_things(by[Body].act == Act::Stoke) && !met { play(MISSED); }
+    by[Body].twice = false;
+}
+
+fn strike(by: Entity, other: Entity) {
+    let act = by[Body].act;
+    let off = flat(other[Pos].at - by[Pos].at).normal();
+    let was = other[Body].act;
+    if was == Act::Guard && act != Act::Stoke && faces(other, by) {
+        by[Body].late = 20;
+        by[Body].push = -off * 0.3;
+        other[Body].twice = true;
+        hit_with(STOPPED, other);
+        return;
+    }
+    if is_striking(was) && is_striking(act) && other[Body].t >= -6 && other[Body].t < HITS[was] {
+        clash(by, -off);
+        clash(other, off);
+        hit_with(STOPPED, other);
+        return;
+    }
+    let hurts = HURTS[act] * if by[Body].twice { 2 } else { 1 } * if by[Body].foe { 2 } else { 1 };
+    if other.has(Slime) && act != Act::Stoke { grow(other, off); hit_with(SPLAT, other); return; }
+    if act == Act::Stoke { other[Body].burns = 120; }
+    hurt(other, hurts, Act::Hurt);
+    other[Body].push = off * if act == Act::Push || act == Act::Stoke { 1.2 } else { 0.25 };
+    other[Body].face = (-off).yaw();
+    hit_with(HIT, other);
+}
+
+fn clash(who: Entity, away: vec) {
+    begin(who, Act::Stand);
+    who[Body].push = away * 0.7;
+}
+
+fn hit_with(what: sound, other: Entity) {
+    freeze = 4;
+    other[Body].squashed = 6;
+    space.play(what, other[Pos].at, EARSHOT);
+    spark(other[Pos].at + vec(0.0, 4.0, 0.0));
+}
+
+// Takes some of somebody's life, and says what they do about it.
+fn hurt(who: Entity, much: i16, act: Act) {
+    let_go(who);
+    who[Body].life -= much;
+    who[Body].squashed = 6;
+    if who == hero { was_hurt(much); }
+    if who[Body].life <= 0 && act == Act::Hurt { begin(who, Act::Down); } else { begin(who, act); }
+}
+
+// ---- Holding and throwing ----
+
+fn grab(by: Entity) {
+    let mut whom: Entity = none;
+    let mut nearest: fix = 100.0;
+    for (other: Entity, pos: Pos, body: Body) {
+        let far = flat(pos.at - by[Pos].at).length();
+        if body.foe != by[Body].foe && far < nearest && !is_out_of_reach(other) && is_before(by, pos.at, ARMS + body.size - 1.0) {
+            whom = other;
+            nearest = far;
+        }
+    }
+    if whom == none { return; }
+    let act = whom[Body].act;
+    // A blow that is on its way will land on whoever comes with open arms.
+    if is_striking(act) && whom[Body].t > -8 && whom[Body].t <= HITS[act] { return; }
+    if act == Act::Grab && whom[Body].t > -8 && whom[Body].t <= HITS[act] {
+        let off = flat(whom[Pos].at - by[Pos].at).normal();
+        clash(by, -off);
+        clash(whom, off);
+        return;
+    }
+    hold(by, whom);
+}
+
+fn hold(by: Entity, whom: Entity) {
+    let_go(whom);
+    begin(by, Act::Keep);
+    begin(whom, Act::Held);
+    by[Body].holds = whom;
+    whom[Body].held_by = by;
+    struggled = 0;
+    space.play(GRABBED, whom[Pos].at, EARSHOT);
+}
+
+// Opens the hands of somebody, and those that hold them.
+fn let_go(who: Entity) {
+    let holds = who[Body].holds;
+    who[Body].holds = none;
+    if holds != none && holds.alive() {
+        if holds.has(Body) {
+            holds[Body].held_by = none;
+            holds[Pos].at.y = 0.0;
+            if holds[Body].act == Act::Held { begin(holds, Act::Stand); }
+        } else {
+            drop_thing(holds);
+        }
+    }
+    let by = who[Body].held_by;
+    who[Body].held_by = none;
+    if by != none && by.alive() {
+        by[Body].holds = none;
+        if by[Body].act == Act::Keep || by[Body].act == Act::Throw { begin(by, Act::Stand); }
+    }
+}
+
+fn keep_hold(by: Entity) {
+    let whom = by[Body].holds;
+    if whom == none || !whom.alive() { begin(by, Act::Stand); return; }
+    carry_overhead(by, whom);
+    if by[Body].t > HOLD_LASTS || (whom == hero && struggled >= STRUGGLES) {
+        let off = forward(by);
+        let_go(whom);
+        clash(by, -off);
+        clash(whom, off);
+        // Whoever was too weak has to see to it for a moment.
+        begin(by, Act::Hurt);
+    }
+}
+
+// Up in an arc, and across both hands.
+fn carry_overhead(by: Entity, whom: Entity) {
+    let up = (by[Body].t as fix / HEAVES as fix).min(1.0);
+    let ahead = stepped(by[Pos].at, forward(by) * (HELD_AT * (1.0 - up)));
+    whom[Pos].at = vec(ahead.x, HELD_HIGH * up * (2.0 - up), ahead.z);
+    whom[Body].face = by[Body].face + 16384;
+}
+
+fn release(by: Entity) {
+    let what = by[Body].holds;
+    by[Body].holds = none;
+    if what == none || !what.alive() { return; }
+    space.play(THROWN, by[Pos].at, EARSHOT);
+    let heavy = what.has(Body) && what[Body].size > 1.4;
+    send(what, by, forward(by), if heavy { 0.42 } else { 0.62 });
+}

@@ -1,0 +1,14 @@
+// The buttons of a PlayStation: which one does what, and its picture in gfx/keys.png.
+
+fn strikes() -> bool { pad.pressed.c }
+fn kindles() -> bool { pad.pressed.b }
+
+let KEY_ACTS: u16 = 5;
+let KEY_STRIKES: u16 = 6;
+let KEY_KINDLES: u16 = 7;
+let KEY_WATCHES: u16 = 8;
+let KEY_GUARDS: u16 = 9;
+
+let BUTTON_START: text = "Press start";
+let BUTTON_SIGN: text = "Cross: sign";
+let BUTTON_NUMBER: text = "Left and right change it, with L1 or R1 by a hundred. Up and down: the other contract.";

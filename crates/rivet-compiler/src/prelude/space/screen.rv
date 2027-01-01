@@ -16,7 +16,7 @@ fn __stage(s: stage) {
 
 // `screen.draw`: a frame of a texture with its corner at a pixel, as large as it is.
 fn __sprite(what: texture, frame: u8, x: i16, y: i16, tint: color) {
-    if __SHOWS_HALF && __unseen { return; }
+    if __SHOWS_HALF && !__shows { return; }
     let first = what as u16;
     let count = __FRAMES[first];
     if count == 0 { return; }
@@ -29,7 +29,7 @@ fn __sprite(what: texture, frame: u8, x: i16, y: i16, tint: color) {
 
 // `screen.text`: a text with its corner at a pixel.
 fn __screen_text(x: i16, y: i16, t: text) {
-    if __SHOWS_HALF && __unseen { return; }
+    if __SHOWS_HALF && !__shows { return; }
     let mut at = x;
     for i in 0..__text_len(t) {
         hal::letter(__text_at(t, i), at, y);
@@ -40,7 +40,7 @@ fn __screen_text(x: i16, y: i16, t: text) {
 // `screen.number`: a number with room for `digits`, padded with 0. A `-` takes the
 // place of the first.
 fn __screen_number(x: i16, y: i16, value: i32, digits: i16) {
-    if __SHOWS_HALF && __unseen { return; }
+    if __SHOWS_HALF && !__shows { return; }
     // Its digits lose their signs one by one, as the lowest number has no opposite.
     let mut rest = value;
     let mut at = x + digits * 8;
@@ -58,7 +58,7 @@ fn __screen_number(x: i16, y: i16, value: i32, digits: i16) {
 fn __screen_write_letter(x: i16, y: i16, code: u8) -> i16 {
     let known = code.clamp(32, 127);
     let letter = known - 32;
-    if !(__SHOWS_HALF && __unseen) { hal::letter(known, x - __LEFTS[letter] as i16, y); }
+    if !(__SHOWS_HALF && !__shows) { hal::letter(known, x - __LEFTS[letter] as i16, y); }
     x + __WIDTHS[letter] as i16
 }
 

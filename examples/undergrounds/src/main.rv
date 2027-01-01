@@ -1,0 +1,80 @@
+// Emberfall Undergrounds: a mercenary fetches back what others have lost in the cellars under Emberfall.
+// This is the first contract, from the desk to the receipt. What it is to become is in docs/undergrounds.
+//
+// A round of the game is written out in `below`. Everything else is called from there, so that the order in
+// which things happen can be read in one place.
+
+enum Mode { Title, Desk, Below, Map, Receipt }
+
+struct Game {
+    mode: Mode,
+    // For how long the mode has lasted, in rounds. It stays at the end of its range.
+    ticks: u16,
+    // How light the picture is, up to BRIGHT, and what it is on its way to.
+    light: u16 = 0,
+    wanted: u16 = 0,
+}
+let mut game = Game {};
+
+on start {
+    space.lens(LENS);
+    recall();
+    enter(Mode::Title);
+}
+
+fn enter(mode: Mode) {
+    game.mode = mode;
+    game.ticks = 0;
+    game.wanted = BRIGHT;
+}
+
+system round {
+    if game.ticks < 60000 { game.ticks += 1; }
+    if game.light != game.wanted {
+        game.light = if game.light < game.wanted { game.light + 1 } else { game.light - 1 };
+    }
+    match game.mode {
+        Mode::Title => title(),
+        Mode::Desk => desk(),
+        Mode::Below => below(),
+        Mode::Map => look_at_map(),
+        Mode::Receipt => receipt(),
+    }
+}
+
+// Rooms, people and things, 60 times a second.
+fn below() {
+    shine();
+    if freeze > 0 {
+        // A blow stops everybody for a moment, so that one sees it.
+        freeze -= 1;
+        hold_figures(freeze > 0);
+    } else if passage.ticks > 0 {
+        pass_on();
+    } else if scene.on {
+        carry_along();
+    } else {
+        run_mission();
+    }
+    follow();
+    hide_frame();
+    draw_effects();
+    draw_signs();
+}
+
+fn run_mission() {
+    if pad.pressed.select || pad.pressed.start { open_map(); return; }
+    tally.ticks += 1;
+    guide_hero();
+    guide_foes();
+    move_bodies();
+    move_things();
+    crumble();
+    look_for_stairs();
+    if scene.on { return; }
+    look_at_doors();
+    // Whoever is through a door has left the Warden behind.
+    if passage.ticks > 0 { return; }
+    knock();
+    walk_warden();
+}

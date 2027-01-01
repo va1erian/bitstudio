@@ -1,0 +1,74 @@
+// The receipt, which is the reward. It is printed line by line, and ends with a stamp.
+
+let STAMP = texture("gfx/stamp.png");
+// How long a line takes to be printed.
+let PRINTS: u16 = 24;
+let ITEMS: u16 = 7;
+let LINES: u16 = ITEMS + 2;
+
+let THINGS: [text; ITEMS] = [
+    "Time below, minutes", "Coins found", "Jars, broken", "Persons sent home", "Persons put down holes",
+    "Holes tried by oneself", "Lamps left burning",
+];
+
+fn receipt() {
+    picture_of(DESK_LEFT, DESK_RIGHT);
+    if game.ticks == 1 { settle_accounts(); }
+    // Wide enough for the stamp to have a place of its own.
+    paper(24, 16, 240, 208, PAPER);
+    ink(36, 24, "RECEIPT", INK);
+    let from = ink(100, 24, "No. ", OLD_INK);
+    ink_number(from, 24, mission.number, OLD_INK);
+    ink_lines(36, 40, 164, if tally.done { "One clock, brought back. It goes." } else { "No clock. It is still down there, and it still goes." }, if tally.done { INK } else { RED_INK });
+    let printed = game.ticks / PRINTS;
+    for n in 0..ITEMS {
+        if n + 2 < printed {
+            let y = 70 + n as i16 * 14;
+            ink(36, y, THINGS[n], INK);
+            ink_number(184, y, amount(n) as i32, INK);
+        }
+        if game.ticks == (n + 3) * PRINTS { play(PRINTS_LINE); }
+    }
+    if printed > LINES {
+        ink_lines(36, 172, 164, remark(), RED_INK);
+        if tally.done { screen.draw(STAMP, 0, 204, 156, color(255, 255, 255)); }
+    }
+    if game.ticks == (LINES + 1) * PRINTS { play(STAMPS); }
+    if unsaved { outlined(8, 226, "Not saved: is there a memory card?", WHITE); }
+    if game.ticks > 30 && (pad.pressed.a || pad.pressed.start) {
+        // The first press prints the rest at once.
+        if printed <= LINES { game.ticks = (LINES + 1) * PRINTS - 1; } else { play(PAPER_TURNS); play_music(OFFICE); enter(Mode::Desk); }
+    }
+}
+
+fn settle_accounts() {
+    if tally.done {
+        lamps_left = (lamps_left + row.count as i16).min(9999);
+        if free { free_number = (free_number % MOST_NUMBER) + 1; }
+        brought_back = true;
+    }
+    keep_office();
+}
+
+fn amount(line: u16) -> i16 {
+    match line {
+        0 => (tally.ticks / 3600) as i16 + 1,
+        1 => tally.coins,
+        2 => tally.jars,
+        3 => tally.sent_off,
+        4 => tally.pits,
+        5 => tally.fallen,
+        _ => row.count as i16,
+    }
+}
+
+// Mister Vail reads every line, and has something to say about one.
+fn remark() -> text {
+    if !tally.done { return "The contract stays open. So does the soup kitchen."; }
+    if tally.caught > 0 { return "A stove has complained about you. In person."; }
+    if tally.pits > 2 { return "Those in the holes are well. They ask for a rope."; }
+    if tally.jars > 5 { return "Somebody will want those jars back, too."; }
+    if row.count == 0 { return "It was dark, he says. It still is."; }
+    if tally.hurt == 0 { return "Not a scratch. I had a form for that."; }
+    "Tam says it was always slow. Well done."
+}

@@ -1,0 +1,56 @@
+// The rooms as letters: made by tools/undergrounds_game/cellars.py from plans.py, which says
+// what each letter is.
+
+let WIDE: i16 = 17;
+let HIGH: i16 = 13;
+
+enum Plan { Up, Down, Job, FightPit, FightFire, FightBarrels, FightLedge, CrossCracks, CrossCells, CrossBridges, RiddleWeights, RiddleWall, Store, Hearth }
+
+let UP_ROOM = level("levels/up.level");
+let DOWN_ROOM = level("levels/down.level");
+let JOB_ROOM = level("levels/job.level");
+let FIGHT_PIT_ROOM = level("levels/fight_pit.level");
+let FIGHT_FIRE_ROOM = level("levels/fight_fire.level");
+let FIGHT_BARRELS_ROOM = level("levels/fight_barrels.level");
+let FIGHT_LEDGE_ROOM = level("levels/fight_ledge.level");
+let CROSS_CRACKS_ROOM = level("levels/cross_cracks.level");
+let CROSS_CELLS_ROOM = level("levels/cross_cells.level");
+let CROSS_BRIDGES_ROOM = level("levels/cross_bridges.level");
+let RIDDLE_WEIGHTS_ROOM = level("levels/riddle_weights.level");
+let RIDDLE_WALL_ROOM = level("levels/riddle_wall.level");
+let STORE_ROOM = level("levels/store.level");
+let HEARTH_ROOM = level("levels/hearth.level");
+
+let ROOM_LEVELS: [level; Plan] = [
+    Up: UP_ROOM,
+    Down: DOWN_ROOM,
+    Job: JOB_ROOM,
+    FightPit: FIGHT_PIT_ROOM,
+    FightFire: FIGHT_FIRE_ROOM,
+    FightBarrels: FIGHT_BARRELS_ROOM,
+    FightLedge: FIGHT_LEDGE_ROOM,
+    CrossCracks: CROSS_CRACKS_ROOM,
+    CrossCells: CROSS_CELLS_ROOM,
+    CrossBridges: CROSS_BRIDGES_ROOM,
+    RiddleWeights: RIDDLE_WEIGHTS_ROOM,
+    RiddleWall: RIDDLE_WALL_ROOM,
+    Store: STORE_ROOM,
+    Hearth: HEARTH_ROOM,
+];
+
+let LETTERS: [text; Plan] = [
+    Up: "##################x..........UUU.##...............##...............##.F.............##...............##...............##...............##...............##.....h.........##.o...h......j..##.oo...........x##################",
+    Down: "##################x.............o##...............##..P.........P..##......DDD......##......DDD......##......DDD......##...............##%..............##..P.........P..##.j.........%%jj##x..............##################",
+    Job: "##################x..o.......o..x##...............##...............##...P..TCT..P...##x.............x##...f...S...f...##...............##.hh.........%..##.hh.P.....P.%..##...............##o.............j##################",
+    FightPit: "##################o.............x##...............##...P.......P...##......:::......##......:::......##..f...:::...f..##......:::......##...............##...P...f...P...##%.............%##o............jj##################",
+    FightFire: "##################x..j.......j..x##...............##..P..F......P..##.......f.......##...............##....f.....f....##...............##.h.............##.hhP.......P%..##...............##x.............x##################",
+    FightBarrels: "##################xo...........ox##...............##.....P...P.....##...f.......f...##...............##...............##...............##.......f.......##.%...P...P...h.##.%...........h.##oo...........oj##################",
+    FightLedge: "##################x....:...:.....##.....:...:.....##..f..:...:..f..##.........::....##...............##.......f.......##...............##....::.........##.....:...:.....##..j..:...:..o..##x....:...:....o##################",
+    CrossCracks: "##################::::::...::::::##::::::...::::::##:::::::c:::::::##:::::::c:::::::##...:::...:::...##...ccc.F.ccc...##...:::...:::...##:::::::c:::::::##:::::::c:::::::##::::::...::::::##::::::...::::::##################",
+    CrossCells: "##################...............##.:::::...:::::.##.:...:...:...:.##.:.$.c...c.j.:.##.:...:.f.:...:.##.....:...:.....##.:...:.f.:...:.##.:.j.c...c.$.:.##.:...:...:...:.##.:::::...:::::.##...............##################",
+    CrossBridges: "##################...............##....f..........##:::::c:::c::...##:::::c:::c::...##..:::c:::c::...##..:::c:::c:::..##..:::c:::c:::..##..:::c:::c:::::##...::c:::c:::::##..........f....##.j............$##################",
+    RiddleWeights: "##################xL.........WkW.##...........WGW.##...............##..1.........1..##...............##...............##...............##%..............##%.o....o.......##............jhx##x............h.##################",
+    RiddleWall: "##################.k.W........L.x##...W...........##WHHW...........##...............##...............##...............##...............##...........P...##..P........h...##......o...hh...##xj..o.........x##################",
+    Store: "##################xx$j.......j$xx##...............##.o...........e.##......$.$......##...............##.......F.......##...............##.j...........j.##.hh............##xhh..........%x##oo.e........%oo##################",
+    Hearth: "##################x.L.........L.x##...............##...............##.......p.......##...............##...............##...............##...............##.x...........o.##.............%.##xx..........%%x##################",
+];

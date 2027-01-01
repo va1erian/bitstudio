@@ -1,0 +1,115 @@
+smooth 90
+point p0 0.072 3.6 0.18
+point p1 0.036 3.384 0.828
+point p2 0.565 3.384 0.663
+point p3 0.22 3.6 0.132
+point p4 0.892 3.384 0.231
+point p5 0.312 3.6 0.006
+point p6 0.892 3.384 -0.303
+point p7 0.312 3.6 -0.15
+point p8 0.565 3.384 -0.735
+point p9 0.22 3.6 -0.276
+point p10 0.036 3.384 -0.9
+point p11 0.072 3.6 -0.324
+point p12 -0.493 3.384 -0.735
+point p13 -0.076 3.6 -0.276
+point p14 -0.82 3.384 -0.303
+point p15 -0.168 3.6 -0.15
+point p16 -0.82 3.384 0.231
+point p17 -0.168 3.6 0.006
+point p18 -0.493 3.384 0.663
+point p19 -0.076 3.6 0.132
+point p20 0 2.808 1.584
+point p21 0.995 2.808 1.281
+point p22 1.609 2.808 0.489
+point p23 1.609 2.808 -0.489
+point p24 0.995 2.808 -1.281
+point p25 0 2.808 -1.584
+point p26 -0.995 2.808 -1.281
+point p27 -1.609 2.808 -0.489
+point p28 -1.609 2.808 0.489
+point p29 -0.995 2.808 1.281
+point p30 0 1.944 2.088
+point p31 1.312 1.944 1.689
+point p32 2.123 1.944 0.645
+point p33 2.123 1.944 -0.645
+point p34 1.312 1.944 -1.689
+point p35 0 1.944 -2.088
+point p36 -1.312 1.944 -1.689
+point p37 -2.123 1.944 -0.645
+point p38 -2.123 1.944 0.645
+point p39 -1.312 1.944 1.689
+point p40 0 0.864 2.52
+point p41 1.587 0.864 2.039
+point p42 2.568 0.864 0.779
+point p43 2.568 0.864 -0.779
+point p44 1.587 0.864 -2.039
+point p45 0 0.864 -2.52
+point p46 -1.587 0.864 -2.039
+point p47 -2.568 0.864 -0.779
+point p48 -2.568 0.864 0.779
+point p49 -1.587 0.864 2.039
+point p50 0 0.072 2.664
+point p51 1.672 0.072 2.155
+point p52 2.705 0.072 0.823
+point p53 2.705 0.072 -0.823
+point p54 1.672 0.072 -2.155
+point p55 0 0.072 -2.664
+point p56 -1.672 0.072 -2.155
+point p57 -2.705 0.072 -0.823
+point p58 -2.705 0.072 0.823
+point p59 -1.672 0.072 2.155
+face p0:#73ff8a p1:#6bff81 p2:#6bff81 p3:#73ff8a mix=half
+face p3:#73ff8a p2:#6bff81 p4:#6bff81 p5:#73ff8a mix=half
+face p5:#73ff8a p4:#6bff81 p6:#6bff81 p7:#73ff8a mix=half
+face p7:#73ff8a p6:#6bff81 p8:#6bff81 p9:#73ff8a mix=half
+face p9:#73ff8a p8:#6bff81 p10:#6bff81 p11:#73ff8a mix=half
+face p11:#73ff8a p10:#6bff81 p12:#6bff81 p13:#73ff8a mix=half
+face p13:#73ff8a p12:#6bff81 p14:#6bff81 p15:#73ff8a mix=half
+face p15:#73ff8a p14:#6bff81 p16:#6bff81 p17:#73ff8a mix=half
+face p17:#73ff8a p16:#6bff81 p18:#6bff81 p19:#73ff8a mix=half
+face p19:#73ff8a p18:#6bff81 p1:#6bff81 p0:#73ff8a mix=half
+face p1:#6bff81 p20:#58ff6a p21:#58ff6a p2:#6bff81 mix=half
+face p2:#6bff81 p21:#58ff6a p22:#58ff6a p4:#6bff81 mix=half
+face p4:#6bff81 p22:#58ff6a p23:#58ff6a p6:#6bff81 mix=half
+face p6:#6bff81 p23:#58ff6a p24:#58ff6a p8:#6bff81 mix=half
+face p8:#6bff81 p24:#58ff6a p25:#58ff6a p10:#6bff81 mix=half
+face p10:#6bff81 p25:#58ff6a p26:#58ff6a p12:#6bff81 mix=half
+face p12:#6bff81 p26:#58ff6a p27:#58ff6a p14:#6bff81 mix=half
+face p14:#6bff81 p27:#58ff6a p28:#58ff6a p16:#6bff81 mix=half
+face p16:#6bff81 p28:#58ff6a p29:#58ff6a p18:#6bff81 mix=half
+face p18:#6bff81 p29:#58ff6a p20:#58ff6a p1:#6bff81 mix=half
+face p20:#58ff6a p30:#49df57 p31:#49df57 p21:#58ff6a mix=half
+face p21:#58ff6a p31:#49df57 p32:#49df57 p22:#58ff6a mix=half
+face p22:#58ff6a p32:#49df57 p33:#49df57 p23:#58ff6a mix=half
+face p23:#58ff6a p33:#49df57 p34:#49df57 p24:#58ff6a mix=half
+face p24:#58ff6a p34:#49df57 p35:#49df57 p25:#58ff6a mix=half
+face p25:#58ff6a p35:#49df57 p36:#49df57 p26:#58ff6a mix=half
+face p26:#58ff6a p36:#49df57 p37:#49df57 p27:#58ff6a mix=half
+face p27:#58ff6a p37:#49df57 p38:#49df57 p28:#58ff6a mix=half
+face p28:#58ff6a p38:#49df57 p39:#49df57 p29:#58ff6a mix=half
+face p29:#58ff6a p39:#49df57 p30:#49df57 p20:#58ff6a mix=half
+face p30:#49df57 p40:#3dbc49 p41:#3dbc49 p31:#49df57 mix=half
+face p31:#49df57 p41:#3dbc49 p42:#3dbc49 p32:#49df57 mix=half
+face p32:#49df57 p42:#3dbc49 p43:#3dbc49 p33:#49df57 mix=half
+face p33:#49df57 p43:#3dbc49 p44:#3dbc49 p34:#49df57 mix=half
+face p34:#49df57 p44:#3dbc49 p45:#3dbc49 p35:#49df57 mix=half
+face p35:#49df57 p45:#3dbc49 p46:#3dbc49 p36:#49df57 mix=half
+face p36:#49df57 p46:#3dbc49 p47:#3dbc49 p37:#49df57 mix=half
+face p37:#49df57 p47:#3dbc49 p48:#3dbc49 p38:#49df57 mix=half
+face p38:#49df57 p48:#3dbc49 p49:#3dbc49 p39:#49df57 mix=half
+face p39:#49df57 p49:#3dbc49 p40:#3dbc49 p30:#49df57 mix=half
+face p40:#3dbc49 p50:#26752e p51:#26752e p41:#3dbc49 mix=half
+face p41:#3dbc49 p51:#26752e p52:#26752e p42:#3dbc49 mix=half
+face p42:#3dbc49 p52:#26752e p53:#26752e p43:#3dbc49 mix=half
+face p43:#3dbc49 p53:#26752e p54:#26752e p44:#3dbc49 mix=half
+face p44:#3dbc49 p54:#26752e p55:#26752e p45:#3dbc49 mix=half
+face p45:#3dbc49 p55:#26752e p56:#26752e p46:#3dbc49 mix=half
+face p46:#3dbc49 p56:#26752e p57:#26752e p47:#3dbc49 mix=half
+face p47:#3dbc49 p57:#26752e p58:#26752e p48:#3dbc49 mix=half
+face p48:#3dbc49 p58:#26752e p59:#26752e p49:#3dbc49 mix=half
+face p49:#3dbc49 p59:#26752e p50:#26752e p40:#3dbc49 mix=half
+face p0:#73ff8a p3:#73ff8a p5:#73ff8a p7:#73ff8a mix=half
+face p0:#73ff8a p7:#73ff8a p9:#73ff8a p11:#73ff8a mix=half
+face p0:#73ff8a p11:#73ff8a p13:#73ff8a p15:#73ff8a mix=half
+face p0:#73ff8a p15:#73ff8a p17:#73ff8a p19:#73ff8a mix=half

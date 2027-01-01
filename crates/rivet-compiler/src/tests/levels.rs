@@ -107,6 +107,25 @@ put crate 0 0 5 behind=1.5\nput crate 300 0 5\nput ramp 0 0 5 hidden\nput room 0
 }
 
 #[test]
+fn a_mesh_is_another_one_far_away() {
+    let level = "mesh crate crate.mesh beyond 20 ramp.mesh\nmesh room room.mesh
+put crate 0 0 5\nput crate 0 0 20\nput crate 0 0 21";
+    for (from, wanted) in [
+        ("0.0", vec![0, 0, 1]),
+        ("2.0", vec![0, 0, 0]),
+        ("10.0", vec![0, 0]),
+    ] {
+        let source = format!("on start {{ space.open(L); camera.at.z = {from}; }}");
+        let recorder = ran(level, &source, 1);
+        let drawn: Vec<i32> = calls(&recorder, HalOp::Mesh).iter().map(|c| c[0]).collect();
+        assert_eq!(drawn, wanted, "from {from}");
+    }
+    // One that no other line names is there all the same, and goes with the level.
+    let program = try_compile(level, "on start { space.open(L); }").expect("it is right");
+    assert_eq!(program.assets.space.meshes.len(), 3);
+}
+
+#[test]
 fn a_level_does_not_look_like_the_one_before() {
     let source = "let NONE = level(\"empty.level\");
         on start { space.open(L); space.open(NONE); }";

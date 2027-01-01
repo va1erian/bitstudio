@@ -1,0 +1,60 @@
+texture cellar_floor gfx/cellar_floor.png
+texture cellar_wall gfx/cellar_wall.png
+point p0 2 4.5 10
+point p1 2 4.5 6
+point p2 2 -4.5 6
+point p3 2 -4.5 10
+point p4 6 4.5 10
+point p5 6 4.5 6
+point p6 10 4.5 10
+point p7 10 4.5 6
+point p8 6 -4.5 6
+point p9 10 -4.5 6
+point p10 10 4.5 2
+point p11 10 -4.5 2
+point p12 -6 4.5 -2
+point p13 -10 4.5 -2
+point p14 -10 -4.5 -2
+point p15 -6 -4.5 -2
+point p16 -2 4.5 -2
+point p17 -2 -4.5 -2
+point p18 2 4.5 -2
+point p19 2 -4.5 -2
+point p20 6 4.5 -2
+point p21 6 -4.5 -2
+point p22 10 4.5 -2
+point p23 10 -4.5 -2
+point p24 -6 4.5 -6
+point p25 -10 4.5 -6
+point p26 -2 4.5 -6
+point p27 2 4.5 -6
+point p28 6 4.5 -6
+point p29 10 4.5 -6
+point p30 -6 4.5 -10
+point p31 -10 4.5 -10
+point p32 -2 4.5 -10
+point p33 2 4.5 -10
+point p34 6 4.5 -10
+point p35 10 4.5 -10
+face p0:0,0:#9e9e9e p1:23,0:#9e9e9e p2:23,37:#000000 p3:0,37:#000000 texture=cellar_wall
+face p0:36,9:#ebebeb p4:47,9:#ebebeb p5:47,26:#ebebeb p1:36,26:#ebebeb texture=cellar_floor
+face p4:12,9:#ebebeb p6:35,9:#858585 p7:35,26:#858585 p5:12,26:#ebebeb texture=cellar_floor
+face p1:0,0:#9e9e9e p5:23,0:#9e9e9e p8:23,37:#000000 p2:0,37:#000000 texture=cellar_wall
+face p5:0,0:#9e9e9e p7:23,0:#9e9e9e p9:23,37:#000000 p8:0,37:#000000 texture=cellar_wall
+face p7:0,0:#9e9e9e p10:23,0:#9e9e9e p11:23,37:#000000 p9:0,37:#000000 texture=cellar_wall
+face p12:0,0:#9e9e9e p13:23,0:#9e9e9e p14:23,37:#000000 p15:0,37:#000000 texture=cellar_wall
+face p16:0,0:#9e9e9e p12:23,0:#9e9e9e p15:23,37:#000000 p17:0,37:#000000 texture=cellar_wall
+face p18:0,0:#9e9e9e p16:23,0:#9e9e9e p17:23,37:#000000 p19:0,37:#000000 texture=cellar_wall
+face p20:0,0:#9e9e9e p18:23,0:#9e9e9e p19:23,37:#000000 p21:0,37:#000000 texture=cellar_wall
+face p22:0,0:#9e9e9e p20:23,0:#9e9e9e p21:23,37:#000000 p23:0,37:#000000 texture=cellar_wall
+face p10:0,0:#9e9e9e p22:23,0:#9e9e9e p23:23,37:#000000 p11:0,37:#000000 texture=cellar_wall
+face p13:12,27:#ebebeb p12:35,27:#ebebeb p24:35,35:#ebebeb p25:12,35:#ebebeb texture=cellar_floor
+face p12:36,27:#ebebeb p16:47,27:#ebebeb p26:47,35:#ebebeb p24:36,35:#ebebeb texture=cellar_floor
+face p16:12,27:#ebebeb p18:35,27:#ebebeb p27:35,35:#ebebeb p26:12,35:#ebebeb texture=cellar_floor
+face p18:36,27:#ebebeb p20:47,27:#ebebeb p28:47,35:#ebebeb p27:36,35:#ebebeb texture=cellar_floor
+face p20:12,27:#ebebeb p22:35,27:#858585 p29:35,35:#858585 p28:12,35:#ebebeb texture=cellar_floor
+face p25:12,9:#ebebeb p24:35,9:#ebebeb p30:35,26:#858585 p31:12,26:#858585 texture=cellar_floor
+face p24:36,9:#ebebeb p26:47,9:#ebebeb p32:47,26:#858585 p30:36,26:#858585 texture=cellar_floor
+face p26:12,9:#ebebeb p27:35,9:#ebebeb p33:35,26:#858585 p32:12,26:#858585 texture=cellar_floor
+face p27:36,9:#ebebeb p28:47,9:#ebebeb p34:47,26:#858585 p33:36,26:#858585 texture=cellar_floor
+face p28:12,9:#ebebeb p29:35,9:#858585 p35:35,26:#707070 p34:12,26:#858585 texture=cellar_floor

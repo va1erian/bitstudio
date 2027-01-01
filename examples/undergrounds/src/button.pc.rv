@@ -1,0 +1,14 @@
+// The buttons on a keyboard: which one does what, and its picture in gfx/keys.png.
+
+fn strikes() -> bool { pad.pressed.b }
+fn kindles() -> bool { pad.pressed.c }
+
+let KEY_ACTS: u16 = 0;
+let KEY_STRIKES: u16 = 1;
+let KEY_KINDLES: u16 = 2;
+let KEY_WATCHES: u16 = 3;
+let KEY_GUARDS: u16 = 4;
+
+let BUTTON_START: text = "Press Enter";
+let BUTTON_SIGN: text = "Z: sign";
+let BUTTON_NUMBER: text = "Left and right change it, with Q or E by a hundred. Up and down: the other contract.";

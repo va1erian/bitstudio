@@ -1,0 +1,243 @@
+// What lies around: to lift and to throw, to eat, to take along.
+
+enum Kind { Barrel, Jar, Coin, Bread, Soup, Key, Clock }
+enum State { Rests, Held, Flies, Falls }
+
+struct Thing {
+    kind: Kind,
+    // Its number among the marks of the room, for what is not there again the next time.
+    mark: u8,
+    state: State,
+    t: i16,
+}
+// A slab that sinks under a weight.
+struct Plate { down: bool }
+
+let BARREL = mesh("models/barrel.mesh");
+let JAR = mesh("models/jar.mesh");
+let KEY = mesh("models/key.mesh");
+let CLOCK = mesh("models/clock.mesh");
+let BREAD = mesh("models/bread.mesh");
+let SLAB = mesh("models/loose.mesh");
+let PLATE = mesh("models/plate.mesh");
+let PLATE_DOWN = mesh("models/plate_down.mesh");
+let COIN = texture("gfx/coin.png", 16, 16);
+
+// How far away something can be that one takes.
+let AT_HAND: fix = 5.4;
+// How high things are held, above the head.
+let OVERHEAD: fix = 6.9;
+let MEAL: i16 = 15;
+
+struct Goal {
+    // Where the clock is: its room, and its place there. It is never lost.
+    room: u16,
+    at: vec,
+    found: bool,
+}
+let mut goal = Goal {};
+
+fn is_solid(kind: Kind) -> bool { kind == Kind::Barrel || kind == Kind::Clock || kind == Kind::Jar }
+
+fn put_thing(kind: Kind, at: vec, mark: u8) -> Entity {
+    let e = spawn(Pos { at: at }, Turn { yaw: 32768 }, Thing { kind: kind, mark: mark, state: State::Rests }, Native { room: here.room });
+    if e == none { return none; }
+    match kind {
+        Kind::Barrel => e.add(Model { mesh: BARREL }),
+        Kind::Jar => e.add(Model { mesh: JAR }),
+        Kind::Key => e.add(Model { mesh: KEY }),
+        Kind::Clock => e.add(Model { mesh: CLOCK }),
+        Kind::Bread => e.add(Model { mesh: BREAD }),
+        Kind::Coin => { e.add(Board { texture: COIN, size: 2.0 }); e[Pos].at.y = 0.6; }
+        // The pot is a part of the room.
+        Kind::Soup => {}
+    }
+    e
+}
+
+fn move_things() {
+    for (e: Entity, thing: mut Thing, pos: mut Pos) {
+        thing.t += 1;
+        match thing.state {
+            State::Rests => {
+                if thing.kind != Kind::Soup && is_pit(pos.at) { fall_in(e); }
+                if (thing.kind == Kind::Coin || thing.kind == Kind::Key) && are_near(pos.at, hero[Pos].at, 3.0) { pick_up(e); }
+            }
+            State::Falls => {
+                pos.at.y -= 0.3;
+                if thing.t > 30 { lost_below(e); }
+            }
+            _ => {}
+        }
+    }
+    move_flights();
+    for (board: mut Board, thing: Thing) { board.frame = (screen.ticks / 8 % 4) as u8; }
+    for (turn: mut Turn, thing: Thing) { if thing.kind == Kind::Key { turn.yaw += 400; } }
+    carry_along();
+    weigh();
+}
+
+// What is in somebody's hands is above their head.
+fn carry_along() {
+    for (body: Body, pos: Pos, turn: Turn) {
+        let what = body.holds;
+        if what != none && what.alive() && what.has(Thing) {
+            what[Pos].at = pos.at + vec(0.0, OVERHEAD, 0.0);
+            what[Turn].yaw = turn.yaw;
+        }
+    }
+}
+
+// Whatever is needed comes back to the edge of the hole. All else is gone.
+fn lost_below(e: Entity) {
+    let kind = e[Thing].kind;
+    if kind == Kind::Clock || kind == Kind::Key {
+        e[Pos].at = safe_place;
+        e[Thing].state = State::Rests;
+        if kind == Kind::Clock { note_clock(safe_place); }
+        play(COMES_BACK);
+    } else {
+        e.despawn();
+    }
+}
+
+fn pick_up(e: Entity) {
+    if e[Thing].kind == Kind::Key {
+        play(GOT_KEY);
+        has_key[here.floor] = true;
+        say("The key. It was well hidden, for a key.");
+    } else {
+        play(GOT_COIN);
+        tally.coins += 1;
+    }
+    use_mark(e[Thing].mark);
+    e.despawn();
+}
+
+// ---- In the hands ----
+
+fn lift(e: Entity) {
+    e[Thing].state = State::Held;
+    hero[Body].holds = e;
+    begin(hero, Act::Lift);
+    space.play(LIFTED, e[Pos].at, EARSHOT);
+    if e[Thing].kind == Kind::Clock {
+        hero[Body].late = 24;
+        if !goal.found { goal.found = true; begin_scene(the_turn); }
+    }
+}
+
+// It stands where its holder is, a step ahead if there is room.
+fn drop_thing(e: Entity) {
+    let ahead = stepped_inside(hero[Pos].at, forward(hero) * 3.0);
+    e[Pos].at = if is_pit(ahead) { flat(hero[Pos].at) } else { flat(ahead) };
+    thing_lands(e, false);
+}
+
+// Jars break, and may have had something in them. Barrels and clocks are of better make.
+fn thing_lands(e: Entity, hard: bool) {
+    e[Thing].state = State::Rests;
+    e[Turn].yaw = 32768;
+    e[Pos].at.y = 0.0;
+    match e[Thing].kind {
+        Kind::Jar => { if hard { break_jar(e); } }
+        Kind::Clock => {
+            note_clock(e[Pos].at);
+            space.play(CHIMES, e[Pos].at, EARSHOT);
+        }
+        _ => {}
+    }
+}
+
+fn is_clock(e: Entity) -> bool { e != none && e.has(Thing) && e[Thing].kind == Kind::Clock }
+
+fn note_clock(at: vec) {
+    goal.room = here.room;
+    goal.at = flat(at - here.at);
+}
+
+fn break_jar(e: Entity) {
+    let at = e[Pos].at;
+    space.play(BREAKS, at, EARSHOT);
+    puff(at + vec(0.0, 1.5, 0.0));
+    tally.jars += 1;
+    use_mark(e[Thing].mark);
+    if (e[Thing].mark + here.room as u8) % 3 != 0 { lose_coin(at); }
+    e.despawn();
+}
+
+// A coin that somebody had with them. It is not a mark of the room, so it has no number.
+fn lose_coin(at: vec) { put_thing(Kind::Coin, flat(at), NO_MARK); }
+
+fn eat(e: Entity) {
+    play(EATS);
+    hero[Body].life = (hero[Body].life + MEAL).min(HEALTH);
+    use_mark(e[Thing].mark);
+    e.despawn();
+}
+
+// ---- What gives way ----
+
+// Whether a blow of the mercenary has met something that is not a foe.
+fn strike_things(stoked: bool) -> bool {
+    let mut met = false;
+    for (e: Entity, pos: Pos, thing: Thing) {
+        if thing.kind == Kind::Jar && thing.state == State::Rests && is_before(hero, pos.at, REACH) {
+            break_jar(e);
+            met = true;
+        }
+    }
+    if stoked {
+        for (pos: Pos, lamp: mut Lamp) {
+            if lamp.burns == Burns::Cold && is_before(hero, pos.at, REACH) {
+                lamp.burns = Burns::Lent;
+                lent[here.room] |= mark_bit(lamp.mark);
+                space.play(FLARES, pos.at, EARSHOT);
+                met = true;
+            }
+        }
+        if break_wall(hero[Pos].at + forward(hero) * 4.0) { met = true; }
+    }
+    strike_door() || met
+}
+
+// A wall with cracks gives way to something heavy, and to a stoked blow.
+fn break_wall(at: vec) -> bool {
+    if solved[here.room] || letter_at(at) != CRACKED_WALL { return false; }
+    solve_room();
+    space.play(BREAKS_WALL, at, EARSHOT);
+    shake(12);
+    for n in 0..4 { puff(at + vec((random(5) as fix) - 2.0, random(5) as fix, 0.0)); }
+    true
+}
+
+fn solve_room() {
+    solved[here.room] = true;
+    space.switch(here.handle, "gate", false);
+}
+
+// Two slabs that sink open a grate, and it stays open.
+fn weigh() {
+    let mut up: u8 = 0;
+    let mut plates: u8 = 0;
+    for (e: Entity, plate: mut Plate, pos: Pos, model: mut Model) {
+        let down = solved[here.room] || is_weighed(pos.at);
+        if down != plate.down { space.play(CLICKS, pos.at, EARSHOT); }
+        plate.down = down;
+        model.mesh = if down { PLATE_DOWN } else { PLATE };
+        plates += 1;
+        if !down { up += 1; }
+    }
+    if plates > 0 && up == 0 && !solved[here.room] {
+        solve_room();
+        play(OPENS);
+    }
+}
+
+fn is_weighed(at: vec) -> bool {
+    for (pos: Pos, thing: Thing) {
+        if thing.kind == Kind::Barrel && thing.state == State::Rests && are_near(pos.at, at, 2.6) { return true; }
+    }
+    for (pos: Pos, body: Body) { if on_feet(body.act) && are_near(pos.at, at, 2.2) { return true; } }
+    false
+}

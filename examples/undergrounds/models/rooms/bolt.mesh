@@ -1,0 +1,19 @@
+texture iron_near gfx/iron_near.png
+point p0 -4 8.6 -0.5
+point p1 0 8.6 -0.5
+point p2 0 0 -0.5
+point p3 -4 0 -0.5
+point p4 4 8.6 -0.5
+point p5 4 0 -0.5
+point p6 4 8.6 0.5
+point p7 0 8.6 0.5
+point p8 0 0 0.5
+point p9 4 0 0.5
+point p10 -4 8.6 0.5
+point p11 -4 0 0.5
+face p0:0,0:#ffffff p1:23,0:#ffffff p2:23,39:#999999 p3:0,39:#999999 texture=iron_near
+face p1:24,0:#ffffff p4:47,0:#ffffff p5:47,39:#999999 p2:24,39:#999999 texture=iron_near
+face p6:0,0:#ffffff p7:23,0:#ffffff p8:23,39:#999999 p9:0,39:#999999 texture=iron_near
+face p7:24,0:#ffffff p10:47,0:#ffffff p11:47,39:#999999 p8:24,39:#999999 texture=iron_near
+face p10:#666b85 p7:#666b85 p1:#666b85 p0:#666b85
+face p7:#666b85 p6:#666b85 p4:#666b85 p1:#666b85

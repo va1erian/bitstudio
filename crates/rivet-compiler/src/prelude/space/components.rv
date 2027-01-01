@@ -18,12 +18,17 @@ struct Model {
 
 // A model in parts at the `Pos` of an entity. Of its movements it `plays` one, and `tick`
 // says how far that is, in 60ths of a second. It stops there while it is `still`, and begins
-// anew when it plays another one, or when a program sets it to 0.
+// anew when it plays another one, or when a program sets it to 0. With a `glide` its parts go
+// from each pose to the next without a jump, and come over into another movement in so many
+// 60ths of a second.
 struct Figure {
     figure: figure, plays: movement, tick: u16, still: bool,
     tint: color = color(255, 255, 255), size: vec = vec(1.0, 1.0, 1.0),
-    // Which one was drawn last.
-    __played: u16 = __NONE,
+    glide: u8,
+    // Which one was drawn last, and how far it was.
+    __played: u16 = __NONE, __was_at: u16,
+    // The stances that it comes over from, for how long it has, and whose they are.
+    __left: u16 = __NONE, __since: u8, __left_of: figure,
     // A bit for each part of a figure that `parts.rv` has something else for, whose figure
     // that is, and how far any of it reaches.
     __changed: u16, __changed_of: figure, __farther: fix,
@@ -38,7 +43,7 @@ struct Board {
 // What the systems left is drawn after them.
 fn __draw() {
     __begin_movements();
-    if __SHOWS_HALF && __unseen { return; }
+    if __SHOWS_HALF && !__shows { return; }
     __draw_level();
     for (pos: Pos, turn: Turn, model: Model) {
         __draw_model(

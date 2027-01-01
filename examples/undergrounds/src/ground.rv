@@ -1,0 +1,110 @@
+// What is at a place of the room one is in: the plans say it, letter by letter.
+
+// A cell in units, and half of a room, with its walls and between them.
+let CELL: fix = 4.0;
+let OUT_X: fix = 34.0;
+let OUT_Z: fix = 26.0;
+let IN_X: fix = 30.0;
+let IN_Z: fix = 22.0;
+let ON_PLAN: u16 = 221;
+
+// The letters of the plans, as tools/undergrounds_game/plans.py has them.
+let WALL: u8 = 35;
+let PILLAR: u8 = 80;
+let PIT: u8 = 58;
+let CRACKED: u8 = 99;
+let WEAK: u8 = 104;
+let STAIR_DOWN: u8 = 68;
+let STAIR_UP: u8 = 85;
+let CRACKED_WALL: u8 = 72;
+
+struct Here {
+    // The room one is in: its floor, its place on it, and both together as in `roles`.
+    floor: u16,
+    cell: u16,
+    room: u16,
+    plan: Plan,
+    flipped: bool,
+    // The middle of the room in the world, and its number there.
+    at: vec,
+    handle: u8,
+}
+let mut here = Here {};
+
+// Where a room of a floor is in the world.
+fn middle_of(cell: u16) -> vec {
+    vec((cell % ACROSS) as fix * 68.0 - 102.0, 0.0, (cell / ACROSS) as fix * 52.0 - 52.0)
+}
+
+// The place on the plan, counted in letters, or none beside it.
+fn cell_at(at: vec) -> u16 {
+    let x = ((at.x - here.at.x + OUT_X) * 0.25) as i16;
+    let row = ((OUT_Z - at.z + here.at.z) * 0.25) as i16;
+    if x < 0 || x >= WIDE || row < 0 || row >= HIGH { return ON_PLAN; }
+    (row * WIDE + if here.flipped { WIDE - 1 - x } else { x }) as u16
+}
+
+fn letter_at(at: vec) -> u8 {
+    let cell = cell_at(at);
+    if cell == ON_PLAN { WALL } else { LETTERS[here.plan].at(cell as i16) }
+}
+
+// The middle of a place of the plan, on the floor.
+fn place_of(cell: u16) -> vec {
+    let column = cell as i16 % WIDE;
+    let x = if here.flipped { WIDE - 1 - column } else { column };
+    here.at + vec(x as fix * CELL - OUT_X + 2.0, 0.0, OUT_Z - 2.0 - (cell as i16 / WIDE) as fix * CELL)
+}
+
+// Whether one falls there.
+fn is_pit(at: vec) -> bool {
+    let cell = cell_at(at);
+    if cell == ON_PLAN { return false; }
+    match LETTERS[here.plan].at(cell as i16) {
+        PIT => true,
+        CRACKED => cracks[cell] >= FALLS,
+        WEAK => turned,
+        _ => false,
+    }
+}
+
+// Whether somebody who can think goes there. Slabs with cracks are for those who cannot.
+fn is_safe(at: vec) -> bool {
+    let letter = letter_at(at);
+    letter != PIT && letter != CRACKED && letter != STAIR_DOWN && !(letter == WEAK && turned)
+}
+
+// ---- Slabs with cracks ----
+
+// How long ago somebody stepped on a slab, or 0. It falls a moment later, and after some seconds another one is there:
+// a way that is lost for good would be a mistake of the floor and not of the player.
+let mut cracks: [u16; ON_PLAN] = [0; ON_PLAN];
+let FALLS: u16 = 34;
+let IS_BACK: u16 = 400;
+
+struct Slab { cell: u16 }
+
+fn crumble() {
+    for (slab: Slab, pos: mut Pos, model: mut Model) {
+        let since = cracks[slab.cell];
+        if since > 0 {
+            cracks[slab.cell] = if since == IS_BACK { 0 } else { since + 1 };
+            let place = place_of(slab.cell);
+            pos.at = if since < FALLS {
+                place + vec(if since & 4 == 0 { 0.12 } else { -0.12 }, -0.1, 0.0)
+            } else {
+                let fallen = (since - FALLS) as fix * 0.3;
+                place - vec(0.0, fallen.min(7.0), 0.0)
+            };
+            model.tint = if since < FALLS || since == IS_BACK { color(255, 255, 255) } else { color(90, 80, 90) };
+            if since == IS_BACK { pos.at = place; }
+            if since == 1 { space.play(CRUMBLE, place, EARSHOT); }
+            if since == FALLS { space.play(SLAB_FALLS, place, EARSHOT); }
+        }
+    }
+}
+
+fn step_on(at: vec) {
+    let cell = cell_at(at);
+    if cell != ON_PLAN && LETTERS[here.plan].at(cell as i16) == CRACKED && cracks[cell] == 0 { cracks[cell] = 1; }
+}

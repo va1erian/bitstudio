@@ -125,6 +125,13 @@ impl Around<'_> {
         if any & odd::FAR != 0 || all & (odd::NEAR | odd::AWAY) != 0 {
             return Vec::new();
         }
+        // The console looks for this only where something is odd. It would take longer to find
+        // out about all others than to draw those of them that are not seen.
+        let corners = whole.iter().map(|at| at.seen);
+        let is_odd = any & !odd::CLOSE != 0;
+        if is_odd && any & odd::NEAR == 0 && self.view.is_beside(corners) {
+            return Vec::new();
+        }
         if face.texture.is_some() && is_bent(&whole) {
             let pieces = pieces(whole, self.view, self.fog);
             return pieces

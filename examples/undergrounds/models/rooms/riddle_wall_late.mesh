@@ -1,0 +1,25 @@
+texture cellar_wall gfx/cellar_wall.png
+point p0 0 4.5 4
+point p1 4 4.5 4
+point p2 4 -4.5 4
+point p3 0 -4.5 4
+point p4 0 4.5 0
+point p5 0 -4.5 0
+point p6 4 4.5 0
+point p7 4 -4.5 0
+point p8 -4 4.5 0
+point p9 -4 -4.5 0
+point p10 0 4.5 -4
+point p11 -4 4.5 -4
+point p12 -4 -4.5 -4
+point p13 0 -4.5 -4
+point p14 4 4.5 -4
+point p15 4 -4.5 -4
+face p0:0,0:#9e9e9e p1:23,0:#9e9e9e p2:23,37:#000000 p3:0,37:#000000 texture=cellar_wall
+face p4:0,0:#9e9e9e p0:23,0:#9e9e9e p3:23,37:#000000 p5:0,37:#000000 texture=cellar_wall
+face p1:0,0:#9e9e9e p6:23,0:#9e9e9e p7:23,37:#000000 p2:0,37:#000000 texture=cellar_wall
+face p8:0,0:#9e9e9e p4:23,0:#9e9e9e p5:23,37:#000000 p9:0,37:#000000 texture=cellar_wall
+face p10:0,0:#9e9e9e p11:23,0:#9e9e9e p12:23,37:#000000 p13:0,37:#000000 texture=cellar_wall
+face p11:0,0:#9e9e9e p8:23,0:#9e9e9e p9:23,37:#000000 p12:0,37:#000000 texture=cellar_wall
+face p14:0,0:#9e9e9e p10:23,0:#9e9e9e p13:23,37:#000000 p15:0,37:#000000 texture=cellar_wall
+face p6:0,0:#9e9e9e p14:23,0:#9e9e9e p15:23,37:#000000 p7:0,37:#000000 texture=cellar_wall

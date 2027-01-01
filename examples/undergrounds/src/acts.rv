@@ -1,0 +1,189 @@
+// What somebody does, for the mercenary and all others alike. Times are in rounds, 60 a second.
+
+enum Act {
+    Stand, Walk, Run, Guard, Strike, Second, Push, Stoke, Grab, Keep, Throw, Lift, Give, Step,
+    Hurt, Held, Fly, Down, Sit, Rise, Fall,
+}
+
+struct Body {
+    act: Act = Act::Stand,
+    // How long it has lasted. Below 0 it is only announced.
+    t: i16,
+    // How much longer than usual it lasts.
+    late: i16,
+    face: u16,
+    // Where it is pushed, which wears off.
+    push: vec,
+    life: i16,
+    foe: bool,
+    // Whom or what it has in its hands, and whose hands it is in.
+    holds: Entity,
+    held_by: Entity,
+    // Whether the next blow counts twice, after a guard that has stopped one.
+    twice: bool,
+    // For how much longer it burns.
+    burns: i16,
+    // For how much longer it is squashed by a blow.
+    squashed: u8,
+    // How large it is, as a slime grows.
+    size: fix = 1.0,
+}
+
+let MOVES: [movement; Act] = [
+    Stand: movement("stand"), Walk: movement("walk"), Run: movement("run"), Guard: movement("guard"),
+    Strike: movement("strike"), Second: movement("strike_left"), Push: movement("push"), Stoke: movement("stoke"),
+    Grab: movement("grab"), Keep: movement("heave"), Throw: movement("throw"), Lift: movement("lift"),
+    Give: movement("give"), Step: movement("roll"), Hurt: movement("hurt"), Held: movement("held_up"),
+    Fly: movement("fly"), Down: movement("down"), Sit: movement("sit"), Rise: movement("rise"), Fall: movement("fly"),
+];
+// When it takes effect, and when it is over. 0 is never.
+let HITS: [i16; Act] = [Strike | Second: 8, Push | Grab: 12, Stoke: 26, Throw: 10, _: 0];
+let LASTS: [i16; Act] = [
+    Strike | Second: 18, Push: 34, Stoke: 50, Grab: 32, Throw: 26, Lift: 18, Give: 30, Step: 22,
+    Hurt: 20, Down: 40, Sit: 60, Rise: 16, Fall: 40, _: 0,
+];
+// How long a foe shows what it is about to do.
+let TELLS: i16 = 24;
+// How long somebody who rolls or hops cannot be hit.
+let STEP_SAFE: i16 = 14;
+// How far from its middle somebody is stopped by a wall.
+let WIDE_BODY: fix = 1.4;
+
+// For how many more rounds everybody stands still, after a blow.
+let mut freeze: u8 = 0;
+
+fn begin(who: Entity, act: Act) {
+    let same = who[Body].act == act && LASTS[act] == 0;
+    who[Body].act = act;
+    if same { return; }
+    who[Body].t = 0;
+    who[Body].late = 0;
+    who[Figure].plays = MOVES[act];
+    who[Figure].tick = 0;
+}
+
+// Begins what is seen coming: an arm back is a blow, two open arms are a grab.
+fn announce(who: Entity, act: Act) {
+    begin(who, act);
+    who[Body].t = -TELLS;
+    who[Figure].plays = if act == Act::Grab { movement("tell_grab") } else { movement("tell_strike") };
+}
+
+fn forward(who: Entity) -> vec { vec(0.0, 0.0, 1.0).turned(who[Body].face) }
+
+fn flat(way: vec) -> vec { vec(way.x, 0.0, way.z) }
+
+// Whether two places are less than so far apart on the floor. Most are not even near along one axis, which costs no root.
+fn are_near(one: vec, other: vec, within: fix) -> bool {
+    let off = flat(one - other);
+    off.x < within && off.x > -within && off.z < within && off.z > -within && off.length() < within
+}
+
+// Where one comes to who goes some way on the floor: along walls, and not through them.
+fn stepped(at: vec, way: vec) -> vec {
+    let to = space.slide(vec(at.x, 0.5, at.z), way, WIDE_BODY, 3.0);
+    vec(to.x, at.y, to.z)
+}
+
+// The same, but never out of the room by a door.
+fn stepped_inside(at: vec, way: vec) -> vec {
+    let to = stepped(at, way);
+    vec(to.x.clamp(here.at.x - IN_X + WIDE_BODY, here.at.x + IN_X - WIDE_BODY), to.y,
+        to.z.clamp(here.at.z - IN_Z + WIDE_BODY, here.at.z + IN_Z - WIDE_BODY))
+}
+
+fn is_free(act: Act) -> bool { act == Act::Stand || act == Act::Walk || act == Act::Run }
+
+fn on_feet(act: Act) -> bool {
+    match act { Act::Held | Act::Fly | Act::Fall => false, _ => true }
+}
+
+// Whether somebody without any life left goes down now. The others are on the ground or on their way there.
+fn can_sink(act: Act) -> bool { on_feet(act) && act != Act::Down && act != Act::Sit }
+
+fn move_bodies() {
+    for (who: Entity, Body) {
+        let act = who[Body].act;
+        who[Body].t += 1;
+        if who[Body].t == 0 { who[Figure].plays = MOVES[act]; who[Figure].tick = 0; }
+        if who[Body].t == HITS[act] && HITS[act] > 0 { take_effect(who); }
+        if on_feet(who[Body].act) { slide_on(who); }
+        if who[Body].act == Act::Keep { keep_hold(who); }
+        if who[Body].act == Act::Fall { who[Pos].at.y -= 0.25; }
+        if who[Body].burns > 0 { burn_on(who); }
+        // A fire may take the last of somebody's life, also while they are held, and be out when they are let go.
+        if who[Body].life <= 0 && can_sink(who[Body].act) { hurt(who, 0, Act::Hurt); }
+        if LASTS[who[Body].act] > 0 && who[Body].t >= LASTS[who[Body].act] + who[Body].late { finish(who); }
+    }
+    for (who: Entity, turn: mut Turn, figure: mut Figure, body: mut Body) {
+        turn.yaw += ((body.face - turn.yaw) as i16 / 4) as u16;
+        if body.squashed > 0 { body.squashed -= 1; }
+        let low = if body.squashed > 0 { 0.8 } else { 1.0 };
+        figure.size = vec(body.size * (2.0 - low), body.size * low, body.size * (2.0 - low));
+    }
+}
+
+fn take_effect(who: Entity) {
+    match who[Body].act {
+        Act::Grab => grab(who),
+        Act::Throw => release(who),
+        _ => blow(who),
+    }
+}
+
+// Pushes wear off, people make room for each other, and floors may not be there.
+fn slide_on(who: Entity) {
+    let mut way = who[Body].push;
+    who[Body].push = if way.length() < 0.03 { vec(0.0, 0.0, 0.0) } else { way * 0.85 };
+    if who[Body].act == Act::Step && who[Body].t > 1 { way += forward_of_step(who); }
+    way += room_for(who);
+    if way != vec(0.0, 0.0, 0.0) {
+        who[Pos].at = if who[Body].foe { stepped_inside(who[Pos].at, way) } else { stepped(who[Pos].at, way) };
+    }
+    // Who steps aside is in the air until they come down.
+    if who[Body].act != Act::Step || who[Body].t > 15 {
+        step_on(who[Pos].at);
+        if is_pit(who[Pos].at) { fall_in(who); }
+    }
+}
+
+// Which way each is pushed by those who stand too close.
+fn room_for(who: Entity) -> vec {
+    let mut away = vec(0.0, 0.0, 0.0);
+    let own = who[Pos].at;
+    for (other: Entity, pos: Pos, body: Body) {
+        if other != who && on_feet(body.act) && are_near(own, pos.at, 2.6) {
+            let off = flat(own - pos.at);
+            let near = off.length();
+            if near > 0.01 { away += off * ((2.6 - near) * 0.12); }
+        }
+    }
+    for (pos: Pos, thing: Thing) {
+        if is_solid(thing.kind) && thing.state == State::Rests && are_near(own, pos.at, 2.9) {
+            let off = flat(own - pos.at);
+            let near = off.length();
+            if near > 0.01 { away += off * ((2.9 - near) * 0.25); }
+        }
+    }
+    for (pos: Pos, Lamp) {
+        if are_near(own, pos.at, 2.6) {
+            let off = flat(own - pos.at);
+            let near = off.length();
+            if near > 0.01 { away += off * ((2.6 - near) * 0.25); }
+        }
+    }
+    away
+}
+
+fn finish(who: Entity) {
+    match who[Body].act {
+        Act::Fall => { fallen(who); }
+        Act::Down | Act::Sit => { if who[Body].life > 0 { begin(who, Act::Rise); } else { perish(who); } }
+        Act::Give => { if who == hero { hero_gives(); } begin(who, Act::Stand); }
+        _ => begin(who, Act::Stand),
+    }
+}
+
+fn hold_figures(still: bool) {
+    for (figure: mut Figure) { figure.still = still; }
+}

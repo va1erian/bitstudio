@@ -1,0 +1,13 @@
+point p0 -1.8 4 1.8
+point p1 1.8 4 1.8
+point p2 1.8 4 -1.8
+point p3 -1.8 4 -1.8
+point p4 1.8 0 -1.8
+point p5 -1.8 0 -1.8
+point p6 1.8 0 1.8
+point p7 -1.8 0 1.8
+face p0:#ffffff p1:#ffffff p2:#ffffff p3:#ffffff
+face p3:#ffffff p2:#ffffff p4:#999999 p5:#999999
+face p2:#ffffff p1:#ffffff p6:#999999 p4:#999999
+face p1:#ffffff p0:#ffffff p7:#999999 p6:#999999
+face p0:#ffffff p3:#ffffff p5:#999999 p7:#999999

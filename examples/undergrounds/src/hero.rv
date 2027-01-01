@@ -1,0 +1,265 @@
+// The mercenary, and what the buttons mean at each moment.
+
+struct Hero;
+let HERO = figure("models/hero.figure");
+
+let HEALTH: i16 = 60;
+let WALK: fix = 0.27;
+let RUN: fix = 0.42;
+let LADEN: fix = 0.19;
+// How fast one goes around somebody who is watched.
+let CIRCLES: fix = 0.24;
+// How soon a direction has to come again for a run.
+let TWICE: u16 = 14;
+
+let mut hero: Entity = none;
+// The way of the pad on the floor, for how long it has pointed nowhere, and whether it did just before.
+let mut way: vec = vec(0.0, 0.0, 0.0);
+let mut rested: u16 = 0;
+let mut last_way: vec = vec(0.0, 0.0, 0.0);
+let mut runs: bool = false;
+// Whether the next blow of a row was asked for.
+let mut again: bool = false;
+// Where one stood last with a floor below, and where one has come into the room.
+let mut safe_place: vec = vec(0.0, 0.0, 0.0);
+let mut came_in: vec = vec(0.0, 0.0, 0.0);
+let mut has_key: [bool; FLOORS] = [false; FLOORS];
+
+fn make_hero(at: vec) {
+    hero = spawn(Pos { at: at }, Turn { yaw: 32768 }, Figure { figure: HERO, plays: movement("stand"), glide: 8 }, Hero,
+        Body { life: HEALTH, face: 32768 });
+    safe_place = at;
+    came_in = at;
+    runs = false;
+    watched = none;
+}
+
+// The way that up is on the stick: the one that the camera looks. With the eyes on somebody it is the way to them, so that a
+// side leads around them; but it only turns as fast as the camera, for whoever comes from behind.
+fn up_is() -> u16 {
+    if watched == none { return camera.yaw; }
+    let looks = camera.yaw + SHOULDER;
+    let off = (flat(watched[Pos].at - hero[Pos].at).yaw() - looks) as i16;
+    looks + off.clamp(-6000, 6000) as u16
+}
+
+fn guide_hero() {
+    keep_watch();
+    way = if pad.stick.length() < 0.25 { vec(0.0, 0.0, 0.0) } else { pad.stick.turned(up_is()) };
+    look_for_run();
+    find_offer();
+    match hero[Body].act {
+        Act::Stand | Act::Walk | Act::Run => act_freely(),
+        Act::Guard => guard(),
+        Act::Strike | Act::Second => strike_on(),
+        Act::Keep => keep(),
+        Act::Held => if pad.pressed.a || pad.pressed.b || pad.pressed.c { struggled += 1; },
+        Act::Give => if !pad.a { begin(hero, Act::Stand); },
+        // Out of a roll one comes running.
+        Act::Step => if hero[Figure].plays == movement("roll") && hero[Body].t > 18 && way != vec(0.0, 0.0, 0.0) { runs = true; walk(false); },
+        _ => {}
+    }
+    let at = hero[Pos].at;
+    if on_feet(hero[Body].act) && is_safe(at) { safe_place = at; }
+}
+
+// A direction, nothing, and the same direction again is a run.
+fn look_for_run() {
+    if way == vec(0.0, 0.0, 0.0) {
+        runs = false;
+        if rested < 100 { rested += 1; }
+        return;
+    }
+    if rested > 0 && rested < TWICE && way.normal().dot(last_way) > 0.7 { runs = true; }
+    rested = 0;
+    last_way = way.normal();
+}
+
+fn act_freely() {
+    if pad.pressed.a && use_action() { return; }
+    let laden = hero[Body].holds != none;
+    if !laden {
+        // What was asked for in a row that somebody has cut short is forgotten.
+        if strikes() { again = false; begin_blow(Act::Strike); return; }
+        if kindles() { kindle(); return; }
+        if pad.r { begin(hero, Act::Guard); return; }
+    }
+    walk(laden);
+}
+
+fn face_to(at: vec) { hero[Body].face = flat(at - hero[Pos].at).yaw(); }
+
+fn walk(laden: bool) {
+    if watched != none { face_to(watched[Pos].at); }
+    if way == vec(0.0, 0.0, 0.0) {
+        begin(hero, Act::Stand);
+        hero[Figure].plays = if laden { movement("hold") } else if watched != none { movement("ready_stand") } else { movement("stand") };
+        return;
+    }
+    let circles = watched != none && !laden;
+    if !circles { hero[Body].face = way.yaw(); }
+    let fast = runs && !laden && !circles;
+    begin(hero, if fast { Act::Run } else { Act::Walk });
+    hero[Figure].plays = if laden { movement("carry") } else if circles { circling() } else if fast { movement("run") } else { movement("jog") };
+    let speed = if laden { LADEN } else if circles { CIRCLES } else if fast { RUN } else { WALK };
+    hero[Pos].at = kept_from_holes(hero[Pos].at, way * speed, fast);
+    footsteps(fast);
+}
+
+// Which feet go first, with the eyes on somebody.
+fn circling() -> movement {
+    let ahead = way.dot(forward(hero));
+    let aside = way.dot(forward(hero).turned(16384));
+    if ahead.abs() >= aside.abs() {
+        if ahead > 0.0 { movement("ready") } else { movement("back") }
+    } else if aside > 0.0 {
+        movement("side_r")
+    } else {
+        movement("side_l")
+    }
+}
+
+// Whoever walks stops at the edge of a hole, or goes along it. Whoever runs does not.
+fn kept_from_holes(at: vec, off: vec, fast: bool) -> vec {
+    let to = stepped(at, off);
+    if fast || is_pit(at) || !is_edge(to, off) { return to; }
+    tell_once("A hole. Whoever runs is in it soon.");
+    let along_x = vec(off.x, 0.0, 0.0);
+    if off.x != 0.0 && !is_edge(at + along_x, along_x) { return stepped(at, along_x); }
+    let along_z = vec(0.0, 0.0, off.z);
+    if off.z != 0.0 && !is_edge(at + along_z, along_z) { return stepped(at, along_z); }
+    at
+}
+
+fn is_edge(at: vec, off: vec) -> bool { is_pit(at) || is_pit(at + off.normal() * 0.5) }
+
+fn footsteps(fast: bool) {
+    let round = if fast { 12 } else { 14 };
+    if hero[Body].t % round == 0 {
+        play(STEP);
+        if fast { puff_small(hero[Pos].at); }
+    }
+}
+
+fn nearest_foe(within: fix) -> Entity {
+    let mut found: Entity = none;
+    let mut nearest = within;
+    for (e: Entity, pos: Pos, body: Body) {
+        if body.foe && body.life > 0 && body.act != Act::Fall && are_near(pos.at, hero[Pos].at, nearest) {
+            found = e;
+            nearest = flat(pos.at - hero[Pos].at).length();
+        }
+    }
+    found
+}
+
+// ---- Blows ----
+
+fn begin_blow(act: Act) {
+    begin(hero, act);
+    space.play(SWING, hero[Pos].at, EARSHOT);
+    lunge();
+}
+
+// Whoever is watched is struck, or else whoever is near and in front.
+fn lunge() {
+    let foe = if watched != none { watched } else { nearest_foe(9.0) };
+    if foe != none && (watched != none || way == vec(0.0, 0.0, 0.0) || is_before(hero, foe[Pos].at, 9.0)) { face_to(foe[Pos].at); }
+    else if way != vec(0.0, 0.0, 0.0) { hero[Body].face = way.yaw(); }
+    if way != vec(0.0, 0.0, 0.0) { hero[Body].push = way * 0.45; }
+}
+
+// The lantern on its chain, with a flame in it.
+fn kindle() {
+    if flames == 0 { tell_once("The lantern is empty. A brazier has more."); return; }
+    flames -= 1;
+    begin_blow(Act::Stoke);
+    space.play(FLARES, hero[Pos].at, EARSHOT);
+}
+
+fn guard() {
+    if !pad.r { begin(hero, Act::Stand); return; }
+    if pad.pressed.a && way != vec(0.0, 0.0, 0.0) { dodge(); return; }
+    let foe = if watched != none { watched } else { nearest_foe(14.0) };
+    if foe != none { face_to(foe[Pos].at); } else if way != vec(0.0, 0.0, 0.0) { hero[Body].face = way.yaw(); }
+}
+
+// Three in a row, and the third one pushes.
+fn strike_on() {
+    if hero[Body].t > 3 && strikes() { again = true; }
+    if hero[Body].t < HITS[Act::Strike] + 4 || !again { return; }
+    again = false;
+    begin_blow(if hero[Body].act == Act::Strike { Act::Second } else { Act::Push });
+    // One goes along with whoever steps back.
+    hero[Body].push = forward(hero) * 0.2;
+}
+
+// Somebody is overhead, and kicks. One can walk with them, slowly.
+fn keep() {
+    if hero[Body].t < HEAVES { return; }
+    if pad.pressed.a || strikes() { throw_held(); return; }
+    if way == vec(0.0, 0.0, 0.0) { hero[Figure].plays = movement("hold"); return; }
+    hero[Body].face = way.yaw();
+    hero[Figure].plays = movement("carry");
+    hero[Pos].at = kept_from_holes(hero[Pos].at, way * LADEN, false);
+}
+
+fn throw_held() {
+    begin(hero, Act::Throw);
+    hero[Body].face = aim();
+}
+
+// ---- Dodging ----
+
+let mut step_way: vec = vec(0.0, 0.0, 0.0);
+
+// Ahead one rolls. With the eyes on somebody one hops to a side, or over backwards.
+fn dodge() {
+    begin(hero, Act::Step);
+    step_way = way.normal() * 0.42;
+    space.play(SWING, hero[Pos].at, EARSHOT);
+    let ahead = way.normal().dot(forward(hero));
+    if (watched == none && !pad.r) || ahead > 0.6 {
+        hero[Body].face = way.yaw();
+        hero[Figure].plays = movement("roll");
+        hero[Body].late = 4;
+    } else if ahead < -0.6 {
+        hero[Figure].plays = movement("flip");
+        hero[Body].late = 6;
+    } else {
+        hero[Figure].plays = if way.dot(forward(hero).turned(16384)) > 0.0 { movement("hop_r") } else { movement("hop_l") };
+    }
+}
+
+// How far a round of it goes. It slows down once both feet are on the floor.
+fn forward_of_step(who: Entity) -> vec {
+    if who != hero { return vec(0.0, 0.0, 0.0); }
+    if who[Body].t <= 15 { step_way } else { step_way * 0.4 }
+}
+
+// ---- When it goes wrong ----
+
+let FALL_HURTS: i16 = 10;
+
+fn was_hurt(much: i16) {
+    tally.hurt += much;
+    shake(4);
+}
+
+fn hero_falls() {
+    hero[Body].life = (hero[Body].life - FALL_HURTS).max(1);
+    tally.fallen += 1;
+    if here.floor + 1 < FLOORS {
+        begin_scene(fall_down);
+    } else {
+        hero[Pos].at = came_in;
+        begin(hero, Act::Down);
+        play(THUD);
+    }
+}
+
+fn hero_sinks() {
+    begin(hero, Act::Down);
+    hero[Body].late = 600;
+    begin_scene(wake_or_lose);
+}

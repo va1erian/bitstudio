@@ -9,6 +9,7 @@
 //!
 //! mesh ground models/ground.mesh
 //! mesh crate models/crate.mesh
+//! mesh shelf models/shelf.mesh beyond 26 models/shelf_far.mesh
 //!
 //! put ground 0 0 0 behind=3
 //! put crate -6 0 7.5 yaw=1200 tint=#ffe0c0
@@ -22,6 +23,8 @@
 //! does so without being seen. It is turned by its `yaw`, `pitch` and `roll`, 65536 being a
 //! full turn. A program switches all those with a `name` on and off. `thing` places what a
 //! function of the program makes, as in a map; see [`ThingSpec`].
+//!
+//! A mesh that is `beyond` some distance can be another one, with fewer faces.
 //!
 //! `light` has the way that light goes, its colour and that of the shade; `fog` where things
 //! begin to fade into the `backdrop` and where they are gone; `near` how far around the
@@ -111,6 +114,17 @@ pub struct Light {
 pub struct MeshFile {
     /// What the lines that put it somewhere call it.
     pub name: String,
+    /// Its file, from the project's folder.
+    pub path: String,
+    /// What is drawn in its stead where it is small.
+    pub far: Option<Far>,
+}
+
+/// A mesh with fewer faces, for one that is far away.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Far {
+    /// How far ahead of the camera, in [`PARTS`], up to [`MAX_SIGHT`].
+    pub from: i32,
     /// Its file, from the project's folder.
     pub path: String,
 }

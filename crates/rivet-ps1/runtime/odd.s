@@ -160,6 +160,13 @@ odd_face:
 .none:
     jr      ra
 .begin:
+    andi    t0, s7, NEAR            ; the places of such corners mean nothing
+    bnez    t0, .seen
+    move    s5, ra
+    jal     look_beside
+    move    ra, s5
+    bnez    at, .none
+.seen:
     addiu   sp, sp, -8
     sw      ra, 0(sp)
     srl     s5, t1, 8

@@ -1,0 +1,267 @@
+// Holes, lamps, the Turn, and the Warden: what a mission costs, and what is never lost.
+
+test "a hole costs ten and leads a floor down, and on the lowest back to the door" {
+    arena(Plan::FightPit);
+    hero[Pos].at = here.at;
+    wait(120);
+    expect(here.floor == 1);
+    expect(here.cell == entry[1] as u16);
+    expect(hero[Body].life == HEALTH - FALL_HURTS);
+    let room = here.room;
+    plans[room] = Plan::FightPit;
+    arrive(1, here.cell, FROM_BELOW);
+    send_foes_away();
+    hero[Pos].at = here.at;
+    wait(60);
+    expect(here.floor == 1);
+    expect(here.room == room);
+    expect(hero[Body].life == HEALTH - 2 * FALL_HURTS);
+    expect(!is_pit(hero[Pos].at));
+}
+
+test "a slab with cracks falls, and is there again later" {
+    arena(Plan::CrossCracks);
+    let cell = find_letter(CRACKED, 0);
+    step_on(place_of(cell));
+    wait(FALLS + 2);
+    expect(is_pit(place_of(cell)));
+    wait(IS_BACK);
+    expect(!is_pit(place_of(cell)));
+}
+
+test "the clock comes back from a hole" {
+    arena(Plan::FightPit);
+    goal.found = true;
+    let clock = put_thing(Kind::Clock, here.at + vec(0.0, 0.0, -14.0), NO_MARK);
+    hero[Pos].at = here.at + vec(0.0, 0.0, -10.0);
+    clock[Thing].state = State::Held;
+    hero[Body].holds = clock;
+    wait(3);
+    hold(up);
+    press(a);
+    wait(4);
+    release(up);
+    wait(100);
+    expect(clock.alive());
+    expect(clock[Thing].state == State::Rests);
+    expect(!is_pit(clock[Pos].at));
+    // And it is still there for who goes out and comes in again.
+    let at = goal.at;
+    arrive(0, here.cell, FROM_BELOW);
+    let mut n: u16 = 0;
+    for (pos: Pos, thing: Thing) { if thing.kind == Kind::Clock { n += 1; expect((pos.at - here.at - at).length() < 0.1); } }
+    expect(n == 1);
+}
+
+fn stand_at_lamp(skip: u16) -> Entity {
+    let place = place_of(find_letter(76, skip));
+    hero[Pos].at = place - vec(0.0, 0.0, 4.0);
+    let mut found: Entity = none;
+    for (e: Entity, pos: Pos, lamp: Lamp) { if (pos.at - place).length() < 0.1 { found = e; } }
+    wait(2);
+    found
+}
+
+fn give_here() {
+    hold(a);
+    wait(40);
+    release(a);
+    wait(2);
+}
+
+test "a given flame heals and burns for good, and a lent one is out after the Turn" {
+    arena(Plan::Hearth);
+    hero[Body].life = 20;
+    let one = stand_at_lamp(0);
+    // A short press gives nothing.
+    press(a);
+    wait(40);
+    expect(one[Lamp].burns == Burns::Cold);
+    give_here();
+    expect(one[Lamp].burns == Burns::Given);
+    expect(hero[Body].life == 20 + WARMTH);
+    expect(flames == FIRST_FLAMES - 1);
+    let two = stand_at_lamp(1);
+    hero[Body].face = 0;
+    press(c);
+    wait(50);
+    expect(two[Lamp].burns == Burns::Lent);
+    run(the_turn);
+    wait(400);
+    expect(one[Lamp].burns == Burns::Given);
+    expect(two[Lamp].burns == Burns::Cold);
+}
+
+test "one wakes at a given lamp, once" {
+    arena(Plan::Hearth);
+    stand_at_lamp(0);
+    give_here();
+    tally.coins = 9;
+    hurt(hero, 100, Act::Hurt);
+    wait(200);
+    expect(game.mode == Mode::Below);
+    expect(hero[Body].life == HEALTH / 2);
+    expect(flames == 0);
+    hurt(hero, 100, Act::Hurt);
+    wait(200);
+    expect(game.mode == Mode::Receipt);
+    expect(!tally.done);
+    expect(tally.coins == 4);
+}
+
+test "whoever wakes does not burn any more" {
+    arena(Plan::Hearth);
+    stand_at_lamp(0);
+    give_here();
+    hero[Body].life = 3;
+    hero[Body].burns = 180;
+    wait(300);
+    expect(tally.woken == 1);
+    expect(hero[Body].life == HEALTH / 2);
+}
+
+test "a Warden comes, takes one away, and leaves the clock where it was" {
+    arena(Plan::Hearth);
+    turned = true;
+    goal.found = true;
+    let clock = put_thing(Kind::Clock, here.at, NO_MARK);
+    clock[Thing].state = State::Held;
+    hero[Body].holds = clock;
+    let room = here.room;
+    send_warden(end[0] as u16, 5);
+    let mut came = false;
+    for n in 0..6000 {
+        wait(1);
+        if warden.who != none { came = true; }
+        if tally.caught > 0 { break; }
+    }
+    expect(came);
+    wait(140);
+    expect(tally.caught == 1);
+    expect(goal.room == room);
+    expect(hero[Body].holds == none);
+    expect(hero[Body].life == HEALTH);
+    expect(game.mode == Mode::Below);
+}
+
+test "no Warden comes where a given lamp burns" {
+    arena(Plan::Hearth);
+    stand_at_lamp(0);
+    give_here();
+    turned = true;
+    send_warden(end[0] as u16, 5);
+    for n in 0..5000 { wait(1); expect(warden.who == none); }
+    expect(tally.caught == 0);
+}
+
+test "a Warden that finds a given lamp goes away" {
+    arena(Plan::Hearth);
+    turned = true;
+    send_warden(beside(here.cell, side_with_way()), 1);
+    wait(60);
+    expect(warden.who != none);
+    hero[Pos].at = here.at;
+    stand_at_lamp(0);
+    warden.who[Pos].at = here.at - vec(0.0, 0.0, 18.0);
+    give_here();
+    let mut gone_again = false;
+    for n in 0..900 { wait(1); if warden.who == none { gone_again = true; break; } }
+    expect(gone_again);
+    expect(tally.caught == 0);
+}
+
+fn side_with_way() -> u16 {
+    for side in 0..SIDES { if after[here.room] & bit(side) != 0 { return side; } }
+    NOWHERE
+}
+
+// Nobody plays like this, but nothing may stop with an error whatever is pressed.
+fn press_anything(number: i32) {
+    begin_mission(number);
+    for n in 0..500 {
+        if game.mode != Mode::Below && game.mode != Mode::Map { break; }
+        release(up, down, left, right, a, b, c, l);
+        match random(5) { 0 => hold(up), 1 => hold(down), 2 => hold(left), 3 => hold(right), _ => {} }
+        match random(8) { 0 => hold(a), 1 => hold(b), 2 => hold(c), 3 => { hold(l, a); } 4 => press(select), 5 => { press(a); press(a); } _ => {} }
+        // Into another room now and then, so that all of them are seen.
+        if n % 60 == 59 && game.mode == Mode::Below && !script.running {
+            let mut cell = random(CELLS);
+            while roles[here.floor * CELLS + cell] == Role::Nothing { cell = (cell + 1) % CELLS; }
+            let_go(hero);
+            arrive(here.floor, cell, if roles[here.floor * CELLS + cell] == Role::Down { FROM_BELOW } else { FROM_ABOVE });
+        }
+        wait(random(16) as i16 as u16 + 1);
+        if hero != none { expect(hero[Body].life <= HEALTH); expect(flames <= MOST_FLAMES); }
+    }
+    release(up, down, left, right, a, b, c, l);
+}
+
+test "whatever is pressed, it goes on" { for n in 0..4 { press_anything(100 + n as i32); } }
+
+// Puts the Warden into this room, as far from the mercenary as is said.
+fn warden_here(far: fix) {
+    turned = true;
+    send_warden(entry[0] as u16, 1);
+    while warden.who == none { wait(1); }
+    warden.who[Pos].at = hero[Pos].at + vec(far, 0.0, 0.0);
+}
+
+test "one walks away from the Warden through a door" {
+    arena(Plan::Hearth);
+    warden_here(20.0);
+    let side = side_with_way();
+    hero[Pos].at = before_door(side) + way_of(side) * 2.0;
+    wait(60);
+    expect(here.room != entry[0] as u16);
+    expect(tally.caught == 0);
+    expect(warden.who == none);
+}
+
+test "whoever is on the stairs home is not taken any more" {
+    arena(Plan::Up);
+    goal.found = true;
+    let clock = put_thing(Kind::Clock, here.at, NO_MARK);
+    clock[Thing].state = State::Held;
+    hero[Body].holds = clock;
+    hold(up);
+    // Both in the same round: the stairs, and the arms of the Warden.
+    warden_here(20.0);
+    hero[Pos].at = place_of(find_letter(STAIR_UP, 1));
+    warden.who[Pos].at = hero[Pos].at;
+    wait(200);
+    release(up);
+    expect(game.mode == Mode::Receipt);
+    expect(tally.done);
+    expect(tally.caught == 0);
+}
+
+test "nobody is taken while the Warden is shown for the first time" {
+    arena(Plan::Hearth);
+    warden.told = false;
+    warden_here(24.0);
+    expect(scene.on && shot.on);
+    let at = hero[Pos].at;
+    hold(up);
+    wait(60);
+    expect(shot.on);
+    expect(hero[Pos].at == at);
+    release(up);
+    wait(52);
+    expect(!scene.on && !shot.on);
+    expect(warden.told);
+    expect(tally.caught == 0);
+}
+
+test "braziers burn on the way in, and in no room after the Turn" {
+    arena(Plan::FightFire);
+    expect(count_braziers() == 1);
+    turned = true;
+    arrive(0, here.cell, FROM_BELOW);
+    expect(count_braziers() == 0);
+}
+
+fn count_braziers() -> u16 {
+    let mut n: u16 = 0;
+    for (lamp: Lamp) { if lamp.burns == Burns::Brazier { n += 1; } }
+    n
+}
