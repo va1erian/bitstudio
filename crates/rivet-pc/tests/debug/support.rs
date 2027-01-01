@@ -37,6 +37,7 @@ pub fn value(name: &str, id: u16, kind: Kind, lines: (u32, u32)) -> LocalInfo {
     LocalInfo {
         name: name.into(),
         kind: LocalKind::Value(LocalId(id), kind),
+        begins: true,
         lines,
     }
 }

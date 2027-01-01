@@ -6,11 +6,39 @@
 use rivet_mir::{Kind, TableId};
 use rivet_syntax::Span;
 
-use crate::context::Context;
+use crate::context::{Checked, Context, Reported};
+use crate::parts::Parts;
 use crate::program::{MAX_ENTRIES, table_entries};
 use crate::spill::{TABLE_ENTRIES, TABLES};
+use crate::types::Type;
+
+/// How many variables and tables a program can have, each field of a struct being one. It is
+/// more than fits any machine, and leaves enough of the 16-bit numbers to components and the library.
+const MAX_VARIABLES: usize = 32768;
 
 impl Context<'_> {
+    /// Requires room for `count` more variables or tables of the declaration at `span`. The
+    /// first for which there is none is reported.
+    pub fn room_for(&mut self, count: usize, span: Span) -> Checked<()> {
+        if self.globals.len() + self.tables.len() + count <= MAX_VARIABLES {
+            return Ok(());
+        }
+        if self.is_full {
+            return Err(Reported);
+        }
+        self.is_full = true;
+        let message = format!(
+            "a program has at most {MAX_VARIABLES} variables, the fields of structs included"
+        );
+        self.error(span, message)
+    }
+
+    /// How many numbers the fields of a struct are.
+    pub fn numbers_in(&self, strct: usize) -> usize {
+        let fields = self.structs[strct].fields.iter();
+        fields.map(|field| numbers(field.ty)).sum()
+    }
+
     /// Notes that the declaration at `span` added to a table, in case it is the
     /// one with which the table no longer fits. A pool that goes over several
     /// tables is all in its first one until it is split.
@@ -25,6 +53,11 @@ impl Context<'_> {
             self.crossed.entry(index).or_insert(span);
         }
     }
+}
+
+/// How many variables or tables a value of this type takes.
+pub fn numbers(ty: Type) -> usize {
+    Parts::of(ty, || ()).into_iter().count()
 }
 
 /// Reports every table that no machine can index, at the declaration that

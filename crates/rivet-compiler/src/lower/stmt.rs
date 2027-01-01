@@ -1,9 +1,10 @@
 //! Statements and loops.
 
-use rivet_mir::{BinOp, CmpOp, Expr as Mir, Stmt};
+use rivet_mir::{BinOp, CmpOp, Expr as Mir, LocalId, Stmt};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{self, Block, Expr, Name, StmtKind, TypeRef};
 
+use super::whole::Given;
 use super::{Local, Lowerer, Value};
 use crate::context::Checked;
 use crate::fold;
@@ -91,38 +92,54 @@ impl<'a> Lowerer<'_, 'a> {
         }
     }
 
-    fn let_value(&mut self, ty: Option<&'a TypeRef>, value: &'a Expr) -> Checked<Value> {
+    fn let_value(&mut self, ty: Option<&'a TypeRef>, value: &'a Expr) -> Checked<Given> {
         let Some(ty) = ty else {
-            let value_ = self.expr(value, None)?;
-            if matches!(value_.ty, Type::Unit) {
+            let given = self.given_value(value)?;
+            if matches!(&given, Given::One(value) if value.ty == Type::Unit) {
                 return self
                     .cx
                     .error(value.span, "this has no value to give to a variable");
             }
-            return Ok(value_);
+            return Ok(given);
         };
+        if ty.len.is_none()
+            && let Some(strct) = self.cx.struct_named(&ty.name)
+        {
+            let values = self.struct_value(value, strct)?;
+            return Ok(Given::Struct(strct, values));
+        }
         let ty = self.cx.plain_type(ty)?;
-        self.typed(value, ty)
+        self.typed(value, ty).map(Given::One)
     }
 
     /// Declares a variable, or marks its name as broken when the value is.
-    fn declare(&mut self, name: &'a Name, mutable: bool, value: Checked<Value>) -> Checked<()> {
-        let value = value.inspect_err(|_| self.bind(&name.text, Local::Broken))?;
+    fn declare(&mut self, name: &'a Name, mutable: bool, value: Checked<Given>) -> Checked<()> {
+        let local = match value.inspect_err(|_| self.bind(&name.text, Local::Broken))? {
+            Given::One(value) => {
+                let ty = value.ty;
+                let id = self.set_new(value);
+                Local::Variable { id, ty, mutable }
+            }
+            Given::Struct(strct, values) => {
+                let fields = values.into_iter().map(|value| self.set_new(value));
+                let fields = fields.collect();
+                self.structs.push(fields);
+                let at = self.structs.len() - 1;
+                Local::Struct { strct, at, mutable }
+            }
+        };
+        self.bind_let(name, local);
+        Ok(())
+    }
+
+    /// Sets a new local to `value`.
+    fn set_new(&mut self, value: Value) -> Parts<LocalId> {
         let mir = value.ty.mir();
-        let id = value.parts.map(|part| {
+        value.parts.map(|part| {
             let id = self.local(mir);
             self.out.push(Stmt::SetLocal(id, part));
             id
-        });
-        self.bind_let(
-            name,
-            Local::Variable {
-                id,
-                ty: value.ty,
-                mutable,
-            },
-        );
-        Ok(())
+        })
     }
 
     fn return_stmt(&mut self, span: Span, value: Option<&'a Expr>) -> Checked<()> {

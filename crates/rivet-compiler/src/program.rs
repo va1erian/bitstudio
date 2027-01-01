@@ -84,9 +84,10 @@ pub fn lower(
         Kind::Space => space::load(&mut cx, trees, files, options),
     };
     prelude_constants(&mut cx, options, &graphics, &levels);
+    let next = collect::functions(&mut cx, trees);
     sounds(&mut cx, sound_trees, files);
     sampled_constants(&mut cx);
-    collect::values(&mut cx, trees);
+    collect::values(&mut cx, trees, next);
     things::declare(&mut cx, trees, &levels);
     let lines: Vec<LineIndex> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
     let lowered = functions(&mut cx, trees, &lines, table.is_some());
@@ -178,10 +179,13 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         canvas: None,
         symbols: HashMap::new(),
         library: HashSet::new(),
+        sounds: HashSet::new(),
         constants: Vec::new(),
         enums: Vec::new(),
         structs: Vec::new(),
         instances: Vec::new(),
+        struct_tables: Vec::new(),
+        is_full: false,
         components: Vec::new(),
         events: Vec::new(),
         functions: Vec::new(),
@@ -246,6 +250,14 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
 
 /// Declares the instruments, sounds and songs.
 pub fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile], files: &dyn Files) {
+    cx.sounds = trees
+        .iter()
+        .flat_map(|f| &f.items)
+        .filter_map(|item| match item {
+            SoundItem::Sound(group) | SoundItem::Music(group) => Some(group.name.text.as_str()),
+            SoundItem::Instrument(_) => None,
+        })
+        .collect();
     instruments::declare(cx, trees, files);
     for item in trees.iter().flat_map(|f| &f.items) {
         match item {

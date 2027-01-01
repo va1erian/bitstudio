@@ -79,10 +79,13 @@ fn after_dot(index: &Index, before: &[Token<'_>], text: &str) -> Vec<Entry> {
             .filter(|e| e.word != "pressed")
             .collect();
     }
-    // `entity[Component].field`
+    // `entity[Component].field` or `array[index].field`
     if owner.text == "]" {
         let component = before.len().checked_sub(2).map(|i| before[i].text);
-        return component
+        let strct = array_before(before).and_then(|array| index.arrays.get(array));
+        return strct
+            .map(String::as_str)
+            .or(component)
             .and_then(|c| index.members.get(c))
             .cloned()
             .unwrap_or_default();
@@ -106,6 +109,22 @@ fn after_dot(index: &Index, before: &[Token<'_>], text: &str) -> Vec<Entry> {
         return members;
     }
     methods()
+}
+
+/// The name before the bracket that the last of `tokens` closes.
+fn array_before<'t>(tokens: &[Token<'t>]) -> Option<&'t str> {
+    let mut open = 0;
+    for (at, token) in tokens.iter().enumerate().rev() {
+        match token.text {
+            "]" => open += 1,
+            "[" => open -= 1,
+            _ => {}
+        }
+        if open == 0 {
+            return Some(tokens.get(at.checked_sub(1)?)?.text);
+        }
+    }
+    None
 }
 
 /// The fields of the component a query or a parameter binds `name` to.
@@ -225,6 +244,7 @@ mod tests {
     const SOURCE: &str = "struct Speed { x: fix = 0.0, y: fix }\n\
         struct Game { score: i32 = 0 }\n\
         let mut game = Game {};\n\
+        let mut speeds: [Speed; 4] = [Speed {}; 4];\n\
         enum Mode { Play, Over }\n\
         let STAR = image(\"a.png\", 8, 8);\n\
         fn boost(a: fix) -> fix { a }\n\
@@ -246,6 +266,7 @@ mod tests {
         assert_eq!(words("game."), ["score"]);
         assert_eq!(words("v.y"), ["x", "y"]);
         assert_eq!(words("e[Speed]."), ["x", "y"]);
+        assert_eq!(words("speeds[at[game] + 1]."), ["x", "y"]);
         assert_eq!(words("STAR."), ["width", "height", "frames"]);
         assert_eq!(words("Mode::"), ["Play", "Over"]);
         assert_eq!(words("Mode."), ["len", "at"]);

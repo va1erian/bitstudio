@@ -50,7 +50,7 @@ impl Hal for Recorder {
 }
 
 /// What a program logs in the interpreter.
-fn interpreted(source: &str, target: Target, frames: u32) -> Vec<i32> {
+pub(super) fn interpreted(source: &str, target: Target, frames: u32) -> Vec<i32> {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data");
     let mut project = Project::open(root).expect("a manifest");
     project.manifest = Manifest::parse(MANIFEST_3D).expect("a manifest");
@@ -67,7 +67,7 @@ fn interpreted(source: &str, target: Target, frames: u32) -> Vec<i32> {
 
 /// Compares every machine of 3D projects with the interpreter. The program has to be
 /// done after so many frames.
-fn as_interpreted(source: &str, frames: u32) {
+pub(super) fn as_interpreted(source: &str, frames: u32) {
     for &target in Kind::Space.targets() {
         let wanted = interpreted(source, target, frames);
         assert!(wanted.len() > 3, "it logs only {wanted:?}");

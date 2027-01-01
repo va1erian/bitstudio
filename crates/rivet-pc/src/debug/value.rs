@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use super::image::Table;
 use super::path::{Path, Subscript};
-use super::view::{NO_ENTITY, Place, View, heads};
+use super::view::{NO_ENTITY, Place, View, gathered, heads};
 
 /// The most elements of an array that are listed. The others can be asked for
 /// by their index.
@@ -115,8 +115,11 @@ impl View<'_> {
                 variable.children = fields.collect();
             }
             Place::Parts(parts) => {
-                let parts = parts.iter().map(|(name, place)| {
-                    self.variable(name.clone(), path.clone().field(name), place, false)
+                let names = heads(parts.iter().map(|(name, _)| name.as_str()));
+                let parts = names.into_iter().filter_map(|name| {
+                    let place = gathered(name, parts.iter().cloned())?;
+                    let path = path.clone().field(name);
+                    Some(self.variable(name.to_owned(), path, &place, false))
                 });
                 variable.children = parts.collect();
             }

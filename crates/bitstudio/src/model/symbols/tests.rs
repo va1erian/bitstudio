@@ -8,6 +8,7 @@ const GAME: &str = "\
 struct Speed { x: fix = 0.0, y: fix }
 struct Game { score: i32 = 0 }
 let mut game = Game {};
+let mut speeds: [Speed; 4] = [Speed {}; 4];
 enum Mode { Play, Over }
 let STAR = image(\"a.png\", 8, 8);
 let WORDS = \"é\";
@@ -73,6 +74,7 @@ fn names_of_the_project_lead_to_their_declarations() {
     leads("fn f() { spawn(^Speed { }); }", game, "Speed { x");
     leads("fn f() { spawn(Speed { ^y: 1.0 }); }", game, "y: fix }");
     leads("fn f() { e[Speed].^x = 1.0; }", game, "x: fix = 0.0");
+    leads("fn f() { speeds[at[0] + 1].^y = 1.0; }", game, "y: fix }");
     leads("on ^landed(x) { }", game, "landed(x: i16);");
     let main = "src/main.rv";
     leads("enum Way { Up, ^Down }", main, "Down }");

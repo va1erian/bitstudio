@@ -200,6 +200,9 @@ pub struct LocalInfo {
     pub name: String,
     /// What it stands for.
     pub kind: LocalKind,
+    /// Whether a declaration begins with it. What follows until the next one that does are
+    /// further parts of the same variable, such as `at.y` after `at.x`.
+    pub begins: bool,
     /// The first and the last line on which it has its value. Of two of one
     /// name, the later in [`FuncDebug::locals`] hides the other.
     pub lines: (u32, u32),

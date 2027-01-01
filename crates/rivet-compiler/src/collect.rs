@@ -29,12 +29,7 @@ pub fn types<'a>(cx: &mut Context<'a>, files: &'a [File]) {
             Item::Enum(name, members) => declare_enum(cx, name, members),
             Item::Struct(name, fields) => {
                 let symbol = Symbol::Struct(cx.structs.len());
-                cx.structs.push(StructInfo {
-                    name,
-                    written: fields,
-                    fields: Vec::new(),
-                    component: None,
-                });
+                cx.structs.push(StructInfo::new(name, fields));
                 cx.declare(name, symbol);
             }
             // Assets are loaded in the order they are written, which decides
@@ -71,12 +66,34 @@ fn declare_enum<'a>(cx: &mut Context<'a>, name: &'a Name, members: &'a [Name]) {
     cx.declare(name, symbol);
 }
 
-/// Declares everything that has a type: fields, variables, events and
-/// functions. `next` numbers the functions as `program::lower` will emit them.
-pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
-    // All names first, so that constants and defaults can name any function.
+/// Declares the functions and events, before all that evaluates constants, so that
+/// those can name any function. Returns the number of the next function, as
+/// `program::lower` will emit them.
+pub fn functions<'a>(cx: &mut Context<'a>, files: &'a [File]) -> u16 {
     let next = names(cx, files);
     signatures(cx, files);
+    next
+}
+
+/// Declares the functions and the assets for who reads constants without compiling the
+/// program: a struct that one of them holds may name any. No file is read, so of the assets
+/// nothing is known, and what is wrong with either is not told.
+pub fn mentioned<'a>(cx: &mut Context<'a>, files: &'a [File]) {
+    let told = cx.problems.len();
+    functions(cx, files);
+    for asset in files
+        .iter()
+        .flat_map(|f| &f.items)
+        .filter_map(declared::asset)
+    {
+        cx.declare(&asset.variable.name, Symbol::Unknown);
+    }
+    cx.problems.truncate(told);
+}
+
+/// Declares everything else that has a type: fields and variables. `next` is what
+/// [`functions`] gave.
+pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File], next: u16) {
     // One frame of the program, which `program::lower` adds after the others.
     cx.functions.push(FunctionInfo {
         params: Vec::new(),

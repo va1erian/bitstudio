@@ -104,6 +104,7 @@ fn checked(
     };
     let mut cx = program::context(&options, problems);
     collect::types(&mut cx, &trees.code);
+    collect::mentioned(&mut cx, &trees.code);
     program::sounds(&mut cx, &trees.sounds, files);
     let usage = cx.instruments.usage();
     let drums = cx.instruments.drums().map(str::to_owned).collect();

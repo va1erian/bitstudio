@@ -4,19 +4,20 @@ use std::collections::{HashMap, HashSet};
 
 use rivet_mir::score::Score;
 use rivet_mir::{FuncId, Global, GlobalId, Table, TableId, Target, Ty};
-use rivet_syntax::ast::{Expr, ExprKind, Name, TypeRef, Variable};
+use rivet_syntax::ast::{Expr, Name, TypeRef, Variable};
 use rivet_syntax::{Diagnostic, FileLine, Span};
 
 use crate::figures::Names;
 use crate::instruments::Instruments;
 use crate::interface::Interfaces;
+use crate::limits::numbers;
 use crate::listing::Literal;
 use crate::nearest::{Guesses, Wanted};
 use crate::parts::Parts;
 use crate::raster::Raster;
 use crate::rows::Row;
 use crate::settings::Field;
-use crate::structs::StructInfo;
+use crate::structs::{self, Instance, StructInfo, StructTable};
 use crate::tables::Size;
 use crate::texts::{FAR_TABLES, Texts};
 use crate::types::Type;
@@ -41,8 +42,10 @@ pub enum Symbol {
     Table(Type, Parts<TableId>, Size),
     /// A global variable: its type, and the length of an array.
     Global(Type, Parts<GlobalId>, Option<Size>),
-    /// A global whose value is a struct, by its place among them.
+    /// A global that is a struct or an array of them, by its place among them.
     Instance(usize),
+    /// A constant array of structs, by its place among them.
+    StructTable(usize),
     Enum(u16),
     Struct(usize),
     Event(usize),
@@ -84,12 +87,12 @@ pub struct EnumInfo<'a> {
 }
 
 /// A field stored in a global: one per entity, or a member of a struct global.
-pub struct FieldInfo<'a> {
-    pub name: &'a str,
+pub struct FieldInfo {
+    pub name: String,
     pub ty: Type,
-    /// The length of an array; only fields of a global have them.
+    /// The length of an array, or of the array of structs it belongs to; only fields of
+    /// a global have them.
     pub len: Option<Size>,
-    pub default: Parts<i32>,
     pub global: Parts<GlobalId>,
 }
 
@@ -97,7 +100,7 @@ pub struct ComponentInfo<'a> {
     pub name: &'a str,
     /// The struct that it is.
     pub strct: usize,
-    pub fields: Vec<FieldInfo<'a>>,
+    pub fields: Vec<FieldInfo>,
     /// The bit in the 32-bit component mask; bit 0 means "alive".
     pub bit: u32,
 }
@@ -137,7 +140,7 @@ pub struct Pools {
 
 /// How many constants may wait for each other, so that hostile input cannot
 /// exhaust the stack.
-const MAX_CONSTANT_CHAIN: u32 = 64;
+pub const MAX_CONSTANT_CHAIN: u32 = 64;
 
 /// What a value of type `script` runs.
 pub struct Script {
@@ -180,11 +183,17 @@ pub struct Context<'a> {
     /// The prelude's functions and variables, which are declared after the
     /// program's types and constants have their names.
     pub library: HashSet<&'a str>,
+    /// The sounds and songs. While they are made, one that is not declared yet can be told
+    /// from a name that means nothing.
+    pub sounds: HashSet<&'a str>,
     pub constants: Vec<Constant<'a>>,
     pub enums: Vec<EnumInfo<'a>>,
     pub structs: Vec<StructInfo<'a>>,
-    /// The fields of the globals that are structs.
-    pub instances: Vec<Vec<FieldInfo<'a>>>,
+    /// The globals that are structs or arrays of them.
+    pub instances: Vec<Instance>,
+    pub struct_tables: Vec<StructTable>,
+    /// Whether there were too many variables, which was reported.
+    pub is_full: bool,
     pub components: Vec<ComponentInfo<'a>>,
     pub events: Vec<EventInfo>,
     pub functions: Vec<FunctionInfo>,
@@ -309,6 +318,14 @@ impl<'a> Context<'a> {
         Some(*symbol)
     }
 
+    /// The struct that a type names, if it does.
+    pub fn struct_named(&mut self, name: &Name) -> Option<usize> {
+        match self.within(name.span.file, |cx| cx.symbol(&name.text)) {
+            Some(Symbol::Struct(id)) => Some(id),
+            _ => None,
+        }
+    }
+
     /// Resolves a scalar type.
     pub fn scalar(&mut self, name: &Name) -> Checked<Type> {
         if let Some(ty) = Type::named(self.target.kind(), &name.text) {
@@ -318,8 +335,9 @@ impl<'a> Context<'a> {
             Some(Symbol::Enum(id)) => Ok(Type::Enum(id)),
             Some(Symbol::Struct(_)) => self.error_help(
                 name.span,
-                format!("`{}` can only be a component or a global", name.text),
-                "for a component, pass the entity and use `entity[Component].field`",
+                format!("`{}` is a struct, not a single value", name.text),
+                "pass its fields, or the index of an array that has it; \
+                 for a component, pass the entity and use `entity[Component].field`",
             ),
             _ => {
                 let message = format!("there is no type `{}`", name.text);
@@ -398,16 +416,14 @@ impl<'a> Context<'a> {
     }
 
     fn evaluate(&mut self, variable: &'a Variable) -> Checked<Symbol> {
-        if let ExprKind::Struct(init) = &variable.value.kind {
-            let name = &variable.name.text;
-            let help = format!("write `let mut {name} = {} {{}};`", init.name.text);
-            let message = "a global that is a struct must be `let mut`";
-            return self.error_help(variable.name.span, message, help);
+        if let Some(symbol) = structs::constant(self, variable)? {
+            return Ok(symbol);
         }
         let (ty, len, data) = self.initial(variable)?;
         let Some(len) = len else {
             return Ok(Symbol::Value(ty, data.map(|data| data[0])));
         };
+        self.room_for(numbers(ty), variable.name.span)?;
         let named = Parts::named(ty, &variable.name.text).zip(data);
         let ids = named.map(|(name, data)| self.table(name, ty.mir(), data));
         for id in ids {

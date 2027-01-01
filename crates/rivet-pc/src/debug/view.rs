@@ -49,7 +49,7 @@ pub(super) fn heads<'n>(names: impl Iterator<Item = &'n str>) -> Vec<&'n str> {
 }
 
 /// The place called `name`, or the parts called `name.something` together.
-fn gathered(name: &str, places: impl Iterator<Item = (String, Place)>) -> Option<Place> {
+pub(super) fn gathered(name: &str, places: impl Iterator<Item = (String, Place)>) -> Option<Place> {
     let mut parts = Vec::new();
     for (full, place) in places {
         match full.strip_prefix(name) {
@@ -158,10 +158,9 @@ impl<'a> View<'a> {
         let mut seen: Vec<&LocalInfo> = Vec::new();
         for local in all {
             if (local.lines.0..=local.lines.1).contains(&line) {
-                let (name, part_of) = (&local.name, head(&local.name));
-                seen.retain(|other| {
-                    other.name != *name && head(&other.name) != name && other.name != part_of
-                });
+                if local.begins {
+                    seen.retain(|other| head(&other.name) != head(&local.name));
+                }
                 seen.push(local);
             }
         }
@@ -224,6 +223,18 @@ impl<'a> View<'a> {
         heads(globals.filter_map(|global| global.name.strip_prefix(prefix)?.strip_prefix('.')))
     }
 
+    /// How many elements the arrays of a group have, if that is all there is in it.
+    fn group_len(self, prefix: &str) -> Option<u32> {
+        let is_inside = |name: &str| {
+            let rest = name.strip_prefix(prefix);
+            rest.is_some_and(|rest| rest.starts_with('.'))
+        };
+        let globals = self.table.info.globals.iter();
+        let inside = globals.filter(|global| is_inside(&global.name));
+        let lens = inside.map(|global| self.table.globals[global.global.index()].len);
+        lens.collect::<Option<Vec<_>>>()?.into_iter().min()
+    }
+
     /// What `name` in the group `prefix` is, and in one element of it.
     pub fn member(self, prefix: &str, name: &str, index: Option<u32>) -> Result<Place, String> {
         let full = format!("{prefix}.{name}");
@@ -277,8 +288,7 @@ impl<'a> View<'a> {
                 field.ok_or_else(|| format!("`{}` has no field `{name}`", info.name))
             }
             Place::Parts(parts) => {
-                let part = parts.iter().find(|(part, _)| part == name);
-                let part = part.map(|(_, place)| place.clone());
+                let part = gathered(name, parts.iter().cloned());
                 part.ok_or_else(|| format!("`{base}` has no field `{name}`"))
             }
             Place::Entity(_)
@@ -313,13 +323,7 @@ impl<'a> View<'a> {
             }
             Place::Group { prefix } => {
                 let index = self.number(scope, index)?;
-                let lens = self.members(prefix).into_iter();
-                let lens = lens.map(|m| match self.global(&format!("{prefix}.{m}")) {
-                    Some(Place::Array { len, .. }) => Some(len),
-                    _ => None,
-                });
-                let len = lens.collect::<Option<Vec<_>>>();
-                let len = len.and_then(|l| l.into_iter().min());
+                let len = self.group_len(prefix);
                 let len = len.ok_or_else(|| format!("`{prefix}` is not an array"))?;
                 Ok(Place::Element {
                     prefix: prefix.clone(),

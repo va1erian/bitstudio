@@ -27,6 +27,7 @@ mod space;
 mod space_sounds;
 mod spotlight;
 mod stages;
+mod structs;
 mod tables;
 mod things;
 mod unused;

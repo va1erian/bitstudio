@@ -143,3 +143,72 @@ system s { for (b: mut Body) { b.speed.z = 9.0; } }";
     assert!(matches!(stop(&mut vm), Reason::Changed { .. }));
     assert_eq!(show(&vm, "#0[Body].speed.z"), "9.0");
 }
+
+#[test]
+fn structs_open_wherever_they_are() {
+    let source = "struct Place { x: i16 = 1, y: i16 = 2 }
+struct Block { at: Place, n: u8 = 7 }
+let mut blocks: [Block; 3] = [Block {}; 3];
+struct Player { home: Place }
+on start {
+    spawn(Player {});
+    blocks[1].at.x = 40;
+    let mut b = blocks[1];
+    b.at.y = 5;
+    log((b.at.x + b.at.y) as i32 + b.n as i32);     //@here
+    for i in 0..3 { log((blocks[i].at.x + blocks[i].at.y) as i32 + blocks[i].n as i32); }
+    for (p: Player) { log((p.home.x + p.home.y) as i32); }
+}";
+    let mut vm = debugger_in("title = \"Debugged\"\n", source);
+    vm.set_breakpoints(&[breakpoint(line_in(source, "here"))]);
+    stop(&mut vm);
+    for (path, value) in [
+        ("blocks[1].at.x", "40"),
+        ("blocks[2].n", "7"),
+        ("blocks[1].at.z", "`blocks.at` has no field `z`"),
+        ("b.at.y", "5"),
+        ("#0[Player].home.y", "2"),
+    ] {
+        assert_eq!(show(&vm, path), value, "{path}");
+    }
+    let locals = vm.locals(0);
+    assert_eq!(pairs(&locals), [("b", "")]);
+    assert_eq!(pairs(&locals[0].children), [("at", ""), ("n", "7")]);
+    let place = &locals[0].children[0].children;
+    assert_eq!(pairs(place), [("x", "40"), ("y", "5")]);
+    assert_eq!(place[1].path, "b.at.y");
+}
+
+#[test]
+fn a_struct_is_hidden_with_all_its_fields() {
+    let source = "struct Place { x: i16 = 1, y: i16 = 2 }
+struct Block { at: Place, n: u8 = 7 }
+let mut blocks: [Block; 3] = [Block {}; 3];
+on start {
+    let b = blocks[0]; let b = b.at; log(b.x as i32);     //@line
+    let b = blocks[1];
+    if b.n > 0 {
+        let b = b.at;
+        log(b.x as i32);                                  //@inside
+    }
+    log(b.n as i32);                                      //@after
+    let b: i32 = 3;
+    log(b);                                               //@number
+}";
+    let mut vm = debugger_in("title = \"Debugged\"\n", source);
+    let place: &[&str] = &["x", "y"];
+    for (name, wanted) in [
+        ("line", place),
+        ("inside", place),
+        ("after", &["at", "n"]),
+        ("number", &[]),
+    ] {
+        vm.set_breakpoints(&[breakpoint(line_in(source, name))]);
+        stop(&mut vm);
+        let locals = vm.locals(0);
+        let names: Vec<&str> = locals.iter().map(|local| local.name.as_str()).collect();
+        assert_eq!(names, ["b"], "{name}");
+        let fields = locals[0].children.iter().map(|field| field.name.as_str());
+        assert_eq!(fields.collect::<Vec<_>>(), wanted, "{name}");
+    }
+}

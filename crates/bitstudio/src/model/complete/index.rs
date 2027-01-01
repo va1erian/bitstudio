@@ -53,6 +53,8 @@ pub struct Index {
     pub globals: Vec<Entry>,
     /// Members by what is before the dot.
     pub members: BTreeMap<String, Vec<Entry>>,
+    /// The arrays of structs, each with the name of the struct.
+    pub arrays: BTreeMap<String, String>,
     /// The enums, which have their names behind `::` and something else behind a dot.
     pub enums: BTreeSet<String>,
 }
@@ -88,8 +90,22 @@ impl Index {
                 {
                     instances.push((global.name.text.clone(), init.name.text.clone()));
                 }
+                if let Item::Let(global) = item
+                    && let Some(ty) = global.ty.as_ref().filter(|ty| ty.len.is_some())
+                {
+                    let (name, of) = (global.name.text.clone(), ty.name.text.clone());
+                    index.arrays.insert(name, of);
+                }
             }
         }
+        // An enum has names, but its values have no fields.
+        let Index {
+            arrays,
+            members,
+            enums,
+            ..
+        } = &mut index;
+        arrays.retain(|_, of| members.contains_key(of) && !enums.contains(of));
         for (global, of) in instances {
             if let Some(fields) = index.members.get(&of).cloned() {
                 index.members.insert(global, fields);

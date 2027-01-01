@@ -21,6 +21,7 @@ mod saved;
 mod stmt;
 mod testing;
 mod vector;
+mod whole;
 
 use std::collections::HashMap;
 
@@ -86,6 +87,9 @@ impl Value {
     }
 }
 
+/// The most locals of a function, whose numbers have 16 bits.
+const MAX_LOCALS: usize = 65535;
+
 /// What a name means inside a function.
 #[derive(Clone, Copy)]
 enum Local {
@@ -98,6 +102,12 @@ enum Local {
     Component {
         entity: LocalId,
         component: usize,
+        mutable: bool,
+    },
+    /// A struct, by its place in `structs`.
+    Struct {
+        strct: usize,
+        at: usize,
         mutable: bool,
     },
     /// Declared by a statement that has an error.
@@ -119,6 +129,10 @@ pub struct Lowerer<'c, 'a> {
     /// Locals of scopes that ended.
     free: Vec<LocalId>,
     scopes: Vec<Scope<'a>>,
+    /// The locals for the fields of each variable that is a struct.
+    structs: Vec<Vec<Parts<LocalId>>>,
+    /// Whether there were too many locals, which was reported.
+    is_full: bool,
     out: Vec<Stmt>,
     loops: u32,
     /// How many expressions were met that have been reported elsewhere: those the
@@ -139,6 +153,8 @@ impl<'c, 'a> Lowerer<'c, 'a> {
             locals: Vec::new(),
             free: Vec::new(),
             scopes: vec![Scope::default()],
+            structs: Vec::new(),
+            is_full: false,
             out: Vec::new(),
             loops: 0,
             refused: 0,
@@ -181,6 +197,11 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         }
         if let Ok(value) = self.block(body, Goal::Want(Some(self.ret))) {
             self.finish(body, value);
+        }
+        if self.room_for_locals(0, body.span).is_err() {
+            // The numbers of the last ones are those of others.
+            self.out.clear();
+            self.locals.truncate(params.into());
         }
         Func {
             name: name.into(),
@@ -303,6 +324,20 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         self.own(LocalId((self.locals.len() - 1) as u16))
     }
 
+    /// Requires room for `count` more locals of the function, of which something is at `span`.
+    fn room_for_locals(&mut self, count: usize, span: Span) -> Checked<()> {
+        if self.locals.len() + count <= MAX_LOCALS && !self.is_full {
+            return Ok(());
+        }
+        if std::mem::replace(&mut self.is_full, true) {
+            return Err(Reported);
+        }
+        let message = format!(
+            "a function has at most {MAX_LOCALS} variables, the fields of structs included"
+        );
+        self.cx.error(span, message)
+    }
+
     /// Makes the current scope free `id` when it ends.
     fn own(&mut self, id: LocalId) -> LocalId {
         self.scopes
@@ -356,19 +391,28 @@ impl<'c, 'a> Lowerer<'c, 'a> {
         items: impl IntoIterator<Item = T>,
         mut lower: impl FnMut(&mut Self, T) -> Checked<Value>,
     ) -> Checked<Vec<Value>> {
+        self.operand_lists(items, |l, item| lower(l, item).map(|value| vec![value]))
+    }
+
+    /// The same where each of them has any number of values.
+    fn operand_lists<T>(
+        &mut self,
+        items: impl IntoIterator<Item = T>,
+        mut lower: impl FnMut(&mut Self, T) -> Checked<Vec<Value>>,
+    ) -> Checked<Vec<Value>> {
         let mut values: Vec<Value> = Vec::new();
         let mut failed = false;
         for item in items {
             let mark = self.out.len();
             match lower(self, item) {
-                Ok(value) => {
+                Ok(found) => {
                     if self.out.len() != mark {
                         let after = self.out.split_off(mark);
                         let before = std::mem::take(&mut values);
                         values = before.into_iter().map(|v| self.save_early(v)).collect();
                         self.out.extend(after);
                     }
-                    values.push(value);
+                    values.extend(found);
                 }
                 Err(Reported) => failed = true,
             }

@@ -103,9 +103,41 @@ either. A name that begins with `_` gives none.
 A `struct` is a list of fields, each with a type and perhaps a default. A global
 whose value is one groups several variables under a name (`game.score`). The value
 gives the fields that are not to have their default, or 0 (`none` for an `Entity`):
-`let mut game = Game { lives: 5 };`. Such a global is always `let mut`. Otherwise a
-struct is a [component](#entities); it cannot be the type of anything else, such as
-a local or a parameter.
+`let mut game = Game { lives: 5 };`. Such a global is always `let mut`. A struct is also
+what [components](#entities) and the elements of [arrays](#arrays-of-structs) are, and a
+field can be one: `game.home.x`.
+
+### Arrays of structs
+
+What belongs together is one array, not one for each field:
+
+```rust
+enum Kind { Free, Crate, Gate }
+struct Block { x: i16, y: i16, kind: Kind = Kind::Free }
+
+let mut blocks: [Block; 12] = [Block {}; 12];
+let GATES: [Block; 2] = [Block { x: 40, kind: Kind::Gate }, Block { x: 200, kind: Kind::Gate }];
+
+fn move_blocks() {
+    for i in 0..blocks.len() {
+        if blocks[i].kind == Kind::Crate { blocks[i].x += 1; }
+    }
+    blocks[0] = GATES[1];
+    blocks[1] = Block { x: 8, y: 16 };
+    let first = blocks[0];
+    log(first.x as i32);
+}
+```
+
+In the program each field is an array of its own, so `blocks[i].x` costs no more than
+`block_x[i]` would. An index is worked out once in a statement, however many fields it is for.
+
+A whole struct can be the value of a `let` and be assigned, and `let mut` makes one whose fields
+can change. It is a copy of every field: for one or two of them, `blocks[i].x` is faster. In all
+other places a struct is not a value: a function gets the index, not the struct, and two
+are compared field by field. A struct that has an array can be a global variable, but not
+an element of an array or a component, and it is not copied as a whole. An array of structs
+is a constant or a variable by itself, not a field.
 
 ### A value for each name of an enum
 
@@ -1513,7 +1545,8 @@ fn show(slot: u8) {
   mean something else in the next version of the program, so save a name or a number that says which
   it is.
 - `@saved` stands before a `let mut`, or before a field of a `struct` that is a variable. Each variable
-  with that struct is saved. Entities are not: copy what matters of them into variables first.
+  with that struct is saved, an array of them and one in another struct too. The marks are at the
+  fields that are numbers, not at a variable or field that is a struct. Entities are not: copy what matters of them into variables first.
 - `@saved(low..=high)` is the range of a number. A checksum finds damage, but not a file that someone
   made on purpose. So a value from outside is brought into its range, and one that the game itself has
   outside is saved in it. Without a range it is that of the type. An `enum` is always one of its names.
@@ -1598,8 +1631,8 @@ music THEME {
 Code names them: `play(HIT)` plays an effect, `play_music(THEME)` loops a song of up
 to four tracks, or eight in a 3D project, and `stop_music()` ends it. The names are shared with the whole program,
 so none can be used twice, and the values of a sound's settings may be constant
-expressions that name constants of the code, such as `volume: LOUD + 1`. Instruments
-have names of their own.
+expressions that name constants of the code, such as `volume: LOUD + 1`, but none that
+need a sound or a song themselves. Instruments have names of their own.
 
 `set_music_volume(v)` and `set_effect_volume(v)` take a `u8` and are how loud the song and
 the effects are: 15, which both are at first, is as the sound file says, each step below
