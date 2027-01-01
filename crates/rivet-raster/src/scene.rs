@@ -1,15 +1,16 @@
 //! What a frame of a 3D project shows.
 
-use rivet_mir::space::{FRAME_WORDS, MOST_LAMPS, MOST_WORDS, Mesh, Texture};
+mod draw;
 
-use crate::Picture;
+use rivet_mir::space::{DEPTH, FRAME_WORDS, MOST_LAMPS, MOST_WORDS, Mesh};
+
+use crate::depth::Depths;
 use crate::face::{Around, Placed};
 use crate::fog::Fog;
 use crate::lamp::{self, Lamp};
 use crate::light::{Light, Shine, parts};
 use crate::look::Look;
-use crate::sheet::{Cover, Sheet};
-use crate::triangle;
+use crate::sheet::Sheet;
 use crate::view::{Seen, View};
 
 /// What of a frame was drawn in the light of lamps, which takes a console time.
@@ -40,6 +41,8 @@ pub struct Scene {
     look: Look,
     /// How textures lie on those of a [`Look::Pc`].
     sheets: Vec<Sheet>,
+    /// How far away each pixel of a [`Look::Pc`] is, kept for its memory.
+    depths: Depths,
     /// The words that are left of those that the look has room for.
     room: usize,
     /// Whether something came for which a console had no room any more.
@@ -66,6 +69,7 @@ impl Scene {
             faces: Vec::new(),
             look,
             sheets: Vec::new(),
+            depths: Depths::default(),
             room: look.room(),
             overflowed: false,
             seen: Vec::new(),
@@ -173,7 +177,8 @@ impl Scene {
                     // What is mixed comes after all that is as deep, also in other meshes.
                     let covers = usize::from(face.mix.is_none());
                     let depth = depth + usize::from(behind) + covers;
-                    let layers = layers.into_iter().map(|face| (depth, face));
+                    let behind = i32::from(behind) * DEPTH;
+                    let layers = layers.into_iter().map(|face| (depth, face.behind(behind)));
                     self.faces.extend(layers);
                 }
             }
@@ -185,28 +190,6 @@ impl Scene {
             }
         }
         self.seen = seen;
-    }
-
-    /// Draws the frame.
-    pub fn draw(&mut self, textures: &[Texture], picture: &mut Picture) {
-        picture.clear(self.fog.backdrop);
-        // The last one of a depth is drawn first.
-        self.faces.reverse();
-        self.faces
-            .sort_by_key(|(depth, _)| std::cmp::Reverse(*depth));
-        for (_, face) in &self.faces {
-            let texture = face.texture.and_then(|n| textures.get(usize::from(n)));
-            let sheet = face.sheet.and_then(|n| self.sheets.get(n));
-            let cover = texture.map(|texture| Cover { texture, sheet });
-            let [a, b, c, d] = face.corners;
-            // The chip begins with the second half, and takes its corners in this order
-            // (`psoxide` `gpu.rs`, `draw_textured_shaded_quad`). It matters where two are
-            // as far left (`triangle::leftmost`).
-            if face.is_quad {
-                triangle::draw(picture, [b, d, c], face.style, face.mix, cover);
-            }
-            triangle::draw(picture, [a, b, c], face.style, face.mix, cover);
-        }
     }
 
     /// Begins an empty frame.
@@ -237,6 +220,7 @@ fn on_points(lamps: &[Lamp], shine: &Shine, mesh: &Mesh, tint: u16) -> Vec<[i32;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Picture;
     use rivet_mir::space::{self, Face};
 
     const WHITE: u16 = 0x7FFF;

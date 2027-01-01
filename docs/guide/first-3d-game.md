@@ -42,10 +42,11 @@ on start {
 }
 ```
 
-**What is `behind`?** Neither machine knows for each pixel what is in front. They draw whole
+**What is `behind`?** A PlayStation does not know for each pixel what is in front. It draws whole
 faces, the farthest first, by the middle of each. A piece of ground is large, and its middle
 can be nearer than the feet of someone on its far half, so that grass would cover the shoes.
-`behind=3` sorts the ground as if it were three units farther away.
+`behind=3` sorts the ground as if it were three units farther away. A PC knows it for each pixel, so look at
+the game on a PlayStation too.
 
 You need not write this. Open the level with a double click in the explorer: in
 [its editor](ide.md#a-level-in-space) you put crates where you click. It writes the same file and

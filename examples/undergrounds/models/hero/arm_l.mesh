@@ -47,11 +47,11 @@ face p15:#e0942e p21:#e0942e p20:#e0942e p14:#e0942e
 face p16:#e0942e p22:#e0942e p21:#e0942e p15:#e0942e
 face p17:#e0942e p23:#e0942e p22:#e0942e p16:#e0942e
 face p13:#e0942e p19:#e0942e p23:#e0942e p17:#e0942e
-face p18:#dbccad p24:#a49982 p25:#a49982 p19:#dbccad
-face p20:#dbccad p26:#a49982 p24:#a49982 p18:#dbccad
-face p21:#dbccad p27:#a49982 p26:#a49982 p20:#dbccad
-face p22:#dbccad p28:#a49982 p27:#a49982 p21:#dbccad
-face p23:#dbccad p29:#a49982 p28:#a49982 p22:#dbccad
-face p19:#dbccad p25:#a49982 p29:#a49982 p23:#dbccad
+face p18:#dbccad p24:#c5b89c p25:#c5b89c p19:#dbccad
+face p20:#dbccad p26:#c5b89c p24:#c5b89c p18:#dbccad
+face p21:#dbccad p27:#c5b89c p26:#c5b89c p20:#dbccad
+face p22:#dbccad p28:#c5b89c p27:#c5b89c p21:#dbccad
+face p23:#dbccad p29:#c5b89c p28:#c5b89c p22:#dbccad
+face p19:#dbccad p25:#c5b89c p29:#c5b89c p23:#dbccad
 face p6:#ffaa35 p4:#ffaa35 p0:#ffaa35 p3:#ffaa35
 face p10:#ffaa35 p8:#ffaa35 p6:#ffaa35 p3:#ffaa35

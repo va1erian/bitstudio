@@ -205,13 +205,14 @@ where `fix` is one register and `FixMul` one multiplication and a few instructio
 What needs care: the instruction after a jump or a load runs too early, the GTE wants a pause after
 its registers are loaded, and `FixDiv` is 64 bits by 32.
 
-**The PC draws like a PlayStation:** 320x240, 15-bit colour, whole-pixel corners, sorted faces. That
+**The PC draws like a PlayStation:** 320x240, 15-bit colour, whole-pixel corners. That
 keeps the promise that a game looks the same everywhere, and shows its author what players will
 see. A sharper picture can be an option of the player later, without a change to a game.
 
 **But for textures.** Their bending was more distracting on a PC than it was true to the console, so there each pixel
-takes the texel that belongs to its depth (`rivet-raster/src/sheet.rs`). In which order faces are drawn and
-with which colours is still the same. There is also room for four times as many in a frame, so that a game can show
+takes the texel that belongs to its depth (`rivet-raster/src/sheet.rs`). **And for what is in front.** Each pixel has a
+depth (`rivet-raster/src/depth.rs`), as parts of a figure that go through each other flickered when whole faces were sorted. Colours are
+still the same, and so is the order of faces that lie on each other. There is also room for four times as many in a frame, so that a game can show
 more on a PC, which says when it is too much for the console. The editors keep the look of the PlayStation, and so does
 `PcMachine::like_playstation`, which the conformance tests compare with it pixel by pixel. The PC as it is
 is compared with the Nintendo 64, whose textures are straight as well.

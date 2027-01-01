@@ -3,6 +3,7 @@
 use rivet_mir::space::{Mix, Texture};
 
 use crate::Picture;
+use crate::depth::{Depths, Slope as DepthSlope};
 use crate::sheet::Cover;
 
 /// A corner on the screen.
@@ -23,6 +24,33 @@ pub(crate) enum Style {
     Shaded,
     /// The same, but white where its texture has no hole.
     White,
+}
+
+/// What the pixels of a triangle become.
+#[derive(Clone, Copy)]
+pub(crate) struct Paint<'a> {
+    pub style: Style,
+    pub mix: Option<Mix>,
+    pub cover: Option<Cover<'a>>,
+}
+
+impl From<Style> for Paint<'_> {
+    /// Without a texture, and covering what is behind it.
+    fn from(style: Style) -> Self {
+        Paint {
+            style,
+            mix: None,
+            cover: None,
+        }
+    }
+}
+
+/// Where a triangle is among what is drawn already, on a machine whose pixels have a depth.
+pub(crate) struct Deep<'a> {
+    pub depths: &'a mut Depths,
+    pub slope: DepthSlope,
+    /// Whether it hides what is behind it that is drawn later.
+    pub covers: bool,
 }
 
 /// What is wider or higher is not drawn at all (psx-spx `graphicsprocessingunitgpu.md`,
@@ -64,10 +92,10 @@ impl Slope {
 pub(crate) fn draw(
     picture: &mut Picture,
     corners: [Corner; 3],
-    style: Style,
-    mix: Option<Mix>,
-    cover: Option<Cover<'_>>,
+    paint: Paint<'_>,
+    mut deep: Option<Deep<'_>>,
 ) {
+    let Paint { style, mix, cover } = paint;
     let [a, b, c] = corners;
     let area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
     if area == 0 || is_too_large(&corners) {
@@ -76,7 +104,7 @@ pub(crate) fn draw(
     let slope = |value: &dyn Fn(&Corner) -> u8| slope(&corners, area, value);
     let colors = [0, 1, 2].map(|part| slope(&|corner| corner.color[part]));
     let places = [0, 1].map(|axis| slope(&|corner| corner.place[axis]));
-    fill(picture, corners, |x, y, behind| {
+    let color = |x, y, behind| {
         let color = colors.map(|slope| slope.at(x, y).clamp(0, 255));
         let Some(Cover { texture, sheet }) = cover else {
             let own = match style {
@@ -99,6 +127,18 @@ pub(crate) fn draw(
             Style::White => tinted(WHITE),
         };
         Some(mixed(mix, behind, own))
+    };
+    fill(picture, corners, |x, y, behind| {
+        let Some(deep) = &mut deep else {
+            return color(x, y, behind);
+        };
+        let near = deep.depths.sees(&deep.slope, x, y)?;
+        // A hole in a texture hides nothing.
+        let own = color(x, y, behind)?;
+        if deep.covers {
+            deep.depths.cover(x, y, near);
+        }
+        Some(own)
     });
 }
 
@@ -142,7 +182,7 @@ fn slope(corners: &[Corner; 3], area: i32, value: &dyn Fn(&Corner) -> u8) -> Slo
 fn fill(
     picture: &mut Picture,
     mut corners: [Corner; 3],
-    color: impl Fn(i32, i32, u16) -> Option<u16>,
+    mut color: impl FnMut(i32, i32, u16) -> Option<u16>,
 ) {
     corners.sort_by_key(|corner| corner.y);
     let [top, middle, bottom] = corners;
@@ -222,7 +262,7 @@ mod tests {
 
     fn count(points: [(i32, i32); 3]) -> usize {
         let mut picture = Picture::new(64, 64);
-        draw(&mut picture, plain(points), Style::Flat, None, None);
+        draw(&mut picture, plain(points), Style::Flat.into(), None);
         picture.pixels().iter().filter(|pixel| **pixel != 0).count()
     }
 
@@ -234,7 +274,7 @@ mod tests {
         for part in [[0, 1, 2], [1, 2, 3]] {
             picture.clear(0);
             let corners = plain(part.map(|n| corners[n]));
-            draw(&mut picture, corners, Style::Flat, None, None);
+            draw(&mut picture, corners, Style::Flat.into(), None);
             for (count, pixel) in seen.iter_mut().zip(picture.pixels()) {
                 *count += i32::from(*pixel != 0);
             }
@@ -252,7 +292,7 @@ mod tests {
     fn the_right_and_lower_edges_are_left_out() {
         let mut picture = Picture::new(16, 16);
         for corners in [[(2, 2), (10, 2), (2, 10)], [(10, 2), (2, 10), (10, 10)]] {
-            draw(&mut picture, plain(corners), Style::Flat, None, None);
+            draw(&mut picture, plain(corners), Style::Flat.into(), None);
         }
         let lit = |x: usize, y: usize| picture.pixels()[y * 16 + x] != 0;
         for (x, y, wanted) in [(2, 2, true), (9, 9, true), (10, 5, false), (5, 10, false)] {
@@ -339,7 +379,8 @@ mod tests {
             (Style::Shaded, Some(Mix::Half)),
             (Style::White, Some(Mix::Add)),
         ] {
-            draw(&mut picture, corners, style, mix, even(&texture));
+            let cover = even(&texture);
+            draw(&mut picture, corners, Paint { style, mix, cover }, None);
             assert!(picture.pixels().iter().all(|pixel| *pixel == 9));
         }
     }
@@ -359,9 +400,12 @@ mod tests {
         draw(
             &mut picture,
             corners,
-            Style::White,
-            Some(Mix::Add),
-            even(&texture),
+            Paint {
+                style: Style::White,
+                mix: Some(Mix::Add),
+                cover: even(&texture),
+            },
+            None,
         );
         // As red as it can be, and half as green. Dithering takes one off some.
         let found = picture.pixels().iter();
@@ -389,7 +433,7 @@ mod tests {
             corner(32, 0, [248, 0, 0], [0; 2]),
             corner(0, 32, [0, 0, 248], [0; 2]),
         ];
-        draw(&mut picture, corners, Style::Shaded, None, None);
+        draw(&mut picture, corners, Style::Shaded.into(), None);
         let pixel = |x: usize, y: usize| picture.pixels()[y * 32 + x];
         let (red, blue) = (pixel(28, 1) & 31, pixel(1, 28) >> 10);
         assert!(red > 24 && blue > 24, "{red} {blue}");

@@ -871,6 +871,10 @@ ones may cover what they should not. The ground would hide the feet of what stan
 faces. `behind` counts the faces of a model as so many units farther away, up to 15: for a ground, about the length
 of a face. [`rivet models`](guide/checking.md#models) tells how well the models of a project are sorted.
 
+That is so on a PlayStation. On a PC and a Nintendo 64 each pixel has a depth, so that what is nearer covers what is
+farther, even where things go through each other. `behind` moves things only by a 16th there. Of things that lie on each
+other, the one with less of it is seen.
+
 ### The camera and the light
 
 | | |
@@ -1022,8 +1026,8 @@ face e:0,0 f:32,0 g:32,32 h:0,32 texture=water mix=half
   falls.
 - In the fog, what is added fades away, and the rest takes the colour of the fog.
 - On a Nintendo 64 `add` is softer on what is bright already: there a sum beyond the brightest would begin anew at black.
-- The machine draws the farthest first. What is mixed and as deep as something else lies over it; a shadow on a large
-  floor needs a floor with some `behind`, like feet.
+- The machine draws the farthest first, and on a PC and a Nintendo 64 what is mixed after all else. What is mixed and
+  as deep as something else lies over it; a shadow on a large floor needs a floor with some `behind`, like feet.
 - What is behind is drawn as well, so much of the picture seen through several faces takes the drawing chip long.
 
 #### Textures that move
