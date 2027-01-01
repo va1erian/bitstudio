@@ -388,7 +388,7 @@ impl<'a> Lowerer<'_, 'a> {
             Type::Tile,
             &first.parts.clone().one(),
             &at,
-        );
+        )?;
         let at = fold::cast(Ty::I16, Ty::U16, at);
         let cell = fold::binary(BinOp::Add, Ty::U16, first.one(), at);
         Ok(Value::new(Type::Tile, cell))
@@ -431,7 +431,7 @@ impl<'a> Lowerer<'_, 'a> {
         let owner = self.keep(mark, owner);
         let limits: Vec<Mir> = limits.into_iter().map(|v| self.save(v).one()).collect();
         let result = match (name.text.as_str(), limits.as_slice()) {
-            ("abs", _) => self.absolute(name.span, owner),
+            ("abs", _) => self.absolute(name.span, owner)?,
             ("min", [limit]) => self.replace_if(owner, CmpOp::Gt, limit),
             ("max", [limit]) => self.replace_if(owner, CmpOp::Lt, limit),
             (_, [low, high]) => {
@@ -466,19 +466,18 @@ impl<'a> Lowerer<'_, 'a> {
         Value::new(ty, Mir::Local(result))
     }
 
-    fn absolute(&mut self, span: Span, value: Value) -> Value {
+    fn absolute(&mut self, span: Span, value: Value) -> Checked<Value> {
         let ty = value.ty;
         if !ty.mir().signed() {
-            return value;
+            return Ok(value);
         }
         let negative = |of: Mir| fold::unary(rivet_mir::UnOp::Neg, ty.mir(), of);
         if let Some(known) = value.known() {
-            return if known < 0 {
-                self.exact_opposite(span, &value);
-                Value::new(ty, negative(value.one()))
-            } else {
-                value
-            };
+            if known >= 0 {
+                return Ok(value);
+            }
+            self.exact_opposite(span, &value)?;
+            return Ok(Value::new(ty, negative(value.one())));
         }
         let result = self.local(ty.mir());
         let current = || Mir::Local(result);
@@ -486,6 +485,6 @@ impl<'a> Lowerer<'_, 'a> {
         let test = fold::compare(CmpOp::Lt, ty.mir(), current(), Mir::Const(0, ty.mir()));
         let flip = vec![Stmt::SetLocal(result, negative(current()))];
         self.out.push(Stmt::If(test, flip, Vec::new()));
-        Value::new(ty, current())
+        Ok(Value::new(ty, current()))
     }
 }

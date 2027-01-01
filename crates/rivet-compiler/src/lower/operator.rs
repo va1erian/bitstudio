@@ -82,7 +82,7 @@ impl<'a> Lowerer<'_, 'a> {
             Unary::Neg if ty.is_number() => UnOp::Neg,
             Unary::Not if ty == Type::Bool => UnOp::IsZero,
             Unary::Not if ty.is_int() => UnOp::Not,
-            Unary::Neg if ty == Type::Vec => return Ok(self.vec_opposite(operand.span, value)),
+            Unary::Neg if ty == Type::Vec => return self.vec_opposite(operand.span, value),
             _ => {
                 let sign = if op == Unary::Neg { '-' } else { '!' };
                 let message = format!("`{sign}` does not apply to `{}`", self.cx.show(ty));
@@ -90,7 +90,7 @@ impl<'a> Lowerer<'_, 'a> {
             }
         };
         if mir == UnOp::Neg {
-            self.exact_opposite(operand.span, &value);
+            self.exact_opposite(operand.span, &value)?;
         }
         Ok(Value::new(ty, fold::unary(mir, ty.mir(), value.one())))
     }
@@ -181,7 +181,7 @@ impl<'a> Lowerer<'_, 'a> {
         if ty == Type::Tile && b.ty.is_int() && matches!(op, BinOp::Add | BinOp::Sub) {
             let (b_ty, offset) = (b.ty.mir(), b.one());
             // Checked before the cast, which would make a number below zero a large one.
-            self.exact_binary(span, op, ty, &a.parts.clone().one(), &offset);
+            self.exact_binary(span, op, ty, &a.parts.clone().one(), &offset)?;
             let offset = fold::cast(b_ty, Ty::U16, offset);
             return Ok(Value::new(ty, fold::binary(op, Ty::U16, a.one(), offset)));
         }
@@ -196,7 +196,7 @@ impl<'a> Lowerer<'_, 'a> {
                 return self.cx.error(span, message);
             }
         };
-        Ok(Value::new(ty, self.folded(span, op, ty, a.one(), b.one())))
+        Ok(Value::new(ty, self.folded(span, op, ty, a.one(), b.one())?))
     }
 
     fn compare(&mut self, span: Span, op: CmpOp, a: Value, b: Value) -> Checked<Value> {
@@ -238,7 +238,7 @@ impl<'a> Lowerer<'_, 'a> {
         if !count.ty.is_int() {
             return self.cx.error(span, "a shift count is a whole number");
         }
-        self.exact_shift(span, op, &value, &count);
+        self.exact_shift(span, op, &value, &count)?;
         let mask = value.ty.mir().bytes() * 8 - 1;
         let count = fold::cast(count.ty.mir(), Ty::U16, count.one());
         let count = fold::binary(BinOp::And, Ty::U16, count, fold::u16(mask as u16));
@@ -250,11 +250,18 @@ impl<'a> Lowerer<'_, 'a> {
 
     fn logic(&mut self, op: LogicOp, a: &'a Expr, b: &'a Expr) -> Checked<Value> {
         let left = self.number(a, Type::Bool)?;
-        let ((right_stmts, right), fault) = self.aside(|l| l.collect(|l| l.number(b, Type::Bool)));
-        // The right side of `false && ..` and `true || ..` does nothing.
-        if fold::constant(&left) != Some(i32::from(op == LogicOp::Or)) {
-            self.used(fault);
+        // A computed array looks at `b` only if `a` does not decide.
+        if self.computing()
+            && let Some(known) = fold::constant(&left)
+        {
+            if known == i32::from(op == LogicOp::Or) {
+                return Ok(Value::new(Type::Bool, left));
+            }
+            return self
+                .number(b, Type::Bool)
+                .map(|b| Value::new(Type::Bool, b));
         }
+        let (right_stmts, right) = self.collect(|l| l.number(b, Type::Bool));
         let right = right?;
         if right_stmts.is_empty() {
             if let Some(known) = fold::decided(op, &left, &right, self.cx.target) {

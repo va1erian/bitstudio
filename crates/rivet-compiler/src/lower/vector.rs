@@ -15,6 +15,18 @@ use crate::types::Type;
 /// number. Whoever called it takes them at once, and nothing in Rivet calls itself.
 const RESULT: [&str; 2] = ["__result_y", "__result_z"];
 
+/// The three of `parts`, if each of them is all right.
+fn all(parts: Parts<Checked<Mir>>) -> Checked<Parts<Mir>> {
+    if let Some(reported) = parts
+        .as_ref()
+        .into_iter()
+        .find_map(|part| part.as_ref().err())
+    {
+        return Err(*reported);
+    }
+    Ok(parts.map(|part| part.unwrap_or_else(|_| unreachable!("none was wrong"))))
+}
+
 /// Which of the three `name` is.
 pub(super) fn axis(name: &Name) -> Option<usize> {
     AXES.iter().position(|axis| *axis == name.text)
@@ -69,6 +81,7 @@ impl<'a> Lowerer<'_, 'a> {
                 self.same(b.ty, Type::Vec, span)?;
                 let parts = a.parts.zip(b.parts);
                 let parts = parts.map(|(a, b)| self.folded(span, op, Type::Fix, a, b));
+                let parts = all(parts)?;
                 Ok(Value { ty: a.ty, parts })
             }
             (BinOp::Mul, Type::Vec, Type::Fix) => {
@@ -77,6 +90,7 @@ impl<'a> Lowerer<'_, 'a> {
                 let parts = a
                     .parts
                     .map(|part| self.folded(span, BinOp::FixMul, Type::Fix, part, factor.clone()));
+                let parts = all(parts)?;
                 Ok(Value { ty: a.ty, parts })
             }
             (BinOp::Mul, Type::Fix, Type::Vec) => {
@@ -91,15 +105,17 @@ impl<'a> Lowerer<'_, 'a> {
         }
     }
 
-    pub(super) fn vec_opposite(&mut self, span: Span, value: Value) -> Value {
+    pub(super) fn vec_opposite(&mut self, span: Span, value: Value) -> Checked<Value> {
         let parts = value.parts.map(|part| {
-            self.exact_opposite(span, &Value::new(Type::Fix, part.clone()));
-            fold::unary(UnOp::Neg, Ty::I32, part)
+            let number = Value::new(Type::Fix, part.clone());
+            self.exact_opposite(span, &number)?;
+            Ok(fold::unary(UnOp::Neg, Ty::I32, part))
         });
-        Value {
+        let parts = all(parts)?;
+        Ok(Value {
             ty: value.ty,
             parts,
-        }
+        })
     }
 
     /// `a == b` or `a != b`.

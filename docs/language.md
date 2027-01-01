@@ -133,8 +133,11 @@ let NEAR: [u8; 64] = [for d in 0..64 {
 - Nothing wraps unnoticed here, unlike in the program: a result that does not fit its type, also
   after `as`, in the range, in a `vec` or in a tile and what is added to it, a division by zero and
   an index that is not there are errors, which say for which number they came about.
-  `43520 / (168 + d as i32)` computes in `i32`. Only what is taken counts, so an `if` can guard a
-  division.
+  `43520 / (168 + d as i32)` computes in `i32`.
+- Only what is taken is looked at: the branch of an `if`, the arms of a `match` up to the one that
+  matches, and the right side of `&&` and `||` if the left does not decide. So an `if` can guard a
+  division, and a branch that no number takes is not checked. The branches that are taken must
+  give one type: where one is only a whole number and another a `fix`, write `3.0`.
 - `color`, `gradient`, `wave` and `spotlight` work here as elsewhere. A gradient mixes `color(..)`
   written where it is, or constants that are one: a `let` of the block keeps only the machine's
   colour, so a gradient cannot take it.

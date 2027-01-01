@@ -207,6 +207,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         problems,
         evaluating: 0,
         bound: None,
+        chosen: Default::default(),
         computed: 0,
         guesses: Guesses::default(),
         uses: Uses::default(),

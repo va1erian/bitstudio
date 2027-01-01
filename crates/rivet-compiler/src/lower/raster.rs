@@ -17,9 +17,6 @@ const MAX_SIZE: i16 = 256;
 /// What a Super Nintendo has for the ends of a window is a byte.
 const MAX_RADIUS: i16 = 255;
 
-/// The position that means nothing, given for a call that went wrong.
-const NOTHING: i32 = 0;
-
 impl<'a> Lowerer<'_, 'a> {
     /// `gradient(line, color, ..)`: the lines between two that are named mix their
     /// colours.
@@ -34,10 +31,7 @@ impl<'a> Lowerer<'_, 'a> {
         let mut before = [0; 3];
         for [line, color] in pairs {
             let at = self.stop(line, lines.len())?;
-            let mixed = self.mixable(color)?;
-            let (Some(at), Some(color)) = (at, mixed) else {
-                return Ok(NOTHING);
-            };
+            let color = self.mixable(color)?;
             let first = lines.is_empty();
             // Counted from the stop before, which is the line before the next.
             let steps = usize::from(at) + 1 - lines.len();
@@ -65,9 +59,6 @@ impl<'a> Lowerer<'_, 'a> {
         };
         let size = self.within(size, 0, MAX_SIZE)?;
         let period = self.within(period, 2, MAX_PERIOD)?;
-        let (Some(size), Some(period)) = (size, period) else {
-            return Ok(NOTHING);
-        };
         let period = period as u16;
         let count = raster::wave_lines(period);
         self.work(count, name.span)?;
@@ -82,12 +73,8 @@ impl<'a> Lowerer<'_, 'a> {
             let message = "`spotlight` takes 2 values: how far it is bright, and how far one sees";
             return self.cx.error_help(name.span, message, help);
         };
-        let Some(radius) = self.within(all, 1, MAX_RADIUS)? else {
-            return Ok(NOTHING);
-        };
-        let Some(bright) = self.within(bright, 0, radius)? else {
-            return Ok(NOTHING);
-        };
+        let radius = self.within(all, 1, MAX_RADIUS)?;
+        let bright = self.within(bright, 0, radius)?;
         // A circle has two lines for each pixel of its radius.
         let count = 2 * (radius + bright) as usize;
         self.work(count, name.span)?;
@@ -100,63 +87,46 @@ impl<'a> Lowerer<'_, 'a> {
     }
 
     fn store(&mut self, span: Span, kind: Kind, lines: Vec<u16>) -> Checked<i32> {
-        match raster::store(self.cx, span, kind, lines) {
-            Ok(at) => Ok(at),
-            Err(message) => {
-                self.invalid(span, message)?;
-                Ok(NOTHING)
-            }
-        }
+        raster::store(self.cx, span, kind, lines).or_else(|message| self.cx.error(span, message))
     }
 
     /// A line of a gradient, which has to be below the `next - 1` before it.
-    fn stop(&mut self, expr: &'a Expr, next: usize) -> Checked<Option<u16>> {
-        let Some(line) = self.known_now(expr, Type::I16)? else {
-            return Ok(None);
-        };
-        let line = line as i16;
+    fn stop(&mut self, expr: &'a Expr, next: usize) -> Checked<u16> {
+        let line = self.known_now(expr, Type::I16)? as i16;
         let message = if !(0..=LAST_LINE).contains(&line) {
             format!("the lines of a gradient go from 0 to {LAST_LINE}")
         } else if usize::from(line as u16) < next {
             format!("line {line} has to come after line {}", next - 1)
         } else {
-            return Ok(Some(line as u16));
+            return Ok(line as u16);
         };
-        self.invalid(expr.span, message)?;
-        Ok(None)
+        self.cx.error(expr.span, message)
     }
 
-    fn within(&mut self, expr: &'a Expr, low: i16, high: i16) -> Checked<Option<i16>> {
-        let Some(value) = self.known_now(expr, Type::I16)? else {
-            return Ok(None);
-        };
-        let value = value as i16;
+    fn within(&mut self, expr: &'a Expr, low: i16, high: i16) -> Checked<i16> {
+        let value = self.known_now(expr, Type::I16)? as i16;
         if (low..=high).contains(&value) {
-            return Ok(Some(value));
+            return Ok(value);
         }
-        self.invalid(expr.span, format!("this goes from {low} to {high}"))?;
-        Ok(None)
+        self.cx
+            .error(expr.span, format!("this goes from {low} to {high}"))
     }
 
     /// The red, green and blue of a colour. A machine's own colours are too few to
     /// mix, so this looks for the `color(..)` it comes from.
-    fn mixable(&mut self, expr: &'a Expr) -> Checked<Option<[u8; 3]>> {
+    fn mixable(&mut self, expr: &'a Expr) -> Checked<[u8; 3]> {
         // Also finds constants defined by themselves, which would have no end.
-        if self.known_now(expr, Type::Color)?.is_none() {
-            return Ok(None);
-        }
+        self.known_now(expr, Type::Color)?;
         match &expr.kind {
-            ExprKind::Call(name, args) if name.text == "color" => {
-                self.color_parts(name.span, args).map(Some)
-            }
+            ExprKind::Call(name, args) if name.text == "color" => self.color_parts(name.span, args),
             // Only its colour of the machine is kept.
-            ExprKind::Name(name) if self.find(name).is_some() => {
+            ExprKind::Name(name) if self.computing() && self.find(name).is_some() => {
                 let message = format!("a gradient cannot mix `{name}`, which is not a constant");
                 let help = "write `color(..)` here, or declare it with `let` at the top of a file";
                 self.cx.error_help(expr.span, message, help)
             }
             ExprKind::Name(name) if let Some(Symbol::Const(id)) = self.cx.symbol(name) => {
-                self.mixable_constant(id, expr.span).map(Some)
+                self.mixable_constant(id, expr.span)
             }
             _ => self.not_mixable(expr.span),
         }
@@ -191,8 +161,7 @@ impl<'a> Lowerer<'_, 'a> {
         self.cx.error(span, message)
     }
 
-    /// The parts of `color(red, green, blue)`, which are constants. One that went wrong
-    /// counts as nothing.
+    /// The parts of `color(red, green, blue)`, which are constants.
     pub(super) fn color_parts(&mut self, span: Span, args: &'a [Expr]) -> Checked<[u8; 3]> {
         let [r, g, b] = args else {
             let message = "`color` takes 3 values: red, green and blue";
@@ -200,7 +169,7 @@ impl<'a> Lowerer<'_, 'a> {
         };
         let mut parts = [0; 3];
         for (part, arg) in parts.iter_mut().zip([r, g, b]) {
-            *part = self.known_now(arg, Type::U8)?.unwrap_or_default() as u8;
+            *part = self.known_now(arg, Type::U8)? as u8;
         }
         Ok(parts)
     }

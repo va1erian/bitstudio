@@ -9,7 +9,7 @@ use crate::fold;
 use crate::parts::Parts;
 use crate::types::Type;
 
-const NOT_KNOWN: &str = "this must be known when the program is compiled";
+pub(super) const NOT_KNOWN: &str = "this must be known when the program is compiled";
 
 impl<'a> Context<'a> {
     /// Evaluates a constant expression whose type it tells itself, as the value
@@ -61,11 +61,10 @@ impl<'a> Context<'a> {
         let value = lower(&mut lowerer);
         // A computed array has no machine to run statements, such as a `return`.
         let runs = lowerer.computing() && !lowerer.out.is_empty();
-        match lowerer.fault.take() {
-            Some(fault) => self.report_fault(fault),
-            None if runs && value.is_ok() => self.error(span, NOT_KNOWN),
-            None => value,
+        if runs && value.is_ok() {
+            return self.error(span, NOT_KNOWN);
         }
+        value
     }
 
     pub(super) fn known(&mut self, span: Span, value: &Value) -> Checked<Parts<i32>> {
@@ -78,22 +77,14 @@ impl<'a> Context<'a> {
 }
 
 impl<'a> Lowerer<'_, 'a> {
-    /// A value that has to be known now, worked out where it is written, so that the names
-    /// there are seen. `None` if working it out went wrong, which was noted in case the
-    /// branch it is in is the one that is taken.
-    pub(super) fn known_now(&mut self, expr: &'a Expr, ty: Type) -> Checked<Option<i32>> {
-        let mark = self.out.len();
-        let (value, fault) = self.aside(|l| l.typed(expr, ty));
-        let faulted = fault.is_some();
-        self.used(fault);
-        let value = value?;
-        if faulted {
-            return Ok(None);
+    /// A value of a call or a pattern, which has to be known now. A computed array works it
+    /// out where it is written, so that the names there are seen.
+    pub(super) fn known_now(&mut self, expr: &'a Expr, ty: Type) -> Checked<i32> {
+        if !self.computing() {
+            return self.cx.eval(expr, ty);
         }
-        if self.out.len() != mark {
-            return self.cx.error(expr.span, NOT_KNOWN);
-        }
-        Ok(Some(self.cx.known(expr.span, &value)?.one()))
+        let value = self.typed(expr, ty)?;
+        Ok(self.cx.known(expr.span, &value)?.one())
     }
 
     /// Counts work in a computed array that is far more than the one step of the

@@ -244,7 +244,7 @@ impl<'a> Lowerer<'_, 'a> {
         if from == Type::Never {
             return Ok(operand);
         }
-        self.exact_cast(value.span, &operand, to);
+        self.exact_cast(value.span, &operand, to)?;
         let parts = operand.parts.map(|part| convert(from, to, part));
         Ok(Value { ty: to, parts })
     }
@@ -254,14 +254,6 @@ impl<'a> Lowerer<'_, 'a> {
         let value = self.expr(index, Some(Type::U16))?;
         self.check_index(index.span, value.ty, size)?;
         let len = size.count();
-        if self.computing()
-            && let Some(known) = value.known()
-            && !(0..i32::from(len)).contains(&known)
-        {
-            // The branch that reads it may be one that is not taken.
-            self.out_of_range(index.span, known, len);
-            return Ok(fold::u16(0));
-        }
         if value.ty == Type::I32 && value.known().is_none() {
             let message = "an `i32` is too large for an index";
             return self

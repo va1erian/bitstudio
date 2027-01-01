@@ -2,9 +2,8 @@
 
 use rivet_mir::{CmpOp, Expr as Mir, LogicOp, Stmt};
 use rivet_syntax::Span;
-use rivet_syntax::ast::{Arm, Block, Expr, Pattern, TypeRef};
+use rivet_syntax::ast::{Arm, Block, Expr, ExprKind, Pattern, TypeRef};
 
-use super::exact::Fault;
 use super::{Lowerer, Value};
 use crate::context::{Checked, Reported};
 use crate::fold;
@@ -22,7 +21,7 @@ pub(super) enum Goal<'a> {
 
 impl Goal<'_> {
     /// The goal once the type of another branch is known.
-    fn or(self, hint: Option<Type>) -> Self {
+    pub(super) fn or(self, hint: Option<Type>) -> Self {
         match self {
             Goal::Want(None) => Goal::Want(hint),
             _ => self,
@@ -39,8 +38,6 @@ struct Branch {
     stmts: Vec<Stmt>,
     value: Value,
     span: Span,
-    /// What went wrong in working it out, which counts if it is taken.
-    fault: Option<Fault>,
 }
 
 /// The type of a branch, if that is one that whole numbers can take.
@@ -54,7 +51,7 @@ impl<'a> Lowerer<'_, 'a> {
         block.tail.as_ref().is_some_and(|tail| self.adapts(tail))
     }
 
-    fn reach(&mut self, expr: &'a Expr, goal: Goal<'a>) -> Checked<Value> {
+    pub(super) fn reach(&mut self, expr: &'a Expr, goal: Goal<'a>) -> Checked<Value> {
         match goal {
             Goal::Want(Some(Type::Sheet)) => {
                 let value = self.expr(expr, Some(Type::Sheet))?;
@@ -115,6 +112,9 @@ impl<'a> Lowerer<'_, 'a> {
         other: Option<&'a Expr>,
         goal: Goal<'a>,
     ) -> Checked<Value> {
+        if self.computing() {
+            return self.if_taken(condition, then, other, goal);
+        }
         let condition = self.number(condition, Type::Bool);
         let Some(other) = other else {
             let yes = self.branch(then.span, |l| l.block(then, goal));
@@ -136,7 +136,9 @@ impl<'a> Lowerer<'_, 'a> {
         let (condition, yes, no) = (condition?, yes?, no?);
         let ty = self.common_type([&yes, &no])?;
         if let Some(known) = fold::constant(&condition) {
-            return Ok(self.take(if known != 0 { yes } else { no }));
+            let taken = if known != 0 { yes } else { no };
+            self.out.extend(taken.stmts);
+            return Ok(taken.value);
         }
         self.join(ty, vec![(Some(condition), yes), (None, no)])
     }
@@ -146,12 +148,14 @@ impl<'a> Lowerer<'_, 'a> {
             stmts: Vec::new(),
             value: Value::unit(),
             span: then.span,
-            fault: None,
         };
         self.common_type([&then, &nothing])?;
         match fold::constant(&condition) {
             Some(0) => {}
-            Some(_) => return Ok(self.take(then)),
+            Some(_) => {
+                self.out.extend(then.stmts);
+                return Ok(then.value);
+            }
             None => self.out.push(Stmt::If(condition, then.stmts, Vec::new())),
         }
         Ok(Value::unit())
@@ -162,37 +166,12 @@ impl<'a> Lowerer<'_, 'a> {
         span: Span,
         lower: impl FnOnce(&mut Self) -> Checked<Value>,
     ) -> Checked<Branch> {
-        let ((stmts, value), fault) = self.aside(|l| l.collect(lower));
-        match value {
-            Ok(value) => Ok(Branch {
-                stmts,
-                value,
-                span,
-                fault,
-            }),
-            Err(reported) => {
-                self.used(fault);
-                Err(reported)
-            }
-        }
-    }
-
-    /// Emits the branch that is known to be the one that runs.
-    fn take(&mut self, branch: Branch) -> Value {
-        self.used(branch.fault);
-        self.out.extend(branch.stmts);
-        branch.value
-    }
-
-    /// Where the arm that runs is among `branches`, if all before it are known.
-    fn taken(branches: &[(Option<Mir>, Branch)]) -> Option<usize> {
-        for (at, (condition, _)) in branches.iter().enumerate() {
-            match condition {
-                Some(condition) if fold::constant(condition)? == 0 => {}
-                _ => return Some(at),
-            }
-        }
-        None
+        let (stmts, value) = self.collect(lower);
+        Ok(Branch {
+            stmts,
+            value: value?,
+            span,
+        })
     }
 
     /// The type of a value that comes from one of several branches.
@@ -250,6 +229,9 @@ impl<'a> Lowerer<'_, 'a> {
         }
         let subject = self.save(subject);
         self.check_arms(span, subject.ty, arms)?;
+        if self.computing() {
+            return self.match_taken(span, &subject, arms, goal);
+        }
         // Arms that are only numbers take the type of the others, so they wait.
         let (plain, telling): (Vec<_>, Vec<_>) = arms
             .iter()
@@ -272,12 +254,6 @@ impl<'a> Lowerer<'_, 'a> {
         if let Some((condition, _)) = branches.last_mut() {
             // The arms cover everything, so the last needs no test.
             *condition = None;
-        }
-        // Joining them takes locals, which a computed array cannot read.
-        if self.computing()
-            && let Some(at) = Self::taken(&branches)
-        {
-            return Ok(self.take(branches.swap_remove(at).1));
         }
         self.join(ty, branches)
     }
@@ -315,13 +291,16 @@ impl<'a> Lowerer<'_, 'a> {
         mut missing: Vec<&str>,
         arms: &'a [Arm],
     ) -> Checked<()> {
+        // Working out a formula could go wrong in an arm that a computed array never gets
+        // to. A value that no arm is for is told there when it comes.
+        let named =
+            |pattern: &Pattern| matches!(pattern.from.kind, ExprKind::Path(..) | ExprKind::Bool(_));
+        if self.computing() && !arms.iter().flat_map(|arm| &arm.patterns).all(named) {
+            return Ok(());
+        }
         let mut covered = Vec::new();
         for pattern in arms.iter().flat_map(|arm| &arm.patterns) {
-            // Which values are covered cannot be told without all of them.
-            let Some(value) = self.known_now(&pattern.from, ty)? else {
-                return Ok(());
-            };
-            covered.push(value as usize);
+            covered.push(self.known_now(&pattern.from, ty)? as usize);
         }
         let mut index = 0;
         missing.retain(|_| {
@@ -337,32 +316,35 @@ impl<'a> Lowerer<'_, 'a> {
 
     /// The test for an arm; `None` for `_`.
     fn arm_condition(&mut self, subject: &Value, patterns: &'a [Pattern]) -> Checked<Option<Mir>> {
-        let known = subject.parts.as_ref().one();
         let mut condition = None;
         for pattern in patterns {
-            let ty = subject.ty.mir();
-            let from = self.known_now(&pattern.from, subject.ty)?;
-            let from = Mir::Const(from.unwrap_or_default(), ty);
-            let value = || known.clone();
-            let test = match &pattern.to {
-                None => fold::compare(CmpOp::Eq, ty, value(), from),
-                Some(to) if subject.ty.is_number() => {
-                    let to = self.known_now(to, subject.ty)?;
-                    let to = Mir::Const(to.unwrap_or_default(), ty);
-                    let above = fold::compare(CmpOp::Ge, ty, value(), from);
-                    fold::logic(
-                        LogicOp::And,
-                        above,
-                        fold::compare(CmpOp::Le, ty, value(), to),
-                    )
-                }
-                Some(to) => return self.cx.error(to.span, "only numbers have ranges"),
-            };
+            let test = self.pattern_test(subject, pattern)?;
             condition = Some(match condition {
                 None => test,
                 Some(before) => fold::logic(LogicOp::Or, before, test),
             });
         }
         Ok(condition)
+    }
+
+    /// Whether `subject` is what `pattern` says.
+    pub(super) fn pattern_test(&mut self, subject: &Value, pattern: &'a Pattern) -> Checked<Mir> {
+        let ty = subject.ty.mir();
+        let value = || subject.parts.as_ref().one().clone();
+        let from = Mir::Const(self.known_now(&pattern.from, subject.ty)?, ty);
+        match &pattern.to {
+            None => Ok(fold::compare(CmpOp::Eq, ty, value(), from)),
+            Some(to) if subject.ty.is_number() => {
+                let above = fold::compare(CmpOp::Ge, ty, value(), from);
+                // A computed array does not look for the end of a range it is below.
+                if self.computing() && fold::constant(&above) == Some(0) {
+                    return Ok(above);
+                }
+                let to = Mir::Const(self.known_now(to, subject.ty)?, ty);
+                let below = fold::compare(CmpOp::Le, ty, value(), to);
+                Ok(fold::logic(LogicOp::And, above, below))
+            }
+            Some(to) => self.cx.error(to.span, "only numbers have ranges"),
+        }
     }
 }

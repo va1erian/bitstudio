@@ -22,6 +22,7 @@ mod place;
 mod raster;
 mod saved;
 mod stmt;
+mod taken;
 mod testing;
 mod vector;
 mod whole;
@@ -33,7 +34,6 @@ use rivet_syntax::ast::{Block, Expr, Name};
 use rivet_syntax::{LineIndex, Span};
 
 use self::control::Goal;
-use self::exact::Fault;
 use crate::context::{Checked, Context, Reported};
 use crate::debug::FunctionRecorder;
 use crate::fold;
@@ -149,8 +149,6 @@ pub struct Lowerer<'c, 'a> {
     /// How many expressions were met that have been reported elsewhere: those the
     /// parser refused, and names without a value.
     refused: u32,
-    /// What went wrong in working out the element of a computed array.
-    fault: Option<Fault>,
     ret: Type,
     /// Only in a debug compile.
     debug: Option<&'c mut FunctionRecorder>,
@@ -171,7 +169,6 @@ impl<'c, 'a> Lowerer<'c, 'a> {
             out: Vec::new(),
             loops: 0,
             refused: 0,
-            fault: None,
             ret,
             debug: None,
         }

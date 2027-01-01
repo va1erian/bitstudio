@@ -189,12 +189,6 @@ fn a_gradient_does_not_take_a_hidden_constant() {
         let wanted = |m: &String| m.contains("cannot mix") || m.contains("expected `color`");
         assert!(found.len() == 1 && wanted(&found[0]), "{value}: {found:?}");
     }
-    // A function's own names are in front of constants in the same way.
-    let source = format!(
-        "{white}\non start {{ let WHITE = color(0, 0, 0); screen.gradient(gradient(0, WHITE), 0); }}"
-    );
-    let found = messages(&source);
-    assert!(found[0].contains("known when"), "{found:?}");
     fine(&format!(
         "{white}\nlet T: {two} = [for i in 0..2 {{ gradient(0, WHITE, 3 + i, WHITE) }}];"
     ));

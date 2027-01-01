@@ -51,8 +51,10 @@ impl<'a> Context<'a> {
     /// names of a computed array that reads it.
     pub fn unbound<T>(&mut self, body: impl FnOnce(&mut Self) -> T) -> T {
         let outer = std::mem::take(&mut self.bound);
+        let chosen = std::mem::take(&mut self.chosen);
         let result = body(self);
         self.bound = outer;
+        self.chosen = chosen;
         result
     }
 
@@ -67,8 +69,10 @@ impl<'a> Context<'a> {
     ) -> Checked<Vec<T>> {
         // Its range is worked out like an element, so that nothing wraps there either.
         let outer = self.bound.replace(Vec::new());
+        let chosen = std::mem::take(&mut self.chosen);
         let elements = self.elements_of(span, computed, len, item);
         self.bound = outer;
+        self.chosen = chosen;
         elements
     }
 
@@ -100,7 +104,10 @@ impl<'a> Context<'a> {
             match found {
                 Ok(found) if self.problems.len() == before => elements.push(found),
                 _ => {
-                    self.say_where(before, computed.body.span, name, value);
+                    // Too much work is not the fault of the number it stops at.
+                    if self.computed <= MAX_COMPUTED {
+                        self.say_where(before, computed.body.span, name, value);
+                    }
                     return Err(Reported);
                 }
             }
@@ -184,14 +191,18 @@ impl<'a> Context<'a> {
     }
 
     /// Says for which number of the range the problems in `body` came about, from the
-    /// `before`th on.
+    /// `before`th on, in front of what else helps.
     fn say_where(&mut self, before: usize, body: Span, name: &str, value: i32) {
         for problem in &mut self.problems[before..] {
             let inside = problem.at.span().is_some_and(|at| {
                 at.file == body.file && (body.start..body.end).contains(&at.start)
             });
-            if inside && problem.help.is_none() {
-                problem.help = Some(format!("with `{name}` = {value}"));
+            if inside {
+                let place = format!("with `{name}` = {value}");
+                problem.help = Some(match problem.help.take() {
+                    Some(help) => format!("{place}; {help}"),
+                    None => place,
+                });
             }
         }
     }
