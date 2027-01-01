@@ -7,6 +7,7 @@ use rivet_mir::{FuncId, Global, GlobalId, Table, TableId, Target, Ty};
 use rivet_syntax::ast::{Expr, Name, TypeRef, Variable};
 use rivet_syntax::{Diagnostic, FileLine, Span};
 
+use crate::computed::Bound;
 use crate::figures::Names;
 use crate::instruments::Instruments;
 use crate::interface::Interfaces;
@@ -172,6 +173,10 @@ pub struct KindInfo<'a> {
 pub struct Context<'a> {
     /// How many constants are being evaluated.
     pub evaluating: u32,
+    /// The names that the computed array being worked out gives, and what they are.
+    pub bound: Vec<Bound<'a>>,
+    /// The work that computed arrays have taken, which has a limit.
+    pub computed: usize,
     pub target: Target,
     pub entities: u16,
     /// How many tiles letters of their own width can be drawn into.
@@ -409,7 +414,7 @@ impl<'a> Context<'a> {
         }
         self.constants[id].state = ConstState::Evaluating;
         self.evaluating += 1;
-        let result = self.using(&variable.name, |cx| cx.evaluate(variable));
+        let result = self.unbound(|cx| cx.using(&variable.name, |cx| cx.evaluate(variable)));
         self.evaluating -= 1;
         self.constants[id].state = result.map_or(ConstState::Failed, ConstState::Done);
         result

@@ -2,6 +2,7 @@
 
 mod assets;
 mod boards;
+mod computed;
 mod debug;
 mod declarations;
 mod errors;

@@ -115,6 +115,13 @@ impl<'a> Lowerer<'_, 'a> {
     /// Declares a variable, or marks its name as broken when the value is.
     fn declare(&mut self, name: &'a Name, mutable: bool, value: Checked<Given>) -> Checked<()> {
         let local = match value.inspect_err(|_| self.bind(&name.text, Local::Broken))? {
+            // A computed array has no machine to hold a variable.
+            Given::One(value) if !mutable && self.computing() && value.is_known() => {
+                let parts = value
+                    .parts
+                    .map(|part| fold::constant(&part).unwrap_or_default());
+                Local::Known(value.ty, parts)
+            }
             Given::One(value) => {
                 let ty = value.ty;
                 let id = self.set_new(value);
@@ -267,7 +274,7 @@ impl<'a> Lowerer<'_, 'a> {
     }
 
     /// The type and the ends of a range; the ends are evaluated once.
-    fn range(&mut self, from: &'a Expr, to: &'a Expr) -> Checked<(Type, Mir, Mir)> {
+    pub(super) fn range(&mut self, from: &'a Expr, to: &'a Expr) -> Checked<(Type, Mir, Mir)> {
         // The end usually has the more telling type: `0..count`.
         let probe = self.adapts(from);
         let (first, last) = if probe {

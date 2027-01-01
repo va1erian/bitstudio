@@ -462,3 +462,38 @@ fn wrong_tests_are_explained() {
         assert_eq!(problems[0].message, wanted, "{source}");
     }
 }
+
+#[test]
+fn a_computed_array_is_read() {
+    let (file, problems) = parse(0, "let T: [u8; 4] = [for i in 0..=3 { let a = i; a }];");
+    assert!(problems.is_empty(), "{problems:?}");
+    let Item::Let(variable) = &file.items[0] else {
+        panic!("{file:?}");
+    };
+    let ExprKind::Computed(computed) = &variable.value.kind else {
+        panic!("{variable:?}");
+    };
+    assert_eq!(computed.name.text, "i");
+    assert!(computed.inclusive);
+    assert_eq!(computed.body.stmts.len(), 1);
+}
+
+#[test]
+fn a_wrong_computed_array_is_explained_once() {
+    for (source, wanted) in [
+        ("[for 0..4 { 1 }]", "expected the name of the index"),
+        ("[for i 0..4 { 1 }]", "expected `in`"),
+        ("[for i in Foe { 1 }]", "expected `..`"),
+        ("[for i in 0..4]", "expected `{`"),
+        ("[for i in 0..4 { i }, 1]", "expected `]`"),
+        ("[for i in 0..4 { i + }]", "expected a value"),
+    ] {
+        let source = format!("let T: [u8; 4] = {source};");
+        let (_, problems) = parse(0, &source);
+        assert_eq!(problems.len(), 1, "{source}: {problems:?}");
+        assert!(problems[0].message.starts_with(wanted), "{problems:?}");
+    }
+    let deep = "[for i in 0..4 { ".repeat(20_000);
+    let (_, problems) = parse(0, &format!("let T: [u8; 4] = {deep}"));
+    assert!(!problems.is_empty());
+}

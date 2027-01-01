@@ -3,7 +3,7 @@
 
 use rivet_syntax::ast::{Entry, Expr, ExprKind, Name};
 
-use crate::context::{Checked, Context, Symbol};
+use crate::context::{Checked, Context, Reported, Symbol};
 use crate::parts::Parts;
 use crate::types::Type;
 
@@ -121,7 +121,7 @@ impl<'a> Context<'a> {
                 format!("`{name}` has a number of elements, so they have no names"),
                 "for a value for each name of an enum, write the enum in place of the number",
             ),
-            (ExprKind::Array(_), Size::Each(id, _)) => {
+            (ExprKind::Array(_) | ExprKind::Computed(_), Size::Each(id, _)) => {
                 let info = &self.enums[usize::from(id)];
                 let first = info.members.first().copied().unwrap_or("Name");
                 let message = format!("name each value: `{first}: ..`");
@@ -135,10 +135,15 @@ impl<'a> Context<'a> {
                 value.span,
                 format!("expected {len} elements, found {}", items.len()),
             ),
+            (ExprKind::Computed(computed), _) => {
+                self.eval_computed(value.span, computed, len, item)
+            }
             (ExprKind::Repeat(value, count), _) => {
                 self.check_count(count, size)?;
                 Ok(vec![item(self, value)?; usize::from(len)])
             }
+            // It was reported when it was read.
+            (ExprKind::Broken, _) => Err(Reported),
             _ => self.error(value.span, "expected the array's elements in `[ ]`"),
         }
     }

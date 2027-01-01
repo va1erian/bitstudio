@@ -309,6 +309,8 @@ pub enum ExprKind {
     Table(Vec<Entry>),
     /// `[value; count]`
     Repeat(Box<Expr>, Box<Expr>),
+    /// `[for name in from..to { element }]`
+    Computed(Box<Computed>),
     /// `Name { field: value, .. }`
     Struct(StructInit),
     /// `if condition { .. } else { .. }`
@@ -320,6 +322,21 @@ pub enum ExprKind {
     /// What could be read to its end but was refused, which is reported. A tree
     /// with it is not lowered to anything.
     Broken,
+}
+
+/// An array whose elements are a formula of their index.
+#[derive(Clone, Debug)]
+pub struct Computed {
+    /// The name that is each number of the range in turn.
+    pub name: Name,
+    /// The first value.
+    pub from: Expr,
+    /// The end of the range.
+    pub to: Expr,
+    /// Whether `to` is included (`..=`).
+    pub inclusive: bool,
+    /// What gives an element: its last expression, after any `let`s.
+    pub body: Block,
 }
 
 /// A value of a table that has one for each name of an enum.

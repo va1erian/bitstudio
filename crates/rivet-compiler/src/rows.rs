@@ -73,6 +73,14 @@ fn name_all(value: &Expr, names: &mut HashSet<String>) {
         ExprKind::Array(values) => values.iter().for_each(|value| name_all(value, names)),
         ExprKind::Table(entries) => entries.iter().for_each(|e| name_all(&e.value, names)),
         ExprKind::Repeat(value, _) => name_all(value, names),
+        // Only a sheet that is named by itself can be held.
+        ExprKind::Computed(computed) => {
+            computed
+                .body
+                .tail
+                .iter()
+                .for_each(|tail| name_all(tail, names));
+        }
         _ => {}
     }
 }

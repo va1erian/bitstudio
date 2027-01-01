@@ -85,7 +85,8 @@ Functions may not call themselves. See [Functions](language.md#functions) and
 
 ## for
 
-Counts through a range, or visits the names of an enum or entities.
+Counts through a range, or visits the names of an enum or entities. In an array's `[ ]` it gives
+[each element by a formula](language.md#computed-arrays).
 
 ```rust
 struct Falling;

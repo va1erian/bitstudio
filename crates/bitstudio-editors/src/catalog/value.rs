@@ -1,6 +1,6 @@
 //! What the numbers in a look come to, as far as one can tell without running the program.
 
-use rivet_syntax::ast::{Binary, Entry, Expr, ExprKind, Unary};
+use rivet_syntax::ast::{Binary, Computed, Entry, Expr, ExprKind, Unary};
 
 use super::Catalog;
 use super::looks::Asset;
@@ -20,6 +20,8 @@ pub(super) enum Value<'a> {
     Fix(i64),
     Asset(&'a Asset),
     List(&'a [Expr]),
+    /// An array that is a formula of its index.
+    Computed(&'a Computed),
     /// The values for the names of an enum, and all its names.
     Table(&'a [Entry], &'a [String]),
 }
@@ -63,6 +65,7 @@ impl Catalog {
                 Value::Number(names.position(|known| *known == name.text)? as i64)
             }
             ExprKind::Array(items) => Value::List(items),
+            ExprKind::Computed(computed) => Value::Computed(computed),
             ExprKind::Unary(Unary::Neg, inner) => match self.value(inner, locals, steps)? {
                 Value::Number(number) => Value::Number(number.checked_neg()?),
                 Value::Fix(parts) => Value::Fix(parts.checked_neg()?),
@@ -81,6 +84,7 @@ impl Catalog {
                 let item = match self.value(list, locals, steps)? {
                     Value::List(items) => items.get(at)?,
                     Value::Table(entries, names) => value_for(entries, names.get(at)?)?,
+                    Value::Computed(computed) => return self.computed(computed, at, steps),
                     _ => return None,
                 };
                 self.value(item, &[], steps)?
@@ -98,6 +102,27 @@ impl Catalog {
             }
             _ => return None,
         })
+    }
+
+    /// The number at `at` of a computed array, where its formula is one of those that
+    /// can be followed here: no `let`, and only what is above.
+    fn computed(&self, array: &Computed, at: usize, steps: &mut u32) -> Option<Value<'_>> {
+        if !array.body.stmts.is_empty() {
+            return None;
+        }
+        let first = self.number(&array.from, &[], steps)?;
+        let index = first.checked_add(at.try_into().ok()?)?;
+        let end = self.number(&array.to, &[], steps)?;
+        if index > end || index == end && !array.inclusive {
+            return None;
+        }
+        let name = array.name.text.as_str();
+        let locals = [(name, Local::Number(index))];
+        match self.value(array.body.tail.as_deref()?, &locals, steps)? {
+            Value::Number(number) => Some(Value::Number(number)),
+            Value::Fix(parts) => Some(Value::Fix(parts)),
+            _ => None,
+        }
     }
 
     fn constant(&self, name: &str, steps: &mut u32) -> Option<Value<'_>> {

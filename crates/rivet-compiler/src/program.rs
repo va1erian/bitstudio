@@ -206,6 +206,8 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         crossed: HashMap::new(),
         problems,
         evaluating: 0,
+        bound: Vec::new(),
+        computed: 0,
         guesses: Guesses::default(),
         uses: Uses::default(),
         saving: saved::Saving::default(),

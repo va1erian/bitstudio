@@ -59,6 +59,27 @@ fn a_look_can_come_from_a_table() {
     assert_eq!(catalog.sprite(&Thing::new("odd", 0, 0)), None);
 }
 
+/// A table that the code works out is read as one that is typed, where its formula is
+/// simple.
+#[test]
+fn a_look_can_come_from_a_computed_table() {
+    let catalog = catalog(
+        r#"let F = image("f.png", 8, 8); let AT: [u16; 3] = [for i in 1..=3 { i * 4 }];
+        let LET: [u16; 3] = [for i in 0..3 { let a = i; a }];
+        let ROUND: [u16; 1] = [for i in 0..1 { ROUND[i] }];
+        @place(F, AT[n]) fn a(x: i16, y: i16, n: u8) {}
+        @place(F, LET[0]) fn b(x: i16, y: i16) {}
+        @place(F, ROUND[0]) fn c(x: i16, y: i16) {}"#,
+    );
+    let mut a = Thing::new("a", 0, 0);
+    a.spec.set_value("n", Some("2"));
+    assert_eq!(catalog.sprite(&a).unwrap().frame, 12);
+    a.spec.set_value("n", Some("3"));
+    assert_eq!(catalog.sprite(&a), None);
+    assert_eq!(catalog.sprite(&Thing::new("b", 0, 0)), None);
+    assert_eq!(catalog.sprite(&Thing::new("c", 0, 0)), None);
+}
+
 #[test]
 fn a_circle_of_constants_needs_little_stack() {
     let circle = || {

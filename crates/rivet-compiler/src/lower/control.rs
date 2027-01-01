@@ -4,6 +4,7 @@ use rivet_mir::{CmpOp, Expr as Mir, LogicOp, Stmt};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Arm, Block, Expr, Pattern, TypeRef};
 
+use super::exact::Fault;
 use super::{Lowerer, Value};
 use crate::context::{Checked, Reported};
 use crate::fold;
@@ -38,6 +39,8 @@ struct Branch {
     stmts: Vec<Stmt>,
     value: Value,
     span: Span,
+    /// What went wrong in working it out, which counts if it is taken.
+    fault: Option<Fault>,
 }
 
 /// The type of a branch, if that is one that whole numbers can take.
@@ -129,9 +132,7 @@ impl<'a> Lowerer<'_, 'a> {
         let (condition, yes, no) = (condition?, yes?, no?);
         let ty = self.common_type([&yes, &no])?;
         if let Some(known) = fold::constant(&condition) {
-            let taken = if known != 0 { yes } else { no };
-            self.out.extend(taken.stmts);
-            return Ok(taken.value);
+            return Ok(self.take(if known != 0 { yes } else { no }));
         }
         self.join(ty, vec![(Some(condition), yes), (None, no)])
     }
@@ -141,14 +142,12 @@ impl<'a> Lowerer<'_, 'a> {
             stmts: Vec::new(),
             value: Value::unit(),
             span: then.span,
+            fault: None,
         };
         self.common_type([&then, &nothing])?;
         match fold::constant(&condition) {
             Some(0) => {}
-            Some(_) => {
-                self.out.extend(then.stmts);
-                return Ok(then.value);
-            }
+            Some(_) => return Ok(self.take(then)),
             None => self.out.push(Stmt::If(condition, then.stmts, Vec::new())),
         }
         Ok(Value::unit())
@@ -159,12 +158,37 @@ impl<'a> Lowerer<'_, 'a> {
         span: Span,
         lower: impl FnOnce(&mut Self) -> Checked<Value>,
     ) -> Checked<Branch> {
-        let (stmts, value) = self.collect(lower);
-        Ok(Branch {
-            stmts,
-            value: value?,
-            span,
-        })
+        let ((stmts, value), fault) = self.aside(|l| l.collect(lower));
+        match value {
+            Ok(value) => Ok(Branch {
+                stmts,
+                value,
+                span,
+                fault,
+            }),
+            Err(reported) => {
+                self.used(fault);
+                Err(reported)
+            }
+        }
+    }
+
+    /// Emits the branch that is known to be the one that runs.
+    fn take(&mut self, branch: Branch) -> Value {
+        self.used(branch.fault);
+        self.out.extend(branch.stmts);
+        branch.value
+    }
+
+    /// Where the arm that runs is among `branches`, if all before it are known.
+    fn taken(branches: &[(Option<Mir>, Branch)]) -> Option<usize> {
+        for (at, (condition, _)) in branches.iter().enumerate() {
+            match condition {
+                Some(condition) if fold::constant(condition)? == 0 => {}
+                _ => return Some(at),
+            }
+        }
+        None
     }
 
     /// The type of a value that comes from one of several branches.
@@ -244,6 +268,12 @@ impl<'a> Lowerer<'_, 'a> {
         if let Some((condition, _)) = branches.last_mut() {
             // The arms cover everything, so the last needs no test.
             *condition = None;
+        }
+        // Joining them takes locals, which a computed array cannot read.
+        if self.computing()
+            && let Some(at) = Self::taken(&branches)
+        {
+            return Ok(self.take(branches.swap_remove(at).1));
         }
         self.join(ty, branches)
     }

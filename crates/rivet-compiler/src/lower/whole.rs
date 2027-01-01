@@ -132,7 +132,7 @@ impl<'a> Lowerer<'_, 'a> {
                 Ok(Some(whole))
             }
             Some(Local::Broken) => Err(Reported),
-            Some(Local::Variable { .. }) => Ok(None),
+            Some(Local::Variable { .. } | Local::Known(..)) => Ok(None),
             None => match self.cx.symbol(name) {
                 Some(Symbol::Instance(id)) if self.cx.instances[id].len.is_none() => {
                     let instance = &self.cx.instances[id];

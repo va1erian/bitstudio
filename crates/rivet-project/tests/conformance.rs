@@ -1,6 +1,8 @@
 //! The same program shows the same thing on every machine.
 
 mod common;
+#[path = "conformance/computed.rs"]
+mod computed;
 #[path = "conformance/figures.rs"]
 mod figures;
 #[path = "conformance/lacks.rs"]

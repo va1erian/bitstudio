@@ -292,7 +292,7 @@ impl<'a> Lowerer<'_, 'a> {
                 ty,
                 mutable: true,
             }) => return Ok(Place::new(ty, Slot::Local(id))),
-            Some(Local::Variable { .. }) => {
+            Some(Local::Variable { .. } | Local::Known(..)) => {
                 self.changeable(Some(&Fixed::Variable(name.into())), span)?;
             }
             Some(Local::Component { .. } | Local::Struct { .. }) => {
