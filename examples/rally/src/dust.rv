@@ -3,7 +3,7 @@
 let DUST = image("gfx/dust.png", 16, 16);
 
 // The picture of a puff in each frame of its life. A division would take longer.
-let LOOK: [u8; 24] = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3];
+let LOOK: [u8; 24] = [for age in 0..24 as u8 { age / 6 }];
 let GONE: u8 = 24;
 // Where a puff is in its picture.
 let PUFF_X: i16 = 8;
