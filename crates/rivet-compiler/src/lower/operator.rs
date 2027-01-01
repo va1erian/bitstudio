@@ -11,13 +11,13 @@ use crate::fold;
 use crate::types::Type;
 
 /// How an operator is lowered.
-enum Kind {
+pub(super) enum Kind {
     Arithmetic(BinOp),
     Compare(CmpOp),
     Logic(LogicOp),
 }
 
-fn kind(op: Binary) -> Kind {
+pub(super) fn kind(op: Binary) -> Kind {
     match op {
         Binary::Add => Kind::Arithmetic(BinOp::Add),
         Binary::Sub => Kind::Arithmetic(BinOp::Sub),

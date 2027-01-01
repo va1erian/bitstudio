@@ -28,7 +28,7 @@ impl Goal<'_> {
         }
     }
 
-    fn is_open(self) -> bool {
+    pub(super) fn is_open(self) -> bool {
         matches!(self, Goal::Want(None))
     }
 }

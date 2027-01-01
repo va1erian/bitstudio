@@ -3,7 +3,7 @@
 
 use rivet_mir::Target;
 
-use super::{messages, try_compile};
+use super::{logs, messages, try_compile};
 
 /// The tables and the lines of the picture of a program, as compiled.
 fn data(declarations: &str, target: Target) -> String {
@@ -63,22 +63,6 @@ fn a_pattern_that_is_not_reached_is_not_worked_out() {
     }
 }
 
-/// Only the branch that is taken has a type, which has to be the same for every number.
-#[test]
-fn a_branch_cannot_change_type_from_number_to_number() {
-    for value in [
-        "let x = if i == 0 { 3 } else { 2.5 }; (x / 2) as i16",
-        "let x = match i { 0 => 3, _ => 2.5 }; (x / 2) as i16",
-    ] {
-        let source = format!("let T: [i16; 2] = [for i in 0..2 {{ {value} }}];\non start {{ }}");
-        let found = messages(&source);
-        assert!(
-            found.len() == 1 && found[0].contains("expected"),
-            "{value}: {found:?}"
-        );
-    }
-}
-
 /// An `if` or a block is a constant in a function wherever it was one before.
 #[test]
 fn an_ordinary_function_can_choose_a_constant() {
@@ -132,4 +116,109 @@ fn an_overflow_says_for_which_number() {
         help.contains("with `i` = 6") && help.contains("larger type"),
         "{help}"
     );
+}
+
+/// What nothing uses, by what a program is told about it.
+fn unused(source: &str, target: Target) -> Vec<String> {
+    let sources = [crate::Source {
+        name: "main.rv".into(),
+        text: source.into(),
+    }];
+    let found = crate::warnings(&sources, 1, &super::Project, &super::options(target));
+    let found = found.unwrap_or_else(|problems| panic!("{source}: {problems:#?}"));
+    found.unused.into_iter().map(|d| d.message).collect()
+}
+
+/// A branch for another machine names what it needs there.
+#[test]
+fn what_a_branch_names_is_used_whether_it_is_taken_or_not() {
+    let tables = "let W: [u8; 2] = [1, 2]; let N: [u8; 2] = [3, 4];";
+    for element in [
+        "if target.snes { W[i] } else { N[i] }",
+        "let a = i as u8; if target.snes { a + N[0] + W[0] } else { 7 }",
+        "if target.snes && W[i] > N[i] { 1 } else { 0 }",
+        "if target.pc || W[i] > N[i] { 1 } else { 0 }",
+        "match i { 0 | 1 => 1, 5 => W[0] + N[0], _ => 2 }",
+        "match i { 0 | 1 => 1, (W[0] + N[0]) => 3, _ => 2 }",
+        "if target.snes { let b = W[0]; { let c = b + N[0]; c } } else { 7 }",
+        "let N = i as u8; if target.snes { N + W[0] } else { N }",
+    ] {
+        let tables = match element.starts_with("let N") {
+            true => "let W: [u8; 2] = [1, 2];",
+            false => tables,
+        };
+        let source = format!(
+            "{tables}\nlet T: [u8; 2] = [for i in 0..2 {{ {element} }}];\non start {{ log(T[0] as i32); }}"
+        );
+        for target in [Target::Pc, Target::Snes] {
+            assert_eq!(unused(&source, target), [""; 0], "{element}");
+        }
+    }
+    // A name that the block gives is not the constant that it hides, and a `let` that no
+    // branch reads is still one that nothing uses.
+    let source = "let N: [u8; 2] = [3, 4];
+        let T: [u8; 2] = [for i in 0..2 { let N = i as u8; if target.snes { let lost = 1; N } else { N } }];
+        on start { log(T[0] as i32); }";
+    for target in [Target::Pc, Target::Snes] {
+        let wanted = [
+            "nothing uses the constant `N`",
+            "nothing uses the variable `lost`",
+        ];
+        assert_eq!(unused(source, target), wanted);
+    }
+}
+
+/// The elements of a computed array are those that a function gives for the same formula.
+#[test]
+fn a_branch_that_is_only_a_number_takes_the_type_that_a_function_gives_it() {
+    let tables = "let D: [u8; 3] = [5, 6, 7];
+        let E: [i32; 3] = [1, 2, 300000];
+        let F: [fix; 3] = [1.5, 2.5, 3.5];
+        struct P { x: u8 } let S: [P; 3] = [P { x: 9 }, P { x: 10 }, P { x: 11 }];";
+    for (ty, element) in [
+        ("u8", "let p = if i == 0 { 0 } else { D[i - 1] }; p + 1"),
+        ("bool", "(if i == 0 { 0 } else { E[i] }) > 2"),
+        ("i32", "let x = if i == 0 { 0 } else { 70000 }; x"),
+        ("i32", "let x = if i == 0 { 3 } else { 70000 }; x * 2"),
+        ("fix", "let x = if i == 0 { 3 } else { 2.5 }; x / 2"),
+        ("fix", "let x = if i == 0 { 2.5 } else { 3 }; x / 2"),
+        (
+            "u8",
+            "let x = if i == 0 { 200 } else if i == 1 { 1 } else { D[i] }; x + 50",
+        ),
+        (
+            "u16",
+            "let x = match i { 0 => 40000, _ => i as u16 }; x + 1",
+        ),
+        (
+            "u8",
+            "let x = match i { 0 => 1, 1 => 1 + 1, _ => { let q = D[i]; q * 2 } }; x",
+        ),
+        ("u8", "let x = if i == 0 { 1 + 2 } else { D[i].max(4) }; x"),
+        ("u8", "let x = if i == 0 { 4 } else { S[i].x }; x + 1"),
+        ("fix", "let x = if i == 0 { 4 } else { F[i] * 2.0 }; x / 3"),
+        ("i32", "let x = if i == 0 { 0 } else { -70000 }; x"),
+        (
+            "u8",
+            "let x = if i == 0 { 0 } else { let q: u8 = 7; { let r = q; r } }; x + 1",
+        ),
+    ] {
+        let declarations = format!(
+            "{tables}\nlet T: [{ty}; 3] = [for i in 0..3 {{ {element} }}];
+            fn f(i: i16) -> {ty} {{ {element} }}"
+        );
+        let body = "for i in 0..3 { log((T[i] == f(i)) as i32); }";
+        assert_eq!(logs(&declarations, body), [1, 1, 1], "{element}");
+    }
+}
+
+/// Where the syntax does not tell a type and the branches differ, the help says what to do.
+#[test]
+fn branches_that_differ_are_told_to_name_their_type() {
+    let source = "let D: [u8; 2] = [5, 6];
+        let T: [u8; 2] = [for i in 0..2 { let p = if i == 0 { D[0] } else { i }; p }];
+        on start { }";
+    let problems = try_compile(source, Target::Pc).expect_err("they differ");
+    let help = problems[0].help.clone().unwrap_or_default();
+    assert!(help.contains("let p: u8 = .."), "{problems:#?}");
 }

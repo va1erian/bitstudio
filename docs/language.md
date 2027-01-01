@@ -136,8 +136,9 @@ let NEAR: [u8; 64] = [for d in 0..64 {
   `43520 / (168 + d as i32)` computes in `i32`.
 - Only what is taken is looked at: the branch of an `if`, the arms of a `match` up to the one that
   matches, and the right side of `&&` and `||` if the left does not decide. So an `if` can guard a
-  division, and a branch that no number takes is not checked. The branches that are taken must
-  give one type: where one is only a whole number and another a `fix`, write `3.0`.
+  division, and a branch that no number takes is not checked. A branch that is only a number takes
+  the type of the others, as in a function, as far as the way they are written tells it. Where the
+  branches taken then differ, say which type it is, as in `let p: u8 = ..`.
 - `color`, `gradient`, `wave` and `spotlight` work here as elsewhere. A gradient mixes `color(..)`
   written where it is, or constants that are one: a `let` of the block keeps only the machine's
   colour, so a gradient cannot take it.

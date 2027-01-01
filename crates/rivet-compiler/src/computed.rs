@@ -16,6 +16,15 @@ pub const MAX_COMPUTED: usize = 1 << 22;
 /// The most `let`s in the block of a computed array, as each is looked for among them.
 const MAX_LETS: usize = 64;
 
+/// What is known of an `if` or a `match` that gives a value.
+#[derive(Clone, Copy)]
+pub struct Chosen {
+    /// The type that its branches tell, which a branch that is only a number takes.
+    pub told: Option<Type>,
+    /// The type of the branch that was taken first, which every later one has to have.
+    pub had: Option<Type>,
+}
+
 /// A name that the computed array being worked out gives.
 pub struct Bound<'a> {
     pub name: &'a str,
@@ -84,6 +93,7 @@ impl<'a> Context<'a> {
         item: &mut impl FnMut(&mut Self, &'a Expr) -> Checked<T>,
     ) -> Checked<Vec<T>> {
         let (ty, first) = self.computed_range(span, computed, len)?;
+        self.note_names(computed);
         let Some(element) = computed.body.tail.as_deref() else {
             let message = "the block has no value to be an element";
             return self.error(computed.body.span, message);

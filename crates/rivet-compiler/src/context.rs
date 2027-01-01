@@ -7,7 +7,7 @@ use rivet_mir::{FuncId, Global, GlobalId, Table, TableId, Target, Ty};
 use rivet_syntax::ast::{Expr, Name, TypeRef, Variable};
 use rivet_syntax::{Diagnostic, FileLine, Span};
 
-use crate::computed::Bound;
+use crate::computed::{Bound, Chosen};
 use crate::figures::Names;
 use crate::instruments::Instruments;
 use crate::interface::Interfaces;
@@ -175,9 +175,9 @@ pub struct Context<'a> {
     pub evaluating: u32,
     /// The names that the computed array being worked out gives, and what they are.
     pub bound: Option<Vec<Bound<'a>>>,
-    /// The types that the `if`s and `match`es of a computed array have had, by file and
+    /// The `if`s and `match`es of a computed array that have been lowered, by file and
     /// place.
-    pub chosen: HashMap<(u16, u32), Type>,
+    pub chosen: HashMap<(u16, u32), Chosen>,
     /// The work that computed arrays have taken, which has a limit.
     pub computed: usize,
     pub target: Target,

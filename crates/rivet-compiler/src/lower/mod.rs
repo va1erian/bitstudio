@@ -13,6 +13,7 @@ pub(crate) mod entity;
 mod eval;
 mod exact;
 mod expr;
+mod glance;
 mod member;
 mod named;
 mod names;
