@@ -19,6 +19,7 @@ mod names;
 mod operator;
 mod pads;
 mod place;
+mod raster;
 mod saved;
 mod stmt;
 mod testing;

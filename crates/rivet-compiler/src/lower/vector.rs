@@ -64,18 +64,19 @@ impl<'a> Lowerer<'_, 'a> {
         if b.ty == Type::Never {
             return Ok(b);
         }
-        let apart = |op, a: Mir, b: Mir| fold::binary(op, Ty::I32, a, b);
         match (op, a.ty, b.ty) {
             (BinOp::Add | BinOp::Sub, Type::Vec, _) => {
                 self.same(b.ty, Type::Vec, span)?;
-                let parts = a.parts.zip(b.parts).map(|(a, b)| apart(op, a, b));
+                let parts = a.parts.zip(b.parts);
+                let parts = parts.map(|(a, b)| self.folded(span, op, Type::Fix, a, b));
                 Ok(Value { ty: a.ty, parts })
             }
             (BinOp::Mul, Type::Vec, Type::Fix) => {
                 // It is there three times, and worked out once.
                 let factor = self.save(b).one();
-                let scaled = |part| apart(BinOp::FixMul, part, factor.clone());
-                let parts = a.parts.map(scaled);
+                let parts = a
+                    .parts
+                    .map(|part| self.folded(span, BinOp::FixMul, Type::Fix, part, factor.clone()));
                 Ok(Value { ty: a.ty, parts })
             }
             (BinOp::Mul, Type::Fix, Type::Vec) => {
@@ -90,10 +91,11 @@ impl<'a> Lowerer<'_, 'a> {
         }
     }
 
-    pub(super) fn vec_opposite(value: Value) -> Value {
-        let parts = value
-            .parts
-            .map(|part| fold::unary(UnOp::Neg, Ty::I32, part));
+    pub(super) fn vec_opposite(&mut self, span: Span, value: Value) -> Value {
+        let parts = value.parts.map(|part| {
+            self.exact_opposite(span, &Value::new(Type::Fix, part.clone()));
+            fold::unary(UnOp::Neg, Ty::I32, part)
+        });
         Value {
             ty: value.ty,
             parts,

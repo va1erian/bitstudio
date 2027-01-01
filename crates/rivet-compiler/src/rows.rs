@@ -8,7 +8,7 @@
 use std::collections::HashSet;
 
 use rivet_mir::Expr as Mir;
-use rivet_syntax::ast::{Expr, ExprKind, File, Item, TypeRef};
+use rivet_syntax::ast::{Block, Expr, ExprKind, File, Item, StmtKind, TypeRef};
 
 use crate::context::Context;
 use crate::lower::Value;
@@ -73,16 +73,25 @@ fn name_all(value: &Expr, names: &mut HashSet<String>) {
         ExprKind::Array(values) => values.iter().for_each(|value| name_all(value, names)),
         ExprKind::Table(entries) => entries.iter().for_each(|e| name_all(&e.value, names)),
         ExprKind::Repeat(value, _) => name_all(value, names),
-        // Only a sheet that is named by itself can be held.
-        ExprKind::Computed(computed) => {
-            computed
-                .body
-                .tail
-                .iter()
-                .for_each(|tail| name_all(tail, names));
+        ExprKind::Computed(computed) => name_all_in(&computed.body, names),
+        ExprKind::Block(block) => name_all_in(block, names),
+        ExprKind::If(_, then, other) => {
+            name_all_in(then, names);
+            other.iter().for_each(|other| name_all(other, names));
         }
+        ExprKind::Match(_, arms) => arms.iter().for_each(|arm| name_all(&arm.body, names)),
         _ => {}
     }
+}
+
+/// Adds the names that the value of a block can be made of: its `let`s and what ends it.
+fn name_all_in(block: &Block, names: &mut HashSet<String>) {
+    for stmt in &block.stmts {
+        if let StmtKind::Let { value, .. } = &stmt.kind {
+            name_all(value, names);
+        }
+    }
+    block.tail.iter().for_each(|tail| name_all(tail, names));
 }
 
 impl Context<'_> {

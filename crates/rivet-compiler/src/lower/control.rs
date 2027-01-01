@@ -56,6 +56,10 @@ impl<'a> Lowerer<'_, 'a> {
 
     fn reach(&mut self, expr: &'a Expr, goal: Goal<'a>) -> Checked<Value> {
         match goal {
+            Goal::Want(Some(Type::Sheet)) => {
+                let value = self.expr(expr, Some(Type::Sheet))?;
+                Ok(self.cx.listed(expr, value))
+            }
             Goal::Want(want) => self.expr(expr, want),
             Goal::Cast(ty, to) => self.cast_to(expr, ty, to),
         }
@@ -313,7 +317,11 @@ impl<'a> Lowerer<'_, 'a> {
     ) -> Checked<()> {
         let mut covered = Vec::new();
         for pattern in arms.iter().flat_map(|arm| &arm.patterns) {
-            covered.push(self.cx.eval(&pattern.from, ty)? as usize);
+            // Which values are covered cannot be told without all of them.
+            let Some(value) = self.known_now(&pattern.from, ty)? else {
+                return Ok(());
+            };
+            covered.push(value as usize);
         }
         let mut index = 0;
         missing.retain(|_| {
@@ -333,12 +341,14 @@ impl<'a> Lowerer<'_, 'a> {
         let mut condition = None;
         for pattern in patterns {
             let ty = subject.ty.mir();
-            let from = Mir::Const(self.cx.eval(&pattern.from, subject.ty)?, ty);
+            let from = self.known_now(&pattern.from, subject.ty)?;
+            let from = Mir::Const(from.unwrap_or_default(), ty);
             let value = || known.clone();
             let test = match &pattern.to {
                 None => fold::compare(CmpOp::Eq, ty, value(), from),
                 Some(to) if subject.ty.is_number() => {
-                    let to = Mir::Const(self.cx.eval(to, subject.ty)?, ty);
+                    let to = self.known_now(to, subject.ty)?;
+                    let to = Mir::Const(to.unwrap_or_default(), ty);
                     let above = fold::compare(CmpOp::Ge, ty, value(), from);
                     fold::logic(
                         LogicOp::And,

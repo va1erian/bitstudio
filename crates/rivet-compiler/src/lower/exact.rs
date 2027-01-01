@@ -37,12 +37,13 @@ impl<'a> Context<'a> {
 impl Lowerer<'_, '_> {
     /// Whether what is lowered is part of a computed array.
     pub(super) fn computing(&self) -> bool {
-        !self.cx.bound.is_empty()
+        self.cx.bound.is_some()
     }
 
     /// The index or a `let` of the computed array called `name`.
     pub(super) fn bound(&self, name: &str) -> Option<Local> {
-        let bound = self.cx.bound.iter().rev().find(|b| b.name == name)?;
+        let names = self.cx.bound.as_ref()?;
+        let bound = names.iter().rev().find(|b| b.name == name)?;
         if let Some(at) = bound.declared {
             self.cx.uses.variable(at);
         }
@@ -57,6 +58,22 @@ impl Lowerer<'_, '_> {
             message,
             help,
         });
+    }
+
+    /// Reports a value that a call cannot take. In a computed array it is only noted, as
+    /// the call may be in a branch that is not taken.
+    pub(super) fn invalid(&mut self, span: Span, message: impl Into<String>) -> Checked<()> {
+        if self.computing() {
+            self.fault(span, message, None);
+            return Ok(());
+        }
+        self.cx.error(span, message)
+    }
+
+    /// `a op b` on values of `ty`, checked where it has to be exact.
+    pub(super) fn folded(&mut self, span: Span, op: BinOp, ty: Type, a: Mir, b: Mir) -> Mir {
+        self.exact_binary(span, op, ty, &a, &b);
+        fold::binary(op, ty.mir(), a, b)
     }
 
     /// Notes that an index has no element.

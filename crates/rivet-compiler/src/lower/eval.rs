@@ -76,3 +76,33 @@ impl<'a> Context<'a> {
         self.error(span, NOT_KNOWN)
     }
 }
+
+impl<'a> Lowerer<'_, 'a> {
+    /// A value that has to be known now, worked out where it is written, so that the names
+    /// there are seen. `None` if working it out went wrong, which was noted in case the
+    /// branch it is in is the one that is taken.
+    pub(super) fn known_now(&mut self, expr: &'a Expr, ty: Type) -> Checked<Option<i32>> {
+        let mark = self.out.len();
+        let (value, fault) = self.aside(|l| l.typed(expr, ty));
+        let faulted = fault.is_some();
+        self.used(fault);
+        let value = value?;
+        if faulted {
+            return Ok(None);
+        }
+        if self.out.len() != mark {
+            return self.cx.error(expr.span, NOT_KNOWN);
+        }
+        Ok(Some(self.cx.known(expr.span, &value)?.one()))
+    }
+
+    /// Counts work in a computed array that is far more than the one step of the
+    /// expression that asks for it, such as making lines or going through all fields of a
+    /// large struct.
+    pub(super) fn work(&mut self, steps: usize, span: Span) -> Checked<()> {
+        if self.computing() {
+            self.cx.charge(steps, span)?;
+        }
+        Ok(())
+    }
+}

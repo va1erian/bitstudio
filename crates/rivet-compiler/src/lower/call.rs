@@ -9,7 +9,6 @@ use crate::builtins;
 use crate::context::{Checked, START, Symbol};
 use crate::declared;
 use crate::nearest::Wanted;
-use crate::raster;
 use crate::space;
 use crate::types::Type;
 
@@ -44,15 +43,15 @@ impl<'a> Lowerer<'_, 'a> {
             return self.spawn(name.span, args);
         }
         if name.text == "gradient" {
-            let at = raster::gradient(self.cx, name, args)?;
+            let at = self.gradient(name, args)?;
             return Ok(Value::constant(Type::Gradient, at));
         }
         if name.text == "wave" {
-            let at = raster::wave(self.cx, name, args)?;
+            let at = self.wave(name, args)?;
             return Ok(Value::constant(Type::Wave, at));
         }
         if name.text == "spotlight" {
-            let at = raster::spotlight(self.cx, name, args)?;
+            let at = self.spotlight(name, args)?;
             return Ok(Value::constant(Type::Spotlight, at));
         }
         match self.cx.symbol(&name.text) {
@@ -148,7 +147,9 @@ impl<'a> Lowerer<'_, 'a> {
             if i < last {
                 return l.typed(arg, ty);
             }
-            let sheet = l.expr(arg, Some(Type::Sheet))?;
+            // Not wanted as `tiles`, as a branch would then give a sheet's place, not
+            // its first cell.
+            let sheet = l.expr(arg, None)?;
             painted = sheet.ty == Type::Sheet;
             if painted || sheet.ty == Type::Tile {
                 Ok(sheet)
@@ -227,7 +228,7 @@ impl<'a> Lowerer<'_, 'a> {
 
     /// `color(red, green, blue)` with constants.
     fn color(&mut self, name: &Name, args: &'a [Expr]) -> Checked<Value> {
-        let parts = self.cx.color_parts(name.span, args)?;
+        let parts = self.color_parts(name.span, args)?;
         Ok(Value::constant(
             Type::Color,
             i32::from(self.cx.target.color(parts)),

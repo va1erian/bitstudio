@@ -58,7 +58,7 @@ fn its_radii_are_constants_in_order() {
         ("0, 0", "255"),
         ("-1, 4", "4"),
         ("4, 256", "255"),
-        ("x, 9", "there is no `x`"),
+        ("x, 9", "known when the program is compiled"),
     ] {
         let source = format!("fn f(x: i16) {{ let a = spotlight({radii}); }}");
         let found = messages(&source);

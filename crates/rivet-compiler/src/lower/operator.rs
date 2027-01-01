@@ -82,7 +82,7 @@ impl<'a> Lowerer<'_, 'a> {
             Unary::Neg if ty.is_number() => UnOp::Neg,
             Unary::Not if ty == Type::Bool => UnOp::IsZero,
             Unary::Not if ty.is_int() => UnOp::Not,
-            Unary::Neg if ty == Type::Vec => return Ok(Self::vec_opposite(value)),
+            Unary::Neg if ty == Type::Vec => return Ok(self.vec_opposite(operand.span, value)),
             _ => {
                 let sign = if op == Unary::Neg { '-' } else { '!' };
                 let message = format!("`{sign}` does not apply to `{}`", self.cx.show(ty));
@@ -179,7 +179,10 @@ impl<'a> Lowerer<'_, 'a> {
             return self.vec_arithmetic(span, op, a, b);
         }
         if ty == Type::Tile && b.ty.is_int() && matches!(op, BinOp::Add | BinOp::Sub) {
-            let offset = fold::cast(b.ty.mir(), Ty::U16, b.one());
+            let (b_ty, offset) = (b.ty.mir(), b.one());
+            // Checked before the cast, which would make a number below zero a large one.
+            self.exact_binary(span, op, ty, &a.parts.clone().one(), &offset);
+            let offset = fold::cast(b_ty, Ty::U16, offset);
             return Ok(Value::new(ty, fold::binary(op, Ty::U16, a.one(), offset)));
         }
         self.same(b.ty, ty, span)?;
@@ -193,9 +196,7 @@ impl<'a> Lowerer<'_, 'a> {
                 return self.cx.error(span, message);
             }
         };
-        let (a, b) = (a.one(), b.one());
-        self.exact_binary(span, op, ty, &a, &b);
-        Ok(Value::new(ty, fold::binary(op, ty.mir(), a, b)))
+        Ok(Value::new(ty, self.folded(span, op, ty, a.one(), b.one())))
     }
 
     fn compare(&mut self, span: Span, op: CmpOp, a: Value, b: Value) -> Checked<Value> {

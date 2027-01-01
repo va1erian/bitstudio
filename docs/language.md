@@ -131,9 +131,16 @@ let NEAR: [u8; 64] = [for d in 0..64 {
   structs, whose block gives a struct: `[for i in 0..4 { Block { x: 16 * i } }]`. An array with a
   value for each name of an enum has its names written out.
 - Nothing wraps unnoticed here, unlike in the program: a result that does not fit its type, also
-  after `as`, a division by zero and an index that is not there are errors, which say for which
-  number they came about. `43520 / (168 + d as i32)` computes in `i32`.
-- All computed arrays of a program together take at most about 4 million steps of work.
+  after `as`, in the range, in a `vec` or in a tile and what is added to it, a division by zero and
+  an index that is not there are errors, which say for which number they came about.
+  `43520 / (168 + d as i32)` computes in `i32`. Only what is taken counts, so an `if` can guard a
+  division.
+- `color`, `gradient`, `wave` and `spotlight` work here as elsewhere. A gradient mixes `color(..)`
+  written where it is, or constants that are one: a `let` of the block keeps only the machine's
+  colour, so a gradient cannot take it.
+- All computed arrays of a program together take at most about 4 million steps of work. A line of
+  a gradient, a wave or a spotlight is a step, and getting a field of a struct with hundreds of
+  fields is several.
 
 ### Arrays of structs
 

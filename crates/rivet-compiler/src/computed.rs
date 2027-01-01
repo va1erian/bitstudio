@@ -65,6 +65,20 @@ impl<'a> Context<'a> {
         len: u16,
         item: &mut impl FnMut(&mut Self, &'a Expr) -> Checked<T>,
     ) -> Checked<Vec<T>> {
+        // Its range is worked out like an element, so that nothing wraps there either.
+        let outer = self.bound.replace(Vec::new());
+        let elements = self.elements_of(span, computed, len, item);
+        self.bound = outer;
+        elements
+    }
+
+    fn elements_of<T>(
+        &mut self,
+        span: Span,
+        computed: &'a Computed,
+        len: u16,
+        item: &mut impl FnMut(&mut Self, &'a Expr) -> Checked<T>,
+    ) -> Checked<Vec<T>> {
         let (ty, first) = self.computed_range(span, computed, len)?;
         let Some(element) = computed.body.tail.as_deref() else {
             let message = "the block has no value to be an element";
@@ -76,15 +90,13 @@ impl<'a> Context<'a> {
             let name = &computed.name.text;
             // The range holds only numbers of its type.
             let value = first.wrapping_add(index);
-            let bound = self.bound.len();
-            self.bound.push(Bound {
+            self.bound = Some(vec![Bound {
                 name,
                 ty,
                 value: Parts::One(value),
                 declared: None,
-            });
+            }]);
             let found = self.element(span, computed, element, item);
-            self.bound.truncate(bound);
             match found {
                 Ok(found) if self.problems.len() == before => elements.push(found),
                 _ => {
@@ -162,7 +174,7 @@ impl<'a> Context<'a> {
             return self.error(value.span, "this has no value to give to a variable");
         }
         self.uses.declare(name.span);
-        self.bound.push(Bound {
+        self.bound.get_or_insert_default().push(Bound {
             name: &name.text,
             ty,
             value: found,
