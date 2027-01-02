@@ -268,9 +268,11 @@ impl<'a> Context<'a> {
         }
         self.structs[id].state = State::Resolving;
         self.evaluating += 1;
-        for field in self.structs[id].written {
-            let _ = self.resolve_field(id, field);
-        }
+        self.unbound(|cx| {
+            for field in cx.structs[id].written {
+                let _ = cx.resolve_field(id, field);
+            }
+        });
         self.evaluating -= 1;
         self.structs[id].state = State::Done;
         Ok(())
@@ -429,7 +431,7 @@ impl<'a> Context<'a> {
         }
         if matches!(
             variable.value.kind,
-            ExprKind::Array(_) | ExprKind::Table(_) | ExprKind::Repeat(..)
+            ExprKind::Array(_) | ExprKind::Table(_) | ExprKind::Repeat(..) | ExprKind::Computed(_)
         ) {
             let message = "an array needs its type";
             let help = format!(

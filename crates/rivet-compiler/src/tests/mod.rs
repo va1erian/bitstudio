@@ -2,6 +2,9 @@
 
 mod assets;
 mod boards;
+mod computed;
+mod computed_checks;
+mod computed_taken;
 mod debug;
 mod declarations;
 mod errors;

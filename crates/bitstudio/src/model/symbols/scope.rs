@@ -83,7 +83,12 @@ impl Search<'_> {
                 }
                 self.block(body);
             }
-            Item::Let(_) | Item::Enum(..) | Item::Struct(..) => {}
+            // A computed array gives its index a name.
+            Item::Let(variable) => self.expr(&variable.value),
+            Item::Struct(_, fields) => {
+                self.exprs(fields.iter().filter_map(|field| field.value.as_ref()));
+            }
+            Item::Enum(..) => {}
         }
     }
 
@@ -175,6 +180,11 @@ impl Search<'_> {
                 self.expr(owner);
                 self.exprs(args);
             }
+            ExprKind::Computed(computed) => {
+                self.exprs([&computed.from, &computed.to]);
+                self.bind(&computed.name, computed.body.span, None);
+                self.block(&computed.body);
+            }
             ExprKind::Table(entries) => self.exprs(entries.iter().map(|entry| &entry.value)),
             ExprKind::Struct(init) => self.exprs(init.fields.iter().map(|(_, value)| value)),
             ExprKind::If(condition, body, other) => {
@@ -233,6 +243,20 @@ mod tests {
         assert_eq!(line(inner).as_deref(), Some("a = 1;"));
         let counter = "fn f() { for i in 0..3 {\n for i in 0..^i { } } }";
         assert_eq!(line(counter).as_deref(), Some("i in 0..3 {"));
+    }
+
+    #[test]
+    fn a_computed_array_names_its_index() {
+        let constant = "let T: [u8; 4] = [for i in 0..4 {\n let a = i;\n ^i + a }];";
+        assert_eq!(line(constant).as_deref(), Some("i in 0..4 {"));
+        let own = "struct S { a: [u8; 2] = [for ^n in 0..2 { n }] }";
+        assert_eq!(line(own).as_deref(), Some("n in 0..2 { n }] }"));
+        let let_in = "let T: [u8; 4] = [for i in 0..4 {\n let a = i;\n i + ^a }];";
+        assert_eq!(line(let_in).as_deref(), Some("a = i;"));
+        assert_eq!(
+            line("let T: [u8; 2] = [for i in 0..2 { i }];\nfn f() { g(^i); }"),
+            None
+        );
     }
 
     #[test]

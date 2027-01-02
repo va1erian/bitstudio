@@ -10,6 +10,7 @@ mod builtins;
 mod collect;
 mod companies;
 mod completions;
+mod computed;
 mod constants;
 mod context;
 mod copies;

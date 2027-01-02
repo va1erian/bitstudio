@@ -10,15 +10,20 @@ mod call;
 mod control;
 mod debug;
 pub(crate) mod entity;
+mod eval;
+mod exact;
 mod expr;
+mod glance;
 mod member;
 mod named;
 mod names;
 mod operator;
 mod pads;
 mod place;
+mod raster;
 mod saved;
 mod stmt;
+mod taken;
 mod testing;
 mod vector;
 mod whole;
@@ -82,6 +87,10 @@ impl Value {
         fold::constant(self.parts.as_ref().one())
     }
 
+    fn is_known(&self) -> bool {
+        !self.any(|part| fold::constant(part).is_none())
+    }
+
     fn unit() -> Value {
         Value::constant(Type::Unit, 0)
     }
@@ -110,6 +119,9 @@ enum Local {
         at: usize,
         mutable: bool,
     },
+    /// A name whose value is known while compiling: the index of a computed array, and
+    /// the `let`s of its block.
+    Known(Type, Parts<i32>),
     /// Declared by a statement that has an error.
     Broken,
 }
@@ -260,7 +272,9 @@ impl<'c, 'a> Lowerer<'c, 'a> {
     /// What `name` means here, if it is the function's own. Who asks uses it.
     fn find(&self, name: &str) -> Option<Local> {
         let mut scopes = self.scopes.iter().rev();
-        let (local, declared) = scopes.find_map(|scope| scope.names.get(name))?;
+        let Some((local, declared)) = scopes.find_map(|scope| scope.names.get(name)) else {
+            return self.bound(name);
+        };
         if let Some(at) = declared {
             self.cx.uses.variable(*at);
         }
@@ -454,44 +468,5 @@ impl<'c, 'a> Lowerer<'c, 'a> {
     /// The same for a type that is known not to be `vec`.
     fn number(&mut self, expr: &'a Expr, wanted: Type) -> Checked<Mir> {
         self.typed(expr, wanted).map(Value::one)
-    }
-}
-
-impl<'a> Context<'a> {
-    /// Evaluates a constant expression whose type it tells itself, as the value
-    /// of a `let` without a type does.
-    pub fn eval_any(&mut self, expr: &'a Expr) -> Checked<(Type, Parts<i32>)> {
-        let value = Lowerer::new(self, &[], Type::Unit).expr(expr, None)?;
-        Ok((value.ty, self.known(expr.span, &value)?))
-    }
-
-    /// Evaluates a constant expression of type `ty`.
-    pub fn eval_parts(&mut self, expr: &'a Expr, ty: Type) -> Checked<Parts<i32>> {
-        let value = Lowerer::new(self, &[], Type::Unit).typed(expr, ty)?;
-        self.known(expr.span, &value)
-    }
-
-    /// The same for a type that is known not to be `vec`.
-    pub fn eval(&mut self, expr: &'a Expr, ty: Type) -> Checked<i32> {
-        self.eval_parts(expr, ty).map(Parts::one)
-    }
-
-    /// The `script` that makes this call.
-    pub fn eval_script(
-        &mut self,
-        call: &'a Expr,
-        name: &Name,
-        args: &'a [Expr],
-    ) -> Checked<Parts<i32>> {
-        let value = Lowerer::new(self, &[], Type::Unit).script_call(call, name, args)?;
-        self.known(call.span, &value)
-    }
-
-    fn known(&mut self, span: Span, value: &Value) -> Checked<Parts<i32>> {
-        let parts = value.parts.as_ref().map(fold::constant);
-        if parts.into_iter().all(|part| part.is_some()) {
-            return Ok(parts.map(Option::unwrap_or_default));
-        }
-        self.error(span, "this must be known when the program is compiled")
     }
 }

@@ -5,7 +5,7 @@ enum Crowd { Blast, Puff, Soldier, Turret, Hound, Leaper, Husk, Drone, Mortar, P
 
 // How many each has room for: the last number of its `image`.
 let ROOMS: [u8; Crowd] = [Shot: 6, Blast | Puff: 4, Soldier | Leaper | Husk: 3, Turret | Hound | Drone | Polyp | Egg: 2, Mortar: 1];
-let FLAGS: [u16; 16] = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768];
+let FLAGS: [u16; 16] = [for i in 0..16 { 1 << i }];
 
 let mut shown_of: [u16; Crowd] = [0; Crowd];
 let mut count_of: [u8; Crowd] = [0; Crowd];

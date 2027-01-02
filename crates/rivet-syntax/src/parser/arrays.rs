@@ -1,7 +1,8 @@
-//! What stands in `[ ]`: the elements of an array, or a value for each name of an enum.
+//! What stands in `[ ]`: the elements of an array, a formula for them, or a value for each
+//! name of an enum.
 
 use super::{Failed, Parsed, Parser};
-use crate::ast::{Entry, ExprKind};
+use crate::ast::{Computed, Entry, ExprKind};
 use crate::{Diagnostic, TokenKind};
 
 impl Parser<'_> {
@@ -9,6 +10,9 @@ impl Parser<'_> {
         self.expect("[")?;
         if self.eat("]") {
             return Ok(ExprKind::Array(Vec::new()));
+        }
+        if self.at("for") {
+            return self.computed();
         }
         if self.at_entry() {
             return Ok(ExprKind::Table(self.list("]", Self::table_entry)?));
@@ -35,6 +39,37 @@ impl Parser<'_> {
             self.expect("]")?;
         }
         Ok(ExprKind::Array(values))
+    }
+
+    /// `for name in from..to { element }]`, after the `[`.
+    fn computed(&mut self) -> Parsed<ExprKind> {
+        self.bump();
+        let name = self.name("the name of the index")?;
+        self.expect("in")?;
+        let from = self.head()?;
+        let inclusive = self.eat("..=");
+        if !inclusive && !self.eat("..") {
+            let help = "a computed array counts a range: `[for i in 0..4 { .. }]`";
+            let span = self.peek().span;
+            self.problems
+                .push(Diagnostic::new(span, "expected `..`").help(help));
+            return Err(Failed);
+        }
+        let to = self.head()?;
+        let problems = self.problems.len();
+        let body = self.block()?;
+        self.expect("]")?;
+        // What was refused in the block is not also missing from it.
+        if self.problems.len() != problems {
+            return Ok(ExprKind::Broken);
+        }
+        Ok(ExprKind::Computed(Box::new(Computed {
+            name,
+            from,
+            to,
+            inclusive,
+            body,
+        })))
     }
 
     /// Whether `Name:`, `Name | Name:` or `_:` comes next. `A | B` alone is a number.

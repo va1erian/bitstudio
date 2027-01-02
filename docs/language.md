@@ -107,6 +107,45 @@ gives the fields that are not to have their default, or 0 (`none` for an `Entity
 what [components](#entities) and the elements of [arrays](#arrays-of-structs) are, and a
 field can be one: `game.home.x`.
 
+### Computed arrays
+
+A table that is a formula is written as one. The compiler works out each element, and the program
+holds the same table as if it were typed out: it takes no time on the machine.
+
+```rust
+let FLAGS: [u16; 16] = [for i in 0..16 { 1 << i }];
+let OVER: [fix; 162] = [for n in 0..162 { if n == 0 { 256.0 } else { 256.0 / n as fix } }];
+let NEAR: [u8; 64] = [for d in 0..64 {
+    let far = 168 + d as i32;
+    (32640 / far) as u8
+}];
+```
+
+- The range is that of a [`for`](#functions) loop, `..` or `..=`, and its numbers have the type
+  that the loop's counter would have: `0..16` counts in `i16`. There are as many as the array has
+  elements.
+- The block gives the element. It can read constants, other arrays among them (`FLAGS[i]`), and use
+  `let` (without `mut`), `if`, `match` and `.abs()`, `min`, `max` and `clamp`. It cannot call
+  functions, `sin` and `cos` among them, and it has no loops.
+- It is wherever a known array is: a constant, a global, an array field of a struct, and an array of
+  structs, whose block gives a struct: `[for i in 0..4 { Block { x: 16 * i } }]`. An array with a
+  value for each name of an enum has its names written out.
+- Nothing wraps unnoticed here, unlike in the program: a result that does not fit its type, also
+  after `as`, in the range, in a `vec` or in a tile and what is added to it, a division by zero and
+  an index that is not there are errors, which say for which number they came about.
+  `43520 / (168 + d as i32)` computes in `i32`.
+- Only what is taken is looked at: the branch of an `if`, the arms of a `match` up to the one that
+  matches, and the right side of `&&` and `||` if the left does not decide. So an `if` can guard a
+  division, and a branch that no number takes is not checked. A branch that is only a number takes
+  the type of the others, as in a function, as far as the way they are written tells it. Where the
+  branches taken then differ, say which type it is, as in `let p: u8 = ..`.
+- `color`, `gradient`, `wave` and `spotlight` work here as elsewhere. A gradient mixes `color(..)`
+  written where it is, or constants that are one: a `let` of the block keeps only the machine's
+  colour, so a gradient cannot take it.
+- All computed arrays of a program together take at most about 4 million steps of work. A line of
+  a gradient, a wave or a spotlight is a step, and getting a field of a struct with hundreds of
+  fields is several.
+
 ### Arrays of structs
 
 What belongs together is one array, not one for each field:

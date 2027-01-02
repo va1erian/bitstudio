@@ -19,6 +19,9 @@ impl<'a> Lowerer<'_, 'a> {
     /// the caller checks the resulting type.
     pub(super) fn expr(&mut self, expr: &'a Expr, want: Option<Type>) -> Checked<Value> {
         let span = expr.span;
+        if self.computing() {
+            self.cx.charge(1, span)?;
+        }
         match &expr.kind {
             ExprKind::Int(value) => self.int(span, *value, want),
             ExprKind::Fix(value) => Ok(Value::constant(Type::Fix, *value)),
@@ -41,7 +44,10 @@ impl<'a> Lowerer<'_, 'a> {
             }
             ExprKind::Match(value, arms) => self.match_expr(span, value, arms, Goal::Want(want)),
             ExprKind::Block(block) => self.block(block, Goal::Want(want)),
-            ExprKind::Array(_) | ExprKind::Table(_) | ExprKind::Repeat(..) => self.cx.error(
+            ExprKind::Array(_)
+            | ExprKind::Table(_)
+            | ExprKind::Repeat(..)
+            | ExprKind::Computed(_) => self.cx.error(
                 span,
                 "an array can only be the value of a constant or a global",
             ),
@@ -90,6 +96,7 @@ impl<'a> Lowerer<'_, 'a> {
                 let message = format!("`{name}` is a struct; use one of its fields");
                 return self.cx.error(span, message);
             }
+            Some(Local::Known(ty, value)) => return Ok(Value::known_parts(ty, value)),
             Some(Local::Broken) => return Err(Reported),
             None => {}
         }
@@ -237,6 +244,7 @@ impl<'a> Lowerer<'_, 'a> {
         if from == Type::Never {
             return Ok(operand);
         }
+        self.exact_cast(value.span, &operand, to)?;
         let parts = operand.parts.map(|part| convert(from, to, part));
         Ok(Value { ty: to, parts })
     }
@@ -255,8 +263,7 @@ impl<'a> Lowerer<'_, 'a> {
         if let Some(known) = value.known()
             && !(0..i32::from(len)).contains(&known)
         {
-            let message = format!("index {known} is out of range for {len} elements");
-            return self.cx.error(index.span, message);
+            return self.cx.error(index.span, outside(known, len));
         }
         Ok(fold::cast(value.ty.mir(), rivet_mir::Ty::U16, value.one()))
     }
@@ -309,6 +316,11 @@ impl<'a> Lowerer<'_, 'a> {
         let place = self.index_place(value, index)?;
         Ok(place.read())
     }
+}
+
+/// The message for a known index that no element has.
+pub(super) fn outside(index: i32, len: u16) -> String {
+    format!("index {index} is out of range for {len} elements")
 }
 
 /// Converts between number representations.

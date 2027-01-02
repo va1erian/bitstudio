@@ -15,6 +15,10 @@ use crate::parts::Parts;
 use crate::structs::Member;
 use crate::types::Type;
 
+/// How many fields of a struct cost a step of a computed array, which goes through all of
+/// them to get one.
+pub(super) const FIELDS_PER_STEP: usize = 16;
+
 /// A struct that is stored somewhere.
 pub(super) struct Whole {
     pub(super) strct: usize,
@@ -132,7 +136,7 @@ impl<'a> Lowerer<'_, 'a> {
                 Ok(Some(whole))
             }
             Some(Local::Broken) => Err(Reported),
-            Some(Local::Variable { .. }) => Ok(None),
+            Some(Local::Variable { .. } | Local::Known(..)) => Ok(None),
             None => match self.cx.symbol(name) {
                 Some(Symbol::Instance(id)) if self.cx.instances[id].len.is_none() => {
                     let instance = &self.cx.instances[id];
@@ -200,6 +204,7 @@ impl<'a> Lowerer<'_, 'a> {
         let Some(len) = len else {
             return Ok(None);
         };
+        let index_span = index.span;
         let index = self.array_index(index, len)?;
         let (slots, fixed) = match symbol {
             Some(Symbol::StructTable(id)) => {
@@ -209,6 +214,7 @@ impl<'a> Lowerer<'_, 'a> {
             Some(Symbol::Instance(id)) => (self.instance_slots(id, &index), None),
             _ => unreachable!("it is an array of structs"),
         };
+        self.work(slots.len() / FIELDS_PER_STEP, index_span)?;
         Ok(Some(Whole {
             strct,
             shown: self.cx.name_of(strct).into(),

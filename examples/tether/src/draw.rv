@@ -8,9 +8,11 @@ let MOST_BEADS: u16 = 14;
 // bead, that grows by 4(h - hh), and each time by 8hh less: a chain takes additions only,
 // which a console has the time for. Here are h for 1/128 of a pixel, and the other two, all
 // 256 times as large, as whole numbers of 16 bits are multiplied faster than `fix`.
-let SHARE: [i16; 15] = [32767, 32767, 16384, 10923, 8192, 6554, 5461, 4681, 4096, 3641, 3277, 2979, 2731, 2521, 2341];
-let RISE: [i16; 15] = [0, 0, 256, 228, 192, 164, 142, 125, 112, 101, 92, 85, 78, 73, 68];
-let FALL: [i16; 15] = [0, 0, 512, 228, 128, 82, 57, 42, 32, 25, 20, 17, 14, 12, 10];
+let SHARE: [i16; 15] = [for n in 0..15 {
+    if n < 2 { 32767 } else { ((32768 + (n / 2) as i32) / n as i32) as i16 }
+}];
+let RISE: [i16; 15] = [for n in 0..15 { if n < 2 { 0 } else { (1024 * (n - 1) + n * n / 2) / (n * n) } }];
+let FALL: [i16; 15] = [for n in 0..15 { if n < 2 { 0 } else { (2048 + n * n / 2) / (n * n) } }];
 
 // The cable between the last bend and the hand is a bow: how far its middle hangs aside
 // when it is tight, which trembles, and down when it is slack.

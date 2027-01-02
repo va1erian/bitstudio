@@ -4,11 +4,11 @@
 // A chequered disc on the ground.
 let SHADOW = image("gfx/shadow.png", 16, 8);
 
-// How high a car is, by the frames it has left up there.
-let HEIGHTS: [u8; 45] = [
-    0, 3, 5, 7, 10, 12, 14, 16, 17, 19, 20, 22, 23, 24, 25, 26, 27, 28, 28, 28, 29, 29, 29,
-    29, 29, 28, 28, 28, 27, 26, 25, 24, 23, 22, 20, 19, 17, 16, 14, 12, 10, 7, 5, 3, 0,
-];
+// How high a car is, by the frames it has left up there: an arc that is 29 at the top.
+let HEIGHTS: [u8; 45] = [for left in 0..45 {
+    let arc = (left * (44 - left)) as i32;
+    ((arc * 29 + 242) / 484) as u8
+}];
 // What the picture of a car turns by in a step: once around in 24 frames.
 let SPIN: u16 = 5461;
 // Steps that count as a whole turn: one may be missing.

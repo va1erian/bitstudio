@@ -1,8 +1,10 @@
 //! `value.name` and `value.name(..)`.
 
 use rivet_mir::{BinOp, CmpOp, Expr as Mir, Kind, Stmt, TableId, Ty};
+use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Name};
 
+use super::whole::FIELDS_PER_STEP;
 use super::{Lowerer, Value};
 use crate::builtins;
 use crate::context::{Checked, Symbol};
@@ -272,7 +274,17 @@ impl<'a> Lowerer<'_, 'a> {
                 Some(Symbol::StructTable(id)) => Some(self.cx.struct_tables[id].len),
                 _ => None,
             },
-            _ => self.array_field(value).map(|(_, _, len)| len),
+            _ => {
+                // The field is looked for among all of them.
+                if let ExprKind::Field(root, field) = &value.kind
+                    && let ExprKind::Name(name) = &root.kind
+                    && let Some(Symbol::Instance(id)) = self.cx.symbol(name)
+                {
+                    let fields = self.cx.instances[id].fields.len();
+                    self.work(fields / FIELDS_PER_STEP, field.span)?;
+                }
+                self.array_field(value).map(|(_, _, len)| len)
+            }
         };
         Ok(size.map(Size::count))
     }
@@ -370,6 +382,13 @@ impl<'a> Lowerer<'_, 'a> {
         let mark = self.out.len();
         let at = self.number(at, Type::I16)?;
         let first = self.keep(mark, first);
+        self.exact_binary(
+            name.span,
+            BinOp::Add,
+            Type::Tile,
+            &first.parts.clone().one(),
+            &at,
+        )?;
         let at = fold::cast(Ty::I16, Ty::U16, at);
         let cell = fold::binary(BinOp::Add, Ty::U16, first.one(), at);
         Ok(Value::new(Type::Tile, cell))
@@ -412,7 +431,7 @@ impl<'a> Lowerer<'_, 'a> {
         let owner = self.keep(mark, owner);
         let limits: Vec<Mir> = limits.into_iter().map(|v| self.save(v).one()).collect();
         let result = match (name.text.as_str(), limits.as_slice()) {
-            ("abs", _) => self.absolute(owner),
+            ("abs", _) => self.absolute(name.span, owner)?,
             ("min", [limit]) => self.replace_if(owner, CmpOp::Gt, limit),
             ("max", [limit]) => self.replace_if(owner, CmpOp::Lt, limit),
             (_, [low, high]) => {
@@ -447,18 +466,18 @@ impl<'a> Lowerer<'_, 'a> {
         Value::new(ty, Mir::Local(result))
     }
 
-    fn absolute(&mut self, value: Value) -> Value {
+    fn absolute(&mut self, span: Span, value: Value) -> Checked<Value> {
         let ty = value.ty;
         if !ty.mir().signed() {
-            return value;
+            return Ok(value);
         }
         let negative = |of: Mir| fold::unary(rivet_mir::UnOp::Neg, ty.mir(), of);
         if let Some(known) = value.known() {
-            return if known < 0 {
-                Value::new(ty, negative(value.one()))
-            } else {
-                value
-            };
+            if known >= 0 {
+                return Ok(value);
+            }
+            self.exact_opposite(span, &value)?;
+            return Ok(Value::new(ty, negative(value.one())));
         }
         let result = self.local(ty.mir());
         let current = || Mir::Local(result);
@@ -466,6 +485,6 @@ impl<'a> Lowerer<'_, 'a> {
         let test = fold::compare(CmpOp::Lt, ty.mir(), current(), Mir::Const(0, ty.mir()));
         let flip = vec![Stmt::SetLocal(result, negative(current()))];
         self.out.push(Stmt::If(test, flip, Vec::new()));
-        Value::new(ty, current())
+        Ok(Value::new(ty, current()))
     }
 }

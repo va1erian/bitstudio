@@ -293,6 +293,12 @@ mod tests {
     }
 
     #[test]
+    fn the_index_of_a_computed_array_is_offered() {
+        let found = words("let T: [u8; 4] = [for step in 0..4 { st");
+        assert!(found.contains(&"step".to_owned()));
+    }
+
+    #[test]
     fn nothing_in_comments_and_strings() {
         assert!(words("// fro").is_empty());
         assert!(words("/* a\n fro").is_empty());

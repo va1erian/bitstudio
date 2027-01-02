@@ -88,7 +88,7 @@ impl<'c, 'a> Lowerer<'c, 'a> {
                     parts(field.ty, &format!("{name}.{}", field.name), *id)
                 }));
             }
-            Local::Broken => {}
+            Local::Known(..) | Local::Broken => {}
         }
     }
 
